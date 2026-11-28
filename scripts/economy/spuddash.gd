@@ -243,15 +243,22 @@ func make_job(offer: Dictionary, mode: String) -> Dictionary:
 		"condition": func(job: Dictionary) -> float: return 0.3 + 0.7 * float(job["data"]["food"]),
 		"stops": [
 			{"name": "Pick up", "address": str(place["name"]), "at": place["pickup"], "radius": float(place["radius"]), "wait": 3.0,
+				"title": "Pick up at %s" % place["name"],
+				"holding_title": "Out front" if kitchen else "At the window",
+				"stamp": "Order up", "done_line": SpudDashLines.PICKED[_rng.randi() % SpudDashLines.PICKED.size()],
 				"in_vehicle": null if kitchen else true,
 				"near": _ground(place["at"]) if kitchen else null, "near_radius": 28.0,
 				"holding": "They've seen you. Hold still; nobody runs food out to a moving car" if kitchen else "Hold at the window. They're counting the napkins",
 				"wrong_way": "" if kitchen else "The window serves cars. Feet are a liability",
 				"hint": "Pull up or walk up out front; they'll run it out" if kitchen else "Stop at the drive-thru window", "on_reach": _picked_up},
 			{"name": "Drop off", "address": addr, "at": _ground(door), "radius": 5.0, "wait": 1.0, "in_vehicle": false,
+				"title": "Drop off at %s" % addr, "holding_title": "At the door",
+				"holding": SpudDashLines.KNOCKING[_rng.randi() % SpudDashLines.KNOCKING.size()],
+				"arrive": "Park it and get out. The last bit's on foot.", "arrive_radius": 40.0, "stamp": "Delivered",
 				"wrong_way": "Out of the car. Nobody tips a bumper",
 				"hint": "Park and walk it to the door", "on_reach": _dropped},
 		],
+		"cancel_line": "No pay. The food's yours now, technically.",
 		"on_finish": _finished,
 		"on_cancel": func(_job: Dictionary) -> void: _carry(null),
 		"data": data,
@@ -335,12 +342,12 @@ func _finished(job: Dictionary, pay: int) -> void:
 	last_rating = r
 	if int(r["tip"]) > 0:
 		get_tree().root.get_node("GameState").call("add_money", int(r["tip"]))
-	# After Jobs' "Job done" title has had its moment.
-	if hud != null and hud.has_method("show_title"):
-		var h := hud
-		get_tree().create_timer(3.4).timeout.connect(func() -> void:
-			if is_instance_valid(h):
-				h.call("show_title", "%d/5 from %s · tip %s" % [int(r["stars"]), r["client"], CarModels.dollars(int(r["tip"]))], "\"%s\"" % r["line"]))
+	# On the beat card after Jobs' "Delivered" (it queues).
+	if jobs != null:
+		var tip := int(r["tip"])
+		jobs.beat({"head": "From %s" % r["client"], "stars": int(r["stars"]), "steps": 0,
+			"sub": ("Tip %s" % CarModels.dollars(tip)) if tip > 0 else "No tip", "sub_good": tip > 0,
+			"quote": str(r["line"]), "secs": 5.0}, job)
 
 
 # --- the food in the car -----------------------------------------------------------------------

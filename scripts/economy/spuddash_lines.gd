@@ -33,6 +33,20 @@ const FOOD_ORDERS := {
 }
 const ORDER_ANY := [["A bag of takeout", 1.0], ["Two combos and a drink tray", 1.5]]
 
+## A note on the ticket when the order's in the car (the beat card).
+const PICKED := [
+	"It's on the passenger seat. Every pothole comes off the tip.",
+	"Drinks in the cup holder. Corners come out of the tip.",
+	"They taped the bag shut. That's their part done.",
+	"The receipt says thank you for your patience. It means the customer's.",
+]
+## At the door, while you wait for it to open.
+const KNOCKING := [
+	"Knocking. The dog's answering first.",
+	"Knocking. Someone's yelling 'it's open' from the basement.",
+	"Ringing. The doorbell camera's having a look at you.",
+]
+
 const CLIENTS := ["Darlene", "Wade", "Bernice", "Gord", "Shelley", "Tanner", "Marlene", "Lorne", "Kayleigh",
 	"Doug", "Reggie", "Paulette", "Clayton", "Heather", "Ramesh", "Priya", "Jean-Guy", "Siobhan", "Mohammed",
 	"Ana", "Brent", "Wanda", "Colby", "Trudy"]

@@ -124,6 +124,10 @@ After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
 drives every move on Tenner's notepad in the Queen Parkade and lets the
 meter run out for the ticket; `tools/mission_ui_shot.gd` takes pictures of
 the title card, notepad, captions and result sheet without the town.
+Every job's steps (the order taken, holding at the window, the stop done,
+paid, cancelled) show on the beat card (`scripts/missions/beat_card.gd`,
+said by `Jobs`; a new company or mission gets a style in
+`BeatCard.STYLES`); `tools/beat_shot.gd` takes pictures of it.
 `tools/sound_drive.gd` records a scripted drive through the car sound
 code (`--chase` with `--fixed-fps 40` hears it as the game does at a
 lower frame rate).
