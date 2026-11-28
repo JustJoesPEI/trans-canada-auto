@@ -249,5 +249,33 @@ func _what_near(car: Car) -> String:
 	for hit: Dictionary in car.get_world_3d().direct_space_state.intersect_shape(q, 4):
 		var c: Object = hit.get("collider")
 		if c is Node and not (c is Car):
-			out += ", touching %s" % (c as Node).name
+			out += ", touching %s%s" % [(c as Node).name, _shape_info(c, int(hit.get("shape", -1)))]
 	return out
+
+
+## The touched shape's spot, turn and size, and for a placed prop which
+## kind it is (each kind's boxes are shared, so the shape names it).
+func _shape_info(c: Object, idx: int) -> String:
+	if not (c is CollisionObject3D) or idx < 0:
+		return ""
+	var co := c as CollisionObject3D
+	var owner_id := co.shape_find_owner(idx)
+	var cs := co.shape_owner_get_owner(owner_id) as CollisionShape3D
+	if cs == null:
+		return ""
+	var xf := cs.global_transform
+	var size := ""
+	if cs.shape is BoxShape3D:
+		size = "box %s" % (cs.shape as BoxShape3D).size
+	elif cs.shape is CylinderShape3D:
+		size = "cylinder r %.2f h %.2f" % [(cs.shape as CylinderShape3D).radius, (cs.shape as CylinderShape3D).height]
+	else:
+		size = cs.shape.get_class()
+	var kind := ""
+	for k: String in PlacedProps._shapes:
+		for sh: Array in PlacedProps._shapes[k]:
+			if sh[0] == cs.shape:
+				kind = k
+	var yaw := rad_to_deg(atan2(-xf.basis.z.x, -xf.basis.z.z))
+	return " (%s%s at %s, yaw %.0f, %s)" % [
+		("kind " + kind + ", ") if kind != "" else "", cs.name, xf.origin, yaw, size]

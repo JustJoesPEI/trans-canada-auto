@@ -13686,52 +13686,52 @@
       "id": "edit:sl2_dt_bollard9",
       "kind": "point",
       "pos": [
-        -63.126977,
-        46.233757
+        -63.127018,
+        46.2337761
       ],
       "tags": {
         "type": "prop=bollard",
         "direction": "228.0",
-        "note": "Orange-and-white delineator post at the Queen Street end, one each side of the white sawhorse barricade that closes the block to cars in season. (photo; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
+        "note": "Orange-and-white delineator post at the Queen Street end, one each side of the white sawhorse barricade that closes the block to cars in season. On the sidewalk just behind the curb, one each side, so cars still driving the block (traffic doesn't know it's closed) don't run into them. (photo; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
       }
     },
     {
       "id": "edit:sl2_dt_bollard10",
       "kind": "point",
       "pos": [
-        -63.126952,
-        46.233739
+        -63.1269417,
+        46.2337341
       ],
       "tags": {
         "type": "prop=bollard",
         "direction": "228.0",
-        "note": "Second delineator post at the Queen Street end. (photo; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
+        "note": "Second delineator post at the Queen Street end. On the sidewalk just behind the curb, one each side, so cars still driving the block (traffic doesn't know it's closed) don't run into them. (photo; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
       }
     },
     {
       "id": "edit:sl2_dt_bollard11",
       "kind": "point",
       "pos": [
-        -63.125681,
-        46.234588
+        -63.1257057,
+        46.2346077
       ],
       "tags": {
         "type": "prop=bollard",
         "direction": "48.0",
-        "note": "Delineator post at the Great George end (the block is closed Queen to Great George; the east end barricade is assumed the same as the Queen end). (guess; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
+        "note": "Delineator post at the Great George end (the block is closed Queen to Great George; the east end barricade is assumed the same as the Queen end). On the sidewalk just behind the curb, one each side, so cars still driving the block (traffic doesn't know it's closed) don't run into them. (guess; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
       }
     },
     {
       "id": "edit:sl2_dt_bollard12",
       "kind": "point",
       "pos": [
-        -63.125656,
-        46.23457
+        -63.1256409,
+        46.2345543
       ],
       "tags": {
         "type": "prop=bollard",
         "direction": "48.0",
-        "note": "Second delineator post at the Great George end. (guess; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
+        "note": "Second delineator post at the Great George end. On the sidewalk just behind the curb, one each side, so cars still driving the block (traffic doesn't know it's closed) don't run into them. (guess; ['https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-row-closed-1.4125493'])"
       }
     },
     {
