@@ -159,7 +159,7 @@ static func prepare() -> void:
 	_crossarm = _utility_pole_mesh(mats, false)
 	_wire = BoxMesh.new()
 	_wire.size = Vector3(0.025, 0.025, 1.0)
-	_wire.material = mats.plain(Color(0.06, 0.06, 0.06), 0.7)
+	_wire.material = mats.wire # (drawn at least a pixel wide, faded to match)
 	_xwalk_board = QuadMesh.new()
 	_xwalk_board.size = Vector2(XWALK_BOARD_W, XWALK_BOARD_W * 0.25)
 	_xwalk_board.material = _sign_material("res://textures/signs/crosswalk_overhead.png")

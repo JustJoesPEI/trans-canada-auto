@@ -18,6 +18,8 @@ var paint_white: ShaderMaterial
 var paint_red: ShaderMaterial
 var building_walls: ShaderMaterial
 var building_roofs: ShaderMaterial
+## Overhead wires: never thinner than about a pixel (shaders/wire.gdshader).
+var wire: ShaderMaterial
 
 var _plain: Dictionary = {}
 ## The chunk builders' worker threads all ask plain() for materials at once.
@@ -31,6 +33,8 @@ static func get_shared() -> Materials:
 
 
 func _init() -> void:
+	wire = ShaderMaterial.new()
+	wire.shader = load("res://shaders/wire.gdshader")
 	asphalt = ShaderMaterial.new()
 	asphalt.shader = load("res://shaders/asphalt.gdshader")
 	concrete = ShaderMaterial.new()

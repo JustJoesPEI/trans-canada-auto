@@ -74,8 +74,8 @@ extends Node
 ## and every car's springs are worked out for the step it runs at
 ## (Car._bump_k). Like the facades, it's chosen at start-up: switching to
 ## or from Low changes it at the next start. `-- --physics-60` keeps 60.
-## FXAA (Low) is only on at full resolution: a stretched-up picture is
-## already soft at the edges, and FXAA on top of it blurred everything.
+## Low smooths edges with SMAA at any scale (_apply_screen_aa), and every
+## level draws the sun's shadows without grain (see _apply_msaa).
 ##
 ## Nothing here touches gameplay; it only finds the scene's WorldEnvironment
 ## and sun and adjusts how they draw.
@@ -222,7 +222,7 @@ func _ready() -> void:
 	if level == Level.LOW and auto_res:
 		render_scale = SCALE_MIN
 		_first_fit = true
-		_apply_fxaa()
+		_apply_screen_aa()
 	vp.scaling_3d_scale = render_scale
 
 
@@ -467,7 +467,7 @@ var _ready_seen := false
 ## renderer lets go of a buffer only a couple of frames after it was last
 ## drawn with, so going straight from one scale to the next holds both sets
 ## of screen-sized buffers at once (at 1080p on Low, 1.0 to 0.6 took the
-## memory 43 MB over where it settled, and the FXAA switch along with it
+## memory 43 MB over where it settled, and the anti-aliasing switch along with it
 ## made a second set: tools/memory_budget.gd). Through 25%, the old set is
 ## gone before the new one is made, and what overlaps is the tiny set's
 ## 4 MB. Those frames are blurry, but three frames at the moment the card
@@ -487,11 +487,11 @@ func _set_scale(s: float) -> void:
 		# Medium and High (cards with memory of their own, as a rule): straight
 		# to the new scale, no blurry frames. The overlap is a frame's worth.
 		get_viewport().scaling_3d_scale = render_scale
-		_apply_fxaa()
+		_apply_screen_aa()
 	else:
-		# FXAA follows the scale it's going to, switched while the buffers are tiny.
+		# The edge smoothing (SMAA) follows the scale it's going to, switched while the buffers are tiny.
 		get_viewport().scaling_3d_scale = SWAP_SCALE
-		_apply_fxaa()
+		_apply_screen_aa()
 		_swap_frames = SWAP_FRAMES
 		if not RenderingServer.frame_post_draw.is_connected(_swap_step):
 			RenderingServer.frame_post_draw.connect(_swap_step)
@@ -634,21 +634,35 @@ var _msaa_default := 0
 ## of graphics memory after the town's meshes.
 func _apply_msaa() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if level == Level.LOW else (_msaa_default as Viewport.MSAA)
-	_apply_fxaa()
-	# Soft shadow filtering, per pixel over the whole screen: the least on Low,
-	# lighter on Medium (the project's setting, soft medium, on High).
-	var q: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][level]
+	_apply_screen_aa()
+	# Shadow edges. Soft filtering blurs an edge with a handful of samples
+	# scattered in a fixed pattern on the screen: with few (soft very low on
+	# Low, soft low on Medium) the edge comes out grainy and ragged, and the
+	# shadow slides under the pattern as the car moves, so its edges crawl
+	# and sparkle down the road. Hard filtering (the graphics card's own
+	# four-sample blend) gives a clean edge that sits still, and costs the
+	# least. High keeps soft medium: enough samples to be smooth.
+	var q: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][level]
 	RenderingServer.directional_soft_shadow_filter_set_quality(q)
 	RenderingServer.positional_soft_shadow_filter_set_quality(q)
 
 
-## Low has no MSAA, so brick, window grids and road paint shimmered: FXAA
-## instead, one cheap pass and next to no memory. Only at full resolution:
-## stretched up, the picture is soft at the edges already, and FXAA on top
-## made the whole town look out of focus.
-func _apply_fxaa() -> void:
-	var on := level == Level.LOW and render_scale >= SCALE_MAX - 0.001
-	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
+## Low has no MSAA, so brick, window grids, road paint, curbs and car
+## edges shimmered and stair-stepped: SMAA instead, at any scale. It finds
+## the edges and blends along them, so it doesn't blur the rest of the
+## picture the way FXAA did (which on a stretched-up picture made the whole
+## town look out of focus, so it was only on at full resolution, and a
+## scaled Low had nothing). A couple of buffers at the drawn size (about
+## 6 MB at 70% of 1080p) and about a millisecond. The Compatibility
+## renderer has no SMAA: FXAA there, at full resolution.
+func _apply_screen_aa() -> void:
+	var vp := get_viewport()
+	if level != Level.LOW:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	elif RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if render_scale >= SCALE_MAX - 0.001 else Viewport.SCREEN_SPACE_AA_DISABLED
+	else:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 
 
 ## How readily the renderer switches a mesh to a simpler automatic LOD
@@ -714,6 +728,11 @@ func _apply_to(node: Node) -> void:
 		if not sun.has_meta("split_1"):
 			sun.set_meta("split_1", sun.directional_shadow_split_1)
 		sun.directional_shadow_split_1 = 0.25 if low else float(sun.get_meta("split_1"))
+		# Where one band of the shadow map hands over to the next (sharper
+		# near, coarser further), blended over a stretch: otherwise the line
+		# where the shadows go soft sits a few metres ahead and travels down
+		# the road with the car.
+		sun.directional_shadow_blend_splits = true
 		RenderingServer.directional_shadow_atlas_set_size(2048 if low else 4096, true)
 
 
