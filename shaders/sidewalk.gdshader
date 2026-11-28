@@ -12,8 +12,10 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/include/detail.gdshaderinc"
 #include "res://shaders/include/street_marks.gdshaderinc"
 
-uniform vec3 base_color : source_color = vec3(0.66, 0.64, 0.6);
-uniform vec3 curb_color : source_color = vec3(0.7, 0.69, 0.66);
+// Weathered concrete, a step under new (0.66) so a sunny sidewalk doesn't
+// glare.
+uniform vec3 base_color : source_color = vec3(0.6, 0.58, 0.54);
+uniform vec3 curb_color : source_color = vec3(0.63, 0.62, 0.59);
 uniform float slab = 1.5;
 uniform float curb_width = 0.3;
 

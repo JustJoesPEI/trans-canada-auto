@@ -5,6 +5,10 @@
 
 #include "res://shaders/include/detail.gdshaderinc"
 
+// Low and Medium (no SSAO): 1, so the foot of every wall is shaded a
+// little, where the ground meets it; High (SSAO does it): 0.
+global uniform float gfx_contact;
+
 uniform float fade = 0.0;
 // Buildings are merged a chunk at a time; CUSTOM0.r is each vertex's
 // building number in its chunk. A faded copy of the material can fade up to
@@ -47,9 +51,11 @@ float hash(vec2 p) {
 }
 
 // Trim colours, in linear space: white, cream, dark green, near black.
+// The white is an off-white (about 0.8 on screen, not 0.93): paper-white
+// frames on dark brick put a hard bright edge round every window in town.
 vec3 trim_color(float idx) {
-	if (idx < 0.5) return vec3(0.82, 0.82, 0.78);
-	if (idx < 1.5) return vec3(0.72, 0.62, 0.42);
+	if (idx < 0.5) return vec3(0.6, 0.6, 0.57);
+	if (idx < 1.5) return vec3(0.58, 0.5, 0.34);
 	if (idx < 2.5) return vec3(0.025, 0.07, 0.04);
 	return vec3(0.02, 0.018, 0.016);
 }
@@ -240,7 +246,8 @@ void fragment() {
 	// centimetres a pixel or less), where a window is more than a smudge.
 	bool rooms_near = gfx_detail > 0.5 && px < 0.12;
 	vec3 glow = vec3(0.0);
-	bool windows_here = p.x >= 0.0 && p.y > 0.0 && fi < floors - 0.5 && style < 6.5 + 1.0;
+	// (Not worked out at all where they've faded out entirely; see `far`.)
+	bool windows_here = p.x >= 0.0 && p.y > 0.0 && fi < floors - 0.5 && style < 6.5 + 1.0 && (px < 0.3 || style > 6.5);
 
 	if (windows_here && style > 6.5) {
 		// Church: one tall pointed window per bay, spanning the wall.
@@ -340,8 +347,12 @@ void fragment() {
 				} else {
 					bool in_glass = g.x > lo.x && g.x < hi.x && g.y > lo.y && g.y < top;
 					float mid_y = (lo.y + hi.y) * 0.5;
-					bool muntin = abs(g.y - mid_y) < 0.014 || abs(g.x - 0.5) < 0.009;
-					if (!in_glass || muntin) {
+					// The glazing bars and sash are a few centimetres: past a
+					// few centimetres a pixel they only flicker, so they go
+					// (the glass takes a touch of the frame's colour instead).
+					bool bars_seen = px < 0.07;
+					bool muntin = bars_seen && (abs(g.y - mid_y) < 0.014 || abs(g.x - 0.5) < 0.009);
+					if ((!in_glass && bars_seen) || muntin) {
 						albedo = trim;
 						rough = 0.6; relief = 0.0; tex_k = 0.0;
 					} else {
@@ -384,7 +395,7 @@ void fragment() {
 							glow = inside * ROOM_GLOW;
 							inside *= 0.1;
 						}
-						albedo = inside;
+						albedo = bars_seen ? inside : mix(inside, trim, 0.1);
 						// Old glass isn't perfectly flat: each pane reflects a little differently.
 						rough = 0.03 + 0.1 * d_hash(vec2(wid, floor(g.y / max(0.01, mid_y)))); relief = 0.0; tex_k = 0.0;
 						spec = lit_room ? 0.5 : 0.9;
@@ -423,6 +434,24 @@ void fragment() {
 		albedo = COLOR.rgb;
 		glow = vec3(0.0);
 		rough = 0.7; relief = 0.0; tex_k = 0.0;
+	}
+	// Far off, the window grid is a few pixels a window and crawls as the
+	// camera moves (most of all on Low, drawn at a smaller size and
+	// stretched): it fades into the wall's average colour, the way a
+	// distant terrace reads as one colour. By metres a pixel, so it starts
+	// sooner when the picture is drawn smaller. About 120-300 m at 1080p.
+	float far = smoothstep(0.12, 0.3, px);
+	if (far > 0.0 && style < 6.5) {
+		float glazed = shop_building ? 0.3 : 0.18;
+		vec3 avg = mix(wall, mix(trim, vec3(0.03, 0.035, 0.04), 0.7), glazed);
+		albedo = mix(albedo, avg, far);
+		glow *= 1.0 - far;
+		rough = mix(rough, 0.85, far);
+		spec = mix(spec, 0.5, far);
+	}
+	// Contact shade at the foot of the wall, as SSAO gives High.
+	if (gfx_contact > 0.0) {
+		albedo *= mix(1.0, 0.6 + 0.4 * smoothstep(0.0, 1.1, p.y), gfx_contact);
 	}
 	ALBEDO = albedo;
 	EMISSION = glow;

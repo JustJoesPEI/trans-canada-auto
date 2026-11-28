@@ -18,7 +18,10 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // its cell, so a pixel only ever reads its own cell's.
 const float MARK_CELL = 6.0;
 
-uniform vec3 base_color : source_color = vec3(0.3, 0.3, 0.31);
+// 0.25: darker than the sidewalks and walls, so the bottom half of the
+// screen is the calm part of the picture, as streets are (0.3 read as a
+// light grey sheet in the sun).
+uniform vec3 base_color : source_color = vec3(0.25, 0.25, 0.26);
 
 varying vec3 wpos;
 

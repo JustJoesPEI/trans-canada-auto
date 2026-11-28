@@ -1149,12 +1149,14 @@ static func _weathered(c: Color, desat: float, dim: float) -> Color:
 static func _trim_srgb(trim: int) -> Color:
 	match trim:
 		Trim.CREAM:
-			return Color(0.88, 0.82, 0.68)
+			return Color(0.8, 0.75, 0.62)
 		Trim.GREEN:
 			return Color(0.17, 0.3, 0.21)
 		Trim.BLACK:
 			return Color(0.15, 0.14, 0.13)
-	return Color(0.92, 0.92, 0.89)
+	# Off-white, as the wall shader's (trim_color): paper white on dark
+	# brick was a hard bright edge on every cornice in town.
+	return Color(0.8, 0.8, 0.77)
 
 
 # --- walls and their trimmings -------------------------------------------------------------

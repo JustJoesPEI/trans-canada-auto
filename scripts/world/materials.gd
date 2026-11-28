@@ -43,13 +43,13 @@ func _init() -> void:
 	# Lots without anything mapped: worn grass and gravel, not a lawn.
 	lot_ground = _noisy(Color(0.46, 0.46, 0.38), 1.0, 0.68, 37)
 	grass = _noisy(Color(0.33, 0.46, 0.24), 1.0, 0.72, 41)
-	parking = _noisy(Color(0.31, 0.31, 0.32), 0.9, 0.75, 53)
+	parking = _noisy(Color(0.26, 0.26, 0.27), 0.9, 0.75, 53)
 	var paving := load("res://shaders/paving.gdshader") as Shader
 	# Squares and plazas: grey-buff stone flags. Paths: weathered brick.
 	pavers = ShaderMaterial.new()
 	pavers.shader = paving
-	pavers.set_shader_parameter("brick_color", Color(0.64, 0.61, 0.56))
-	pavers.set_shader_parameter("joint_color", Color(0.5, 0.48, 0.45))
+	pavers.set_shader_parameter("brick_color", Color(0.58, 0.55, 0.5))
+	pavers.set_shader_parameter("joint_color", Color(0.45, 0.43, 0.4))
 	pavers.set_shader_parameter("brick_length", 0.6)
 	pavers.set_shader_parameter("brick_width", 0.4)
 	path_brick = ShaderMaterial.new()
