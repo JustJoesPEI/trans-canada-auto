@@ -6,7 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/include/detail.gdshaderinc"
 
 uniform vec3 paint_color : source_color = vec3(0.9, 0.9, 0.87);
-uniform vec3 under_color : source_color = vec3(0.3, 0.3, 0.31);
+uniform vec3 under_color : source_color = vec3(0.25, 0.25, 0.26); // the asphalt's
 
 varying vec3 wpos;
 

@@ -44,6 +44,18 @@ extends Node
 ##              shown on the HUD: "Back the trailer up to the dock"),
 ##              on_reach: Callable(stop, job) (optional: load the order,
 ##              drop the car...)}]
+##             and for the beat card (BeatCard, all optional): title (the
+##             headline while you head there: "Pick up at Wren's Donuts";
+##             default the name), holding_title (while you hold still:
+##             "At the window"), arrive + arrive_radius (said once when
+##             you get that near the wrong way: still in the car for a
+##             stop on foot; default radius + 30 m), stamp (when it's
+##             done: "ORDER UP"; default BeatLines.STOP_STAMP), done_line
+##             (a note in pen when it's done: "The bag's on the seat")
+##   style     the beat card's look (BeatCard.STYLES; default the kind,
+##             then the company)
+##   done_stamp, cancel_line   the last beat's stamp ("DELIVERED") and
+##             what cancelling costs you, in its words (optional)
 ##   on_finish Callable(job, pay: int) (optional)
 ##   on_cancel Callable(job) (optional)
 ##   data      anything the job's own code wants to keep
@@ -71,6 +83,8 @@ var _told := -1 ## the stop whose wrong_way line was said
 var _held := -1 ## the stop whose holding line was said
 var _timer := 0.0
 var _panel: JobPanel
+var _card: BeatCard
+var _arrived := -1 ## the stop whose arrive line was said
 
 
 static func find(tree: SceneTree) -> Jobs:
@@ -86,10 +100,14 @@ func setup(who: Node3D, h: Node) -> void:
 	hud = h
 	_panel = JobPanel.new()
 	_panel.name = "JobPanel"
+	_card = BeatCard.new()
+	_card.name = "BeatCard"
 	if h != null:
 		h.add_child(_panel)
+		h.add_child(_card)
 	else:
 		add_child(_panel)
+		add_child(_card)
 
 
 func add_source(kind: String, fn: Callable) -> void:
@@ -132,9 +150,15 @@ func start(job: Dictionary) -> String:
 	_still = 0.0
 	_told = -1
 	_held = -1
+	_arrived = -1
 	_point_gps()
 	started.emit(job)
-	_title(str(job.get("title", "Job")), str(job.get("line", "")))
+	var first := stop()
+	var b := _heading(first)
+	b["quote"] = str(job.get("client_line", ""))
+	if str(b["quote"]) == "" and str(job.get("line", "")) != "":
+		b["quote"] = str(job["line"])
+	beat(b)
 	return ""
 
 
@@ -148,7 +172,8 @@ func cancel() -> void:
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call(job)
 	cancelled.emit(job)
-	_title("Job cancelled", str(job.get("title", "")))
+	beat({"head": BeatLines.CANCEL_HEAD, "sub": str(job.get("title", "")), "body": str(job.get("cancel_line", BeatLines.CANCEL_LINE)),
+		"stamp": BeatLines.CANCEL_STAMP, "bad": true}, job)
 
 
 ## What the job pays if finished now, and its parts:
@@ -200,7 +225,12 @@ func _process(delta: float) -> void:
 		near = Vector2(body.global_position.x - n.x, body.global_position.z - n.z).length() <= float(s.get("near_radius", 0.0))
 	if near and not right_way and _told != index and str(s.get("wrong_way", "")) != "":
 		_told = index
-		_title(str(s.get("name", "")), str(s["wrong_way"]))
+		_arrived = index
+		beat({"head": BeatLines.WRONG_WAY_HEAD, "sub": str(s.get("name", "")), "body": str(s["wrong_way"]), "warn": true})
+	if not right_way and _arrived != index and str(s.get("arrive", "")) != "" \
+			and flat <= float(s.get("arrive_radius", float(s.get("radius", 12.0)) + 30.0)):
+		_arrived = index
+		beat({"head": str(s.get("arrive_title", BeatLines.ARRIVE_HEAD)), "sub": str(s.get("address", s.get("name", ""))), "body": str(s["arrive"]), "warn": true})
 	var speed := (body as RigidBody3D).linear_velocity.length() if body is RigidBody3D else (player.get("velocity") as Vector3).length() if player.get("velocity") is Vector3 else 0.0
 	var inside := right_way and near and speed < STILL_SPEED
 	if inside:
@@ -208,15 +238,23 @@ func _process(delta: float) -> void:
 		if cb is Callable and (cb as Callable).is_valid() and not bool((cb as Callable).call(s, active)):
 			inside = false
 	_still = _still + step if inside else 0.0
-	if inside and _held != index and str(s.get("holding", "")) != "":
+	var wait := float(s.get("wait", 1.5))
+	if inside:
 		_held = index
-		_title(str(s.get("name", "")), str(s["holding"]))
-	if _still >= float(s.get("wait", 1.5)):
+		# A bar filling while you hold still, so you know it's counting.
+		if _card != null:
+			_card.progress("stop%d" % index, _still / wait, _stamped({"head": str(s.get("holding_title", s.get("name", ""))),
+				"sub": str(s.get("address", "")), "body": str(s.get("holding", BeatLines.HOLDING))}))
+	elif _card != null:
+		_card.end_progress("stop%d" % index)
+	if _still >= wait:
 		_reach()
 
 
 func _reach() -> void:
 	_still = 0.0
+	if _card != null:
+		_card.end_progress("stop%d" % index)
 	var s := stop()
 	s["done"] = true
 	var cb: Variant = s.get("on_reach")
@@ -230,8 +268,10 @@ func _reach() -> void:
 		_finish()
 		return
 	_point_gps()
-	var nxt := stop()
-	_title(str(nxt.get("name", "Next stop")), str(nxt.get("address", nxt.get("hint", ""))))
+	var b := _heading(stop())
+	b["stamp"] = str(s.get("stamp", BeatLines.STOP_STAMP))
+	b["quote"] = str(s.get("done_line", ""))
+	beat(b)
 
 
 func _finish() -> void:
@@ -243,16 +283,20 @@ func _finish() -> void:
 	var gs := get_tree().root.get_node("GameState")
 	gs.call("add_money", pay)
 	gs.call("add_job_done", str(job.get("kind", "job")))
+	var how := BeatLines.ON_TIME
+	if float(p.get("time", 1.0)) >= 1.1:
+		how = BeatLines.QUICK
+	elif float(p.get("time", 1.0)) < 0.9:
+		how = BeatLines.SLOW
+	var n := (job["stops"] as Array).size()
+	var b := _stamped({"head": "+%s" % CarModels.dollars(pay), "sub": str(job.get("title", "")), "body": how,
+		"step": n, "steps": n, "_all_done": true}, job)
+	b["stamp"] = str(job.get("done_stamp", BeatCard.style(str(b["style"])).get("done_stamp", BeatLines.DONE_STAMP)))
+	beat(b, job)
 	var cb: Variant = job.get("on_finish")
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call(job, pay)
 	finished.emit(job, pay)
-	var how := ""
-	if float(p.get("time", 1.0)) >= 1.1:
-		how = "quick"
-	elif float(p.get("time", 1.0)) < 0.9:
-		how = "slow"
-	_title("Job done: +%s" % CarModels.dollars(pay), ("%s, %s" % [str(job.get("title", "")), how]) if how != "" else str(job.get("title", "")))
 
 
 func _point_gps() -> void:
@@ -274,6 +318,38 @@ func _clear_gps(_job: Dictionary) -> void:
 		gps.clear()
 
 
-func _title(t: String, sub: String) -> void:
-	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", t, sub)
+## Says a beat of the job on the beat card, in the job's look, with the
+## stop you're on (`job`: the job it's about, default the one under way).
+func beat(b: Dictionary, job := {}) -> void:
+	if job.is_empty():
+		job = active
+	b = _stamped(b, job)
+	if _card != null:
+		_card.show_beat(b)
+	elif hud != null and hud.has_method("show_title"):
+		hud.call("show_title", str(b.get("head", "")), str(b.get("body", "")))
+
+
+## The job's look and the stop count on a beat.
+func _stamped(b: Dictionary, job := {}) -> Dictionary:
+	if job.is_empty():
+		job = active
+	var kind := str(job.get("kind", ""))
+	var company := str(job.get("company", kind.capitalize()))
+	var st := str(job.get("style", ""))
+	if st == "":
+		st = kind if BeatCard.STYLES.has(kind) else (company if BeatCard.STYLES.has(company) else "job")
+	b["style"] = st
+	if not b.has("company"):
+		b["company"] = company
+	if not b.has("steps"):
+		b["steps"] = (job.get("stops", []) as Array).size()
+		b["step"] = index + 1
+	return b
+
+
+## The beat for heading to a stop: where, and what to do there.
+func _heading(s: Dictionary) -> Dictionary:
+	var head := str(s.get("title", s.get("name", BeatLines.NEXT_HEAD)))
+	var addr := str(s.get("address", ""))
+	return _stamped({"head": head, "sub": addr if addr != "" and not head.contains(addr) else "", "body": str(s.get("hint", ""))})

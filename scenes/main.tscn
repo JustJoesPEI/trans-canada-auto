@@ -9,15 +9,15 @@
 
 [sub_resource type="ShaderMaterial" id="SkyClouds_sky"]
 shader = ExtResource("6_sky")
-shader_parameter/top_color = Color(0.2, 0.39, 0.68, 1)
+shader_parameter/top_color = Color(0.27, 0.43, 0.65, 1)
 shader_parameter/horizon_color = Color(0.64, 0.72, 0.8, 1)
 shader_parameter/ground_bottom = Color(0.5, 0.55, 0.6, 1)
 shader_parameter/ground_horizon = Color(0.6, 0.66, 0.72, 1)
 shader_parameter/sky_curve = 0.12
-shader_parameter/energy = 1.1
+shader_parameter/energy = 1.0
 shader_parameter/sun_angle_max = 20.0
 shader_parameter/sun_curve = 0.08
-shader_parameter/cover = 0.68
+shader_parameter/cover = 0.58
 
 [sub_resource type="Sky" id="Sky_main"]
 sky_material = SubResource("SkyClouds_sky")
@@ -31,7 +31,7 @@ ambient_light_sky_contribution = 0.55
 ambient_light_energy = 0.75
 reflected_light_source = 2
 tonemap_mode = 4
-tonemap_exposure = 1.05
+tonemap_exposure = 1.0
 tonemap_agx_contrast = 1.15
 ssao_enabled = true
 ssao_radius = 1.6
@@ -55,14 +55,11 @@ glow_hdr_threshold = 1.4
 glow_hdr_scale = 1.5
 fog_enabled = true
 fog_light_color = Color(0.62, 0.7, 0.8, 1)
-fog_light_energy = 0.9
+fog_light_energy = 0.75
 fog_sun_scatter = 0.12
-fog_density = 0.0016
-fog_aerial_perspective = 0.55
+fog_density = 0.0022
+fog_aerial_perspective = 0.7
 fog_sky_affect = 0.25
-adjustment_enabled = true
-adjustment_contrast = 1.04
-adjustment_saturation = 1.08
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")

@@ -31,6 +31,12 @@ static func named(id: String) -> AudioStream:
 	match id:
 		"garage_sting":
 			return garage_sting()
+		"bell":
+			return bell()
+		"beat_tick":
+			return beat_tick()
+		"beat_warn":
+			return beat_warn()
 	return null
 
 
@@ -70,6 +76,29 @@ static func coin() -> AudioStreamWAV:
 		if r > 0.0:
 			v += rng.randf_range(-1.0, 1.0) * exp(-r * 14.0) * 0.12 * (0.5 + 0.5 * signf(sin(TAU * 38.0 * r)))
 		return v)
+
+
+## The counter bell at the pickup window (BeatCard's SpudDash beats): one
+## bright strike with a long ring, a little out of tune like the real ones.
+static func bell() -> AudioStreamWAV:
+	return _make("bell", 0.9, func(t: float, _rng: RandomNumberGenerator) -> float:
+		var v := sin(TAU * 1720.0 * t) + 0.5 * sin(TAU * 2.76 * 1720.0 * t) * exp(-t * 6.0) + 0.3 * sin(TAU * 5.4 * 1720.0 * t) * exp(-t * 14.0)
+		return v * exp(-t * 4.2) * 0.28)
+
+
+## A job beat's small two-note tick (BeatCard, any job without its own).
+static func beat_tick() -> AudioStreamWAV:
+	return _make("beat_tick", 0.3, func(t: float, _rng: RandomNumberGenerator) -> float:
+		var f := 880.0 if t < 0.09 else 1320.0
+		var u := t if t < 0.09 else t - 0.09
+		return sin(TAU * f * t) * exp(-u * 22.0) * 0.3)
+
+
+## Doing it the wrong way (BeatCard's warning beats): a low double bonk.
+static func beat_warn() -> AudioStreamWAV:
+	return _make("beat_warn", 0.4, func(t: float, _rng: RandomNumberGenerator) -> float:
+		var u := fmod(t, 0.16)
+		return (_saw(220.0 * t) * 0.5 + sin(TAU * 110.0 * t)) * exp(-u * 18.0) * 0.22)
 
 
 ## A short pass/fail sting for the result: up for hired, down for failed.

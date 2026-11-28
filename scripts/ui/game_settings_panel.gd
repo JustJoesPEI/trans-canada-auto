@@ -1,7 +1,8 @@
 class_name GameSettingsPanel
 extends VBoxContainer
 ## The Settings page of the menu (TitleMenu): the graphics setting (Low,
-## Medium or High, picked from three, with what each is for), the volume,
+## Medium or High, picked from three, with what each is for), the
+## brightness (Graphics.set_brightness), the volume,
 ## the frame rate counter, and, once developer mode is on (DevMode), the
 ## switch to turn it off. Every change is saved straight away. Works with a
 ## controller: up and down between rows, left and right on the slider and
@@ -22,6 +23,8 @@ var _level_note: Label
 var _restart_note: Label
 var _volume: HSlider
 var _volume_value: Label
+var _bright: HSlider
+var _bright_value: Label
 var _fps: Button
 var _dev_title: Label
 var _dev: Button
@@ -61,30 +64,19 @@ func _ready() -> void:
 	_restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_restart_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(_restart_note)
+	var brow := _slider_row("Brightness", Graphics.BRIGHTNESS_MIN, Graphics.BRIGHTNESS_MAX, _set_brightness)
+	_bright = brow[0]
+	_bright_value = brow[1]
+	var bnote := _label("Middle is the Island as it's lit. Down for a bright screen or a long drive.", 18)
+	bnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bnote.custom_minimum_size = Vector2(ROW_WIDTH, 0)
+	add_child(bnote)
 	_fps = _button(_toggle_fps)
 	add_child(_fps)
 	add_child(_heading("Sound"))
-	var vrow := HBoxContainer.new()
-	vrow.custom_minimum_size = Vector2(ROW_WIDTH, 36)
-	vrow.add_theme_constant_override("separation", 12)
-	add_child(vrow)
-	var vname := _label("Volume", 20)
-	vname.custom_minimum_size = Vector2(200, 0)
-	vrow.add_child(vname)
-	_volume = HSlider.new()
-	_volume.min_value = 0.0
-	_volume.max_value = 1.0
-	_volume.step = 0.05
-	_volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_volume.custom_minimum_size = Vector2(240, 24)
-	_volume.focus_mode = Control.FOCUS_ALL
-	_volume.value_changed.connect(_set_volume)
-	vrow.add_child(_volume)
-	_volume_value = _label("", 20)
-	_volume_value.custom_minimum_size = Vector2(64, 0)
-	_volume_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vrow.add_child(_volume_value)
+	var vrow := _slider_row("Volume", 0.0, 1.0, _set_volume)
+	_volume = vrow[0]
+	_volume_value = vrow[1]
 	_dev_title = _heading("Developer")
 	add_child(_dev_title)
 	_dev = _button(func() -> void:
@@ -109,6 +101,9 @@ func refresh() -> void:
 	var s := get_tree().root.get_node_or_null("Sound") if is_inside_tree() else null
 	var v := float(s.get("volume")) if s != null else 1.0
 	_volume.set_value_no_signal(v)
+	var b := float(g.get("brightness")) if g != null else 1.0
+	_bright.set_value_no_signal(b)
+	_bright_value.text = _bright_text(b)
 	_volume_value.text = "%d%%" % roundi(v * 100.0)
 	_dev_title.visible = DevMode.on()
 	_dev.visible = DevMode.on()
@@ -158,6 +153,45 @@ func _set_volume(v: float) -> void:
 	if s != null:
 		s.call("set_volume", v)
 	_volume_value.text = "%d%%" % roundi(v * 100.0)
+
+
+func _set_brightness(b: float) -> void:
+	var g := _graphics()
+	if g != null:
+		g.call("set_brightness", b)
+	_bright_value.text = _bright_text(b)
+
+
+## As a step from the middle: "0", "+2", "-3" (each 0.05 of exposure).
+func _bright_text(b: float) -> String:
+	var steps := roundi((b - 1.0) / 0.05)
+	return "%+d" % steps if steps != 0 else "0"
+
+
+## A name, a slider and its value on one row: [slider, value label].
+func _slider_row(text: String, lo: float, hi: float, changed: Callable) -> Array:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(ROW_WIDTH, 36)
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var name_l := _label(text, 20)
+	name_l.custom_minimum_size = Vector2(200, 0)
+	row.add_child(name_l)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 0.05
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sl.custom_minimum_size = Vector2(240, 24)
+	sl.focus_mode = Control.FOCUS_ALL
+	sl.value_changed.connect(changed)
+	row.add_child(sl)
+	var value := _label("", 20)
+	value.custom_minimum_size = Vector2(64, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	return [sl, value]
 
 
 func _heading(text: String) -> Label:

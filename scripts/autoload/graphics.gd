@@ -88,6 +88,11 @@ const NAMES := {Level.LOW: "Low", Level.MEDIUM: "Medium", Level.HIGH: "High"}
 const SAVE_PATH := "user://graphics.cfg"
 
 var level := Level.HIGH
+## The player's Brightness (Settings): a multiplier on each scene's own
+## exposure, saved with the level. 1 is the town as it's lit.
+var brightness := 1.0
+const BRIGHTNESS_MIN := 0.7
+const BRIGHTNESS_MAX := 1.3
 
 var _label: Label
 var _label_time := 0.0
@@ -148,6 +153,9 @@ const FIRST_FIT_AFTER := 1.0
 
 func _ready() -> void:
 	level = _load_level()
+	var saved_b := ConfigFile.new()
+	if saved_b.load(SAVE_PATH) == OK:
+		brightness = clampf(float(saved_b.get_value("graphics", "brightness", 1.0)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if a == "--graphics=low":
 			level = Level.LOW
@@ -588,6 +596,18 @@ func level_name(l := -1) -> String:
 	return str(NAMES.get(level if l < 0 else l, "High"))
 
 
+## The Brightness slider (Settings): every scene's exposure times `b`, at
+## once, and remembered.
+func set_brightness(b: float) -> void:
+	brightness = clampf(b, BRIGHTNESS_MIN, BRIGHTNESS_MAX)
+	for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		_apply_to(node)
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("graphics", "brightness", brightness)
+	cfg.save(SAVE_PATH)
+
+
 ## The next level down, wrapping from Low back to High (F10, the menu).
 func cycle() -> void:
 	set_level(Level.HIGH if level == Level.LOW else ((level - 1) as Level))
@@ -679,6 +699,9 @@ func _apply_mesh_lod() -> void:
 
 func _apply_shader_detail() -> void:
 	RenderingServer.global_shader_parameter_set("gfx_detail", 0.0 if level == Level.LOW else 1.0)
+	# Without SSAO (Low and Medium) the walls shade their own feet, for
+	# nothing (building_wall_body.gdshaderinc), so the town isn't flat.
+	RenderingServer.global_shader_parameter_set("gfx_contact", 0.0 if level == Level.HIGH else 1.0)
 
 
 func _apply_to(node: Node) -> void:
@@ -695,6 +718,10 @@ func _apply_to(node: Node) -> void:
 		# Compatibility renderer from warning about it.
 		env.ssil_enabled = high and RenderingServer.get_current_rendering_method() == "forward_plus"
 		env.glow_enabled = not low
+		# The player's Brightness, on the scene's own exposure.
+		if not env.has_meta("exposure"):
+			env.set_meta("exposure", env.tonemap_exposure)
+		env.tonemap_exposure = float(env.get_meta("exposure")) * brightness
 		# The sky's lighting (ambient light and reflections) is a cube map
 		# with its blurred levels: 256 a side by default. On Low, 64 lights
 		# the town the same (the ambient is from its blurriest levels) for a

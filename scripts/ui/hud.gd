@@ -24,6 +24,10 @@ extends CanvasLayer
 
 ## s the key hints stay up, and fades over.
 const HELP_TIME := 10.0
+## After the first two times on foot or in a car, the keys are a reminder,
+## not a lesson: a short look, then gone (they come back on every get in
+## and out, and a block of text in the corner is one more thing to read).
+const HELP_TIME_AGAIN := 4.0
 const HELP_FADE := 1.5
 ## px from the screen's edges.
 const EDGE := Vector2(24, 18)
@@ -40,6 +44,7 @@ var _street_fade := 1.0
 var _help: RichTextLabel
 var _help_kind := ""
 var _help_time := HELP_TIME
+var _help_shown := {} ## times each kind of key hints has come up
 var _drove := false
 var _timer := 0.0
 var _prompt_panel: PanelContainer
@@ -485,7 +490,8 @@ func _build_street() -> void:
 
 func _show_help(kind: String) -> void:
 	_help_kind = kind
-	_help_time = HELP_TIME
+	_help_shown[kind] = int(_help_shown.get(kind, 0)) + 1
+	_help_time = HELP_TIME if int(_help_shown[kind]) <= 2 else HELP_TIME_AGAIN
 	_help.visible = true
 	_help.modulate.a = 1.0
 	_fill_help()
