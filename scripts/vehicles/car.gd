@@ -1591,6 +1591,7 @@ func set_rail(on: bool) -> void:
 		return
 	if on:
 		rail = true
+		_sway_accel = Vector3.ZERO # (not worked out on rails: the tyre sound reads it)
 		if _swaying:
 			# The autopilot tips the whole car on rails: the body level on it.
 			_swaying = false
@@ -1816,6 +1817,14 @@ func _read_controls(delta: float) -> void:
 	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
 	if stick:
 		steer_target = _stick_steer(steer_target)
+	if (driver != null and ai_controls == null) or steer_weight == 1:
+		# The weight in the wheel: it eases into a turn and out of it, slower
+		# the heavier the vehicle (STEER_EASE), rather than starting and
+		# stopping dead.
+		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / _steer_ease_time()))
+		steer_target = _steer_eased
+	else:
+		_steer_eased = steer_target
 	var st: Dictionary = spec["steering"]
 	# Steering wheel: turns in at its speed, centres a bit faster.
 	var rate := float(st["speed"]) if absf(steer_target) > absf(_steer_in) and signf(steer_target) == signf(_steer_in) or _steer_in == 0.0 else float(st["return"])
@@ -1860,6 +1869,23 @@ func _read_controls(delta: float) -> void:
 		_throttle = 0.0
 	brake_applied = _brake
 	handbrake_on = _handbrake
+
+
+## The weight in the player's steering (seconds the wheel takes to ease
+## into a turn): a light car's is barely there, a big SUV's you feel, a
+## truck's or a bus's takes a moment to wind on. Not the computer drivers'
+## (traffic is tuned to its steering as it is).
+const STEER_EASE := Vector2(0.045, 0.1) ## at 1000 kg and 3000 kg
+const STEER_EASE_HEAVY := 0.17 ## by 9000 kg
+var _steer_eased := 0.0
+## The weight in the steering for a computer driver too: 1 (tools), or -1
+## (the usual: only a person's).
+var steer_weight := -1
+
+
+func _steer_ease_time() -> float:
+	return lerpf(STEER_EASE.x, STEER_EASE.y, smoothstep(1000.0, 3000.0, mass)) \
+		+ (STEER_EASE_HEAVY - STEER_EASE.y) * smoothstep(3000.0, 9000.0, mass)
 
 
 ## A stick, not a key: the wheel follows it this much quicker. The steering
