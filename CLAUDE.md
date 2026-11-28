@@ -128,7 +128,7 @@ the title card, notepad, captions and result sheet without the town.
 code (`--chase` with `--fixed-fps 40` hears it as the game does at a
 lower frame rate). After changing the controller's rumble
 (`DriveRumble`, `Rumble`) or what it reads off the car (tyre slide,
-springs, ground kinds, revs), `tools/rumble_drive.gd` drives a test strip
+springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
 (kerbs, a swerve, gravel, grass, a handbrake turn, a wall) and says what
 each motor got and how often it went out to the controller, with no
 controller needed (`--physics=30` as Low; `--car=` for a bus or a

@@ -9,7 +9,7 @@ extends SceneTree
 ## kerbs, swerves hard at speed (the tyres at their limit), runs onto
 ## gravel and then rough grass, throws a handbrake turn, and drives into a
 ## wall. For each part: the most and the average each motor got, what made
-## it (grip, ground, engine, kicks, thud), and how often it went out to the
+## it (grip, ground, kicks, thud), and how often it went out to the
 ## controller (Rumble.hold sends only on a change you'd feel). It fails if
 ## a part that should be quiet isn't, or one that should be felt isn't, and
 ## says how long DriveRumble.step takes. --trace prints every step.
