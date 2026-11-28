@@ -124,5 +124,6 @@ Baron, Gulf and Budget Lodge all were).
 - Police radio: `scripts/police/radio_lines.gd`; jail: `scripts/wanted/jail_lines.gd`
 - The Boo-Boo Bus, the Brigade, people hurt and the banter: `scripts/emergency/emergency_lines.gd`
 - SpudDash: `scripts/economy/spuddash_lines.gd`
+- The beat card (the ticket that drops in at each step of a job or mission: ORDER UP, DELIVERED, CANCELLED): its plain defaults in `scripts/missions/beat_lines.gd`, a job's own on its stops (`title`, `holding`, `arrive`, `stamp`, `done_line`; SpudDash's in `spuddash_lines.gd`). Headline plain and clear, the dry line in the pen note at the bottom
 - Missions: `scripts/missions/*_lines.gd` (The Garage, Tenner's driving test: `garage_lines.gd`). Each homage mission gets its own title card look too (`TitleCard.STYLES`)
 - World brands: the README's table
