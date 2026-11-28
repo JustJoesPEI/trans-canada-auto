@@ -1875,8 +1875,8 @@ func _read_controls(delta: float) -> void:
 ## into a turn): a light car's is barely there, a big SUV's you feel, a
 ## truck's or a bus's takes a moment to wind on. Not the computer drivers'
 ## (traffic is tuned to its steering as it is).
-const STEER_EASE := Vector2(0.045, 0.1) ## at 1000 kg and 3000 kg
-const STEER_EASE_HEAVY := 0.17 ## by 9000 kg
+const STEER_EASE := Vector2(0.03, 0.08) ## at 1000 kg and 3000 kg
+const STEER_EASE_HEAVY := 0.16 ## by 9000 kg
 var _steer_eased := 0.0
 ## The weight in the steering for a computer driver too: 1 (tools), or -1
 ## (the usual: only a person's).
