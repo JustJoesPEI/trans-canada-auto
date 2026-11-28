@@ -133,7 +133,10 @@ springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
 each motor got and how often it went out to the controller, with no
 controller needed (`--physics=30` as Low; `--car=` for a bus or a
 truck). A pad's steering (`Car._stick_steer`) is on a lap in
-`tools/hot_lap.gd -- --pad` (`--old-stick` compares).
+`tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
+diving and squatting you see (`Car._sway_body`: drawn only, over the
+springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
+`tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
 
 ## Server budget
 

@@ -101,6 +101,11 @@ var follow_rate := 2.5
 @export var drive_fov := 60.0 ## a touch wider than on foot; much wider stretches the road ahead and makes it look longer
 @export var drive_fov_boost := 6.0 ## extra degrees at highway speed
 @export var drive_shake := 0.03 ## metres of shake at full speed
+## Speeding up, the car pulls away from the view before it catches up;
+## braking, the view closes in on it: metres per g of speeding up or
+## slowing down (from the car's smoothed speed, so it doesn't twitch).
+@export var drive_surge := 0.7
+@export var drive_surge_time := 0.25 ## seconds the view takes to feel it
 
 @export_group("Driver's seat")
 @export var cockpit_fov := 62.0
@@ -110,6 +115,8 @@ var follow_rate := 2.5
 
 ## A knock felt through the car (a crash, a hard landing), 0..1, dying away.
 var _jolt := 0.0
+var _surge := 0.0 ## smoothed g of speeding up (+) or slowing down (-), driving
+var _surge_speed := -1.0
 var _jolt_seed := 0.0
 var _kick := Vector2.ZERO ## radians the view is kicked up (x) and sideways (y), springing back
 
@@ -184,6 +191,8 @@ func snap_to_target() -> void:
 	_focus_vel = Vector3.ZERO
 	_last_target_pos = target.global_position
 	_target_vel = Vector3.ZERO
+	_surge = 0.0
+	_surge_speed = -1.0
 	_ahead = Vector3.ZERO
 	_ahead_vel = Vector3.ZERO
 	_distance = _user_distance
@@ -437,6 +446,7 @@ func _process(delta: float) -> void:
 	if moved.length() > 25.0 or vel.length() > 120.0:
 		vel = Vector3.ZERO
 		rise = 0.0
+		_surge_speed = -1.0 # (not a stop)
 	# Driving, the grade underfoot (held while crawling, where it can't be read).
 	if auto_follow_yaw and vel.length() > 2.0:
 		var g := clampf(rise / vel.length(), -0.3, 0.3)
@@ -465,6 +475,17 @@ func _process(delta: float) -> void:
 	var riding := _target_riding()
 	var aim_d := passenger_aim_distance if riding else aim_distance
 	var want_distance := lerpf(lerpf(_user_distance + run_pull_back * run_t, aim_d, _aim_t), scope_distance, scope_amount)
+	if auto_follow_yaw:
+		# The car's speeding up or slowing down (m/s each s), along where it
+		# goes, from the smoothed speed above.
+		var sp := _target_vel.length()
+		var g := clampf((sp - _surge_speed) / delta / 9.81, -1.2, 1.2) if _surge_speed >= 0.0 else 0.0
+		_surge_speed = sp
+		_surge = lerpf(_surge, g, 1.0 - exp(-delta / drive_surge_time))
+		want_distance += _surge * drive_surge
+	else:
+		_surge = 0.0
+		_surge_speed = -1.0
 	var d := _spring(_distance, _distance_vel, want_distance, lerpf(0.35, 0.1, _aim_t), delta)
 	_distance = d[0]
 	_distance_vel = d[1]
