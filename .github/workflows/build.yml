@@ -6,6 +6,15 @@
 #   * Settings > Secrets and variables > Actions > Secrets: BUTLER_API_KEY
 #   * Settings > Secrets and variables > Actions > Variables: ITCH_GAME,
 #     for example  justjoespei/trans-canada-auto
+#
+# The jobs, so a push takes about as long as its slowest check rather than
+# all of them end to end:
+#   native     the native library, kept between runs (rebuilt only when
+#              native/ changes: about 8 minutes when it does)
+#   build      the quick checks, the export, the download on the run's page
+#   memory     graphics memory on Low  } drawn in software: the slow ones,
+#   draw-calls draw calls on Low       } each on its own machine
+#   publish    to itch.io, only once all of the above have passed
 name: Build and publish
 
 on:
@@ -17,15 +26,52 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GODOT: "4.7.2"
+
 jobs:
-  build:
+  native:
     runs-on: ubuntu-latest
-    env:
-      GODOT: "4.7.2"
-      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-      ITCH_GAME: ${{ vars.ITCH_GAME }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: The native library from an earlier run, if native/ hasn't changed since
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: native/bin
+          key: native-${{ runner.os }}-${{ hashFiles('native/src/**', 'native/SConstruct', 'native/build.sh', 'native/tca_native.gdextension') }}
+
+      - name: Build the native library for Windows, and Linux for the checks (native/README.md)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mingw-w64 scons > /dev/null
+          native/build.sh windows
+          native/build.sh linux
+
+      - name: Both libraries are there
+        run: |
+          ls -l native/bin
+          test -f native/bin/libtca_native.linux.template_release.x86_64.so
+          test -f native/bin/libtca_native.windows.template_release.x86_64.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-bin
+          path: native/bin
+          retention-days: 1
+
+  build:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-bin
+          path: native/bin
 
       - name: Get Godot and its export templates (checked against Godot's own checksums)
         run: |
@@ -42,13 +88,6 @@ jobs:
             'templates/version.txt' 'templates/windows_release_x86_64*' -d $dest
           rm Godot_v${GODOT}-stable_export_templates.tpz
 
-      - name: Build the native library for Windows, and Linux for the server check (native/README.md)
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mingw-w64 scons > /dev/null
-          native/build.sh windows
-          native/build.sh linux
-
       - name: Import the project
         run: ./godot --headless --path . --import
 
@@ -64,23 +103,6 @@ jobs:
         run: |
           ./godot --headless --fixed-fps 60 --path . --script res://tools/traffic_server.gd \
             -- --players=48 --fill=30 --secs=30 --budget
-
-      - name: Check the graphics memory on Low (tools/memory_budget.gd)
-        # Drawn in software (Mesa's lavapipe) under a virtual screen: the
-        # headless renderer has no graphics memory to measure.
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
-          xvfb-run -a -s "-screen 0 1920x1080x24" ./godot --rendering-driver vulkan \
-            --resolution 1920x1080 --path . --script res://tools/memory_budget.gd -- --graphics=low
-
-      - name: Check the draw calls at the busiest spots on Low (tools/view_budget.gd)
-        # Each setting has a budget (Graphics.DRAW_CALL_BUDGET); Low is the
-        # tightest. The calls don't depend on the size of the window.
-        run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" ./godot --rendering-driver vulkan \
-            --resolution 960x540 --fixed-fps 60 --path . --script res://tools/view_budget.gd \
-            -- --graphics=low --budget
 
       - name: Shape the ground ahead of time, so the game loads it (tools/bake_ground.gd)
         run: ./godot --headless --path . --script res://tools/bake_ground.gd
@@ -99,6 +121,62 @@ jobs:
 
       - name: Keep the build on this run's page
         uses: actions/upload-artifact@v4
+        with:
+          name: TransCanadaAuto-windows
+          path: build/windows
+
+  # The two checks drawn in software (Mesa's lavapipe) under a virtual
+  # screen: the headless renderer has no graphics memory or draw calls to
+  # measure. Each on its own machine, alongside the build.
+  drawn:
+    needs: native
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Check the graphics memory on Low (tools/memory_budget.gd)
+            args: --resolution 1920x1080 --path . --script res://tools/memory_budget.gd -- --graphics=low
+          # Each setting has a budget (Graphics.DRAW_CALL_BUDGET); Low is the
+          # tightest. The calls don't depend on the size of the window.
+          - check: Check the draw calls at the busiest spots on Low (tools/view_budget.gd)
+            args: --resolution 960x540 --fixed-fps 60 --path . --script res://tools/view_budget.gd -- --graphics=low --budget
+    name: ${{ matrix.check }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-bin
+          path: native/bin
+
+      - name: Get Godot (checked against Godot's own checksums) and the software renderer
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSLO $base/Godot_v${GODOT}-stable_linux.x86_64.zip
+          curl -sSLO $base/SHA512-SUMS.txt
+          grep -E " Godot_v${GODOT}-stable_linux.x86_64.zip$" SHA512-SUMS.txt | sha512sum -c
+          unzip -q Godot_v${GODOT}-stable_linux.x86_64.zip
+          mv Godot_v${GODOT}-stable_linux.x86_64 godot
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
+
+      - name: Import the project
+        run: ./godot --headless --path . --import
+
+      - name: ${{ matrix.check }}
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./godot --rendering-driver vulkan ${{ matrix.args }}
+
+  publish:
+    needs: [build, drawn]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - uses: actions/download-artifact@v4
         with:
           name: TransCanadaAuto-windows
           path: build/windows
