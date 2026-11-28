@@ -95,6 +95,9 @@ var speed := 0.0
 ## computer drivers, whose driving is tuned to the plain car), 1 always,
 ## 0 never.
 var steer_assist := -1
+## Steering from a stick (_stick_steer): 1 always, 0 never, -1 (the usual)
+## when the player drives with a controller. Tools set it.
+var stick_steer := -1
 var traction_assist := -1
 ## 0..1, how fast it's going (full at about 150 km/h), for the camera.
 var run_amount := 0.0
@@ -1454,6 +1457,9 @@ func _physics_step(delta: float) -> void:
 		crashed.emit(jolt)
 		_jolt_camera(clampf((jolt - 3.0) / 12.0, 0.15, 1.0))
 	_last_velocity = linear_velocity
+	if driver != null and ai_controls == null and not TrafficDensity.server:
+		# (The knock only as it counts for a crash, above: not a car just placed.)
+		DriveRumble.step(self, delta, jolt if not freeze and _age > 0.1 else 0.0) # (returns at once without a controller)
 	if not TrafficDensity.server:
 		_animate(delta) # (wheels turning: a server draws nothing)
 	_update_lamps()
@@ -1686,9 +1692,14 @@ func _read_controls(delta: float) -> void:
 		brake_in = Input.get_action_strength("brake_reverse")
 		steer_target = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 		_handbrake = Input.is_action_pressed("handbrake")
+	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
+	if stick:
+		steer_target = _stick_steer(steer_target)
 	var st: Dictionary = spec["steering"]
 	# Steering wheel: turns in at its speed, centres a bit faster.
 	var rate := float(st["speed"]) if absf(steer_target) > absf(_steer_in) and signf(steer_target) == signf(_steer_in) or _steer_in == 0.0 else float(st["return"])
+	if stick:
+		rate *= STICK_RATE
 	_steer_in = move_toward(_steer_in, steer_target, rate * delta)
 	var kmh := absf(speed) * 3.6
 	# Less lock the faster it goes, down to high_speed_degrees by lock_kmh
@@ -1728,6 +1739,26 @@ func _read_controls(delta: float) -> void:
 		_throttle = 0.0
 	brake_applied = _brake
 	handbrake_on = _handbrake
+
+
+## A stick, not a key: the wheel follows it this much quicker. The steering
+## wheel's own speed (CarModels "steering" speed and return) is there to
+## turn a key's all-or-nothing into a turn of the wheel; a stick already
+## goes over at the thumb's speed, and a wheel that trails it feels like
+## steering through a sponge.
+const STICK_RATE := 1.6
+## At speed, how much of the stick's travel is the fine part: the first
+## half of the stick turns the wheel about a third of the way (lane changes,
+## a long bend on the highway), the rest goes to full lock. Parking and
+## tight turns it's straight across (STICK_CURVE_KMH).
+const STICK_CURVE := 0.5
+const STICK_CURVE_KMH := Vector2(25.0, 90.0)
+
+
+## The stick's steer (-1..1) through the response curve above.
+func _stick_steer(x: float) -> float:
+	var k := STICK_CURVE * smoothstep(STICK_CURVE_KMH.x, STICK_CURVE_KMH.y, absf(speed) * 3.6)
+	return x * (1.0 - k + k * x * x)
 
 
 ## Engine torque (N m) at an rpm, from the curve.

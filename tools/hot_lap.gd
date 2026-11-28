@@ -6,7 +6,7 @@ extends SceneTree
 ## seat: hard stops (the car losing most of its speed at once), spins,
 ## launches into the air, getting stuck, and tipping; and how the lap went.
 ##
-##   godot --headless --fixed-fps 60 --path . --script res://tools/hot_lap.gd -- [--lap=downtown] [--car=pony_gt] [--kmh=110] [--no-traffic] [--driver=human|autopilot] [--pad]
+##   godot --headless --fixed-fps 60 --path . --script res://tools/hot_lap.gd -- [--lap=downtown] [--car=pony_gt] [--kmh=110] [--no-traffic] [--driver=human|autopilot] [--pad [--old-stick]]
 ##
 ## The "human" driver (the default) drives the way a player does: along the
 ## route as the GPS draws it, turning in late and cutting corners, the
@@ -126,6 +126,9 @@ func _run() -> void:
 		# Steered as the player's car is (not as the computer drivers').
 		car.steer_assist = 0 if args.has("no-assist") else 1
 		car.traction_assist = car.steer_assist
+		# A pad's steering goes through the stick's curve and quicker wheel,
+		# as the game has it (--old-stick: without, to compare).
+		car.stick_steer = 1 if human.pad and not args.has("old-stick") else 0
 		human.arrived.connect(func() -> void: arrived[0] = true)
 		ap = human
 	await _wait(1.5)

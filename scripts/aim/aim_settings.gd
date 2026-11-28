@@ -46,7 +46,8 @@ const MOUSE_MAX := 3.0
 const MOUSE_SECTION := "mouse"
 static var mouse_sensitivity := DEFAULT_MOUSE
 static var invert_y := false
-## The controller's rumble (Rumble): shots, hits, being hit.
+## The controller's rumble (Rumble): shots, hits, being hit, and the feel
+## of the car (DriveRumble).
 static var vibration := true
 ## The police aim-in snap. Not saved: events turn it off while they run
 ## (and put it back after).
