@@ -38,6 +38,9 @@ func _run() -> void:
 		quit(1)
 		return
 	TrafficManager.autostart = false
+	# Every near traffic car a real car: on rails (TrafficManager, "on
+	# rails") there are no car physics, wheel probes or steering to compare.
+	TrafficManager.rails_on = false
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 	current_scene = _main
