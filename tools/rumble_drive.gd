@@ -226,16 +226,21 @@ func _report() -> void:
 				made.append("%s %.2f" % [k, st["parts"][k]])
 		print("%-10s %6.0f   %.2f/%.2f   %.2f/%.2f  %4d (%4.1f/s)  %s" % [p, st["kmh"], st["wmax"], st["w"] / n, st["smax"], st["s"] / n,
 			st.get("sends", 0), float(st.get("sends", 0)) / secs, ", ".join(made)])
-	# What should be felt, and what shouldn't.
+	# What should be felt, and what shouldn't: still driving normally (no
+	# engine, no gears, not pulling away hard or a steady cruise), a hint at
+	# the steering help's limit, light off the road, kerbs and crashes the
+	# strong moments.
 	_expect("idle", "wmax", 0.0, 0.05, "idling should be still")
-	_expect("cruise", "wmax", 0.0, 0.15, "a steady cruise should be close to still")
-	_expect("cruise", "smax", 0.0, 0.1, "a steady cruise should be close to still")
-	_expect("kerbs", "smax", 0.25, 2.0, "the kerbs should knock")
-	_expect("gravel", "smax", 0.1, 2.0, "gravel should rumble")
-	_expect("grass", "smax", 0.15, 2.0, "rough grass should rumble")
-	_expect("swerve", "wmax", 0.15, 0.6, "full lock at speed is at the tyres' limit: felt")
-	_expect("handbrake", "wmax", 0.3, 2.0, "a handbrake slide should buzz")
-	_expect("crash", "smax", 0.4, 2.0, "the crash should thud")
+	_expect("launch", "wmax", 0.0, 0.15, "pulling away hard isn't a burnout")
+	_expect("pull", "wmax", 0.0, 0.15, "speeding up should be still")
+	_expect("cruise", "wmax", 0.0, 0.05, "a steady cruise should be still")
+	_expect("cruise", "smax", 0.0, 0.05, "a steady cruise should be still")
+	_expect("kerbs", "smax", 0.2, 0.6, "the kerbs should knock, not slam")
+	_expect("swerve", "wmax", 0.0, 0.25, "full lock with the help on: a hint at most")
+	_expect("gravel", "smax", 0.05, 0.35, "gravel: a light rumble")
+	_expect("grass", "smax", 0.08, 0.45, "rough grass: a light rumble")
+	_expect("handbrake", "wmax", 0.25, 2.0, "a handbrake slide should buzz")
+	_expect("crash", "smax", 0.3, 1.0, "the crash should thud (a bus less: it hardly slows)")
 	_expect("out", "wmax", 0.0, 0.001, "out of the car it should stop")
 	for p in _order:
 		var st: Dictionary = _stats[p]
