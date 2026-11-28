@@ -143,6 +143,8 @@ func _candidates() -> Array[Car]:
 			continue
 		if c.ai_controls != null or not c.stalled or level > 0:
 			continue
+		if c.owner_id == "tow_job":
+			continue # waiting for the player's own Delayed & Lost tow
 		if pl != null and pl.global_position.distance_to(c.global_position) < LEFT_BY:
 			continue
 		var p := Vector2(c.global_position.x, c.global_position.z)
