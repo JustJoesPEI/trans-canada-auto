@@ -1055,3 +1055,81 @@ func _cagedump(out: String) -> void:
 		f.store_string(JSON.stringify(b.cage(id)))
 		f.close()
 		print("LAB cage ", id)
+
+
+# --- the faceted people (Joe's pick: flat facets, adult, deadpan) ------------------------------
+
+const FacetPerson := preload("res://tools/style_lab/facet_person.gd")
+
+
+## Everyone, not just men: the cast plus women, an older man, a teenager,
+## Tenner and the FIP, with the faceted-only keys (figure, beard, glasses).
+func _facet_cast() -> Dictionary:
+	var c := _cast()
+	var rng := RandomNumberGenerator.new()
+	var civ := [c[0], c[1], c[2], c[3]]
+	c[1]["beard"] = "full"
+	c[0]["talking"] = true
+	c[3]["moustache"] = true
+	var w1 := {"skin": Color(0.58, 0.4, 0.28), "hair": Color(0.1, 0.08, 0.07), "height": 1.66, "build": 0.9, "hair_style": 1, "figure": "f", "talking": true,
+		"outfit": {"hat": {"kind": "none"}, "top": {"kind": "jacket", "color": Color.html("#2c5a7a")},
+			"bottom": {"kind": "jeans", "color": Color(0.16, 0.2, 0.3)}, "shoes": {"kind": "boots", "color": Color(0.2, 0.13, 0.08)}}}
+	var w2 := {"skin": Color(0.95, 0.8, 0.69), "hair": Color(0.72, 0.58, 0.36), "height": 1.63, "build": 0.88, "hair_style": 1, "figure": "f",
+		"outfit": {"hat": {"kind": "toque", "color": Color.html("#f2c230")}, "top": {"kind": "hoodie", "color": Color.html("#1f6b45"), "print": "spud_co"},
+			"bottom": {"kind": "joggers", "color": Color(0.2, 0.2, 0.22)}, "shoes": {"kind": "sneakers", "color": Color(0.92, 0.92, 0.9)}}}
+	var w3 := {"skin": Color(0.76, 0.57, 0.43), "hair": Color(0.62, 0.6, 0.58), "height": 1.6, "build": 0.95, "hair_style": 1, "figure": "f", "glasses": Color(0.1, 0.08, 0.08),
+		"outfit": {"hat": {"kind": "none"}, "top": {"kind": "flannel", "color": Color.html("#b5482e"), "trim": Color(0.1, 0.08, 0.08)},
+			"bottom": {"kind": "trousers", "color": Color(0.3, 0.28, 0.24)}, "shoes": {"kind": "boots", "color": Color(0.12, 0.1, 0.09)}}}
+	var old := {"skin": Color(0.87, 0.69, 0.57), "hair": Color(0.8, 0.79, 0.76), "height": 1.72, "build": 1.08, "hair_style": 2, "beard": "full", "glasses": Color(0.3, 0.22, 0.12),
+		"outfit": {"hat": {"kind": "cap", "color": Color.html("#1f6b45"), "print": "tim_hardlys"}, "top": {"kind": "jacket", "color": Color(0.45, 0.36, 0.2)},
+			"bottom": {"kind": "trousers", "color": Color(0.25, 0.25, 0.27)}, "shoes": {"kind": "boots", "color": Color(0.1, 0.09, 0.08)}}}
+	var teen := {"skin": Color(0.4, 0.27, 0.19), "hair": Color(0.1, 0.08, 0.07), "height": 1.62, "build": 0.9, "hair_style": 0, "mohawk": true,
+		"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color.html("#f2efe6"), "print": "island_time"},
+			"bottom": {"kind": "shorts", "color": Color(0.2, 0.22, 0.26)}, "shoes": {"kind": "sneakers", "color": Color.html("#b5482e")}}}
+	rng.seed = hash("fip")
+	var fip := Officer.uniform("fip", rng)
+	var tenner := {
+		"skin": Color(0.87, 0.69, 0.57), "hair": Color(0.2, 0.13, 0.08), "hair_style": 0,
+		"height": 1.8, "build": 1.06, "sideburns": true, "shades": Color(0.1, 0.07, 0.04), "moustache": true,
+		"outfit": {"hat": {"kind": "none", "color": Color(0.1, 0.1, 0.1)}, "top": {"kind": "jacket", "color": Color(0.29, 0.16, 0.07)},
+			"bottom": {"kind": "trousers", "color": Color(0.24, 0.19, 0.14)}, "shoes": {"kind": "boots", "color": Color(0.16, 0.1, 0.06)}}}
+	var cop: Dictionary = c[4]
+	cop["figure"] = "f"
+	cop["hair_style"] = 1
+	return {"civ": [civ[0], w1, civ[1], w2, old, w3, civ[2], teen, civ[3]], "uni": [tenner, cop, fip, c[5], c[6]]}
+
+
+func _facet(out: String) -> void:
+	_studio()
+	var sets := _facet_cast()
+	for which: String in ["now", "facet"]:
+		for row: String in ["civ", "uni"]:
+			var looks: Array = sets[row]
+			var people := []
+			var w := (looks.size() - 1) * 0.82
+			for i in looks.size():
+				var m: HumanoidModel = FacetPerson.new() if which == "facet" else HumanoidModel.new()
+				m.set_appearance(looks[i])
+				_stage.add_child(m)
+				m.position = Vector3(-w * 0.5 + i * 0.82, 0.0, 0.0)
+				m.rotation.y = PI - 0.3
+				people.append(m)
+			await process_frame
+			var tri := 0
+			for m: HumanoidModel in people:
+				tri = maxi(tri, _tris(m.mesh_instance.mesh))
+			print("LAB facet %s %s: up to %d triangles a person" % [which, row, tri])
+			_look_at(Vector3(0.0, 1.0, w * 0.62 + 2.6), Vector3(0.0, 0.9, 0.0), 34.0)
+			await _shot("%s/facet_%s_%s.png" % [out, which, row], 4)
+			# Faces, four of them up close.
+			for i: int in ([0, 1, 4, 5] if row == "civ" else [0, 1, 3, 4]):
+				var m: HumanoidModel = people[i]
+				var h := float(looks[i].get("height", 1.75)) / 1.75
+				var p := m.position
+				var dir := Vector3(sin(PI - 0.3 + PI), 0.0, cos(PI - 0.3 + PI))
+				dir = Vector3(-sin(m.rotation.y), 0.0, -cos(m.rotation.y))
+				_look_at(p + dir * 0.75 + Vector3(0.12, 1.66 * h + 0.03, 0), p + Vector3(0, 1.64 * h, 0), 26.0)
+				# Hide the neighbours behind.
+				await _shot("%s/facet_%s_%s_face%d.png" % [out, which, row, i], 3)
+			for m: HumanoidModel in people:
+				m.free()
