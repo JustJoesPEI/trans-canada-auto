@@ -26,7 +26,7 @@ const MODELS := {
 	# interior and the plate's lettering from here.
 	"hatchhand": {
 		"name": "Hanaka Civique hatch", "badge": "CIVIQUE", "plate": "MUD 51", "colours": ["#c9cbcc", "#7d1f22", "#2b4a6b", "#2a2b2e"],
-		"handmade": "res://tools/style_lab/blender/hatch_eg.json",
+		"handmade": "res://tools/style_lab/blender/hatch_eg.json", "wheel_json": "res://tools/style_lab/blender/wheel_eg.json",
 		"front": -1.95, "rear": 2.12, "fa": -1.2, "ra": 1.37, "R": 0.3, "tw": 0.195, "yb": 0.17,
 		"w": [[-1.95, 0.8], [-1.6, 0.84], [-1.0, 0.845], [1.0, 0.845], [1.8, 0.845], [2.12, 0.83]],
 		"deck": [[-1.95, 0.6], [-0.86, 0.77], [0.0, 0.8], [2.12, 0.86]], "line": 0.5, "corner": [0.3, 0.12],
@@ -861,6 +861,13 @@ func _finish_build() -> Dictionary:
 	for rear: bool in [false, true]:
 		var tw := float(spec.get("rtw", spec["tw"])) if rear else float(spec["tw"])
 		var key := "rear" if rear else "front"
+		if not wheels.has(key) and spec.has("wheel_json"):
+			# A wheel modelled in Blender (blender/wheel_eg.py), with the
+			# tyre's lettering added here.
+			k = {}
+			_shell_from(spec["wheel_json"])
+			_tyre_text(_kit("rubber"), float(spec["R"]), 0.178, 0.1035, 0.238)
+			wheels[key] = ModelLod.finish_kits([[_kit("rubber"), material("rubber")], [_kit("chrome"), material("chrome")], [_kit("satin"), material("satin")]])
 		if not wheels.has(key):
 			k = {}
 			_wheel(tw)
@@ -1402,11 +1409,13 @@ func _wheel(tw: float) -> void:
 		var lp := Vector3(fx + 0.012, cos(a) * rim_r * 0.36, sin(a) * rim_r * 0.36)
 		_pill(chrome, lp, Vector3(0.012, 0.011, 0.011), CHROME, 4.5, Basis.IDENTITY, 6, 3)
 	_tube(satin, [Vector3(fx - 0.01, rim_r * 0.86, 0.0), Vector3(fx + 0.018, rim_r * 0.9, 0.0)], 0.004, Color(0.05, 0.05, 0.05), 5)
-	# Raised lettering round the outside wall, as on a real tyre and the
-	# best model tyres: the maker and the size, one letter at a time.
-	var wall_r := (rim_r + R) * 0.5 + 0.004
-	var wx := hw * 0.98
-	var words := "ISLAND ROADMASTER    205/70R14"
+	_tyre_text(tyre, R, rim_r, hw * 0.98, (rim_r + R) * 0.5 + 0.004)
+
+
+## Raised lettering round the outside wall, as on a real tyre and the best
+## model tyres: the maker and the size, one letter at a time.
+func _tyre_text(tyre: MeshKit, R: float, rim_r: float, wx: float, wall_r: float) -> void:
+	var words := "ISLAND ROADMASTER    185/60R14"
 	var step := 0.42 * TAU / words.length()
 	for i in words.length():
 		var ch := words.substr(i, 1)

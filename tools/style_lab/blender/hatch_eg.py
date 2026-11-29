@@ -123,10 +123,14 @@ def section(z):
 		roof = key(ROOF, z)
 		wt = key(WT, z)
 		h = roof - ys
+		# The A pillars: along each side of the windscreen the roof's edge
+		# comes in, so a band of paint frames the glass from the scuttle to
+		# the roof.
+		ap = smoothstep01((z - ZA) / 0.08) * (1.0 - smoothstep01((z - ZB) / 0.06))
 		pts += [
 			(w - 0.055, ys + 0.012, 'glass_low'),
 			(wt + 0.035, roof - min(0.07, h * 0.3), 'glass_high'),
-			(wt, roof - min(0.022, h * 0.1), 'roof_edge'),
+			(wt - 0.075 * ap, roof - min(0.022, h * 0.1) - 0.012 * ap, 'roof_edge'),
 			(wt * 0.55, roof + 0.012, 'roof'),
 			(0.0, roof + 0.016, 'roof'),
 		]
@@ -149,18 +153,18 @@ def glass_kind(z, seg):
 	if cabin(z) == 0.0:
 		return 'paint'
 	if seg == 7: # the side band, from the waist to the top of the glass
-		if ZA + 0.18 < z < ZB_PIL - 0.025:
+		if ZA + 0.18 < z < ZB_PIL - 0.045:
 			return 'glass'
-		if ZB_PIL - 0.025 <= z <= ZB_PIL + 0.035:
-			return 'black'
-		if ZB_PIL + 0.035 < z < ZQ:
+		if ZB_PIL - 0.045 <= z <= ZB_PIL + 0.045:
+			return 'paint' # the B pillar, body colour and wide enough to read
+		if ZB_PIL + 0.045 < z < ZQ:
 			return 'glass'
 		if ZQ2 < z < ZD - 0.03:
 			return 'glass' # the hatch glass, round the corner
 		return 'paint'
+	if seg in (9, 10) and ZA + 0.06 < z < ZB - 0.04:
+		return 'glass' # the windscreen, inside its A pillars
 	if seg in (8, 9, 10):
-		if ZA + 0.06 < z < ZB - 0.04:
-			return 'glass' # the windscreen
 		if ZC + 0.03 < z < ZD - 0.03:
 			return 'glass' # the hatch
 		return 'paint'
@@ -174,7 +178,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
-		ZA, ZA + 0.06, ZA + 0.18, ZB - 0.04, ZB, ZB_PIL - 0.025, ZB_PIL + 0.035, ZQ, ZQ2, ZC, ZC + 0.03,
+		ZA, ZA + 0.06, ZA + 0.18, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -279,7 +283,15 @@ bpy.context.view_layer.objects.active = body
 bpy.ops.object.modifier_apply(modifier='s')
 # Merge the nearly flat stretches (roof, doors, bonnet) the subdivision
 # filled with small squares; the curves and creases keep theirs.
+# Each part its own material slot first, so the merging stops at their
+# edges (a thin paint strip between two panes, the B pillar, stays).
+for pn in PARTS:
+	body.data.materials.append(bpy.data.materials.get(pn) or bpy.data.materials.new(pn))
+pa = body.data.attributes['part'].data
+for i, poly in enumerate(body.data.polygons):
+	poly.material_index = pa[i].value
 dec = body.modifiers.new('d', 'DECIMATE')
+dec.delimit = {'MATERIAL'}
 dec.decimate_type = 'DISSOLVE'
 dec.angle_limit = math.radians(1.2)
 dec.use_dissolve_boundaries = False

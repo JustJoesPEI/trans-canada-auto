@@ -602,6 +602,10 @@ func _diecast(out: String) -> void:
 				# As Joe's second reference: high, from behind on the left.
 				"ref2": [-f3 * 5.8 - side * 3.6 + Vector3(0, 1.7, 0), Vector3(0, 0.62, 0) - f3 * 0.25, 30.0],
 				"ref": [f3 * 5.4 - side * 6.6 + Vector3(0, 1.45, 0), Vector3(0, 0.66, 0) + f3 * 0.2, 24.0],
+				# The front wheel up close, a little from the front; the
+				# glasshouse from the side and a little high (the pillars).
+				"wheel": [f3 * 1.75 + side * 1.75 + Vector3(0, 0.42, 0), f3 * 1.2 + side * 0.8 + Vector3(0, 0.3, 0), 30.0],
+				"pillars": [f3 * 1.6 + side * 3.6 + Vector3(0, 1.55, 0), Vector3(0, 1.0, 0) + f3 * 0.2, 36.0],
 			}
 			for v: String in views:
 				var spec_v: Array = views[v]
