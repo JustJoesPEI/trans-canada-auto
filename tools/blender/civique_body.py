@@ -49,7 +49,7 @@ SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
 # Its front edge: z at the belt, z at the top of the glass; where it ends
 # (the side glass ends under it: behind it the pillar is body to the
 # hatch, as on Joe's photos of the real car).
-D_PILLAR = (1.77, 1.17, None) # Joe's line: from the window's top back corner down to the belt by the tail lamp
+D_PILLAR = (1.57, 1.12, None) # between the first try and Joe's line; the edge curves (see BULGE), as on his photo
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -668,6 +668,7 @@ for front in (True, False):
 # edged in the same black trim.
 for s in (-1.0, 1.0):
 	zb_, zt_, _ = D_PILLAR
+	BULGE = 0.07 # how far the back edge bows back at its middle, rounding into the top
 	NQ = 3 if PARKED else 8 # strips across the pillar (a parked car's are few)
 	NR = 5 if PARKED else 10 # and up it
 	ylo, yhi = 0.83, 1.27
@@ -689,7 +690,7 @@ for s in (-1.0, 1.0):
 	bm2 = bmesh.new()
 	for i in range(NR + 1):
 		yy = lerp(ylo, yhi, i / float(NR))
-		zf = lerp(zb_, zt_, i / float(NR))
+		zf = lerp(zb_, zt_, i / float(NR)) + BULGE * math.sin(math.pi * min(1.0, i / float(NR) * 1.15))
 		zend = max(zf + 0.01, glass_end(yy) + 0.01)
 		row = []
 		# Across: the black edge along the glass, then the pillar in eight

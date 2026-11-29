@@ -225,7 +225,7 @@ AI) doing the pass to look for on the tour.
 | Cars: smooth panels, no dents or ripples (shapes are smooth curves through their points, not eased to a stop at each) | "The body work looks banged up" (Civique front) | the studios (front three-quarter, low) |
 | Cars: every pane of glass sits in a dark surround, set into the body (side windows too: belt moulding, top strip, black ends) | The Civique's hatch glass "looks floaty"; "the side windows need a piece of trim too" | the studios (rear) |
 | Nothing floats: every part laid on the body by a ray that can't miss, or left out | Wipers hung in the sky over the cars | the studios (look at the sky round the car) |
-| Cars: the side glass follows the body's lines (a hatch's slope runs on into the quarter window's back edge: a slanted pillar, not a square one) | Civique: "the back of the rear window is too square"; then "back side windows are not close enough"; then Joe drew the line: the glass's back edge from its top back corner down to the belt by the tail lamp, the pillar behind it following the hatch | the studios (side) beside Joe's photo |
+| Cars: the side glass follows the body's lines (a hatch's slope runs on into the quarter window's back edge: a slanted pillar, not a square one) | Civique: "the back of the rear window is too square"; then "back side windows are not close enough"; then Joe's drawn line (too far: "something in between"): the back edge curved, meeting the belt between the two, a wide body panel behind it into the hatch, as on the real car | the studios (side) beside Joe's photo |
 | Cars: mirrors big enough, on a black sail that fills the door glass's front corner | Civique: "they need to take up more room in the corner" | the studios (window view) |
 | Cars: proportions from the reference photo side-on (wheelbase, overhangs, the panel behind the door) | Civique: "if the car was shortened a bit, the rear end brought in" | the studios (side) beside Joe's photo |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
@@ -247,5 +247,6 @@ AI) doing the pass to look for on the tour.
 | Blurring the existing photo-style textures | Paving didn't change, leaves broke up: restyle at the source |
 | Gingerbread trim, chunky-friendly shapes, "Greetings from" postcards | Twee: doesn't fit the voice |
 | The first Bucko windscreen: raked and rounded like the Civique's | A truck's glass is flat, upright and square: each car its own shape |
+| The Civique's quarter window run right back to the tail lamp (Joe's own line) | Too much glass: "something in between yours and mine", curved like the real one |
 | A chrome windscreen surround on the Bucko | Too bright; dark trim round the glass |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
