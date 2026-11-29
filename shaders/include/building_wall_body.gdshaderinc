@@ -152,7 +152,7 @@ void fragment() {
 		vec2 tuv = vec2(mx, p.y) * tscale + tex_off;
 		vec3 m = texture(wall_materials, vec3(tuv, float(layer))).rgb;
 		if (gfx_detail > 0.5 && fine_ok > 0.0) {
-			vec2 e = max(fwidth(tuv), vec2(1.0 / 1024.0));
+			vec2 e = max(fwidth(tuv), vec2(1.0 / 512.0));
 			float hx = texture(wall_materials, vec3(tuv + vec2(e.x, 0.0), float(layer))).b;
 			float hy = texture(wall_materials, vec3(tuv - vec2(0.0, e.y), float(layer))).b;
 			tex_grad = vec2(hx - m.b, hy - m.b) / (e * MAT_TILE[layer]) * MAT_RELIEF[layer] * fine_ok;

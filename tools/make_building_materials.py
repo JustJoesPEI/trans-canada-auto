@@ -2,7 +2,7 @@
 """Makes textures/facade/wall_materials.png and roof_materials.png: the
 tiling wall and roof materials the building shaders read
 (shaders/include/building_wall_body.gdshaderinc, building_roof_body), one
-layer each (walls 1024 px, roofs 512), stacked top to bottom as texture
+layer each (walls drawn at 1024 px and stored at 512, roofs 512), stacked top to bottom as texture
 arrays (their .import files).
 
     python3 tools/make_building_materials.py [--preview=sheet.png]
@@ -46,6 +46,7 @@ WALLS = os.path.join(DIR, "wall_materials.png")
 ROOFS = os.path.join(DIR, "roof_materials.png")
 ROOF_LAYERS = 3
 ROOF_SIZE = 512
+WALL_SIZE = 512
 
 
 # --- tiling noise -----------------------------------------------------------
@@ -535,7 +536,10 @@ def main():
         rgb = np.stack([s, j, h], axis=-1)
         strips.append((rgb * 255.0 + 0.5).astype(np.uint8))
         print("%2d %-16s shade %.2f-%.2f mean %.3f  joint %.2f" % (i, name, s.min(), s.max(), s.mean(), j.mean()))
-    walls = np.concatenate(strips[:-ROOF_LAYERS], axis=0)
+    # Drawn at N and stored at WALL_SIZE: the Painted Island walls are calm
+    # (shapes, not grain), so half the pixels look the same and save 8 MB
+    # of graphics memory on every level.
+    walls = np.concatenate([np.asarray(Image.fromarray(r, "RGB").resize((WALL_SIZE, WALL_SIZE), Image.LANCZOS)) for r in strips[:-ROOF_LAYERS]], axis=0)
     Image.fromarray(walls, "RGB").save(WALLS, optimize=True)
     roofs = [np.asarray(Image.fromarray(r, "RGB").resize((ROOF_SIZE, ROOF_SIZE), Image.LANCZOS)) for r in strips[-ROOF_LAYERS:]]
     Image.fromarray(np.concatenate(roofs, axis=0), "RGB").save(ROOFS, optimize=True)

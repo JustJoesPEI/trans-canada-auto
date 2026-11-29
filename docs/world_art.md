@@ -232,7 +232,7 @@ with their `.import`, and set on the shared materials in
 
 | Array | Layers | Read by | Graphics memory | On |
 |---|---|---|---|---|
-| `textures/facade/wall_materials.png` | 8 at 1024 px: brick, clapboard, vinyl, cedar shingle, sandstone, stucco, concrete block, fieldstone | the wall shader | 11.2 MB | every level |
+| `textures/facade/wall_materials.png` | 8 at 512 px (drawn at 1024): brick, clapboard, vinyl, cedar shingle, sandstone, stucco, concrete block, fieldstone | the wall shader | 2.8 MB | every level |
 | `textures/facade/roof_materials.png` | 3 at 512 px: asphalt shingle, standing-seam metal, flat roof | the roof shader | 1.0 MB | every level |
 | `textures/facade/window_rooms.png` | 16 at 256 px: rooms seen through windows | the wall shader | 1.4 MB | High and Medium |
 | `textures/ground/street_decals.png` | 8 at 512 px: street marks | the asphalt and sidewalk shaders | 2.8 MB | every level |
