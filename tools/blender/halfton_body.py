@@ -76,7 +76,7 @@ YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (2.4, 0.5), (REAR, 0.58)]
 # The top of the side: the fender rising from the nose to the cowl, the
 # cab's belt (high: the door's glass starts at 1.3 m), down to the box's
 # rail behind the cab.
-YS = [(FRONT, 1.19), (-1.4, 1.23), (ZA, 1.26), (ZA + 0.07, 1.3), (ZD, 1.3), (BED0, 1.27), (REAR, 1.27)] # Joe's line: a tall nose, the bonnet near flat, the box's rail level with the door's belt
+YS = [(FRONT, 1.19), (-1.4, 1.22), (ZA, 1.24), (ZD, 1.24), (BED0, 1.25), (REAR, 1.25)] # Joe's line: a tall nose, the bonnet near flat, the box's rail level with the door's belt
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
 ROOF = [(ZA, 1.28), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
@@ -483,16 +483,31 @@ for s in (-1.0, 1.0):
 		bot = max(key(YB, zz), arch_y(zz)) + 0.03
 		pts = [on_side(zz, lerp(bot, top, i / 10.0), 0.0, s) for i in range(11)]
 		ribbon(pts, 0.0032, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
-	hc2, hn2 = on_side(ZB_PIL - 0.14, 1.2, 0.0, s)
+	hc2, hn2 = on_side(ZB_PIL - 0.14, 1.16, 0.0, s)
 	block(hc2 + hn2 * 0.01, (0.16, 0.035, 0.02), CHROME, 'chrome', facing(hn2), 0.006)
 	# The mirror: a chrome arm from the middle of the door up past the
 	# belt, the tall square head on it, its glass looking back.
 	mz = ZA + 0.45
-	mc, mn = on_side(mz, 1.02, 0.0, s)
+	mc, mn = on_side(mz, 0.98, 0.0, s)
 	block(mc + Vector((s * 0.035, 0.02, 0)), (0.05, 0.08, 0.05), CHROME, 'chrome', bevel=0.01)
 	block(mc + Vector((s * 0.08, 0.2, 0)), (0.016, 0.36, 0.02), CHROME, 'chrome', (0, 0, -s * 0.18), 0.005)
 	block(mc + Vector((s * 0.14, 0.4, 0.0)), (0.05, 0.2, 0.15), CHROME, 'chrome', (0, -s * 0.1, 0), 0.012)
 	block(mc + Vector((s * 0.14, 0.4, 0.027)), (0.04, 0.18, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.1, 0), 0.0)
+	# The A pillar: a body-colour band along the windscreen's side edge,
+	# from the belt to the roof, so the door glass starts behind it.
+	if True:
+		y0, y1 = key(YS, ZA) + 0.015, key(ROOF, ZB) - 0.05
+		z0, z1 = ZA + 0.05, ZB + 0.02
+		d = Vector((0.0, y1 - y0, z1 - z0)).normalized()
+		across = Vector((0.0, -d.z, d.y)) # in the side, square to the edge
+		pts = []
+		for i in range(9):
+			t = i / 8.0
+			c, n = on_side(lerp(z0, z1, t) + 0.035, lerp(y0, y1, t), 0.0, s)
+			pts.append((c, n))
+		ribbon(pts, 0.035, 0.004, WHITE, 'paint', lambda i: across)
+		pts2 = [(c + across * 0.037, n) for c, n in pts]
+		ribbon(pts2, 0.004, 0.005, BLACK, 'rubber', lambda i: across)
 	# The badges: the model's name on the front fender, behind the arch.
 	bc, bn = on_side(FA + ARCH + 0.2, 0.93, 0.0, s)
 	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
@@ -522,7 +537,7 @@ block(tg + tn_ * 0.004 + Vector((0, -0.105, 0)), (1.56, 0.075, 0.008), (0.32, 0.
 block(tg + tn_ * 0.004 + Vector((0, -0.165, 0)), (1.56, 0.02, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.002)
 words('FJORD', tg + tn_ * 0.01 + Vector((0.5, -0.105, 0)), facing(tn_), 0.06, CHROME, 'chrome')
 block((0, key(YS, REAR) + 0.004, REAR - GATE * 0.5), (1.74, 0.008, GATE + 0.01), CHROME, 'chrome', bevel=0.003)
-hc3, hn3 = on_back(0.0, 1.2)
+hc3, hn3 = on_back(0.0, 1.18)
 block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
 # The third brake lamp on the cab's back, over the window.
 ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.83, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)

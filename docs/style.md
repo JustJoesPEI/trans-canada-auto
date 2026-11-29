@@ -214,7 +214,7 @@ AI) doing the pass to look for on the tour.
 | Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
 | People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
 | Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
-| Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique) | the studios (cars) |
+| Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique); the Halfton's door glass ran up to the windscreen ("need a small A pillar") | the studios (cars) |
 | Cars: windscreens are one smooth pane (no S-bends) set in a dark surround; a boxy truck's is flat, upright and square | "Wavy" A pillar on the Civique; the Bucko's looked like the Civic's; chrome surround too bright | the studios (cars) |
 | Cars: wheel arches are round to their full circle, the fender flaring out round them, never sucked in or stepped | Civique arches looked pushed in, then flat-topped; the Bucko's "nice and round" | the studios (cars) |
 | Cars: lamps lie on the body in one layer under a clear lens; nothing pokes through the bonnet or flickers | Headlamps clipped the hood and flickered | the studios (cars) |
