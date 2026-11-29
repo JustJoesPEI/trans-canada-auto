@@ -308,7 +308,8 @@ costs 0.09 MB.
 flush in the gutter against the curb, in a concrete collar, with the
 inlet's slot in the curb face under an iron lintel: one shared mesh of 74
 triangles (flat quads, the bars' lit sides; `_make_drain`), vertex
-colours through `srgb_to_linear` on the shared `vertex_colour(0.6)`. One
+colours (deep iron) through `srgb_to_linear` on the shared
+`vertex_colour(0.85)` (smoother, it glared white looking into the sun). One
 side of each ordinary street with a sidewalk (picked from the street's
 index, so every chunk agrees), every 25 to 40 m from a hash, starting 5 m
 past a junction's mouth; clear of junctions, other streets, driveways

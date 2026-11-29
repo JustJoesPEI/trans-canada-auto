@@ -177,10 +177,12 @@ static func _hash(i: int, k: int) -> float:
 static func _make_drain() -> ArrayMesh:
 	var kit := MeshKit.new()
 	kit.use_color = true
-	var iron := Color(0.27, 0.25, 0.23)
-	var iron_lit := Color(0.36, 0.33, 0.3)
-	var hole := Color(0.05, 0.05, 0.05)
-	var collar := Color(0.56, 0.55, 0.52)
+	# Deeper than life: flat on the road at a low sun it catches the
+	# light (docs/style.md, props: pick a little deeper than the swatch).
+	var iron := Color(0.2, 0.19, 0.18)
+	var iron_lit := Color(0.28, 0.26, 0.24)
+	var hole := Color(0.04, 0.04, 0.04)
+	var collar := Color(0.5, 0.49, 0.46)
 	var hx := 0.42 # half the grate frame, along the curb
 	var z0 := -0.53 # the frame's road-side edge
 	var z1 := -0.05 # its curb-side edge (the collar runs on to the curb)
@@ -223,7 +225,9 @@ static func _make_drain() -> ArrayMesh:
 	kit.quad(Vector3(-mx, 0.112, f), Vector3(mx, 0.112, f), Vector3(mx, 0.123, 0.04), Vector3(-mx, 0.123, 0.04), Vector3.UP)
 	for k in kit.colors.size():
 		kit.colors[k] = kit.colors[k].srgb_to_linear()
-	return ModelLod.finish_kits([[kit, Materials.get_shared().vertex_colour(0.6)]])
+	# Rough, like the asphalt round it: smoother, it glared white at a
+	# grazing look into the sun.
+	return ModelLod.finish_kits([[kit, Materials.get_shared().vertex_colour(0.85)]])
 
 
 ## A flat rectangle facing up at height y, x0..x1 by z0..z1.
