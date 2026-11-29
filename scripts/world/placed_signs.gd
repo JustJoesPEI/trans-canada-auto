@@ -141,7 +141,15 @@ func _sign(kind: String, p: StreetData.MapPoint) -> Node3D:
 			var cw := w if w > 0.0 else 0.9
 			var ch := h if h > 0.0 else 0.6
 			var top := 2.0 + ch
-			_post(holder, top, 0.045)
+			if cw > 2.0:
+				# A big board (a development or a business sign) stands on two
+				# square posts with a frame in its lettering colour round it,
+				# as a sign shop builds them.
+				for sx: float in [-0.36, 0.36]:
+					_post(holder, top, 0.06, Color(0.32, 0.27, 0.22), true, Vector3(cw * sx, 0, 0))
+				_box(holder, Vector3(cw + 0.12, ch + 0.12, 0.03), Vector3(0, top - ch * 0.5, 0.04), fg if fg.a > 0.0 else BLACK)
+			else:
+				_post(holder, top, 0.045)
 			_box(holder, Vector3(cw, ch, 0.03), Vector3(0, top - ch * 0.5, 0.05), bg if bg.a > 0.0 else WHITE)
 			_text(holder, text, Vector3(0, top - ch * 0.5, 0.07), Vector2(cw * 0.9, ch * 0.8), fg if fg.a > 0.0 else BLACK, false)
 		"pylon":

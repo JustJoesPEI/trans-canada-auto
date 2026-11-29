@@ -1549,7 +1549,7 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 		# Shade: darker low down and further in; a little hue per clump.
 		var lift := clampf((c.y / radii.y + 1.0) * 0.5, 0.0, 1.0)
 		var depth := clampf(c.length() / radii.x, 0.0, 1.0)
-		var shade := (0.35 + 0.45 * lift + 0.3 * depth) * rng.randf_range(0.9, 1.1)
+		var shade := (0.35 + 0.45 * lift + 0.3 * depth) * rng.randf_range(0.96, 1.04)
 		kit.color = Color(lerpf(1.0, hue.r, 0.25), lerpf(1.0, hue.g, 0.25), lerpf(1.0, hue.b, 0.25)) * shade
 		for axis in 3:
 			var u: Vector3 = basis[(axis + 1) % 3] * size * 0.5

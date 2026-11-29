@@ -47,6 +47,71 @@ shot it; full of what the brochure leaves out.
    real-estate listing or a Kinbook post: the format is the straight face,
    the caption the honest line (and the caption follows `docs/voice.md`).
 
+## The palette
+
+The colours everything is chosen from (sRGB). Paint, signs, UI, art.
+
+| Name | Hex | For |
+|---|---|---|
+| Plate green | `#1f6b45` | The licence plate, road signs, the brand colour, UI headings and buttons |
+| Paper | `#f2efe6` | Sign boards, brochure pages, cards, light UI |
+| Ink | `#1b1d1f` | Text on paper, dark UI panels (at 85-90%) |
+| Red clay | `#b5482e` | Warnings, wanted, the Island's soil, accents |
+| Harbour blue | `#2c5a7a` | Water, maps, links, the police side |
+| Field green | `#4f8a3a` | Money in, good news, grass |
+| Sticker gold | `#f2c230` | Keys to press, the renewal sticker, one highlight per screen |
+| Clapboard set | butter `#f2d27a`, sea-glass `#8cc3a0`, slate `#6e8fb5`, barn red `#8a3a2e`, cream `#f2ead2` | Houses, and the odd UI accent |
+
+## Props and models
+
+- **Built like the real thing, simplified one way.** Real proportions and
+  the parts that make it read (a hydrant's caps, a lamp's lantern, a
+  dumpster's lids); no bevel-everything toy look, no grime texture.
+- **True colours.** Vertex colours are picked in sRGB and converted to
+  linear before the mesh is committed (`Color.srgb_to_linear()`), or the
+  prop comes out pale. Paint from the palette; steel, concrete and wood
+  in plain believable tones.
+- **Clean, not new.** A little wear where it tells something (a dented
+  newspaper box, a faded parking sign), never dirt for its own sake.
+- **Signs are made by a sign shop.** One bold face (Liberation Sans Bold,
+  `PlacedSigns.SIGN_FONT`), real sign colours, a frame and proper posts
+  on big boards (`PlacedSigns`). Road signs follow the real Canadian
+  standards. Words follow `docs/voice.md`.
+- Drawing-cost rules first (`docs/models.md`, `docs/world_art.md`).
+
+## The interface
+
+The interface is made of real Island things, played straight, the way
+the logo is a licence plate: road signs, the plate, a tourism brochure,
+the receipt, the ticket, the phone. Not glassy sci-fi panels and not the
+other series' look.
+
+- **Type.** Headings and big numbers in Bebas Neue (the plate's
+  lettering); everything else in Liberation Sans Bold or the body face.
+  Captions on loading screens and cards: Bebas or Anton. One face per job.
+- **Panels are objects.** A road-sign green panel with a thin paper
+  border (navigation, the map, prompts); a paper card with ink text
+  (menus, results, the brochure); an ink panel at 85-90% only where the
+  world must show through (the HUD over the road). Small radius (4-6 px),
+  a flat 1-2 px edge, a soft drop shadow; no gradients, no glow.
+- **Colour means one thing.** Plate green for navigation and the brand,
+  sticker gold for the key to press and the one number that matters, red
+  clay for warnings and the wanted level, field green for money in.
+- **Plain first, one dry line at most** (`docs/voice.md`, menus).
+- **Readable at a glance** on a sunny street and on a phone-sized screen:
+  outlines or a panel behind any text over the world.
+
+## Loading screens, the title and the store page
+
+- **The brochure, honestly.** Each loading screen is a page of a tourism
+  brochure: the game's own screenshots in its own light (not inked or
+  halftoned), laid out like the province's guide, with brochure headings
+  in plate green and a caption that ends on the honest line.
+- **The licence plate is the logo.** "TRANS-CANADA AUTO" where the
+  province goes, the edition in the middle, "PRINCE EDDIE ISLAND" along
+  the bottom, the TCA sticker. Keep it everywhere the name appears.
+- Under the game's own blue sky, never a synthwave sunset.
+
 ## Tried with Joe
 
 | Landed | Why |
