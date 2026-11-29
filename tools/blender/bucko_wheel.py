@@ -23,7 +23,7 @@ import sys
 sys.path.insert(0, os.environ.get('BPY_PATH', '/tmp/bpyenv/lib'))
 import bpy  # bmesh is only importable once bpy is
 import bmesh
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/wheel.json'
 R = 0.39 # the tyre's radius
@@ -62,8 +62,9 @@ def lathe(profile, segs, radius_at=None):
 		row = []
 		for j in range(segs):
 			a = 2.0 * math.pi * j / segs
-			rr = radius_at(i, j, r) if radius_at else r
-			row.append(bm.verts.new((x, math.cos(a) * rr, math.sin(a) * rr)))
+			got = radius_at(i, j, r) if radius_at else r
+			xx, rr = got if isinstance(got, tuple) else (x, got)
+			row.append(bm.verts.new((xx, math.cos(a) * rr, math.sin(a) * rr)))
 		rows.append(row)
 	for i in range(len(rows) - 1):
 		for j in range(segs):
@@ -119,8 +120,12 @@ SEGS = 48
 def blocks(i, j, r):
 	x = prof[i][0]
 	if r > R - 0.02 and abs(x) > 0.062:
-		# The shoulder lugs, every other step round, down onto the wall.
+		# The shoulder lugs, every other step round, cut deep.
 		return r - 0.014 if j % 2 == 0 else r
+	if 0.35 < r < R - 0.02 and abs(x) > 0.1:
+		# And carried down onto the wall: every other one stands out
+		# from it (the side biters an all-terrain has).
+		return (x + math.copysign(0.009, x), r) if j % 2 == 1 else r
 	if r > R - 0.001 and 0.007 < abs(x) < 0.048:
 		# The middle blocks, staggered side to side.
 		return r - 0.01 if (j + (0 if x > 0 else 2)) % 4 == 0 else r
@@ -144,19 +149,23 @@ outward(bm, lambda c: c * 2.0 - Vector((0.5, 0.0, 0.0)))
 o = add(bm, 'rim', 'chrome', ALLOY)
 RIM_DARK = set(f.index for f in o.data.polygons if f.center.x < 0.06 and math.hypot(f.center.y, f.center.z) > RIM - 0.02)
 
-# Eight slots round the face: dark, just proud of it, rounded at the ends.
-for n in range(8):
-	a = 2.0 * math.pi * (n + 0.5) / 8.0
-	up = Vector((0.0, math.cos(a), math.sin(a)))
-	across = Vector((0.0, -math.sin(a), math.cos(a)))
+# Twelve round holes in a ring near the rim, dark, just proud of the face;
+# two machined rings, a shade darker, either side of them.
+for n in range(12):
+	a = 2.0 * math.pi * (n + 0.5) / 12.0
+	cc = Vector((0.0508, math.cos(a) * 0.132, math.sin(a) * 0.132))
 	bm = bmesh.new()
 	pts = []
 	for k in range(10):
 		t = 2.0 * math.pi * k / 10.0
-		pts.append(bm.verts.new(Vector((0.0508, 0.0, 0.0)) + up * (0.112 + math.cos(t) * 0.03) + across * (math.sin(t) * 0.016)))
+		pts.append(bm.verts.new(cc + Vector((0.0, math.cos(t) * 0.019, math.sin(t) * 0.019))))
 	bm.faces.new(pts)
 	outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
-	add(bm, 'slot', 'chrome', (0.05, 0.05, 0.055, 1.0), smooth=False)
+	add(bm, 'hole', 'chrome', (0.04, 0.04, 0.045, 1.0), smooth=False)
+for rr in (0.1, 0.162):
+	bm = lathe([(0.0506, rr - 0.003), (0.0506, rr + 0.003)], 48)
+	outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
+	add(bm, 'groove', 'chrome', (0.42, 0.43, 0.45, 1.0), smooth=False)
 
 # The centre cap and six lug nuts round it.
 hub = [(0.05, 0.0005), (0.05, 0.052), (0.068, 0.05), (0.08, 0.04), (0.086, 0.02), (0.088, 0.0005)]
@@ -164,6 +173,37 @@ bm = lathe(hub, 24)
 outward(bm, lambda c: Vector((0.0, 0.0, 0.0)))
 o = add(bm, 'hub', 'chrome', ALLOY)
 HUB_RING = set(f.index for f in o.data.polygons if 0.083 < f.center.x < 0.087)
+# The maker's red badge on the cap.
+bm = lathe([(0.0885, 0.0005), (0.0885, 0.02)], 16)
+outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
+add(bm, 'badge', 'chrome', (0.7, 0.08, 0.06, 1.0), smooth=False)
+# Raised white letters round the outside wall: the tyre's name and size.
+TEXT = 'BUCKSHOT  ALL-TERRAIN  31X10.50R15'
+step = 0.5 * 2.0 * math.pi / len(TEXT)
+for i, ch in enumerate(TEXT):
+	if ch == ' ':
+		continue
+	a = -step * (i - len(TEXT) / 2.0) # centred over the top, reading clockwise
+	radial = Vector((0.0, math.cos(a), math.sin(a)))
+	tang = radial.cross(Vector((1.0, 0.0, 0.0)))
+	bpy.ops.object.text_add(location=(0, 0, 0))
+	t = bpy.context.active_object
+	t.data.body = ch
+	t.data.size = 0.03
+	t.data.extrude = 0.001
+	t.data.align_x = 'CENTER'
+	t.data.align_y = 'CENTER'
+	t.data.resolution_u = 1
+	bpy.ops.object.convert(target='MESH')
+	o = bpy.context.active_object
+	m = Matrix((tang, radial, Vector((1.0, 0.0, 0.0)))).transposed()
+	for v in o.data.vertices:
+		v.co = m @ v.co + Vector((0.1385, 0.0, 0.0)) + radial * 0.3
+	add_obj = o
+	for p in o.data.polygons:
+		p.use_smooth = False
+	ca = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+	parts.append((o, 'rubber', (0.88, 0.88, 0.86, 1.0)))
 for n in range(6):
 	a = 2.0 * math.pi * n / 6.0
 	c = Vector((0.0, math.cos(a) * 0.068, math.sin(a) * 0.068))

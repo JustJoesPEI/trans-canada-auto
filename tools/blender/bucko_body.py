@@ -32,7 +32,7 @@ LAMPS = []
 FRONT, REAR = -2.27, 2.42
 FA, RA, R = -1.42, 1.23, 0.39
 ARCH = R + 0.075
-ZA, ZB, ZC, ZD = -0.55, -0.05, 2.28, 2.4 # windscreen foot, top; roof end; back glass foot
+ZA, ZB, ZC, ZD = -0.55, -0.16, 2.28, 2.4 # windscreen foot, top; roof end; back glass foot
 ZB_PIL = 0.55 # the B pillar (the door's back edge)
 ZW = 0.72 # the hardtop's side window starts
 ZQ = 2.2 # and ends
@@ -47,14 +47,16 @@ CLEAR = (0.86, 0.88, 0.9, 1.0)
 WHITE = (1.0, 1.0, 1.0, 1.0)
 
 
-def key(pts, z):
-	"""Piecewise-linear through hand-placed (z, value) keys, eased."""
+def key(pts, z, eased=True):
+	"""Piecewise-linear through hand-placed (z, value) keys, eased (or
+	straight: the windscreen's a flat pane)."""
 	if z <= pts[0][0]:
 		return pts[0][1]
 	for (z0, a), (z1, b) in zip(pts, pts[1:]):
 		if z <= z1:
 			t = (z - z0) / (z1 - z0)
-			t = t * t * (3 - 2 * t)
+			if eased:
+				t = t * t * (3 - 2 * t)
 			return a + (b - a) * t
 	return pts[-1][1]
 
@@ -71,8 +73,8 @@ YB = [(FRONT, 0.62), (-2.15, 0.57), (-1.95, 0.55), (2.2, 0.55), (REAR, 0.6)]
 YS = [(FRONT, 1.03), (-1.6, 1.08), (ZA, 1.13), (2.0, 1.14), (REAR, 1.14)]
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
-ROOF = [(ZA, 1.15), (-0.32, 1.52), (ZB, 1.84), (0.3, 1.87), (2.1, 1.87), (ZC, 1.85), (2.35, 1.55), (ZD, 1.16)]
-WT = [(ZA, 0.9), (ZB, 0.86), (ZC, 0.86), (ZD, 0.9)]
+ROOF = [(ZA, 1.15), (ZB, 1.78), (-0.1, 1.805), (0.3, 1.81), (2.1, 1.81), (ZC, 1.79), (2.35, 1.52), (ZD, 1.16)]
+WT = [(ZA, 0.88), (ZB, 0.88), (ZC, 0.87), (ZD, 0.9)]
 LINE_Y = 0.78 # the top of the charcoal lower body, and its chrome strip
 
 
@@ -110,10 +112,10 @@ def section(z):
 		(w - 0.016, ys, 'shoulder'),
 	]
 	if cabin(z) > 0.0:
-		roof = key(ROOF, z)
+		roof = key(ROOF, z, not (ZA <= z <= ZB))
 		wt = key(WT, z)
 		h = roof - ys
-		ap = smoothstep01((z - ZA) / 0.08) * (1.0 - smoothstep01((z - ZB) / 0.06))
+		ap = smoothstep01((z - ZA) / 0.03) * (1.0 - smoothstep01((z - ZB) / 0.03))
 		pts += [
 			(w - 0.045, ys + 0.012, 'glass_low'),
 			(wt + 0.03, roof - min(0.06, h * 0.3), 'glass_high'),
@@ -213,7 +215,7 @@ for ring in rings:
 	grid.append(row)
 np_ = len(grid[0])
 half_n = len(rings[0])
-SHARP = {'rocker', 'shoulder', 'glass_low', 'glass_high', 'line', 'roof_edge'}
+SHARP = {'rocker', 'shoulder', 'glass_low', 'glass_high', 'line', 'roof_edge', 'frame'}
 for r in range(len(grid) - 1):
 	zm = (rings[r][0][2] + rings[r + 1][0][2]) * 0.5
 	for i in range(np_):
@@ -239,6 +241,14 @@ for r in range(len(grid) - 1):
 			set_face(f, 'paint', WHITE)
 		if ta in SHARP and grid[r + 1][i][1] in SHARP:
 			crease_pairs.append((a, b, 1.0))
+# The windscreen's top and foot, creased across: a square pane, not a bubble.
+for r in range(len(grid)):
+	zr = rings[r][0][2]
+	if min(abs(zr - ZA - 0.06), abs(zr - ZB + 0.04), abs(zr - ZB)) < 1e-4:
+		for i in range(np_):
+			seg = i if i < half_n - 1 else (np_ - 1 - i)
+			if seg >= 8:
+				crease_pairs.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 1.0))
 for r, flip in ((0, True), (len(grid) - 1, False)):
 	vs = [v for v, _ in grid[r]]
 	if flip:
@@ -442,7 +452,11 @@ for s in (-1.0, 1.0):
 			ups.append(Vector((0, math.sin(a), -math.cos(a))))
 		ribbon(pts, 0.016, 0.006, CHROME, 'chrome', lambda i, ups=ups: ups[i])
 	# The red pinstripe at the belt, nose to tail.
-	pts = [on_side(lerp(FRONT + 0.1, REAR - 0.1, i / 30.0), 1.06, 0.0, s) for i in range(31)]
+	# It runs just under the fender's top edge, never up onto the bonnet.
+	pts = []
+	for i in range(31):
+		zz = lerp(FRONT + 0.1, REAR - 0.1, i / 30.0)
+		pts.append(on_side(zz, min(1.06, key(YS, zz) - 0.06), 0.0, s))
 	ribbon(pts, 0.004, 0.002, RED, 'lens')
 	# The door's gaps, its chrome handle, the big chrome mirror on its arm.
 	for zz in (ZA - 0.03, ZB_PIL):
@@ -455,9 +469,11 @@ for s in (-1.0, 1.0):
 	mz = ZA + 0.16
 	mc, mn = on_side(mz, 1.16, 0.0, s) # on the door's top corner; the head up at the glass
 	block(mc + Vector((s * 0.13, 0.0, 0.0)), (0.2, 0.012, 0.012), CHROME, 'chrome', bevel=0.004)
-	block(mc + Vector((s * 0.2, 0.1, 0.0)), (0.012, 0.2, 0.012), CHROME, 'chrome', (0, 0, -s * 0.5), 0.004)
-	block(mc + Vector((s * 0.26, 0.24, 0.0)), (0.03, 0.15, 0.2), CHROME, 'chrome', bevel=0.012)
-	block(mc + Vector((s * 0.26 - s * 0.017, 0.24, 0.0)), (0.004, 0.13, 0.18), (0.55, 0.58, 0.62, 1.0), 'lens', bevel=0.0)
+	block(mc + Vector((s * 0.21, 0.08, 0.0)), (0.012, 0.22, 0.012), CHROME, 'chrome', (0, 0, -s * 0.55), 0.004)
+	# The head: tall and square, its back to the wind, the glass looking
+	# back down the side.
+	block(mc + Vector((s * 0.3, 0.24, 0.0)), (0.17, 0.21, 0.04), CHROME, 'chrome', (0, -s * 0.12, 0), 0.012)
+	block(mc + Vector((s * 0.3, 0.24, 0.021)), (0.15, 0.19, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.12, 0), 0.0)
 	# The badges: the model's name on the front fender, behind the arch.
 	bc, bn = on_side(ZA - 0.22, 0.95, 0.0, s)
 	words('BUCKO', bc + bn * 0.003, facing(bn), 0.07, CHROME, 'chrome')

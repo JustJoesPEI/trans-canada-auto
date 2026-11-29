@@ -572,7 +572,12 @@ func _ready() -> void:
 				for lod: bool in [false, true]:
 					var w := MeshInstance3D.new()
 					w.mesh = CarBuilder.wheel_mesh(r, width, style, lod, dual_off)
-					w.scale = Vector3(s, 1.0, 1.0)
+					if CarBuilder.HANDMADE_WHEELS.has(style):
+						# Turned round, not mirrored: its tyre's lettering reads
+						# the right way on both sides.
+						w.rotation.y = PI if s < 0.0 else 0.0
+					else:
+						w.scale = Vector3(s, 1.0, 1.0)
 					if lod:
 						ModelLod.far_only(w, ModelLod.WHEEL_RANGE)
 					else:
