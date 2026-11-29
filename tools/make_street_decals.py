@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Makes textures/ground/street_decals.png: the marks on the streets and
-sidewalks (cracks, sealed cracks, patches, manhole covers, storm drains,
-oil stains, tyre marks, ravelled asphalt), eight 512 px layers of a
+"""Makes textures/ground/street_decals.png: the marks on the streets
+(manhole covers and storm drains; cracks, sealed cracks, patches, oil
+stains, tyre marks and ravelled asphalt are still drawn here, in MARKS,
+but left out of the array since the calmer style), 256 px layers of a
 texture array (textures/ground/street_decals.png.import) that
 shaders/asphalt.gdshader and sidewalk.gdshader read by world position.
 
@@ -16,7 +17,8 @@ the spot, one per cell of a grid, so a pixel reads at most one or two
 and nothing is a node. Seeded: it draws the same each time.
 
 To add a mark: write a function returning (rgb, alpha) at S x S, add it
-to LAYERS (the order is the layer number) and give it a place in the
+to MARKS and LAYERS (the order is the layer number; bump slices/vertical
+in the .import) and give it a place in the
 shaders' placement (see docs/world_art.md, "Street marks").
 """
 import math
@@ -243,27 +245,40 @@ def ravelled(rng):
     return np.repeat(mult[..., None], 3, -1), np.clip(a * 0.85, 0, 1)
 
 
-LAYERS = [
-    ("alligator", alligator),
-    ("sealed", sealed),
-    ("patch", patch),
-    ("manhole", manhole),
-    ("drain", drain),
-    ("oil", oil),
-    ("tyre", tyre),
-    ("ravelled", ravelled),
-]
+# Every mark that's been drawn, with its seed (the same pictures each time).
+MARKS = {
+    "alligator": (alligator, 700),
+    "sealed": (sealed, 701),
+    "patch": (patch, 702),
+    "manhole": (manhole, 703),
+    "drain": (drain, 704),
+    "oil": (oil, 705),
+    "tyre": (tyre, 706),
+    "ravelled": (ravelled, 707),
+}
+# The ones in the array, in layer order. The calmer style (docs/style.md:
+# no grain, pits, gum, oil or grime) turned the scattered marks off, so
+# only the street furniture is left: 0 manhole cover, 1 storm drain. Each
+# is drawn at S and stored at OUT_S: a cover is 0.84 m across, about 3 mm
+# a pixel at 256, sharper than the screen shows it from eye height (and
+# 0.17 MB for the pair, where eight 512 px layers took 2.8 MB).
+LAYERS = ["manhole", "drain"]
+OUT_S = 256
 
 
 def main():
     layers = []
-    for i, (name, fn) in enumerate(LAYERS):
-        rng = np.random.default_rng(700 + i)
+    for i, name in enumerate(LAYERS):
+        fn, seed = MARKS[name]
+        rng = np.random.default_rng(seed)
         rgb, a = fn(rng)
         img = np.concatenate([np.clip(rgb, 0, 1), np.clip(a, 0, 1)[..., None]], -1)
         # Under nothing, no change: keeps the blurred mip levels honest.
         img[..., :3] = np.where(img[..., 3:4] > 0.0, img[..., :3], 0.5)
-        layers.append((img * 255 + 0.5).astype(np.uint8))
+        img = (img * 255 + 0.5).astype(np.uint8)
+        if OUT_S != S:
+            img = np.asarray(Image.fromarray(img, "RGBA").resize((OUT_S, OUT_S), Image.LANCZOS))
+        layers.append(img)
         print("%d %-10s coverage %.2f" % (i, name, a.mean()))
     out = np.concatenate(layers, 0)
     Image.fromarray(out, "RGBA").save(OUT, optimize=True)
@@ -273,7 +288,7 @@ def main():
         tiles = []
         for l in layers:
             f = l.astype(float) / 255
-            base = np.full((S, S, 3), 0.3)
+            base = np.full((OUT_S, OUT_S, 3), 0.3)
             c = base * (1 - f[..., 3:4]) + base * f[..., :3] * 2 * f[..., 3:4]
             tiles.append((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
         sheet = np.concatenate([np.concatenate(tiles[k:k + 4], 1) for k in range(0, len(tiles), 4)], 0)

@@ -1,7 +1,7 @@
 // Concrete sidewalks and curbs. Poured slabs with tooled joints every metre
 // and a half, a separate curb stone along the street edge, slab-to-slab
-// colour differences, old gum spots and grime toward the buildings; the curb
-// face is darkened by road spray toward the bottom.
+// colour differences and soft wet-weather blotches; the curb face is
+// darkened by road spray toward the bottom.
 //   UV2  x = metres along the curb
 //        y = metres in from the curb on the walking surface,
 //            -1 on the curb face, -2 on the back edge
@@ -10,7 +10,15 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/include/detail.gdshaderinc"
-#include "res://shaders/include/street_marks.gdshaderinc"
+
+// The ground's four tiling fbm patterns (textures/ground/noise.png): the
+// broad colour drift is read from it, one texture read where d_fbm is
+// twelve hashes a pixel (docs/world_art.md W10). gn(p).r is d_fbm(p)'s kind.
+uniform sampler2D ground_noise : filter_linear_mipmap, repeat_enable;
+
+vec4 gn(vec2 p) {
+	return texture(ground_noise, p * (1.0 / 32.0));
+}
 
 // Weathered concrete, a step under new (0.66) so a sunny sidewalk doesn't
 // glare.
@@ -29,9 +37,7 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float px = length(fwidth(p));
 	float fine_ok = 1.0 - smoothstep(0.02, 0.08, px);
-	float n = d_fbm(p * 0.4);
-	vec2 dux = dFdx(UV2);
-	vec2 duy = dFdy(UV2);
+	float n = gn(p * 0.4).r;
 	vec3 c;
 	float rough = 0.9;
 	float h = 0.0;
@@ -59,29 +65,9 @@ void fragment() {
 			vec2 fr = fract(vec2(sa, sb)) * slab;
 			c *= 1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.06, fr.y)) - 0.06 * (1.0 - smoothstep(0.0, 0.06, slab - fr.y));
 			h -= joint;
-			// Grime collects in the joints and toward the building line.
-			c *= 1.0;
-			// Old chewing gum: little dark dots.
-			vec2 g = floor(p * 5.0);
-			float gum = step(0.985, d_hash(g + 13.0)) * (1.0 - smoothstep(0.03, 0.07, length(fract(p * 5.0) - 0.5) / 5.0));
-			c *= 1.0;
-			// A cracked slab here and there, and the odd stain (the
-			// street marks' cracks and oil, one read, near only).
-			float sh = d_hash(cell + 71.0);
-			if (fine_ok > 0.0 && sh < 0.0) {
-				float layer = sh < 0.055 ? 1.0 : 5.0;
-				float k = layer > 2.0 ? 2.5 : 1.0;
-				vec2 q = (fract(vec2(sa, sb)) - 0.5) * 2.0 * k;
-				mat2 rot = mark_rot(floor(d_hash(cell + 3.3) * 4.0) * 1.5708);
-				vec2 sc = vec2(k * 2.0 / slab);
-				vec4 m = street_mark(rot * q, rot * (dux * sc), rot * (duy * sc), layer);
-				float a = m.a * fine_ok * (layer > 2.0 ? 0.6 : 1.0);
-				c = mix(c, c * m.rgb * (layer > 2.0 ? 2.0 : 1.6), a);
-				h -= a * 0.5;
-			}
 		}
 		// Wet-weather staining in blotches.
-		c *= 0.96 + 0.06 * d_fbm(p * 0.05 + 4.0);
+		c *= 0.96 + 0.06 * gn(p * 0.05 + 4.0).g;
 	} else {
 		// Curb face or back edge: grimy toward the bottom.
 		float up = clamp(UV.y / 0.12, 0.0, 1.0);
