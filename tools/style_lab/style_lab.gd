@@ -578,6 +578,14 @@ func _diecast(out: String) -> void:
 				(car as Car)._animate(0.0)
 			else:
 				print("LAB diecast %s: %s" % [pair[0], Diecast.stats(car)])
+				await process_frame
+				if _args.has("dump"):
+					_dump(car, "%s/in_%s.json" % [out, pair[0]])
+					car.free()
+					continue
+				var ao_path := "%s/ao_%s.json" % [out, pair[0]]
+				if FileAccess.file_exists(ao_path):
+					_apply_ao(car, ao_path)
 			var f3 := Vector3(face_dir.x, 0.0, face_dir.y)
 			var side := Vector3(-face_dir.y, 0.0, face_dir.x)
 			var views := {
@@ -586,6 +594,7 @@ func _diecast(out: String) -> void:
 				"side": [side * 6.2 + Vector3(0, 0.75, 0), Vector3(0, 0.72, 0), 42.0],
 				"detail": [f3 * 2.6 + side * 1.6 + Vector3(0, 0.75, 0), Vector3(0, 0.55, 0) + f3 * 1.9 + side * 0.55, 34.0],
 				"top": [f3 * 3.2 + side * 3.2 + Vector3(0, 3.2, 0), Vector3(0, 0.6, 0), 40.0],
+				"play": [-f3 * 7.5 + side * 1.5 + Vector3(0, 2.7, 0), Vector3(0, 0.8, 0) + f3 * 2.0, 65.0],
 			}
 			for v: String in views:
 				var spec_v: Array = views[v]

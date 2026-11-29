@@ -28,7 +28,7 @@ const MODELS := {
 		"deck": [[-2.32, 0.72], [-1.6, 0.8], [-0.95, 0.88], [0.0, 0.92], [1.5, 0.95], [2.32, 0.94]],
 		"line": 0.68, "corner": [0.26, 0.22],
 		"cab": {"za": -0.94, "zb": -0.18, "zc": 0.8, "zd": 1.5, "roof": 1.42, "wt": 0.68, "b": 0.34},
-		"seat": [-0.38, 0.46, 0.2], "lamps": "rect", "grille": "bars", "bumper": "chrome_rubber", "rims": "mag",
+		"seat": [-0.38, 0.46, 0.2], "lamps": "rect", "grille": "bars", "bumper": "chrome_rubber", "rims": "mag", "sunroof": true,
 	},
 	"coupe": {
 		"name": "Pony GT", "badge": "PONY GT", "plate": "SHE GO", "colours": ["#b5121b", "#1f2f5c", "#e6b623", "#121214"],
@@ -121,7 +121,6 @@ static func make(id: String, colour: Color) -> Node3D:
 	seat.position = Vector3(sp[0], sp[1], sp[2])
 	root.add_child(seat)
 	root.set_meta("grips", meshes["grips"])
-	b._lettering(root)
 	return root
 
 
@@ -133,26 +132,19 @@ static func stats(car: Node3D) -> String:
 			tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			calls += 1
 	var labels := car.find_children("*", "Label3D", true, false).size()
-	return "%d triangles up close, %d draw calls + %d labels" % [tris, calls, labels]
+	return "%d triangles up close, %d draw calls" % [tris, calls]
 
 
 # --- materials ---------------------------------------------------------------------------
 
 ## Deep gloss: a metallic base under a hard clear coat, like baked enamel
 ## on a diecast body.
-static func paint_material(colour: Color) -> StandardMaterial3D:
+static func paint_material(colour: Color) -> ShaderMaterial:
 	var key := "paint/" + colour.to_html()
 	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = colour
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.metallic = 0.5
-		m.metallic_specular = 0.7
-		m.roughness = 0.24
-		m.clearcoat_enabled = true
-		m.clearcoat = 1.0
-		m.clearcoat_roughness = 0.02
+		var m := ShaderMaterial.new()
+		m.shader = load("res://tools/style_lab/diecast_paint.gdshader")
+		m.set_shader_parameter("paint", colour)
 		_mats[key] = m
 	return _mats[key]
 
@@ -187,6 +179,10 @@ static func material(kind: String) -> Material:
 		"inner":
 			m.roughness = 0.8
 			m.metallic_specular = 0.3
+		"print":
+			# Printed and screened lettering, a vinyl's satin.
+			m.roughness = 0.35
+			m.metallic_specular = 0.5
 	_mats[kind] = m
 	return m
 
@@ -366,7 +362,7 @@ func _zs() -> Array:
 	while z < _rear():
 		zs.append(z)
 		var e := minf(z - _front(), _rear() - z)
-		z += 0.012 if e < 0.08 else (0.03 if e < 0.32 else 0.06)
+		z += 0.01 if e < 0.08 else (0.025 if e < 0.32 else 0.04)
 	zs.append(_rear())
 	for v: float in [cab["za"], cab["zb"], cab["zc"], cab["zd"]] + _glass_edges():
 		zs.append(v)
@@ -640,7 +636,7 @@ func _disc(kit: MeshKit, c: Vector3, n: Vector3, r: float, col: Color, segs := 2
 # --- building ----------------------------------------------------------------------------
 
 func _build() -> Dictionary:
-	for n: String in ["paint", "deco", "chrome", "satin", "glass", "lens", "rubber"]:
+	for n: String in ["paint", "deco", "chrome", "satin", "glass", "lens", "rubber", "print"]:
 		_kit(n)
 	_shell()
 	_arches()
@@ -656,8 +652,12 @@ func _build() -> Dictionary:
 		_spoiler()
 	if str(spec.get("livery", "")) == "cps":
 		_police()
+	_details()
+	_definition()
+	_lettering()
 	var body := ModelLod.finish_kits([[k["paint"], paint_material(Color.WHITE)], [k["deco"], paint_material(Color.WHITE)], [k["chrome"], material("chrome")],
-		[k["satin"], material("satin")], [k["glass"], material("glass")], [k["lens"], material("lens")], [k["rubber"], material("rubber")]])
+		[k["satin"], material("satin")], [k["glass"], material("glass")], [k["lens"], material("lens")], [k["rubber"], material("rubber")],
+		[k["print"], material("print")]])
 	k = {}
 	_interior()
 	var detail := ModelLod.finish_kits([[_kit("inner"), material("inner")], [_kit("chrome"), material("chrome")], [_kit("satin"), material("satin")]])
@@ -697,7 +697,6 @@ func _arches() -> void:
 					continue
 				path.append(Vector3(s * (_side_x(z, y) + 0.002), y, z))
 				outs.append(Vector3(s, 0, 0))
-			_tube(k["paint"], path, 0.012, Color.WHITE, 6)
 			var liner: MeshKit = k["rubber"]
 			liner.color = Color(0.03, 0.03, 0.03)
 			for i in n:
@@ -708,7 +707,7 @@ func _arches() -> void:
 				var z0 := az - cos(a0) * ra
 				var z1 := az - cos(a1) * ra
 				var x0 := s * (_w(az) - 0.36)
-				var x1 := s * (_w(az) + 0.005)
+				var x1 := s * (_w(az) - 0.004)
 				var nn := Vector3(0, -sin((a0 + a1) * 0.5), cos((a0 + a1) * 0.5))
 				liner.quad(Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), nn)
 
@@ -848,10 +847,10 @@ func _ends() -> void:
 			for i in nb:
 				var y := gy - gh * 0.8 + gh * 1.6 * float(i) / (nb - 1)
 				_pill(k["chrome"], Vector3(0, y, gz - 0.018), Vector3(gw * 0.97, 0.006, 0.008), CHROME, 4.0, Basis.IDENTITY, 8, 3)
-			if spec.get("grille") == "big":
-				for i in 3:
-					var x := -gw * 0.5 + gw * 0.5 * i
-					_pill(k["chrome"], Vector3(x, gy, gz - 0.02), Vector3(0.008, gh * 0.95, 0.008), CHROME, 4.0, Basis.IDENTITY, 8, 3)
+			var nv := 3 if spec.get("grille") == "big" else 9
+			for i in nv:
+				var x := -gw * 0.9 + gw * 1.8 * float(i) / (nv - 1)
+				_pill(k["chrome"], Vector3(x, gy, gz - 0.016), Vector3(0.004 if nv > 3 else 0.008, gh * 0.95, 0.007), CHROME.darkened(0.25), 4.0, Basis.IDENTITY, 6, 3)
 		"mesh":
 			for i in 9:
 				var x := -gw * 0.9 + gw * 1.8 * float(i) / 8.0
@@ -866,29 +865,29 @@ func _ends() -> void:
 		match str(spec.get("lamps", "rect")):
 			"twin_round":
 				for dx: float in [-0.075, 0.075]:
-					var c := Vector3(s * (lx + dx * 0.9), ly, zf - 0.003)
-					_disc(k["chrome"], c, fwd, 0.072, CHROME, 22, 0.008)
-					_disc(k["lens"], c + fwd * 0.004, fwd, 0.058, LENS, 22, 0.02)
+					_lamp_round(Vector3(s * (lx + dx * 0.9), ly, zf - 0.003), 0.072)
 			"square_round":
 				_pill(k["chrome"], Vector3(s * lx, ly, zf - 0.004), Vector3(0.12, 0.11, 0.018), CHROME, 8.0, Basis.IDENTITY, 16, 4)
-				_disc(k["lens"], Vector3(s * lx, ly, zf - 0.02), fwd, 0.085, LENS, 22, 0.02)
+				_lamp_round(Vector3(s * lx, ly, zf - 0.012), 0.088)
 			_:
-				_pill(k["chrome"], Vector3(s * lx, ly, zf - 0.004), Vector3(0.17, 0.07, 0.016), CHROME, 8.0, Basis.IDENTITY, 16, 4)
-				_pill(k["lens"], Vector3(s * lx, ly, zf - 0.018), Vector3(0.155, 0.058, 0.012), LENS, 8.0, Basis.IDENTITY, 16, 4)
-		# Indicators under the lamps.
-		_pill(k["lens"], Vector3(s * lx, by + 0.085, zf - 0.006), Vector3(0.07, 0.022, 0.01), AMBER, 6.0, Basis.IDENTITY, 12, 3)
-		# Tail lamps: a red lens in a chrome frame, the reversing lamp
-		# inboard.
+				_lamp_rect(Vector3(s * lx, ly, zf), Vector2(0.17, 0.07), -1.0, [LENS])
+		# Indicators under the lamps, fluted amber.
+		_pill(k["chrome"], Vector3(s * lx, by + 0.085, zf - 0.004), Vector3(0.078, 0.028, 0.008), CHROME, 6.0, Basis.IDENTITY, 12, 3)
+		_pill(k["lens"], Vector3(s * lx, by + 0.085, zf - 0.01), Vector3(0.07, 0.022, 0.008), AMBER, 6.0, Basis.IDENTITY, 12, 3)
+		for i in 5:
+			_pill(k["lens"], Vector3(s * lx + (i - 2) * 0.026, by + 0.085, zf - 0.016), Vector3(0.004, 0.019, 0.003), AMBER.darkened(0.15), 3.0, Basis.IDENTITY, 6, 2)
+		# Tail lamps: red, amber and the reversing lamp in one chrome
+		# frame, with dividers and flutes.
 		var ty := lerpf(by + 0.06, ydr, 0.55)
-		var tx := wr * 0.68
-		_pill(k["chrome"], Vector3(s * tx, ty, zr + 0.004), Vector3(0.17, 0.075, 0.014), CHROME, 8.0, Basis.IDENTITY, 16, 4)
-		_pill(k["lens"], Vector3(s * (tx + 0.04), ty, zr + 0.016), Vector3(0.12, 0.062, 0.01), TAIL, 8.0, Basis.IDENTITY, 14, 4)
-		_pill(k["lens"], Vector3(s * (tx - 0.12), ty, zr + 0.016), Vector3(0.035, 0.062, 0.01), LENS, 8.0, Basis.IDENTITY, 10, 4)
+		var tx := wr * 0.66
+		_lamp_rect(Vector3(s * tx, ty, zr), Vector2(0.2, 0.08), 1.0, [LENS, AMBER, TAIL, TAIL] if s > 0 else [TAIL, TAIL, AMBER, LENS])
 	# Plates on a dark recess.
 	_pill(k["satin"], Vector3(0, by, zf - 0.088), Vector3(0.19, 0.065, 0.008), BLACK, 8.0, Basis.IDENTITY, 12, 3)
 	_pill(k["lens"], Vector3(0, by, zf - 0.096), Vector3(0.17, 0.052, 0.004), Color(0.92, 0.92, 0.88), 8.0, Basis.IDENTITY, 12, 3)
 	var py := lerpf(by, ydr, 0.42)
 	_pill(k["satin"], Vector3(0, py, zr + 0.008), Vector3(0.19, 0.065, 0.008), BLACK, 8.0, Basis.IDENTITY, 12, 3)
+	# The plate lamp over it.
+	_pill(k["chrome"], Vector3(0, py + 0.085, zr + 0.02), Vector3(0.05, 0.012, 0.018), CHROME, 4.0, Basis.IDENTITY, 10, 3)
 	_pill(k["lens"], Vector3(0, py, zr + 0.016), Vector3(0.17, 0.052, 0.004), Color(0.92, 0.92, 0.88), 8.0, Basis.IDENTITY, 12, 3)
 	# Exhaust.
 	_tube(k["chrome"], [Vector3(-wr * 0.55, yb + 0.02, zr - 0.12), Vector3(-wr * 0.55, yb + 0.02, zr + 0.06)], 0.028, CHROME, 10)
@@ -1141,8 +1140,8 @@ func _wheel(tw: float) -> void:
 			var j2 := (j + 1) % segs
 			tyre.quad_smooth(rows[i][j], rows[i][j2], rows[i + 1][j2], rows[i + 1][j], nrows[i][j], nrows[i][j2], nrows[i + 1][j2], nrows[i + 1][j], (nrows[i][j] as Vector3) + (nrows[i + 1][j] as Vector3))
 	# Tread blocks across the face.
-	for j in 48:
-		var t := TAU * float(j) / 48.0
+	for j in 36:
+		var t := TAU * float(j) / 36.0
 		var dir := Vector3(0, cos(t), sin(t))
 		_pill(tyre, dir * (R - 0.002), Vector3(hw * 0.72, 0.006, 0.014), Color(0.05, 0.05, 0.055), 4.0, Basis(Vector3.RIGHT, t), 6, 2)
 	var chrome := _kit("chrome")
@@ -1184,51 +1183,371 @@ func _wheel(tw: float) -> void:
 
 # --- lettering ---------------------------------------------------------------------------
 
-func _lettering(root: Node3D) -> void:
-	var font: Font = load("res://branding/fonts/LiberationSans-Bold.ttf")
+	# Lug nuts round the cap, and the valve stem.
+	var lugs := 5
+	for i in lugs:
+		var a := TAU * float(i) / lugs + 0.3
+		var lp := Vector3(fx + 0.012, cos(a) * rim_r * 0.36, sin(a) * rim_r * 0.36)
+		_pill(chrome, lp, Vector3(0.012, 0.011, 0.011), CHROME, 4.5, Basis.IDENTITY, 6, 3)
+	_tube(satin, [Vector3(fx - 0.01, rim_r * 0.86, 0.0), Vector3(fx + 0.018, rim_r * 0.9, 0.0)], 0.004, Color(0.05, 0.05, 0.05), 5)
+	# Raised lettering round the outside wall, as on a real tyre and the
+	# best model tyres: the maker and the size, one letter at a time.
+	var wall_r := (rim_r + R) * 0.5 + 0.004
+	var wx := hw * 0.98
+	var words := "ISLAND ROADMASTER    205/70R14"
+	var step := 0.42 * TAU / words.length()
+	for i in words.length():
+		var ch := words.substr(i, 1)
+		if ch == " ":
+			continue
+		var a := PI * 0.5 + 0.9 - step * i
+		var radial := Vector3(0, cos(a), sin(a))
+		var tangent := Vector3(0, -sin(a), cos(a))
+		# Letters face out (+x), upright along the radius, reading clockwise.
+		var b := Basis(-tangent, radial, Vector3.RIGHT)
+		_text(tyre, ch, Vector3(wx, 0, 0) + radial * wall_r, b, (R - rim_r) * 0.22, Color(0.14, 0.14, 0.145), 0.002)
+
+
+func _lettering() -> void:
 	var yb: float = spec["yb"]
 	var by := yb + 0.1
 	var py := lerpf(by, _deck(_rear() - 0.05), 0.42)
 	var plate := str(spec.get("plate", ""))
-	_label(root, font, plate, Vector3(0, by - 0.004, _front() - 0.101), PI, 0.07, Color(0.08, 0.14, 0.34))
-	_label(root, font, plate, Vector3(0, py - 0.004, _rear() + 0.022), 0.0, 0.07, Color(0.08, 0.14, 0.34))
-	_label(root, font, "PRINCE EDWARD ISLAND", Vector3(0, py + 0.036, _rear() + 0.022), 0.0, 0.016, Color(0.6, 0.12, 0.1))
-	# The model's name on the boot (or tailgate), in chrome.
-	var bz := _rear() + 0.006 if not spec.has("bed") else float(spec["bed"]["z1"]) + 0.006
+	var plate_ink := Color(0.08, 0.14, 0.34)
+	var back := Basis.IDENTITY
+	var front := Basis(Vector3.UP, PI)
+	var pk: MeshKit = k["print"]
+	_text(pk, plate, Vector3(0, by - 0.006, _front() - 0.1), front, 0.062, plate_ink)
+	_text(pk, plate, Vector3(0, py - 0.006, _rear() + 0.0205), back, 0.062, plate_ink)
+	_text(pk, "PRINCE EDWARD ISLAND", Vector3(0, py + 0.035, _rear() + 0.0205), back, 0.014, Color(0.6, 0.12, 0.1))
+	_text(pk, "THE GENTLE ISLAND", Vector3(0, py - 0.042, _rear() + 0.0205), back, 0.01, Color(0.15, 0.45, 0.25))
+	# The model's name on the boot (or tailgate), in chrome; the maker's
+	# on the grille badge.
+	var bz := _rear() + 0.004 if not spec.has("bed") else float(spec["bed"]["z1"]) + 0.004
 	var ydr := _deck(_rear() - 0.05)
 	var bylab := lerpf(lerpf(by + 0.06, ydr, 0.55), ydr, 0.62) if not spec.has("bed") else float(spec["bed"]["top"]) - 0.16
-	_label(root, font, str(spec.get("badge", "")), Vector3(-_w(_rear() - 0.3) * 0.45, bylab, bz), 0.0, 0.035, Color(0.85, 0.85, 0.82))
+	_text(k["chrome"], str(spec.get("badge", "")), Vector3(-_w(_rear() - 0.3) * 0.45, bylab, bz), back, 0.032, CHROME, 0.004)
 	if str(spec.get("livery", "")) == "cps":
 		var navy := Color(0.08, 0.13, 0.29)
 		var dz := lerpf(float(cab["za"]) + 0.1, float(cab["b"]) + 0.04, 0.5)
 		var y := lerpf(float(spec["line"]), _deck(dz), 0.15) - 0.11
 		for s: float in [-1.0, 1.0]:
-			var yaw := PI * 0.5 * s
-			_label(root, font, "POLICE", Vector3(s * (_side_x(dz, y) + 0.012), y, dz), yaw, 0.14, navy)
-			_label(root, font, "CHARLATOWN", Vector3(s * (_side_x(dz, y - 0.11) + 0.012), y - 0.11, dz), yaw, 0.05, navy)
+			var side := Basis(Vector3.UP, PI * 0.5 * s)
+			_text(pk, "POLICE", Vector3(s * (_side_x(dz, y) + 0.004), y, dz), side, 0.13, navy)
+			_text(pk, "CHARLATOWN", Vector3(s * (_side_x(dz, y - 0.11) + 0.004), y - 0.11, dz), side, 0.045, navy)
 			var fz := float(spec["fa"]) - 0.45
 			var fy := _deck(fz) - 0.13
-			_label(root, font, "12", Vector3(s * (_side_x(fz, fy) + 0.012), fy, fz), yaw, 0.1, navy)
+			_text(pk, "12", Vector3(s * (_side_x(fz, fy) + 0.004), fy, fz), side, 0.09, navy)
 			var rz := float(spec["ra"]) + 0.45
 			var ry := _deck(rz) - 0.14
-			_label(root, font, "911", Vector3(s * (_side_x(rz, ry) + 0.012), ry, rz), yaw, 0.075, navy)
+			_text(pk, "911", Vector3(s * (_side_x(rz, ry) + 0.004), ry, rz), side, 0.07, navy)
 		var hz := lerpf(_front(), float(cab["za"]), 0.45)
-		var hl := _label(root, font, "POLICE", Vector3(0, _top_y(hz, 0.0) + 0.006, hz), 0.0, 0.11, navy)
-		hl.rotation = Vector3(-PI * 0.5, PI, 0.0)
+		_text(pk, "POLICE", Vector3(0, _top_y(hz, 0.0) + 0.003, hz), Basis.from_euler(Vector3(-PI * 0.5, PI, 0.0)), 0.1, navy)
 
 
-func _label(root: Node3D, font: Font, text: String, at: Vector3, yaw: float, height: float, col: Color) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = font
-	l.font_size = 96
-	l.outline_size = 0
-	l.pixel_size = height / 70.0
-	l.modulate = col
-	l.shaded = true
-	l.double_sided = false
-	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
-	l.position = at
-	l.rotation.y = yaw
-	root.add_child(l)
-	return l
+static var _font: Font
+
+
+## Text as real geometry in a kit (part of the car's mesh, no draw call of
+## its own): `at` is its centre, `basis` turns it (unturned it reads from
+## +z), `height` is the capitals' height.
+func _text(kit: MeshKit, text: String, at: Vector3, basis: Basis, height: float, col: Color, depth := 0.0015) -> void:
+	if text == "":
+		return
+	if _font == null:
+		_font = load("res://branding/fonts/LiberationSans-Bold.ttf")
+	var tm := TextMesh.new()
+	tm.font = _font
+	tm.text = text
+	tm.font_size = 64
+	tm.pixel_size = height / 46.0
+	tm.depth = depth
+	tm.curve_step = 1.5 if height > 0.03 else 4.0
+	var arr := tm.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	kit.color = col
+	var z := Vector2.ZERO
+	if idx.is_empty():
+		for i in v.size():
+			idx.append(i)
+	for i in range(0, idx.size(), 3):
+		var a := at + basis * v[idx[i]]
+		var b := at + basis * v[idx[i + 1]]
+		var c := at + basis * v[idx[i + 2]]
+		var na := basis * n[idx[i]]
+		var nb := basis * n[idx[i + 1]]
+		var nc := basis * n[idx[i + 2]]
+		kit.tri_full(a, b, c, na + nb + nc, na, nb, nc, z, z, z, z, z, z)
+
+
+
+
+# --- the detail pass -------------------------------------------------------------------------
+
+## A round headlamp, as a model maker builds one: a chrome ring, a deep
+## silvered reflector, a fluted lens and the bulb seen through it.
+func _lamp_round(c: Vector3, r: float) -> void:
+	var fwd := Vector3(0, 0, -1)
+	_disc(k["chrome"], c, fwd, r, CHROME, 24, 0.006)
+	_disc(k["chrome"], c + fwd * 0.004, fwd, r * 0.86, Color(0.55, 0.55, 0.55), 24, -0.018)
+	_pill(k["lens"], c + fwd * 0.006, Vector3(0.012, 0.012, 0.012), Color(1.0, 0.97, 0.86), 2.0, Basis.IDENTITY, 8, 4)
+	for i in 7:
+		var x := (i - 3) * r * 0.24
+		var h := sqrt(maxf(0.0, r * r * 0.7 - x * x))
+		_pill(k["glass"], c + fwd * 0.012 + Vector3(x, 0, 0), Vector3(0.004, h, 0.004), Color(0.9, 0.92, 0.95, 0.35), 3.0, Basis.IDENTITY, 6, 3)
+	_disc(k["glass"], c + fwd * 0.016, fwd, r * 0.88, Color(0.85, 0.9, 0.95, 0.22), 24, 0.012)
+
+
+## A rectangular lamp: a chrome frame, a silvered reflector, lens sections
+## (`cols`, left to right as seen) with dividers and flutes. `face` -1 the
+## front (the lamp looks forward), +1 the back.
+func _lamp_rect(c: Vector3, half: Vector2, face: float, cols: Array) -> void:
+	var out := Vector3(0, 0, face)
+	var flip := -face # the "left to right as seen" direction is -x from the front
+	_pill(k["chrome"], c + out * 0.004, Vector3(half.x + 0.012, half.y + 0.012, 0.014), CHROME, 9.0, Basis.IDENTITY, 18, 4)
+	_pill(k["chrome"], c + out * 0.01, Vector3(half.x, half.y, 0.01), Color(0.45, 0.45, 0.46), 9.0, Basis.IDENTITY, 18, 4)
+	var n := cols.size()
+	var sw := half.x * 2.0 / n
+	for i in n:
+		var x := -half.x + sw * (i + 0.5)
+		var col: Color = cols[i]
+		var pc := c + out * 0.018 + Vector3(x * flip, 0, 0)
+		if col == LENS and face < 0.0:
+			# A headlamp: the bulb inside a clear lens.
+			_pill(k["lens"], pc - out * 0.006, Vector3(0.014, 0.014, 0.01), Color(1.0, 0.97, 0.86), 2.0, Basis.IDENTITY, 8, 3)
+			_pill(k["glass"], pc, Vector3(sw * 0.48, half.y * 0.92, 0.006), Color(0.85, 0.9, 0.95, 0.3), 8.0, Basis.IDENTITY, 12, 3)
+		else:
+			_pill(k["lens"], pc, Vector3(sw * 0.48, half.y * 0.92, 0.006), col, 8.0, Basis.IDENTITY, 12, 3)
+		for f in 4:
+			var fx := x - sw * 0.36 + sw * 0.24 * f
+			_pill(k["glass"], c + out * 0.026 + Vector3(fx * flip, 0, 0), Vector3(0.003, half.y * 0.85, 0.003), Color(1, 1, 1, 0.18), 3.0, Basis.IDENTITY, 5, 2)
+		if i > 0:
+			_pill(k["chrome"], c + out * 0.022 + Vector3((-half.x + sw * i) * flip, 0, 0), Vector3(0.004, half.y, 0.006), CHROME, 4.0, Basis.IDENTITY, 6, 2)
+
+
+func _tag_index(tags: Array, tag: String) -> int:
+	return tags.find(tag)
+
+
+## The small parts that make a model: rubber seals round the glass, drip
+## rails, side markers, the fuel flap, door locks, the bonnet badge,
+## washer jets, mud flaps, and an underside you can look at.
+func _details() -> void:
+	var za: float = cab["za"]
+	var zb: float = cab["zb"]
+	var zc: float = cab["zc"]
+	var zd: float = cab["zd"]
+	var yb: float = spec["yb"]
+	var seal := Color(0.035, 0.035, 0.04)
+	# Seals round the windscreen and the back glass: along each side at the
+	# roof-glass edge, and across the top and bottom.
+	for span: Array in [[za + 0.07, zb - 0.05], [zc + 0.06, zd - 0.05]]:
+		var z0: float = span[0]
+		var z1: float = span[1]
+		if z1 - z0 < 0.1:
+			continue
+		for s: float in [-1.0, 1.0]:
+			var path := []
+			for i in 17:
+				var z := lerpf(z0, z1, float(i) / 16.0)
+				var sec := _section(z)
+				var p: Vector2 = sec[0][_tag_index(sec[1], "roof_glass")]
+				path.append(Vector3(s * p.x, p.y + 0.003, z))
+			_tube(k["rubber"], path, 0.009, seal, 6)
+		for z: float in [z0, z1]:
+			var sec := _section(z)
+			var half: Array = sec[0]
+			var i0 := _tag_index(sec[1], "roof_glass")
+			var path := []
+			for j in range(half.size() - 1, i0 - 1, -1):
+				var p: Vector2 = half[j]
+				path.push_front(Vector3(-p.x, p.y + 0.003, z))
+				if j != half.size() - 1:
+					path.append(Vector3(p.x, p.y + 0.003, z))
+			_tube(k["rubber"], path, 0.009, seal, 6)
+	# Drip rails along the roof edge, in chrome.
+	var rail_kit: MeshKit = k["chrome"] if str(spec.get("bumper", "")).begins_with("chrome") else k["satin"]
+	for s: float in [-1.0, 1.0]:
+		var path := []
+		for i in 25:
+			var z := lerpf(za + 0.25, zd - 0.12, float(i) / 24.0)
+			if _cabin_h(z) < 0.3:
+				continue
+			var sec := _section(z)
+			var p: Vector2 = sec[0][_tag_index(sec[1], "rail")]
+			path.append(Vector3(s * (p.x + 0.006), p.y + 0.004, z))
+		if path.size() > 1:
+			_tube(rail_kit, path, 0.007, CHROME if rail_kit == k["chrome"] else BLACK, 6)
+	for s: float in [-1.0, 1.0]:
+		# Side markers: amber at the front corner, red at the back.
+		var fz := _front() + 0.28
+		var fy := lerpf(yb + 0.1, _deck(fz), 0.55)
+		_pill(k["lens"], Vector3(s * (_side_x(fz, fy) + 0.003), fy, fz), Vector3(0.006, 0.022, 0.05), AMBER, 6.0, Basis.IDENTITY, 10, 3)
+		var rz := _rear() - 0.25
+		var ry := lerpf(yb + 0.1, _deck(rz), 0.55)
+		_pill(k["lens"], Vector3(s * (_side_x(rz, ry) + 0.003), ry, rz), Vector3(0.006, 0.022, 0.05), TAIL, 6.0, Basis.IDENTITY, 10, 3)
+		# Door locks beside the handles.
+		var hz := (float(cab["b"]) + 0.04 if cab.has("b") else zc + 0.25) - 0.2
+		var hy := _deck(hz) - 0.075
+		_disc(k["chrome"], Vector3(s * (_side_x(hz, hy) + 0.008), hy, hz + 0.1), Vector3(s, 0, 0), 0.01, CHROME, 10, 0.002)
+	# The fuel flap on the right rear quarter: a seam and a chrome cap.
+	if not spec.has("bed"):
+		var qz := float(spec["ra"]) - float(spec["R"]) - 0.25
+		var qy := _deck(qz) - 0.1
+		var qx := _side_x(qz, qy) + 0.003
+		var ring := []
+		var outs := []
+		for i in 21:
+			var a := TAU * i / 20.0
+			ring.append(Vector3(qx, qy + sin(a) * 0.055, qz + cos(a) * 0.055))
+			outs.append(Vector3.RIGHT)
+		_ribbon(k["rubber"], ring, 0.004, outs, GAP, 0.0015)
+		_disc(k["chrome"], Vector3(qx + 0.003, qy, qz), Vector3.RIGHT, 0.012, CHROME, 10, 0.002)
+	# The bonnet badge and the washer jets.
+	var bz := _front() + 0.14
+	_pill(k["chrome"], Vector3(0, _top_y(bz, 0.0) + 0.008, bz), Vector3(0.035, 0.008, 0.02), CHROME, 3.0, Basis.IDENTITY, 12, 4)
+	for x: float in [-0.25, 0.25]:
+		var jz := za - 0.12
+		_pill(k["satin"], Vector3(x, _top_y(jz, x) + 0.006, jz), Vector3(0.008, 0.006, 0.012), BLACK, 3.0, Basis.IDENTITY, 6, 3)
+	# Underneath: a floor pan, the exhaust running back, the fuel tank and
+	# the rear axle, for the low shots.
+	var fl := yb + 0.02
+	var under: MeshKit = k["satin"]
+	under.color = Color(0.06, 0.06, 0.065)
+	var w := _w(0.0) - 0.12
+	under.quad(Vector3(-w, fl, _front() + 0.3), Vector3(w, fl, _front() + 0.3), Vector3(w, fl, _rear() - 0.3), Vector3(-w, fl, _rear() - 0.3), Vector3.DOWN)
+	_tube(k["satin"], [Vector3(0.1, fl - 0.04, za), Vector3(0.12, fl - 0.05, 0.6), Vector3(-_w(_rear() - 0.4) * 0.55, yb + 0.02, _rear() - 0.12)], 0.028, Color(0.18, 0.17, 0.16), 8)
+	_pill(k["satin"], Vector3(0, fl - 0.05, float(spec["ra"]) - 0.55), Vector3(0.45, 0.06, 0.2), Color(0.09, 0.09, 0.1), 5.0, Basis.IDENTITY, 12, 4)
+	_tube(k["satin"], [Vector3(-_w(float(spec["ra"])) + 0.2, float(spec["R"]), float(spec["ra"])), Vector3(_w(float(spec["ra"])) - 0.2, float(spec["R"]), float(spec["ra"]))], 0.04, Color(0.1, 0.1, 0.11), 10)
+
+
+## Where a tagged point of the section is at z, on side s (x signed).
+func _at_tag(z: float, tag: String, s: float) -> Vector3:
+	var sec := _section(z)
+	var p: Vector2 = sec[0][_tag_index(sec[1], tag)]
+	return Vector3(s * p.x, p.y, z)
+
+
+## Definition: the lines a real car's panels and glass make. Door shut
+## lines carried up round the window frames to the roof, the gap along the
+## bottom of the doors, recesses behind the handles, chrome frames round
+## every side window with the pillars' edges and the front quarter vent,
+## the roof's joins front and back, and a sunroof.
+func _definition() -> void:
+	var yb: float = spec["yb"]
+	var za: float = cab["za"]
+	var zb: float = cab["zb"]
+	var zc: float = cab["zc"]
+	var zd: float = cab["zd"]
+	var chrome := str(spec.get("bumper", "")).begins_with("chrome")
+	var fk: MeshKit = k["chrome"] if chrome else k["satin"]
+	var fcol := CHROME if chrome else BLACK
+	var doors := [za + 0.1]
+	if cab.has("b"):
+		doors.append(float(cab["b"]) + 0.04)
+		if cab.has("d"):
+			doors.append(float(cab["d"]) - 0.03)
+		else:
+			doors.append(minf(float(spec["ra"]) - float(spec["R"]) - 0.1, zd - 0.06))
+	else:
+		doors.append(float(cab["zc"]) + (0.0 if spec.has("bed") else 0.25))
+	var z_lo: float = doors[0]
+	var z_hi: float = doors[-1]
+	for s: float in [-1.0, 1.0]:
+		var out := Vector3(s, 0, 0)
+		# Shut lines up through the window frames to the roof rail, where
+		# there's a cabin over the seam.
+		for dz: float in doors:
+			if _cabin_h(dz) < 0.3:
+				continue
+			var path := []
+			var outs := []
+			for tag: String in ["belt", "glass_low", "glass_high", "rail"]:
+				var p := _at_tag(dz, tag, s)
+				path.append(p + out * 0.004)
+				outs.append(out)
+			_ribbon(k["rubber"], path, 0.006, outs, GAP)
+		# The gap along the bottom of the doors, just above the sill.
+		var bottom := []
+		var bo := []
+		var n := 24
+		for i in n + 1:
+			var z := lerpf(z_lo, z_hi, float(i) / n)
+			var y := maxf(yb + 0.075, _arch_y(z) + 0.03)
+			bottom.append(Vector3(s * (_side_x(z, y) + 0.001), y, z))
+			bo.append(out)
+		_ribbon(k["rubber"], bottom, 0.005, bo, GAP)
+		# A recess behind each handle: a dark dish the fingers go in.
+		for i in doors.size() - 1:
+			var hz: float = float(doors[i + 1]) - 0.2
+			var hy := _deck(hz) - 0.075
+			_pill(k["satin"], Vector3(s * (_side_x(hz, hy) + 0.001), hy - 0.004, hz), Vector3(0.004, 0.022, 0.085), Color(0.05, 0.05, 0.055), 4.0, Basis.IDENTITY, 10, 3)
+		# Window frames: an edge up each pillar (front, rear, the B and D
+		# pillars' sides), so every pane is framed.
+		var edges := [_side_from() + 0.01, _side_to() - 0.01]
+		for key: String in ["b", "d"]:
+			if cab.has(key):
+				edges.append(float(cab[key]) - 0.052)
+				edges.append(float(cab[key]) + 0.052)
+		for ez: float in edges:
+			if _cabin_h(ez) < 0.3:
+				continue
+			var a := _at_tag(ez, "glass_low", s)
+			var b := _at_tag(ez, "glass_high", s)
+			_tube(fk, [a + out * 0.006, b + out * 0.006], 0.006, fcol, 6)
+		# The front quarter vent: a divider in the front door's glass.
+		var vz := _side_from() + 0.2
+		if _cabin_h(vz) > 0.3 and not spec.has("bed"):
+			var a2 := _at_tag(vz, "glass_low", s)
+			var b2 := _at_tag(vz + 0.05, "glass_high", s)
+			_tube(fk, [a2 + out * 0.007, b2 + out * 0.007], 0.005, fcol, 6)
+	# The roof: where it joins the windscreen and back-glass frames, a line
+	# across from rail to rail.
+	for z: float in [zb + 0.03, zc - 0.03]:
+		if _cabin_h(z) < 0.3:
+			continue
+		var sec := _section(z)
+		var half: Array = sec[0]
+		var i0 := _tag_index(sec[1], "rail")
+		var path := []
+		var outs := []
+		for j in range(i0, half.size()):
+			var p: Vector2 = half[j]
+			path.push_front(Vector3(-p.x, p.y + 0.002, z))
+			outs.push_front(Vector3.UP)
+			if j != half.size() - 1:
+				path.append(Vector3(p.x, p.y + 0.002, z))
+				outs.append(Vector3.UP)
+		_ribbon(k["rubber"], path, 0.005, outs, GAP)
+	# A sunroof: a panel of dark glass in a seam, set into the roof.
+	if spec.get("sunroof", false):
+		var z0 := zb + 0.22
+		var z1 := minf(zb + 0.72, zc - 0.15)
+		var hw := 0.36
+		var loop := []
+		var lo := []
+		for c: Vector2 in [Vector2(-hw, z0), Vector2(hw, z0), Vector2(hw, z1), Vector2(-hw, z1), Vector2(-hw, z0)]:
+			loop.append(Vector3(c.x, _top_y(c.y, c.x) + 0.002, c.y))
+			lo.append(Vector3.UP)
+		var dense := []
+		var dn := []
+		for i in loop.size() - 1:
+			for t in 6:
+				var a: Vector3 = (loop[i] as Vector3).lerp(loop[i + 1], t / 6.0)
+				a.y = _top_y(a.z, a.x) + 0.002
+				dense.append(a)
+				dn.append(Vector3.UP)
+		dense.append(dense[0])
+		dn.append(Vector3.UP)
+		_ribbon(k["rubber"], dense, 0.008, dn, GAP)
+		var g: MeshKit = k["glass"]
+		g.color = Color(0.05, 0.06, 0.07, 0.88)
+		var steps := 6
+		for i in steps:
+			var za2 := lerpf(z0 + 0.01, z1 - 0.01, float(i) / steps)
+			var zb2 := lerpf(z0 + 0.01, z1 - 0.01, float(i + 1) / steps)
+			var x := hw - 0.01
+			g.quad(Vector3(-x, _top_y(za2, -x) + 0.003, za2), Vector3(x, _top_y(za2, x) + 0.003, za2),
+				Vector3(x, _top_y(zb2, x) + 0.003, zb2), Vector3(-x, _top_y(zb2, -x) + 0.003, zb2), Vector3.UP)
