@@ -27,6 +27,21 @@ static var near_share := 1.0
 static var far_share := 1.0
 ## However small, nothing is pulled in nearer than this (m) by the setting.
 const SETTING_FLOOR := 25.0
+## Low: textures that have a half-size copy (a `low/` folder beside them,
+## tools/make_low_textures.py) load that instead. Set by Graphics before
+## anything is built.
+static var half_textures := false
+
+
+## A texture, or on Low its half-size copy if it has one (graphics memory
+## on laptops that share the computer's: the clothes' prints are 5.3 MB
+## full size, 1.3 MB half, and Low never shows them bigger than half).
+static func texture(path: String) -> Texture2D:
+	if half_textures:
+		var low := path.get_base_dir().path_join("low").path_join(path.get_file())
+		if ResourceLoader.exists(low):
+			return load(low) as Texture2D
+	return load(path) as Texture2D
 
 
 ## The draw distance for something `size` metres across (its longest side),

@@ -181,6 +181,9 @@ func _ready() -> void:
 	# applied to everything as it joins the scene (_on_node_added).
 	WorldLod.near_share = RANGE_SHARE[level].x
 	WorldLod.far_share = RANGE_SHARE[level].y
+	# Low loads the half-size copies of the pictures it never shows big
+	# (WorldLod.texture; switching to or from Low takes effect next start).
+	WorldLod.half_textures = level == Level.LOW
 	_msaa_default = ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0)
 	_apply_msaa()
 	_apply_mesh_lod()
