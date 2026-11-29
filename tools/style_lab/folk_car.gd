@@ -65,6 +65,52 @@ const MODELS := {
 	},
 }
 
+## Round three: what people here actually drive, at real sizes.
+const REAL := {
+	"sedan_r": {
+		"name": "Hanaka Civique", "colours": ["#6b2a2c", "#8e9194", "#2f4a5e", "#e6e3dc"],
+		"front": -2.33, "rear": 2.33, "fa": -1.36, "ra": 1.34, "R": 0.315, "tw": 0.215, "yb": 0.2,
+		"w": [[-2.33, 0.78], [-1.9, 0.88], [-1.0, 0.9], [1.0, 0.9], [1.9, 0.88], [2.33, 0.8]],
+		"deck": [[-2.33, 0.74], [-1.7, 0.8], [-0.9, 0.88], [0.2, 0.92], [1.4, 0.95], [1.95, 0.95], [2.33, 0.86]],
+		"cab": {"za": -0.92, "zb": -0.16, "zc": 0.78, "zd": 1.5, "roof": 1.44, "wt": 0.66, "b": 0.33},
+		"seat": [-0.38, 0.47, 0.2], "lamps": "wide", "bumper": "body", "rims": "alloy", "flares": "none", "plate": "RCL 902",
+	},
+	"minivan": {
+		"name": "Grand Caravel", "colours": ["#9a9a96", "#5c2a2a", "#2e3e52", "#c9c2b0"],
+		"front": -2.55, "rear": 2.55, "fa": -1.52, "ra": 1.55, "R": 0.33, "tw": 0.22, "yb": 0.2,
+		"w": [[-2.55, 0.8], [-2.1, 0.94], [2.3, 0.95], [2.55, 0.9]],
+		"deck": [[-2.55, 0.8], [-2.0, 0.92], [-1.3, 1.0], [2.55, 1.03]],
+		"cab": {"za": -1.45, "zb": -0.55, "zc": 2.38, "zd": 2.53, "roof": 1.74, "wt": 0.8, "b": 0.12, "d": 1.55},
+		"seat": [-0.4, 0.6, -0.22], "lamps": "wide", "bumper": "body", "rims": "steel", "flares": "none", "rails": true, "plate": "HKA 118",
+	},
+	"truck": {
+		"name": "Fjord Halfton, lifted", "colours": ["#7a1f1d", "#1d2733", "#e8e6e0", "#3a4a3a"],
+		"front": -2.85, "rear": 2.85, "fa": -1.75, "ra": 1.72, "R": 0.44, "tw": 0.3, "yb": 0.52,
+		"w": [[-2.85, 0.92], [-2.5, 1.0], [2.7, 1.0], [2.85, 0.98]],
+		"deck": [[-2.85, 1.2], [-2.45, 1.32], [-0.95, 1.38], [2.85, 1.37]],
+		"cab": {"za": -0.98, "zb": -0.5, "zc": 0.6, "zd": 0.68, "roof": 2.08, "wt": 0.82, "b": 0.06},
+		"bed": [0.78, 2.78],
+		"seat": [-0.42, 1.02, -0.05], "lamps": "square", "bumper": "chrome", "rims": "steel", "flares": "dark", "plate": "DUMP RUN",
+	},
+	"hatch": {
+		"name": "Pony Puddle", "colours": ["#3d6e8c", "#b7392e", "#d8d2c2", "#4a5a3a"],
+		"front": -2.0, "rear": 2.0, "fa": -1.27, "ra": 1.25, "R": 0.3, "tw": 0.2, "yb": 0.18,
+		"w": [[-2.0, 0.76], [-1.6, 0.84], [1.6, 0.84], [2.0, 0.8]],
+		"deck": [[-2.0, 0.72], [-1.5, 0.8], [-0.8, 0.88], [0.6, 0.93], [1.6, 0.95], [2.0, 0.9]],
+		"cab": {"za": -0.82, "zb": -0.12, "zc": 1.42, "zd": 1.92, "roof": 1.47, "wt": 0.64, "b": 0.4},
+		"seat": [-0.37, 0.46, 0.22], "lamps": "wide", "bumper": "dark", "rims": "steel", "flares": "none", "plate": "MUD 51",
+	},
+	"cruiser_r": {
+		"name": "Charlatown Police", "colours": ["#f4f4f2"],
+		"front": -2.62, "rear": 2.62, "fa": -1.46, "ra": 1.44, "R": 0.33, "tw": 0.225, "yb": 0.21,
+		"w": [[-2.62, 0.8], [-2.15, 0.92], [-1.0, 0.94], [1.0, 0.94], [2.15, 0.92], [2.62, 0.84]],
+		"deck": [[-2.62, 0.75], [-1.9, 0.84], [-1.0, 0.92], [0.2, 0.96], [1.5, 0.98], [2.1, 0.97], [2.62, 0.88]],
+		"cab": {"za": -0.98, "zb": -0.2, "zc": 0.84, "zd": 1.58, "roof": 1.48, "wt": 0.69, "b": 0.36},
+		"seat": [-0.39, 0.47, 0.2], "lamps": "wide", "bumper": "dark", "rims": "steel", "flares": "none",
+		"livery": "cps", "plate": "CPS 12",
+	},
+}
+
 const SEAL := Color(0.05, 0.05, 0.055)
 const TRIM := Color(0.11, 0.11, 0.12)
 const CHROME := Color(0.78, 0.78, 0.76)
@@ -75,6 +121,10 @@ const RUBBER := Color(0.07, 0.07, 0.075)
 
 static var _mats := {}
 static var _cache := {}
+## The style being tried (style_lab.gd sets it): "round" scales how soft
+## the body's corners and ends are (1 the round-two shapes, under 0.5 the
+## crisp edges of pressed steel).
+static var opts := {}
 
 var spec: Dictionary
 var cab: Dictionary
@@ -83,10 +133,10 @@ var grips: Array = []
 
 
 static func make(id: String, colour: Color) -> Node3D:
-	var key := id
+	var key := id + str(opts)
 	var meshes: Dictionary
 	var b := new()
-	b.spec = MODELS[id]
+	b.spec = MODELS[id] if MODELS.has(id) else REAL[id]
 	b.cab = b.spec["cab"]
 	if _cache.has(key):
 		meshes = _cache[key]
@@ -118,7 +168,49 @@ static func make(id: String, colour: Color) -> Node3D:
 	seat.position = Vector3(sp[0], sp[1], sp[2])
 	root.add_child(seat)
 	root.set_meta("grips", meshes["grips"])
+	b._lettering(root)
 	return root
+
+
+## Text on the car: plates, and a fleet's lettering. Lettering is where the
+## jokes are, so it's real text in the game's own type, not a smudge.
+func _lettering(root: Node3D) -> void:
+	var font: Font = load("res://branding/fonts/LiberationSans-Bold.ttf")
+	var yb: float = spec["yb"]
+	var plate := str(spec.get("plate", ""))
+	if plate != "":
+		var by := yb + 0.1
+		for e: Array in [[_face_z(0.2, by) - 0.098, by, PI], [_face_z(0.2, yb + 0.22, false) + 0.098, yb + 0.22, 0.0]]:
+			_label(root, font, plate, Vector3(0, float(e[1]), float(e[0])), float(e[2]), 0.075, Color(0.1, 0.16, 0.36))
+	if str(spec.get("livery", "")) == "cps":
+		var navy := Color(0.08, 0.13, 0.29)
+		var dz := lerpf(float(cab["za"]) + 0.12, float(cab["b"]) + 0.05, 0.5)
+		var y := _curve(spec["deck"], dz) - 0.24
+		for s: float in [-1.0, 1.0]:
+			var yaw := PI * 0.5 * s
+			var x := s * (_side_x(dz) + 0.014)
+			_label(root, font, "POLICE", Vector3(x, y, dz), yaw, 0.15, navy)
+			_label(root, font, "CHARLATOWN", Vector3(x, y - 0.115, dz), yaw, 0.052, navy)
+			var fz := float(spec["fa"]) + 0.42
+			_label(root, font, "12", Vector3(s * (_side_x(fz) + 0.014), _curve(spec["deck"], fz) - 0.16, fz), yaw, 0.11, navy)
+			var rz := float(spec["ra"]) + 0.5
+			_label(root, font, "911", Vector3(s * (_side_x(rz) + 0.014), _curve(spec["deck"], rz) - 0.17, rz), yaw, 0.08, navy)
+
+
+func _label(root: Node3D, font: Font, text: String, at: Vector3, yaw: float, height: float, col: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = font
+	l.font_size = 96
+	l.outline_size = 0
+	l.pixel_size = height / 70.0
+	l.modulate = col
+	l.shaded = true
+	l.double_sided = false
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	l.position = at
+	l.rotation.y = yaw
+	root.add_child(l)
 
 
 static func stats(car: Node3D) -> String:
@@ -208,6 +300,8 @@ func _build() -> Dictionary:
 		_rails()
 	if spec.get("police", false):
 		_police()
+	if str(spec.get("livery", "")) == "cps":
+		_cps()
 	var body := ModelLod.finish_kits([[k["paint"], paint_material(Color.WHITE)], [k["trim"], material("trim")],
 		[k["glass"], material("glass")], [k["lamp"], material("lamp")], [k["chrome"], material("chrome")]])
 	# The interior and the wheel, kits of their own.
@@ -244,6 +338,10 @@ static func _curve(pts: Array, z: float) -> float:
 		var v := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t)
 		return clampf(v, minf(p1, p2), maxf(p1, p2))
 	return float(pts[n - 1][1])
+
+
+static func rnd_of() -> float:
+	return float(opts.get("round", 1.0))
 
 
 func _w_at(z: float) -> float:
@@ -284,7 +382,7 @@ func _arch_y(z: float) -> float:
 ## Rounds the nose and tail: how much of the full section is left at z.
 func _end_round(z: float) -> float:
 	var e := minf(z - float(spec["front"]), float(spec["rear"]) - z)
-	var r := 0.16
+	var r := maxf(0.07, 0.16 * float(opts.get("round", 1.0)))
 	if e >= r:
 		return 1.0
 	var t := clampf(e / r, 0.0, 1.0)
@@ -304,12 +402,16 @@ func _section(z: float) -> Array:
 	# Ends: pull in to a rounded nose and tail.
 	var mid := (bottom + yd) * 0.5
 	w *= lerpf(0.62, 1.0, er)
-	bottom = lerpf(mid - 0.02, bottom, er)
-	yd = lerpf(mid + 0.06, yd, er)
+	# Soft shapes round the ends top and bottom too; crisp ones keep a
+	# real car's upright nose and tail and only round the corners.
+	var squeeze := clampf((rnd_of() - 0.3) / 0.7, 0.0, 1.0)
+	bottom = lerpf(lerpf(bottom + 0.03, mid - 0.02, squeeze), bottom, er)
+	yd = lerpf(lerpf(yd - 0.035, mid + 0.06, squeeze), yd, er)
 	var h := _cabin_h(z)
 	var hf := clampf(h / 0.22, 0.0, 1.0)
-	var rb := minf(0.07, (yd - bottom) * 0.3)
-	var rs := minf(0.11, (yd - bottom) * 0.4)
+	var rnd := float(opts.get("round", 1.0))
+	var rb := minf(0.07 * rnd, (yd - bottom) * 0.3)
+	var rs := minf(0.11 * rnd, (yd - bottom) * 0.4)
 	var pts := []
 	var tags := []
 	var add := func(p: Vector2, tag: String) -> void:
@@ -320,7 +422,7 @@ func _section(z: float) -> Array:
 	for i in 3: # bottom corner
 		var a := -PI * 0.5 + PI * 0.5 * float(i) / 2.0
 		add.call(Vector2(w - rb + cos(a) * rb, bottom + rb + sin(a) * rb), "side")
-	add.call(Vector2(w + 0.012 * er, lerpf(bottom + rb, yd - rs, 0.5)), "side")
+	add.call(Vector2(w + 0.012 * er * float(opts.get("round", 1.0)), lerpf(bottom + rb, yd - rs, 0.5)), "side")
 	for i in 4: # shoulder
 		var a := PI * 0.5 * float(i) / 3.0
 		add.call(Vector2(w - rs + cos(a) * rs, yd - rs + sin(a) * rs), "shoulder")
@@ -328,8 +430,8 @@ func _section(z: float) -> Array:
 	var wc := w - rs - 0.03
 	var wt := minf(float(cab["wt"]), wc - 0.04) * lerpf(0.9, 1.0, hf)
 	var roof := yd + h
-	var rr := 0.11
-	var crown := 0.03
+	var rr := 0.11 * rnd
+	var crown := 0.03 * lerpf(0.6, 1.0, rnd)
 	# Cabin points, then where they'd be on a bare deck; blend by height.
 	var cabin := [
 		[Vector2(wc, yd), "belt"],
@@ -499,6 +601,12 @@ func _shell() -> void:
 			var part := _part(a.z, b.z, lower, upper, hf)
 			var kit: MeshKit = k[part]
 			kit.color = Color.WHITE if part != "trim" else Color(0.16, 0.14, 0.12)
+			if part == "paint" and str(spec.get("livery", "")) == "cps":
+				# Black cladding along the bottom, as on the city's cruisers.
+				var my := (a.y + b.y + c.y + d.y) * 0.25
+				var line := lerpf(float(spec["yb"]), _curve(spec["deck"], a.z), 0.3)
+				if my < line or lower == "under":
+					kit.color = Color(0.06, 0.06, 0.065)
 			if part == "paint" and spec.get("police", false):
 				# Black and white: white doors and roof, black ends.
 				var zm := (a.z + b.z) * 0.5
@@ -630,6 +738,7 @@ func _arches() -> void:
 	var R: float = spec["R"]
 	var ra := R + 0.075
 	var dark := str(spec.get("flares", "body")) == "dark"
+	var lips := str(spec.get("flares", "body")) != "none"
 	for az: float in [float(spec["fa"]), float(spec["ra"])]:
 		for s: float in [-1.0, 1.0]:
 			# A flared lip round the arch: a tube on the side, half round.
@@ -644,7 +753,8 @@ func _arches() -> void:
 				path.append(Vector3(s * (_side_x(z) - 0.012), y, z))
 			var kit: MeshKit = k["trim"] if dark else k["paint"]
 			var col := Color(0.13, 0.13, 0.14) if dark else Color.WHITE
-			_tube(kit, path, 0.03 if dark else 0.022, 0.042 if dark else 0.034, Vector3(s, 0, 0), col)
+			if lips:
+				_tube(kit, path, 0.03 if dark else 0.022, 0.042 if dark else 0.034, Vector3(s, 0, 0), col)
 			# A dark liner inside the arch, so the body doesn't look hollow.
 			var liner: MeshKit = k["trim"]
 			liner.color = Color(0.05, 0.05, 0.055)
@@ -787,6 +897,32 @@ func _police() -> void:
 		var z1 := minf(float(spec["ra"]) - float(spec["R"]) - 0.12, float(cab["zd"]) - 0.08)
 		_pill(k["lamp"], Vector3(s * (_side_x((z0 + z1) * 0.5) + 0.006), sy, (z0 + z1) * 0.5), Vector3(0.006, 0.03, (z1 - z0) * 0.5), Color(0.1, 0.22, 0.6), 4.0, Basis.IDENTITY, 10, 4)
 	_pill(k["trim"], Vector3(0, yb + 0.22, _face_z(0.3, yb + 0.22) - 0.06), Vector3(0.42, 0.14, 0.03), Color(0.07, 0.07, 0.075), 6.0, Basis.IDENTITY, 12, 4)
+
+
+## The city's cruisers: a navy and a blue pinstripe under the windows, a
+## clear light bar. (The lettering is text: see make().)
+func _cps() -> void:
+	var za: float = cab["za"]
+	var zd: float = cab["zd"]
+	for s: float in [-1.0, 1.0]:
+		for st: Array in [[0.055, 0.009, Color(0.08, 0.13, 0.29)], [0.085, 0.006, Color(0.16, 0.39, 0.85)]]:
+			var z0 := za + 0.1
+			var z1 := zd - 0.12
+			var n := 8
+			var path := []
+			for i in n + 1:
+				var z := lerpf(z0, z1, float(i) / n)
+				path.append(Vector3(s * (_side_x(z) - 0.004), _curve(spec["deck"], z) - float(st[0]), z))
+			for i in n:
+				var p0: Vector3 = path[i]
+				var p1: Vector3 = path[i + 1]
+				_pill(k["lamp"], (p0 + p1) * 0.5, Vector3(0.006, float(st[1]), (p1.z - p0.z) * 0.52), st[2], 4.0, Basis.IDENTITY, 8, 3)
+	var roof: float = cab["roof"]
+	var zm := (float(cab["zb"]) + float(cab["zc"])) * 0.5 - 0.15
+	_pill(k["trim"], Vector3(0, roof + 0.05, zm), Vector3(0.58, 0.03, 0.13), Color(0.1, 0.1, 0.11), 5.0, Basis.IDENTITY, 14, 4)
+	_pill(k["lamp"], Vector3(0, roof + 0.1, zm), Vector3(0.56, 0.04, 0.11), Color(0.86, 0.88, 0.9), 6.0, Basis.IDENTITY, 14, 4)
+	for s: float in [-1.0, 1.0]:
+		_pill(k["lamp"], Vector3(s * 0.36, roof + 0.1, zm), Vector3(0.12, 0.035, 0.09), Color(0.9, 0.15, 0.12) if s < 0 else Color(0.15, 0.35, 0.95), 5.0, Basis.IDENTITY, 10, 3)
 
 
 # --- interior and wheels -----------------------------------------------------------------

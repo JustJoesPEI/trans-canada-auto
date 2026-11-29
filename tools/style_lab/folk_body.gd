@@ -15,7 +15,14 @@ extends BodyBuilder
 ## Everything is still one skinned mesh and one draw call.
 
 static var _mat: ShaderMaterial
-const HEAD_SCALE := 1.08
+## The style being tried (style_lab.gd sets it): head, hands, shoes,
+## torso, limbs (scales on the drawn shapes), face ("warm", "level",
+## "graphic"), braced (shoulders up and rounded against the wind).
+static var opts := {}
+
+
+static func _o(key: String, fallback: Variant) -> Variant:
+	return opts.get(key, fallback)
 
 
 func make_mesh() -> ArrayMesh:
@@ -35,13 +42,12 @@ func make_mesh() -> ArrayMesh:
 var _mark := 0.0
 
 
-func _add_vertex(q: Vector3, col: Color, b0: int, b1: int, w: float, matte := 1.0, print_uv := Color(0, 0, 0, 0), pattern := Color(0, 0, 0, 0)) -> void:
-	var skin_col: Color = look.get("skin", Color(0.87, 0.69, 0.57))
-	var mark := _mark
+## Where a point of the head goes: hats grown to fit, the whole head
+## scaled about the top of the neck (opts "head").
+func _xf(q: Vector3, b0: int, b1: int, w: float) -> Vector3:
 	if _grow != 1.0:
 		var pivot := Vector3(0.0, 1.66, 0.0) * k
 		q = pivot + (q - pivot) * _grow
-	# The whole head a little bigger again, about the top of the neck.
 	var hw := 0.0
 	if b0 == HEAD:
 		hw = 1.0 if (b1 == b0 or w <= 0.0) else 1.0 - w
@@ -49,7 +55,65 @@ func _add_vertex(q: Vector3, col: Color, b0: int, b1: int, w: float, matte := 1.
 		hw = w
 	if hw > 0.0:
 		var hp := Vector3(0.0, 1.52, 0.0) * k
-		q = q.lerp(hp + (q - hp) * HEAD_SCALE, hw)
+		q = q.lerp(hp + (q - hp) * float(_o("head", 1.08)), hw)
+	return q
+
+
+## BodyBuilder._loft, with the middle between rings (which decides which
+## way each triangle faces) moved the way the points are, so a feature on
+## a scaled head isn't turned inside out.
+func _loft(rings: Array, segs: int, cap_start: bool, cap_end: bool, paint: Callable = Callable(), shape: Callable = Callable()) -> void:
+	var first := _count
+	for r: Dictionary in rings:
+		var e: float = 2.0 / float(r.get("sq", 2.0))
+		for si in segs:
+			var t := TAU * float(si) / float(segs)
+			var cu := cos(t)
+			var sv := sin(t)
+			if e != 1.0:
+				cu = signf(cu) * pow(absf(cu), e)
+				sv = signf(sv) * pow(absf(sv), e)
+			var p: Vector3 = r["c"] + (r["u"] as Vector3) * cu * float(r["ru"]) + (r["v"] as Vector3) * sv * float(r["rv"])
+			var col: Color = r["col"]
+			if paint.is_valid():
+				col = paint.call(p, col)
+			var fabric: Dictionary = r
+			if _style.is_valid():
+				var st: Dictionary = _style.call(p)
+				if not st.is_empty():
+					fabric = st
+			var pr := Color(0, 0, 0, 0)
+			if fabric.get("print", false) and not _spots.is_empty():
+				pr = _print_at(p, r["c"])
+			var pat: Color = fabric.get("pat", Color(0, 0, 0, 0))
+			var matte: float = fabric.get("matte", 1.0)
+			if shape.is_valid():
+				p = shape.call(p)
+			_add_vertex(p, col, r["b0"], r["b1"], r["w"], matte, pr, pat)
+	for i in range(rings.size() - 1):
+		var ra: Dictionary = rings[i]
+		var rb: Dictionary = rings[i + 1]
+		var ca := _xf(ra["c"], ra["b0"], ra["b1"], ra["w"])
+		var cb := _xf(rb["c"], rb["b0"], rb["b1"], rb["w"])
+		for si in segs:
+			var a0 := first + i * segs + si
+			var a1 := first + i * segs + (si + 1) % segs
+			var b0 := a0 + segs
+			var b1 := a1 + segs
+			var mid := (ca + cb) * 0.5
+			_tri(a0, b0, a1, _verts[a0] - mid)
+			_tri(a1, b0, b1, _verts[a1] - mid)
+	if cap_start:
+		_cap(rings[0], rings[1], first, segs)
+	if cap_end:
+		var n := rings.size()
+		_cap(rings[n - 1], rings[n - 2], first + (n - 1) * segs, segs)
+
+
+func _add_vertex(q: Vector3, col: Color, b0: int, b1: int, w: float, matte := 1.0, print_uv := Color(0, 0, 0, 0), pattern := Color(0, 0, 0, 0)) -> void:
+	var skin_col: Color = look.get("skin", Color(0.87, 0.69, 0.57))
+	var mark := _mark
+	q = _xf(q, b0, b1, w)
 	if mark == 0.0 and pattern.r == 0.0 and col.is_equal_approx(skin_col):
 		mark = 1.0
 	_st.set_color(Color(col.r, col.g, col.b, matte))
@@ -101,8 +165,19 @@ func _torso() -> void:
 		[1.54, 0.068, 0.068, 0.014, NECK, HEAD, 0.5],
 	]
 	var rows := []
+	var tg := float(_o("torso", 1.0))
+	var braced := bool(_o("braced", false))
 	for r: Array in spec:
-		var row := _row(r[0], Vector3(0.0, r[0], r[3]) * k, Vector3.RIGHT, Vector3.BACK, r[1], r[2], r[4], r[5], r[6])
+		var y := float(r[0])
+		var zo := float(r[3])
+		var rw := float(r[1]) * tg
+		var rd := float(r[2]) * tg
+		if braced:
+			# Shoulders up and rounded forward, against the wind off the water.
+			var sh := smoothstep(1.3, 1.45, y) * (1.0 - smoothstep(1.48, 1.54, y))
+			y += 0.016 * sh
+			zo += 0.022 * smoothstep(1.25, 1.42, y) - 0.012 * sh
+		var row := _row(y, Vector3(0.0, y, zo) * k, Vector3.RIGHT, Vector3.BACK, rw, rd, r[4], r[5], r[6])
 		row["sq"] = 2.9 if float(r[0]) > 0.84 and float(r[0]) < 1.46 else 2.2
 		rows.append(row)
 	var layers := _thicker(_top_layers_torso() + _bottom_layers_torso())
@@ -179,8 +254,9 @@ func _leg(side: float) -> void:
 		[0.1, 0.048, 0.056, 0.004, low, foot, 0.6],
 	]
 	var rows := []
+	var lg := float(_o("limbs", 1.0))
 	for r: Array in spec:
-		rows.append(_row(r[0], Vector3(x, r[0], r[3]) * k, Vector3.RIGHT, Vector3.BACK, r[1], r[2], r[4], r[5], r[6]))
+		rows.append(_row(r[0], Vector3(x, r[0], r[3]) * k, Vector3.RIGHT, Vector3.BACK, float(r[1]) * lg, float(r[2]) * lg, r[4], r[5], r[6]))
 	var b := _g("bottom")
 	var col: Color = b["color"]
 	var layers := []
@@ -236,9 +312,11 @@ func _shoe(side: float) -> void:
 			rows = [[0.085, 0.054, 0.045, 0.046], [0.055, 0.062, 0.06, 0.062], [-0.02, 0.062, 0.064, 0.062],
 				[-0.12, 0.05, 0.066, 0.05], [-0.19, 0.044, 0.06, 0.042], [-0.232, 0.04, 0.044, 0.032]]
 	var rings := []
+	var ss := float(_o("shoes", 1.0))
+	sole_top *= lerpf(1.0, ss, 0.5)
 	for r: Array in rows:
-		var ring := _ring(Vector3(fx, r[1], r[0]) * k, Vector3.RIGHT, Vector3.UP,
-			float(r[2]) * k, float(r[3]) * k, foot, foot, 0.0, col)
+		var ring := _ring(Vector3(fx, float(r[1]) * lerpf(1.0, ss, 0.6), float(r[0]) * ss) * k, Vector3.RIGHT, Vector3.UP,
+			float(r[2]) * ss * k, float(r[3]) * lerpf(1.0, ss, 0.6) * k, foot, foot, 0.0, col)
 		ring["sq"] = 2.8
 		rings.append(ring)
 	var top := sole_top * k
@@ -280,7 +358,7 @@ func _arm(side: float) -> void:
 		var p := shoulder.lerp(elbow, t) if t <= 1.0 else elbow.lerp(wrist, t - 1.0)
 		var axis := arm_axis if t <= 1.0 else fore_axis
 		var u := Vector3.BACK.cross(axis).normalized()
-		rows.append(_row(t, p, u, axis.cross(u).normalized(), r[1], r[2], r[3], r[4], r[5]))
+		rows.append(_row(t, p, u, axis.cross(u).normalized(), float(r[1]) * float(_o("limbs", 1.0)), float(r[2]) * float(_o("limbs", 1.0)), r[3], r[4], r[5]))
 	# The sleeves, as BodyBuilder dresses them, a little heavier.
 	var top := _g("top")
 	var col: Color = top["color"]
@@ -350,21 +428,23 @@ func _hand(side: float, wrist: Vector3, axis: Vector3, bone: int, skin: Color) -
 	]
 	var rings := []
 	for r: Array in rows:
-		var p := wrist + axis * float(r[0]) * 1.08 * k + inward * float(r[3]) * k + Vector3(0.0, 0.0, float(r[4])) * k
+		var hs := float(_o("hands", 1.0))
+		var p := wrist + axis * float(r[0]) * 1.08 * hs * k + inward * float(r[3]) * hs * k + Vector3(0.0, 0.0, float(r[4])) * k
 		var u := Vector3.BACK.cross(axis).normalized()
 		var v := axis.cross(u).normalized()
-		var ring := _ring(p, u, v, float(r[1]) * 1.12 * k, float(r[2]) * 1.12 * k, bone, bone, 0.0, skin)
+		var ring := _ring(p, u, v, float(r[1]) * 1.12 * hs * k, float(r[2]) * 1.12 * hs * k, bone, bone, 0.0, skin)
 		ring["sq"] = 2.6
 		rings.append(ring)
 	_loft(rings, 12, true, true)
-	var base := wrist + axis * 0.03 * k + Vector3(0.0, 0.0, -0.032) * k + inward * 0.006 * k
-	var tip := base + (axis * 0.068 + Vector3(0.0, 0.0, -0.018) + inward * 0.014) * k
+	var hs2 := float(_o("hands", 1.0))
+	var base := wrist + (axis * 0.03 + Vector3(0.0, 0.0, -0.032) + inward * 0.006) * hs2 * k
+	var tip := base + (axis * 0.068 + Vector3(0.0, 0.0, -0.018) + inward * 0.014) * hs2 * k
 	var tax := (tip - base).normalized()
 	var tu := Vector3.BACK.cross(tax).normalized()
 	var tv := tax.cross(tu).normalized()
 	var thumb := []
 	for r: Array in [[0.0, 0.017], [0.45, 0.0155], [0.8, 0.013], [1.0, 0.009]]:
-		thumb.append(_ring(base.lerp(tip, float(r[0])), tu, tv, float(r[1]) * k, float(r[1]) * k, bone, bone, 0.0, skin))
+		thumb.append(_ring(base.lerp(tip, float(r[0])), tu, tv, float(r[1]) * hs2 * k, float(r[1]) * hs2 * k, bone, bone, 0.0, skin))
 	_loft(thumb, 8, true, true)
 
 
@@ -490,32 +570,14 @@ func _head() -> void:
 	# Nose: a short soft wedge that catches the sun.
 	_blob(on.call(0.0, 1.645, 0.006), Vector3(0.0095, 0.022, 0.011), HEAD, skin, 2.0, {}, 10, 4)
 	_blob(on.call(0.0, 1.626, 0.002), Vector3(0.0125, 0.0105, 0.0125), HEAD, skin.lerp(blush, 0.35), 2.0, {}, 10, 4)
-	# Mouth: a dark line with its corners turned up a little, and a lower
-	# lip that catches the light.
-	_mark = 2.0
-	_blob(on.call(0.0, 1.588, 0.0012), Vector3(0.021, 0.0036, 0.004), HEAD, lip.darkened(0.55), 2.0, {}, 10, 3)
-	for s: float in [-1.0, 1.0]:
-		_blob(on.call(0.021 * s, 1.5905, 0.0012), Vector3(0.0065, 0.003, 0.0038), HEAD, lip.darkened(0.55), 2.0, {}, 8, 3)
-	_blob(on.call(0.0, 1.5805, 0.0018), Vector3(0.016, 0.0052, 0.0048), HEAD, lip, 2.0, {}, 10, 3)
-	_mark = 0.0
+	var face := str(_o("face", "warm"))
+	if face == "warm":
+		_face_warm(on, lash, iris, lip, skin, hair)
+	else:
+		_face_straight(on, lash, iris, lip, skin, hair, face == "graphic")
 	for s: float in [-1.0, 1.0]:
 		var ex := 0.043 * s
 		var ey := 1.675
-		_mark = 2.0
-		# Big enough to read from the chase camera: a white, an iris that
-		# fills most of it, a pupil, a spark of light, and a dark lash line
-		# along the top that carries the expression.
-		_blob(on.call(ex, ey, 0.006), Vector3(0.022, 0.0185, 0.007), HEAD, Color(0.95, 0.94, 0.9), 2.0, {}, 14, 4)
-		_blob(on.call(ex + 0.002 * s, ey - 0.0015, 0.0028), Vector3(0.0135, 0.0158, 0.005), HEAD, iris.darkened(0.3), 2.0, {}, 12, 4)
-		_blob(on.call(ex + 0.002 * s, ey - 0.0015, 0.0012), Vector3(0.0072, 0.0088, 0.003), HEAD, Color(0.025, 0.025, 0.03), 2.0, {}, 10, 3)
-		_blob(on.call(ex - 0.004 * s, ey + 0.005, 0.0), Vector3(0.0036, 0.0036, 0.002), HEAD, Color(1, 1, 1), 2.0, {}, 6, 3)
-		_blob(on.call(ex, ey + 0.0155, 0.0032), Vector3(0.025, 0.0062, 0.0075), HEAD, lash, 2.0, {}, 12, 3)
-		_mark = 0.0
-		# Lids: a soft fold of skin over the lash line.
-		_blob(on.call(ex, ey + 0.021, 0.0045), Vector3(0.024, 0.006, 0.007), HEAD, skin.darkened(0.06), 2.0, {}, 10, 3)
-		# Brows: one heavy bar, a little higher at the outer end.
-		_blob(on.call(0.038 * s, 1.708, 0.002), Vector3(0.02, 0.0072, 0.008), HEAD, hair.darkened(0.3), 2.4, {}, 10, 3)
-		_blob(on.call(0.058 * s, 1.711, 0.003), Vector3(0.013, 0.006, 0.007), HEAD, hair.darkened(0.3), 2.4, {}, 10, 3)
 		_blob(Vector3(0.11 * s, 1.648, 0.01), Vector3(0.016, 0.032, 0.024), HEAD, skin.darkened(0.04), 2.0, {}, 10, 5)
 		if bool(look.get("sideburns", false)):
 			_blob(Vector3(0.104 * s, 1.645, -0.03), Vector3(0.009, 0.04, 0.018), HEAD, hair, 2.0, {}, 8, 3)
@@ -632,7 +694,7 @@ func _hair_shell(rows: Array, hairline: Callable, hat_line: Callable, hair: Colo
 			var a1 := first + j * around_n + (i + 1) % around_n
 			var b0 := a0 + around_n
 			var b1 := a1 + around_n
-			var out := _verts[a0] - centre * k
+			var out := _verts[a0] - _xf(centre * k, HEAD, HEAD, 0.0)
 			_tri(a0, b0, a1, out)
 			_tri(a1, b0, b1, out)
 	if not hatted:
@@ -647,3 +709,60 @@ func _hair_shell(rows: Array, hairline: Callable, hat_line: Callable, hair: Colo
 		_add_vertex(c, hair.lightened(0.1), HEAD, HEAD, 0.0, 0.85, Color(0, 0, 0, 0), Color(0, 0, 0, 0))
 		for i in around_n:
 			_tri(ring0 + i, ring0 + (i + 1) % around_n, ci, Vector3.UP)
+
+
+## The first try: big bright eyes and a little smile (round two).
+func _face_warm(on: Callable, lash: Color, iris: Color, lip: Color, skin: Color, hair: Color) -> void:
+	_mark = 2.0
+	_blob(on.call(0.0, 1.588, 0.0012), Vector3(0.021, 0.0036, 0.004), HEAD, lip.darkened(0.55), 2.0, {}, 10, 3)
+	for s: float in [-1.0, 1.0]:
+		_blob(on.call(0.021 * s, 1.5905, 0.0012), Vector3(0.0065, 0.003, 0.0038), HEAD, lip.darkened(0.55), 2.0, {}, 8, 3)
+	_blob(on.call(0.0, 1.5805, 0.0018), Vector3(0.016, 0.0052, 0.0048), HEAD, lip, 2.0, {}, 10, 3)
+	_mark = 0.0
+	for s: float in [-1.0, 1.0]:
+		var ex := 0.043 * s
+		var ey := 1.675
+		_mark = 2.0
+		_blob(on.call(ex, ey, 0.006), Vector3(0.022, 0.0185, 0.007), HEAD, Color(0.95, 0.94, 0.9), 2.0, {}, 14, 4)
+		_blob(on.call(ex + 0.002 * s, ey - 0.0015, 0.0028), Vector3(0.0135, 0.0158, 0.005), HEAD, iris.darkened(0.3), 2.0, {}, 12, 4)
+		_blob(on.call(ex + 0.002 * s, ey - 0.0015, 0.0012), Vector3(0.0072, 0.0088, 0.003), HEAD, Color(0.025, 0.025, 0.03), 2.0, {}, 10, 3)
+		_blob(on.call(ex - 0.004 * s, ey + 0.005, 0.0), Vector3(0.0036, 0.0036, 0.002), HEAD, Color(1, 1, 1), 2.0, {}, 6, 3)
+		_blob(on.call(ex, ey + 0.0155, 0.0032), Vector3(0.025, 0.0062, 0.0075), HEAD, lash, 2.0, {}, 12, 3)
+		_mark = 0.0
+		_blob(on.call(ex, ey + 0.021, 0.0045), Vector3(0.024, 0.006, 0.007), HEAD, skin.darkened(0.06), 2.0, {}, 10, 3)
+		_blob(on.call(0.038 * s, 1.708, 0.002), Vector3(0.02, 0.0072, 0.008), HEAD, hair.darkened(0.3), 2.4, {}, 10, 3)
+		_blob(on.call(0.058 * s, 1.711, 0.003), Vector3(0.013, 0.006, 0.007), HEAD, hair.darkened(0.3), 2.4, {}, 10, 3)
+
+
+## The straight face, the same on everyone: eyes half under heavy lids,
+## level brows sat low over them, a mouth that's a straight line. Not
+## cross, not amused: someone who's seen this before. "graphic" draws the
+## eyes as one dark shape with no whites (reads further, like a print).
+func _face_straight(on: Callable, lash: Color, iris: Color, lip: Color, skin: Color, hair: Color, graphic: bool) -> void:
+	_mark = 2.0
+	# The mouth: level, a touch wide, the lower lip just catching the light.
+	_blob(on.call(0.0, 1.588, 0.0), Vector3(0.025, 0.0042, 0.0042), HEAD, lip.darkened(0.62), 2.0, {}, 10, 3)
+	_blob(on.call(0.0, 1.5805, 0.0012), Vector3(0.016, 0.0048, 0.0048), HEAD, lip, 2.0, {}, 10, 3)
+	_mark = 0.0
+	for s: float in [-1.0, 1.0]:
+		var ex := 0.043 * s
+		var ey := 1.672
+		_mark = 2.0
+		if graphic:
+			# One dark shape for the eye, and a spark of light.
+			_blob(on.call(ex, ey - 0.002, 0.0015), Vector3(0.017, 0.0115, 0.006), HEAD, iris.darkened(0.8), 2.3, {}, 14, 4)
+			_blob(on.call(ex - 0.005 * s, ey + 0.0, -0.0035), Vector3(0.003, 0.003, 0.0025), HEAD, Color(0.95, 0.95, 0.92), 2.0, {}, 6, 3)
+		else:
+			_blob(on.call(ex, ey - 0.001, 0.0025), Vector3(0.021, 0.0135, 0.006), HEAD, Color(0.93, 0.92, 0.88), 2.0, {}, 14, 4)
+			_blob(on.call(ex + 0.001 * s, ey - 0.0025, 0.0), Vector3(0.0118, 0.0122, 0.0045), HEAD, iris.darkened(0.35), 2.0, {}, 12, 4)
+			_blob(on.call(ex + 0.001 * s, ey - 0.0025, -0.0016), Vector3(0.006, 0.0064, 0.0032), HEAD, Color(0.025, 0.025, 0.03), 2.0, {}, 10, 3)
+			_blob(on.call(ex - 0.004 * s, ey + 0.0, -0.0035), Vector3(0.0026, 0.0026, 0.0024), HEAD, Color(1, 1, 1), 2.0, {}, 6, 3)
+		_mark = 0.0
+		# The heavy lid, down over the top third of the eye, and a strong
+		# lash line along its edge: what carries the look.
+		_blob(on.call(ex, ey + 0.0098, -0.0002), Vector3(0.0235, 0.0076, 0.0068), HEAD, skin.darkened(0.04), 2.2, {}, 12, 4)
+		_mark = 2.0
+		_blob(on.call(ex, ey + 0.0026, -0.0008), Vector3(0.0235, 0.0036, 0.0066), HEAD, lash, 2.0, {}, 12, 3)
+		_mark = 0.0
+		# Brows: straight, level, low, heavy.
+		_blob(on.call(0.044 * s, ey + 0.0235, -0.0005), Vector3(0.027, 0.0068, 0.0072), HEAD, hair.darkened(0.45), 3.0, {}, 12, 3)
