@@ -624,3 +624,51 @@ func _people4(out: String) -> void:
 				_look_at(at + side * 0.55 + cd * 0.25 + Vector3(0, 0.95 * h, 0), at + Vector3(0, 0.9 * h, 0) + side * 0.2, 32.0)
 				await _shot("%s/p4_%s_%s_hand.png" % [out, opt, names[i]], 3)
 			m.free()
+
+
+# --- the Blender test ----------------------------------------------------------------------
+
+const BlenderPerson := preload("res://tools/style_lab/blender_person.gd")
+
+
+func _blender(out: String) -> void:
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
+	var face_dir := toward.rotated(1.05)
+	var cam_dir := face_dir.rotated(-0.4)
+	var yaw := atan2(-face_dir.x, -face_dir.y)
+	var at := Vector3(0.0, 0.0, 2.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("city")
+	var look := Officer.uniform("city", rng)
+	look["height"] = 1.75
+	for opt: String in ["round4", "blender"]:
+		var m: HumanoidModel
+		if opt == "blender":
+			m = BlenderPerson.new()
+			m.set_appearance(look)
+			_stage.add_child(m)
+		else:
+			FolkBody_opts(PEOPLE4)
+			m = _person(look, true, at, yaw)
+		m.position = at
+		m.rotation.y = yaw
+		await process_frame
+		print("LAB blender %s: %d triangles" % [opt, _tris(m.mesh_instance.mesh)])
+		var cd := Vector3(cam_dir.x, 0.0, cam_dir.y)
+		var side := Vector3(-cam_dir.y, 0.0, cam_dir.x)
+		_look_at(at + cd * 0.62 + Vector3(0, 1.66, 0), at + Vector3(0, 1.63, 0), 30.0)
+		await _shot("%s/bl_officer_face_%s.png" % [out, opt], 6)
+		_look_at(at + cd * 3.1 + Vector3(0, 1.05, 0), at + Vector3(0, 0.92, 0), 36.0)
+		await _shot("%s/bl_officer_full_%s.png" % [out, opt], 3)
+		_look_at(at - cd * 2.6 + side * 0.8 + Vector3(0, 1.3, 0), at + Vector3(0, 1.1, 0), 36.0)
+		await _shot("%s/bl_officer_back_%s.png" % [out, opt], 3)
+		# Moving: walking, then the radio (HumanoidModel's own poses).
+		m.set_motion(1.6)
+		for i in 20:
+			m._process(1.0 / 30.0)
+			await process_frame
+		_look_at(at + side * 3.0 + cd * 1.2 + Vector3(0, 1.1, 0), at + Vector3(0, 0.9, 0), 36.0)
+		await _shot("%s/bl_officer_walk_%s.png" % [out, opt], 1)
+		m.free()
+		await process_frame
