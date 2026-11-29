@@ -80,7 +80,7 @@ const SITES := [
 		"lines": ["Forty pallets of Back to School. It's November. Don't ask.", "Seasonal aisle. Which season? Yes."]},
 	{"name": "Ervin's Marine Terminal", "lonlat": [-63.1127607, 46.241299], "client": "Ervin's Oil",
 		"lines": ["Spare valves. Nothing's leaking. Probably.", "Drums of something. Label fell off. Drive gentle."]},
-	{"name": "Red Shores Racetrack & Casino", "place": "Red Shores Racetrack & Casino", "client": "Red Shores",
+	{"name": "Red Odds Racetrack & Casino", "place": "Red Odds Racetrack & Casino", "client": "Red Odds",
 		"lines": ["New seats for the grandstand. Old ones are a fire hazard and also on fire.", "Bingo supplies. Big night. Big, big night."]},
 	{"name": "Charlatown Seaport", "place": "Charlatown Seaport Marina", "client": "The cruise terminal",
 		"lines": ["Souvenir lobsters for the cruise ship. Ship leaves at four.", "Five hundred I Heart Charlatown mugs. Breakable. Obviously."]},

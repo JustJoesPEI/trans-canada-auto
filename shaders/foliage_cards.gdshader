@@ -34,7 +34,7 @@ void fragment() {
 	// Real foliage is less saturated than paint: pull a little toward grey
 	// and vary it slowly across the crown.
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	c = mix(vec3(l), c, 0.8) * (0.85 + 0.25 * d_noise(wpos.xz * 0.7 + wpos.y));
+	c = mix(vec3(l), c, 1.0) * (0.95 + 0.1 * d_noise(wpos.xz * 0.3 + wpos.y * 0.5));
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.4;

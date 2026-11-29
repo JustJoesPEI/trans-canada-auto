@@ -72,6 +72,29 @@ const SHADOW_SHAPES := {
 ## the props themselves; smaller ones only within ShadowProxy.DISTANCE.
 const SHADOW_FULL_SIZE := 3.0
 
+## The style's palette (docs/style.md "The palette"), in sRGB like every
+## colour here (_col makes them linear).
+const PLATE_GREEN := Color(0.122, 0.42, 0.271) ## #1f6b45
+const RED_CLAY := Color(0.71, 0.282, 0.18) ## #b5482e
+const HARBOUR := Color(0.173, 0.353, 0.478) ## #2c5a7a
+const GOLD := Color(0.949, 0.761, 0.188) ## #f2c230
+const PAPER := Color(0.949, 0.937, 0.902) ## #f2efe6
+const INK := Color(0.106, 0.114, 0.122) ## #1b1d1f
+const BARN := Color(0.541, 0.227, 0.18) ## #8a3a2e
+## And the plain materials everything else is made of: black-painted iron,
+## galvanised steel, cast concrete, stained and weathered wood, the post
+## office's red.
+const IRON := Color(0.11, 0.11, 0.115)
+const GALV := Color(0.63, 0.64, 0.63)
+const CONCRETE := Color(0.68, 0.66, 0.62)
+const STAIN := Color(0.42, 0.33, 0.26)
+const WEATHERED := Color(0.57, 0.5, 0.41)
+const MAIL_RED := Color(0.66, 0.1, 0.08)
+const FLAG_RED := Color(0.72, 0.09, 0.08)
+
+## The bus shelter's frame without its glass: what casts its shadow.
+static var _shelter_frame: ArrayMesh
+
 var props: StreetProps
 
 
@@ -131,6 +154,8 @@ static func prepare() -> void:
 	for kind: String in _meshes:
 		_reach[kind] = WorldLod.draw_distance(_meshes[kind], DRAW_DISTANCE)
 		_shadows[kind] = ShadowProxy.for_mesh(_meshes[kind], SHADOW_SHAPES.get(kind, ShadowProxy.Shape.BOX))
+	# The shelter's glass casts no shadow: its frame alone stands in.
+	_shadows["bus_shelter"] = ShadowProxy.for_mesh(_shelter_frame, ShadowProxy.Shape.SELF)
 	_reach["car_wash"] = WorldLod.draw_distance(_meshes["car_wash"], BUILDING_DISTANCE)
 
 
@@ -229,78 +254,132 @@ static func _box(kit: MeshKit, lo: Vector3, hi: Vector3) -> void:
 	StreetClutter._cube(kit, (lo + hi) * 0.5, (hi - lo) * 0.5)
 
 
-## A park bench: three wooden seat slats and two back slats on black iron ends.
+## A park bench as downtown has them: black cast-iron ends (a front leg, a
+## back leg rising into a raked back post, a seat rail, and an arm on its
+## bracket), four stained wooden seat slats and three back slats leaning
+## with the posts.
 static func _bench() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.08, 0.08, 0.08))
-	for x: float in [-0.7, 0.7]:
-		_box(kit, Vector3(x - 0.03, 0.0, -0.22), Vector3(x + 0.03, 0.44, -0.16))
-		_box(kit, Vector3(x - 0.03, 0.0, 0.16), Vector3(x + 0.03, 0.85, 0.22))
-		_box(kit, Vector3(x - 0.03, 0.38, -0.22), Vector3(x + 0.03, 0.42, 0.22))
-	_col(kit, Color(0.5, 0.33, 0.18))
+	var rake := Vector3(0.0, 0.975, 0.222)
+	var front := Vector3(0.0, 0.222, -0.975)
+	_col(kit, IRON)
+	for x: float in [-0.76, 0.76]:
+		_box(kit, Vector3(x - 0.03, 0.0, -0.25), Vector3(x + 0.03, 0.42, -0.2))
+		StreetProps._bar(kit, Vector3(x, 0.0, 0.17), Vector3(x, 0.42, 0.19), 0.026)
+		StreetProps._bar(kit, Vector3(x, 0.42, 0.19), Vector3(x, 0.42, 0.19) + rake * 0.46, 0.024)
+		_box(kit, Vector3(x - 0.03, 0.37, -0.26), Vector3(x + 0.03, 0.42, 0.21))
+		StreetProps._bar(kit, Vector3(x, 0.42, -0.225), Vector3(x, 0.63, -0.215), 0.02)
+		_box(kit, Vector3(x - 0.035, 0.63, -0.28), Vector3(x + 0.035, 0.66, 0.25))
+	_col(kit, STAIN)
+	for k in 4:
+		var z := -0.27 + k * 0.115
+		_box(kit, Vector3(-0.9, 0.42, z), Vector3(0.9, 0.455, z + 0.095))
 	for k in 3:
-		var z := -0.2 + k * 0.13
-		_box(kit, Vector3(-0.85, 0.42, z), Vector3(0.85, 0.46, z + 0.1))
-	for k in 2:
-		var y := 0.55 + k * 0.16
-		_box(kit, Vector3(-0.85, y, 0.2), Vector3(0.85, y + 0.11, 0.24))
+		var c := Vector3(0.0, 0.42, 0.19) + rake * (0.14 + k * 0.12) + front * 0.04
+		_obox(kit, c, Vector3(0.9, 0.0, 0.0), rake * 0.048, front * 0.016)
 	return _commit(kit)
 
 
-## A picnic table: top and two benches on A-frame legs.
+## A picnic table in weathered pressure-treated wood: five top boards and
+## two boards to each bench, with gaps between, on A-frame legs.
 static func _picnic_table() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.55, 0.4, 0.25))
-	_box(kit, Vector3(-0.95, 0.72, -0.38), Vector3(0.95, 0.77, 0.38))
+	_col(kit, WEATHERED)
+	for k in 5:
+		var z := -0.38 + k * 0.154
+		_box(kit, Vector3(-0.95, 0.72, z), Vector3(0.95, 0.765, z + 0.14))
 	for z: float in [-0.75, 0.55]:
-		_box(kit, Vector3(-0.95, 0.43, z), Vector3(0.95, 0.47, z + 0.2))
+		for k in 2:
+			var z0 := z + k * 0.1
+			_box(kit, Vector3(-0.95, 0.43, z0), Vector3(0.95, 0.47, z0 + 0.09))
+	_col(kit, WEATHERED.darkened(0.1))
 	for x: float in [-0.7, 0.7]:
-		_box(kit, Vector3(x - 0.04, 0.0, -0.75), Vector3(x + 0.04, 0.43, -0.67))
-		_box(kit, Vector3(x - 0.04, 0.0, 0.67), Vector3(x + 0.04, 0.43, 0.75))
-		_box(kit, Vector3(x - 0.04, 0.4, -0.75), Vector3(x + 0.04, 0.45, 0.75))
-		_box(kit, Vector3(x - 0.04, 0.0, -0.05), Vector3(x + 0.04, 0.72, 0.05))
+		_box(kit, Vector3(x - 0.04, 0.39, -0.75), Vector3(x + 0.04, 0.43, 0.75))
+		_box(kit, Vector3(x - 0.04, 0.68, -0.38), Vector3(x + 0.04, 0.72, 0.39))
+		for s: float in [-1.0, 1.0]:
+			_plank(kit, Vector3(x, 0.0, s * 0.68), Vector3(x, 0.7, s * 0.2), Vector3.RIGHT, 0.05, 0.09)
 	return _commit(kit, 0.9)
 
 
-## A dark green litter bin with a black lid.
+## A litter bin in the town's green: a slatted steel drum on a dark foot,
+## a dark mouth all round under a domed lid.
 static func _bin() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.1, 0.25, 0.15))
-	StreetProps._lathe(kit, [[0.0, 0.0], [0.24, 0.0], [0.27, 0.9], [0.0, 0.9]], 12)
-	_col(kit, Color(0.06, 0.06, 0.06))
-	StreetProps._lathe(kit, [[0.0, 0.9], [0.29, 0.9], [0.29, 0.96], [0.18, 1.0], [0.0, 1.0]], 12)
+	_col(kit, INK)
+	StreetProps._lathe(kit, [[0.0, 0.0], [0.25, 0.0], [0.25, 0.06], [0.0, 0.06]], 12)
+	_col(kit, PLATE_GREEN)
+	StreetProps._lathe(kit, [[0.0, 0.06], [0.24, 0.06], [0.262, 0.8], [0.275, 0.8], [0.275, 0.86], [0.0, 0.86]], 12)
+	# The slats: flat straps down the drum (two triangles a face).
+	_col(kit, PLATE_GREEN.darkened(0.28))
+	for k in 12:
+		var a := TAU * (float(k) + 0.5) / 12.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var t := Vector3(-d.z, 0.0, d.x) * 0.018
+		var lo := d * 0.245 + Vector3(0, 0.1, 0)
+		var hi := d * 0.266 + Vector3(0, 0.78, 0)
+		kit.quad(lo - t, lo + t, hi + t, hi - t, (d + Vector3(0, 0.03, 0)).normalized())
+	_col(kit, INK)
+	StreetProps._lathe(kit, [[0.21, 0.86], [0.21, 0.95]], 12)
+	_col(kit, PLATE_GREEN)
+	StreetProps._lathe(kit, [[0.0, 0.95], [0.29, 0.95], [0.29, 0.98], [0.23, 1.03], [0.12, 1.06], [0.0, 1.07]], 12)
 	return _commit(kit, 0.5)
 
 
-## A red street letter box with a rounded top and a slot facing front.
+## A Canada Post street letter box: a red steel box with a top rounded front
+## to back, the slot under its hood near the top of the front (-Z), a white
+## collection-times plate below, on a dark plinth.
 static func _post_box() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.72, 0.07, 0.06))
-	_box(kit, Vector3(-0.28, 0.12, -0.25), Vector3(0.28, 1.05, 0.25))
-	StreetProps._lathe(kit, [[0.0, 1.05], [0.3, 1.05], [0.26, 1.16], [0.15, 1.23], [0.0, 1.25]], 12)
-	_col(kit, Color(0.15, 0.15, 0.15))
-	_box(kit, Vector3(-0.2, 0.0, -0.18), Vector3(0.2, 0.12, 0.18))
-	_box(kit, Vector3(-0.16, 0.86, -0.27), Vector3(0.16, 0.9, -0.25))
+	_col(kit, INK)
+	_box(kit, Vector3(-0.26, 0.0, -0.21), Vector3(0.26, 0.1, 0.21))
+	_col(kit, MAIL_RED)
+	_box(kit, Vector3(-0.28, 0.1, -0.23), Vector3(0.28, 1.04, 0.23))
+	var top: Array = []
+	for k in 9:
+		var a := PI * k / 8.0
+		top.append(Vector2(-cos(a) * 0.23, 1.04 + sin(a) * 0.13))
+	_prism_x(kit, top, -0.28, 0.28)
+	_col(kit, MAIL_RED.darkened(0.18))
+	_box(kit, Vector3(-0.17, 0.86, -0.27), Vector3(0.17, 0.95, -0.23))
+	_box(kit, Vector3(-0.285, 0.1, -0.235), Vector3(0.285, 0.14, 0.235))
+	_col(kit, INK)
+	_box(kit, Vector3(-0.15, 0.84, -0.245), Vector3(0.15, 0.865, -0.23))
+	_col(kit, PAPER)
+	_box(kit, Vector3(-0.1, 0.58, -0.235), Vector3(0.1, 0.72, -0.23))
 	return _commit(kit, 0.45)
 
 
-## A black steel bollard with a yellow reflective band.
+## A black steel bollard with a gold reflective band.
 static func _bollard() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.07, 0.07, 0.07))
+	_col(kit, IRON)
 	StreetProps._lathe(kit, [[0.0, 0.0], [0.09, 0.0], [0.09, 0.78], [0.08, 0.84], [0.05, 0.9], [0.0, 0.92]], 10)
-	_col(kit, Color(0.9, 0.75, 0.1))
+	_col(kit, GOLD)
 	StreetProps._lathe(kit, [[0.0921, 0.62], [0.0921, 0.7]], 10)
 	return _commit(kit, 0.4)
 
 
-## A square concrete planter with a low shrub.
+## A square cast-concrete planter: a lip round the top, dark soil, a
+## clipped shrub, and bedding plants in flower at the corners.
 static func _planter() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.62, 0.6, 0.56))
-	_box(kit, Vector3(-0.6, 0.0, -0.6), Vector3(0.6, 0.6, 0.6))
-	_col(kit, Color(0.2, 0.34, 0.14))
-	StreetProps._lathe(kit, [[0.0, 0.6], [0.5, 0.6], [0.55, 0.8], [0.42, 1.05], [0.2, 1.15], [0.0, 1.17]], 9)
+	_col(kit, CONCRETE)
+	_box(kit, Vector3(-0.56, 0.0, -0.56), Vector3(0.56, 0.52, 0.56))
+	_col(kit, CONCRETE.lightened(0.05))
+	for s: float in [-1.0, 1.0]:
+		_box(kit, Vector3(-0.6, 0.52, s * 0.6 - 0.05), Vector3(0.6, 0.6, s * 0.6 + 0.05))
+		_box(kit, Vector3(s * 0.6 - 0.05, 0.52, -0.55), Vector3(s * 0.6 + 0.05, 0.6, 0.55))
+	_col(kit, Color(0.24, 0.17, 0.12))
+	kit.quad(Vector3(-0.55, 0.56, -0.55), Vector3(0.55, 0.56, -0.55), Vector3(0.55, 0.56, 0.55), Vector3(-0.55, 0.56, 0.55), Vector3.UP)
+	_col(kit, Color(0.22, 0.36, 0.16))
+	StreetProps._lathe(kit, [[0.0, 0.56], [0.33, 0.56], [0.39, 0.7], [0.36, 0.86], [0.22, 0.97], [0.0, 1.0]], 9)
+	var cols := [Color(0.8, 0.2, 0.45), Color(0.95, 0.93, 0.88), Color(0.75, 0.12, 0.15)]
+	for k in 12:
+		var corner := Vector3(signf(float(k % 4) - 1.5) * 0.43, 0.0, (1.0 if (k % 4) % 3 == 0 else -1.0) * 0.43)
+		var j := floorf(k / 4.0)
+		var c := corner + Vector3(cos(j * 2.1) * 0.06, 0.6 + 0.02 * j, sin(j * 2.1) * 0.06)
+		_col(kit, cols[(k + int(j)) % cols.size()])
+		kit.quad(c + Vector3(-0.045, 0, -0.045), c + Vector3(0.045, 0, -0.045), c + Vector3(0.045, 0, 0.045), c + Vector3(-0.045, 0, 0.045), Vector3.UP)
 	return _commit(kit, 0.9)
 
 
@@ -329,17 +408,22 @@ static func _jersey_barrier() -> ArrayMesh:
 	return _commit(kit, 0.95)
 
 
-## An orange traffic cone with a white band.
+## A 70 cm traffic cone: orange on a black square base, two white
+## reflective collars.
 static func _cone() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.1, 0.1, 0.1))
+	_col(kit, INK)
 	_box(kit, Vector3(-0.19, 0.0, -0.19), Vector3(0.19, 0.03, 0.19))
-	_col(kit, Color(0.95, 0.35, 0.05))
-	StreetProps._lathe(kit, [[0.0, 0.03], [0.15, 0.03], [0.1, 0.35], [0.0, 0.35]], 12)
-	_col(kit, Color(0.95, 0.95, 0.95))
-	StreetProps._lathe(kit, [[0.101, 0.35], [0.07, 0.5], [0.0, 0.5]], 12)
-	_col(kit, Color(0.95, 0.35, 0.05))
-	StreetProps._lathe(kit, [[0.071, 0.5], [0.04, 0.7], [0.0, 0.7]], 12)
+	var orange := Color(0.93, 0.42, 0.1)
+	var bands := [[0.03, 0.36, orange], [0.36, 0.46, PAPER], [0.46, 0.52, orange], [0.52, 0.59, PAPER], [0.59, 0.72, orange]]
+	for b: Array in bands:
+		var y0: float = b[0]
+		var y1: float = b[1]
+		_col(kit, b[2])
+		var prof := [[0.16 - 0.125 * (y0 - 0.03) / 0.69, y0], [0.16 - 0.125 * (y1 - 0.03) / 0.69, y1]]
+		if y1 >= 0.72:
+			prof.append([0.0, 0.72])
+		StreetProps._lathe(kit, prof, 12)
 	return _commit(kit, 0.6)
 
 
@@ -379,7 +463,7 @@ static func _speaker_post(mats: Materials) -> ArrayMesh:
 
 
 ## A clearance bar over a drive-thru lane: two posts 3.8 m apart along local
-## X with a yellow and black striped bar at 2.7 m. Its "direction" is the
+## X with a gold and black striped bar at 2.7 m. Its "direction" is the
 ## way cars drive under it.
 static func _height_bar() -> ArrayMesh:
 	var kit := _kit()
@@ -387,7 +471,7 @@ static func _height_bar() -> ArrayMesh:
 	for x: float in [-1.9, 1.9]:
 		_box(kit, Vector3(x - 0.08, 0.0, -0.08), Vector3(x + 0.08, 3.0, 0.08))
 	for k in 12:
-		_col(kit, Color(0.95, 0.78, 0.05) if k % 2 == 0 else Color(0.06, 0.06, 0.06))
+		_col(kit, GOLD if k % 2 == 0 else INK)
 		var x0 := -1.8 + k * 0.3
 		_box(kit, Vector3(x0, 2.6, -0.07), Vector3(x0 + 0.3, 2.8, 0.07))
 	return _commit(kit, 0.6)
@@ -706,17 +790,26 @@ static func _oil_drums() -> ArrayMesh:
 	return _commit(kit, 0.6)
 
 
-## A green commercial dumpster with black lids sloping to the back.
+## A green front-load dumpster: the body square at the back and sloped in
+## at the foot of the front, fork pockets along the sides, two black
+## plastic lids sloping up to the back, on casters.
 static func _dumpster() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.16, 0.4, 0.24))
-	_box(kit, Vector3(-0.95, 0.15, -0.6), Vector3(0.95, 1.15, 0.6))
-	_col(kit, Color(0.08, 0.08, 0.08))
-	for x: float in [-0.94, 0.0]:
-		kit.quad(Vector3(x, 1.25, -0.65), Vector3(x + 0.94, 1.25, -0.65), Vector3(x + 0.94, 1.15, 0.62), Vector3(x, 1.15, 0.62), Vector3(0, 1, 0.08).normalized())
+	var green := Color(0.17, 0.36, 0.24)
+	_col(kit, green)
+	_prism_x(kit, [Vector2(-0.38, 0.12), Vector2(0.6, 0.12), Vector2(0.6, 1.22), Vector2(-0.62, 1.15), Vector2(-0.62, 0.55)], -0.95, 0.95)
+	_col(kit, green.darkened(0.15))
+	_box(kit, Vector3(0.95, 0.72, -0.55), Vector3(1.03, 0.88, 0.5))
+	_box(kit, Vector3(-1.03, 0.72, -0.55), Vector3(-0.95, 0.88, 0.5))
+	_box(kit, Vector3(-0.97, 1.08, -0.66), Vector3(0.97, 1.14, -0.6))
+	_col(kit, Color(0.07, 0.07, 0.075))
+	var along := Vector3(0.0, 0.04, 0.63)
+	var up := Vector3(0.0, 0.998, -0.063) * 0.02
+	for x: float in [-0.475, 0.475]:
+		_obox(kit, Vector3(x, 1.22, -0.01), Vector3(0.465, 0.0, 0.0), along, up)
 	for x: float in [-0.8, 0.8]:
-		for z: float in [-0.45, 0.45]:
-			_box(kit, Vector3(x - 0.06, 0.0, z - 0.06), Vector3(x + 0.06, 0.15, z + 0.06))
+		for z: float in [-0.25, 0.45]:
+			_box(kit, Vector3(x - 0.06, 0.0, z - 0.06), Vector3(x + 0.06, 0.12, z + 0.06))
 	return _commit(kit, 0.6)
 
 
@@ -726,9 +819,7 @@ static func _propane_cage() -> ArrayMesh:
 	_col(kit, Color(0.92, 0.92, 0.9))
 	for x: float in [-0.35, 0.0, 0.35]:
 		for y: float in [0.05, 0.95]:
-			kit.color = Color(0.92, 0.92, 0.9).srgb_to_linear()
 			StreetProps._lathe(kit, [[0.0, y], [0.15, y], [0.15, y + 0.5], [0.08, y + 0.6], [0.0, y + 0.62]], 10)
-			kit.color = Color(0.6, 0.6, 0.6).srgb_to_linear()
 	_col(kit, Color(0.2, 0.3, 0.55))
 	for x: float in [-0.6, 0.6]:
 		for z: float in [-0.4, 0.4]:
@@ -748,21 +839,33 @@ static func _ice_machine() -> ArrayMesh:
 	var kit := _kit()
 	_col(kit, Color(0.92, 0.93, 0.94))
 	_box(kit, Vector3(-0.65, 0.0, -0.4), Vector3(0.65, 2.0, 0.4))
-	_col(kit, Color(0.1, 0.35, 0.75))
+	_col(kit, HARBOUR)
 	_box(kit, Vector3(-0.66, 1.5, -0.41), Vector3(0.66, 1.85, 0.41))
 	_col(kit, Color(0.7, 0.72, 0.74))
 	_box(kit, Vector3(-0.5, 0.25, -0.42), Vector3(0.5, 1.35, -0.4))
 	return _commit(kit, 0.4)
 
 
-## A green pad-mounted transformer on a concrete pad.
+## A green pad-mounted transformer on its concrete pad, louvres at the foot
+## of the front doors and the utility's yellow warning label.
 static func _transformer() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.6, 0.6, 0.58))
+	_col(kit, CONCRETE)
 	_box(kit, Vector3(-0.7, 0.0, -0.7), Vector3(0.7, 0.1, 0.7))
-	_col(kit, Color(0.33, 0.47, 0.36))
+	var green := Color(0.3, 0.41, 0.33)
+	_col(kit, green)
 	_box(kit, Vector3(-0.6, 0.1, -0.55), Vector3(0.6, 1.1, 0.55))
 	kit.quad(Vector3(-0.6, 1.1, -0.55), Vector3(0.6, 1.1, -0.55), Vector3(0.6, 1.15, 0.55), Vector3(-0.6, 1.15, 0.55), Vector3.UP)
+	_col(kit, green.darkened(0.35))
+	kit.quad(Vector3(-0.005, 0.15, -0.556), Vector3(0.005, 0.15, -0.556), Vector3(0.005, 1.05, -0.556), Vector3(-0.005, 1.05, -0.556), Vector3.FORWARD)
+	for k in 3:
+		var y := 0.2 + k * 0.06
+		for x: float in [-0.45, 0.15]:
+			kit.quad(Vector3(x, y, -0.556), Vector3(x + 0.3, y, -0.556), Vector3(x + 0.3, y + 0.025, -0.556), Vector3(x, y + 0.025, -0.556), Vector3.FORWARD)
+	_col(kit, GOLD)
+	kit.quad(Vector3(0.2, 0.8, -0.557), Vector3(0.42, 0.8, -0.557), Vector3(0.42, 0.95, -0.557), Vector3(0.2, 0.95, -0.557), Vector3.FORWARD)
+	_col(kit, INK)
+	kit.quad(Vector3(0.23, 0.88, -0.558), Vector3(0.39, 0.88, -0.558), Vector3(0.39, 0.92, -0.558), Vector3(0.23, 0.92, -0.558), Vector3.FORWARD)
 	return _commit(kit, 0.6)
 
 
@@ -776,21 +879,42 @@ static func _loading_bumper() -> ArrayMesh:
 	return _commit(kit, 0.8)
 
 
-## A bus shelter: open to the front (-Z), a glass back and ends, a flat roof.
+## A bus shelter, open to the front (-Z): dark posts and glazing rails,
+## glass back and ends with a frosted band at eye height, a flat roof
+## with a fascia, and a wooden bench along the back.
 static func _bus_shelter() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.2, 0.22, 0.24))
+	_col(kit, Color(0.17, 0.17, 0.18))
 	for x: float in [-1.5, 1.5]:
 		for z: float in [-0.6, 0.65]:
 			_box(kit, Vector3(x - 0.04, 0.0, z - 0.04), Vector3(x + 0.04, 2.4, z + 0.04))
-	_box(kit, Vector3(-1.65, 2.4, -0.8), Vector3(1.65, 2.5, 0.75))
-	_col(kit, Color(0.62, 0.72, 0.76))
-	_box(kit, Vector3(-1.46, 0.15, 0.63), Vector3(1.46, 2.25, 0.66))
+	for y: float in [0.12, 2.28]:
+		_box(kit, Vector3(-1.5, y - 0.03, 0.62), Vector3(1.5, y + 0.03, 0.68))
+		for x: float in [-1.5, 1.5]:
+			_box(kit, Vector3(x - 0.03, y - 0.03, -0.56), Vector3(x + 0.03, y + 0.03, 0.61))
+	_box(kit, Vector3(-1.65, 2.4, -0.8), Vector3(1.65, 2.48, 0.75))
+	_box(kit, Vector3(-1.66, 2.36, -0.83), Vector3(1.66, 2.52, -0.77))
+	for x: float in [-0.8, 0.8]:
+		_box(kit, Vector3(x - 0.03, 0.4, 0.38), Vector3(x + 0.03, 0.44, 0.62))
+		_box(kit, Vector3(x - 0.03, 0.0, 0.52), Vector3(x + 0.03, 0.4, 0.58))
+	_col(kit, STAIN)
+	_box(kit, Vector3(-1.0, 0.44, 0.36), Vector3(1.0, 0.48, 0.6))
+	_shelter_frame = _commit(kit, 0.4)
+	var mesh := _commit(kit, 0.4)
+	# The glass: the cars' shared glass material, which reads its vertex
+	# colours as sRGB (alpha is how clear it is).
+	var glass := MeshKit.new()
+	glass.use_color = true
+	glass.color = Color(0.72, 0.8, 0.82, 0.22)
+	_box(glass, Vector3(-1.46, 0.15, 0.64), Vector3(1.46, 2.25, 0.66))
 	for x: float in [-1.5, 1.5]:
-		_box(kit, Vector3(x - 0.015, 0.15, -0.55), Vector3(x + 0.015, 2.25, 0.6))
-	_col(kit, Color(0.45, 0.3, 0.2))
-	_box(kit, Vector3(-1.0, 0.42, 0.35), Vector3(1.0, 0.47, 0.6))
-	return _commit(kit, 0.35)
+		_box(glass, Vector3(x - 0.01, 0.15, -0.55), Vector3(x + 0.01, 2.25, 0.6))
+	glass.color = Color(0.93, 0.94, 0.94, 0.55)
+	_box(glass, Vector3(-1.46, 1.38, 0.637), Vector3(1.46, 1.46, 0.663))
+	for x: float in [-1.5, 1.5]:
+		_box(glass, Vector3(x - 0.013, 1.38, -0.55), Vector3(x + 0.013, 1.46, 0.6))
+	glass.commit(mesh, CarBuilder.material("glass"))
+	return mesh
 
 
 ## A row of five inverted-U bike hoops along local X.
@@ -808,16 +932,29 @@ static func _bike_rack() -> ArrayMesh:
 	return _commit(kit, 0.35)
 
 
-## A newspaper vending box on short legs, window to the front.
+## A newspaper vending box on its pedestal: a blue cabinet under a hood,
+## the window in its frame showing the day's front page, the coin box and
+## the door's handle.
 static func _newspaper_box() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.12, 0.3, 0.6))
-	_box(kit, Vector3(-0.25, 0.3, -0.22), Vector3(0.25, 1.1, 0.22))
-	_col(kit, Color(0.1, 0.1, 0.1))
-	for x: float in [-0.2, 0.2]:
-		_box(kit, Vector3(x - 0.02, 0.0, -0.02), Vector3(x + 0.02, 0.3, 0.02))
-	_col(kit, Color(0.75, 0.8, 0.82))
-	_box(kit, Vector3(-0.18, 0.6, -0.235), Vector3(0.18, 0.95, -0.22))
+	_col(kit, IRON)
+	_box(kit, Vector3(-0.04, 0.0, -0.04), Vector3(0.04, 0.32, 0.04))
+	_box(kit, Vector3(-0.2, 0.0, -0.16), Vector3(0.2, 0.03, 0.16))
+	_col(kit, HARBOUR)
+	_box(kit, Vector3(-0.25, 0.32, -0.22), Vector3(0.25, 1.02, 0.22))
+	_col(kit, HARBOUR.darkened(0.25))
+	_box(kit, Vector3(-0.27, 1.02, -0.25), Vector3(0.27, 1.07, 0.24))
+	_box(kit, Vector3(-0.21, 0.56, -0.235), Vector3(0.21, 0.98, -0.22))
+	_col(kit, Color(0.84, 0.83, 0.79))
+	_box(kit, Vector3(-0.18, 0.59, -0.24), Vector3(0.18, 0.95, -0.235))
+	_col(kit, INK)
+	kit.quad(Vector3(-0.15, 0.89, -0.241), Vector3(0.15, 0.89, -0.241), Vector3(0.15, 0.92, -0.241), Vector3(-0.15, 0.92, -0.241), Vector3.FORWARD)
+	_col(kit, Color(0.45, 0.46, 0.46))
+	for y: float in [0.82, 0.78, 0.74]:
+		kit.quad(Vector3(-0.15, y, -0.241), Vector3(0.12, y, -0.241), Vector3(0.12, y + 0.012, -0.241), Vector3(-0.15, y + 0.012, -0.241), Vector3.FORWARD)
+	_col(kit, GALV)
+	_box(kit, Vector3(0.08, 0.44, -0.25), Vector3(0.2, 0.52, -0.22))
+	_box(kit, Vector3(-0.1, 0.5, -0.25), Vector3(0.02, 0.52, -0.235))
 	return _commit(kit, 0.4)
 
 
@@ -841,7 +978,7 @@ static func _community_mailbox() -> ArrayMesh:
 				var x := x0 + 0.06 + c * 0.24
 				var y := 0.55 + r * 0.25
 				kit.quad(Vector3(x, y, -0.302), Vector3(x + 0.2, y, -0.302), Vector3(x + 0.2, y + 0.21, -0.302), Vector3(x, y + 0.21, -0.302), Vector3(0, 0, -1))
-		_col(kit, Color(0.84, 0.17, 0.12))
+		_col(kit, MAIL_RED)
 		_box(kit, Vector3(x0 - 0.005, 1.6, -0.31), Vector3(x0 + 0.785, 1.7, 0.31))
 	return _commit(kit, 0.45)
 
@@ -866,7 +1003,7 @@ static func _gas_pump() -> ArrayMesh:
 	_box(kit, Vector3(-0.6, 0.0, -0.4), Vector3(0.6, 0.18, 0.4))
 	_col(kit, Color(0.93, 0.93, 0.93))
 	_box(kit, Vector3(-0.45, 0.18, -0.25), Vector3(0.45, 1.85, 0.25))
-	_col(kit, Color(0.8, 0.12, 0.1))
+	_col(kit, MAIL_RED)
 	_box(kit, Vector3(-0.46, 1.6, -0.26), Vector3(0.46, 1.9, 0.26))
 	_col(kit, Color(0.1, 0.1, 0.12))
 	for z: float in [-0.26, 0.255]:
@@ -883,7 +1020,7 @@ static func _ev_charger() -> ArrayMesh:
 	_box(kit, Vector3(-0.3, 0.0, -0.25), Vector3(0.3, 0.1, 0.25))
 	_col(kit, Color(0.94, 0.94, 0.94))
 	_box(kit, Vector3(-0.2, 0.1, -0.15), Vector3(0.2, 1.6, 0.15))
-	_col(kit, Color(0.15, 0.65, 0.35))
+	_col(kit, Color(0.31, 0.541, 0.227))
 	_box(kit, Vector3(-0.205, 1.3, -0.155), Vector3(0.205, 1.4, 0.155))
 	_col(kit, Color(0.08, 0.08, 0.08))
 	_box(kit, Vector3(-0.12, 0.9, -0.16), Vector3(0.12, 1.15, -0.15))
@@ -896,7 +1033,7 @@ static func _atm(mats: Materials) -> ArrayMesh:
 	var kit := _kit()
 	_col(kit, Color(0.35, 0.37, 0.4))
 	_box(kit, Vector3(-0.4, 0.0, -0.35), Vector3(0.4, 1.75, 0.35))
-	_col(kit, Color(0.1, 0.3, 0.6))
+	_col(kit, HARBOUR)
 	_box(kit, Vector3(-0.42, 1.75, -0.37), Vector3(0.42, 1.95, 0.37))
 	_col(kit, Color(0.2, 0.2, 0.22))
 	_box(kit, Vector3(-0.3, 0.95, -0.45), Vector3(0.3, 1.05, -0.35))
@@ -917,19 +1054,20 @@ static func _cart_corral() -> ArrayMesh:
 		for x: float in [-2.0, 0.0, 2.0]:
 			StreetProps._bar(kit, Vector3(x, 0.0, z), Vector3(x, 1.1, z), 0.03)
 	StreetProps._bar(kit, Vector3(-2.0, 1.1, -0.65), Vector3(-2.0, 1.1, 0.65), 0.03)
-	_col(kit, Color(0.1, 0.35, 0.7))
+	_col(kit, HARBOUR)
 	_box(kit, Vector3(-2.05, 1.15, -0.4), Vector3(-1.95, 1.6, 0.4))
 	return _commit(kit, 0.4)
 
 
-## A parking-lot light: a tall steel pole on a concrete base with two
-## shoebox heads.
+## A parking-lot light: a tall galvanised pole on a concrete base with two
+## dark bronze shoebox heads.
 static func _lot_light(mats: Materials) -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.6, 0.6, 0.58))
+	_col(kit, CONCRETE)
 	_cyl(kit, 0.3, 0.0, 0.7, 10)
-	_col(kit, Color(0.45, 0.47, 0.48))
+	_col(kit, GALV.darkened(0.15))
 	StreetProps._lathe(kit, [[0.0, 0.7], [0.1, 0.7], [0.07, 9.0], [0.0, 9.0]], 8)
+	_col(kit, Color(0.22, 0.21, 0.2))
 	for s: float in [-1.0, 1.0]:
 		_box(kit, Vector3(minf(0.0, s * 0.9), 8.85, -0.05), Vector3(maxf(0.0, s * 0.9), 8.95, 0.05))
 		_box(kit, Vector3(s * 0.9 - 0.35, 8.8, -0.25), Vector3(s * 0.9 + 0.35, 9.0, 0.25))
@@ -945,25 +1083,25 @@ static func _lot_light(mats: Materials) -> ArrayMesh:
 ## back and a yellow slide down to the front.
 static func _playground() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.15, 0.4, 0.7))
+	_col(kit, PLATE_GREEN)
 	for x: float in [-0.75, 0.75]:
 		for z: float in [-0.75, 0.75]:
 			_box(kit, Vector3(x - 0.05, 0.0, z - 0.05), Vector3(x + 0.05, 2.6, z + 0.05))
-	_col(kit, Color(0.55, 0.4, 0.25))
+	_col(kit, WEATHERED)
 	_box(kit, Vector3(-0.8, 1.2, -0.8), Vector3(0.8, 1.28, 0.8))
-	_col(kit, Color(0.8, 0.15, 0.1))
+	_col(kit, RED_CLAY)
 	for k in 4:
 		var a := Vector3(-0.9, 2.6, -0.9).rotated(Vector3.UP, k * PI / 2.0)
 		var b := Vector3(-0.9, 2.6, -0.9).rotated(Vector3.UP, (k + 1) * PI / 2.0)
 		var n := ((a + b) * 0.5 * Vector3(1, 0, 1)).normalized() + Vector3.UP
 		kit.tri(a, b, Vector3(0, 3.2, 0), n.normalized())
-	_col(kit, Color(0.95, 0.8, 0.1))
+	_col(kit, GOLD)
 	var s0 := Vector3(0, 1.28, -0.8)
 	var s1 := Vector3(0, 0.25, -2.6)
 	kit.quad(s0 + Vector3(-0.25, 0, 0), s0 + Vector3(0.25, 0, 0), s1 + Vector3(0.25, 0, 0), s1 + Vector3(-0.25, 0, 0), Vector3(0, 0.87, -0.5))
 	for x: float in [-0.25, 0.25]:
 		kit.quad(s0 + Vector3(x, 0, 0), s1 + Vector3(x, 0, 0), s1 + Vector3(x, 0.15, 0), s0 + Vector3(x, 0.15, 0), Vector3(signf(x), 0, 0))
-	_col(kit, Color(0.15, 0.4, 0.7))
+	_col(kit, PLATE_GREEN)
 	for k in 5:
 		var y := 0.25 + k * 0.24
 		_box(kit, Vector3(-0.3, y, 0.78), Vector3(0.3, y + 0.04, 0.84))
@@ -973,7 +1111,7 @@ static func _playground() -> ArrayMesh:
 ## A swing set: two A-frames joined by a top bar along local X, two seats.
 static func _swing_set() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.2, 0.45, 0.25))
+	_col(kit, PLATE_GREEN)
 	for x: float in [-1.8, 1.8]:
 		for z: float in [-0.8, 0.8]:
 			StreetProps._bar(kit, Vector3(x, 0.0, z), Vector3(x, 2.4, 0.0), 0.04)
@@ -987,40 +1125,51 @@ static func _swing_set() -> ArrayMesh:
 	return _commit(kit, 0.5)
 
 
-## A white flagpole with a red and white flag flying to local +X.
+## A flagpole: a white pole with its ball on a concrete base, the Maple Leaf
+## flying to local +X (red bands, the white square, the leaf on both faces).
 static func _flagpole() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.7, 0.7, 0.68))
+	_col(kit, CONCRETE)
 	_cyl(kit, 0.3, 0.0, 0.15, 10)
-	_col(kit, Color(0.93, 0.93, 0.92))
+	_col(kit, Color(0.92, 0.92, 0.9))
 	StreetProps._lathe(kit, [[0.0, 0.15], [0.07, 0.15], [0.035, 9.0], [0.06, 9.05], [0.0, 9.12]], 8)
-	_col(kit, Color(0.8, 0.1, 0.1))
-	_box(kit, Vector3(0.05, 7.6, -0.01), Vector3(0.55, 8.85, 0.01))
-	_box(kit, Vector3(1.55, 7.6, -0.01), Vector3(2.05, 8.85, 0.01))
-	_col(kit, Color(0.95, 0.95, 0.95))
-	_box(kit, Vector3(0.55, 7.6, -0.01), Vector3(1.55, 8.85, 0.01))
+	_col(kit, FLAG_RED)
+	_box(kit, Vector3(0.05, 7.85, -0.01), Vector3(0.55, 8.85, 0.01))
+	_box(kit, Vector3(1.55, 7.85, -0.01), Vector3(2.05, 8.85, 0.01))
+	_col(kit, PAPER)
+	_box(kit, Vector3(0.55, 7.85, -0.01), Vector3(1.55, 8.85, 0.01))
+	_col(kit, FLAG_RED)
+	_maple_leaf(kit, Vector3(1.05, 8.33, 0.0), 0.8, 0.0105)
 	return _commit(kit, 0.6)
 
 
-## A backyard fire pit: a ring of stones round a dark bed.
+## A backyard fire pit: a ring of rounded fieldstones, grey granite and
+## Island sandstone, round a bed of ash with two charred logs.
 static func _fire_pit() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.1, 0.09, 0.08))
-	_cyl(kit, 0.45, 0.0, 0.05, 12)
-	_col(kit, Color(0.5, 0.48, 0.45))
-	for k in 12:
-		var a := TAU * k / 12.0
-		var c := Vector3(cos(a) * 0.55, 0.0, sin(a) * 0.55)
-		_box(kit, c + Vector3(-0.12, 0.0, -0.12), c + Vector3(0.12, 0.28, 0.12))
+	_col(kit, Color(0.22, 0.21, 0.2))
+	_cyl(kit, 0.47, 0.0, 0.04, 12)
+	_col(kit, Color(0.13, 0.1, 0.08))
+	StreetProps._bar(kit, Vector3(-0.28, 0.08, -0.1), Vector3(0.25, 0.06, 0.12), 0.045)
+	StreetProps._bar(kit, Vector3(-0.15, 0.07, 0.22), Vector3(0.18, 0.09, -0.24), 0.04)
+	var tones := [Color(0.52, 0.5, 0.47), Color(0.5, 0.37, 0.31), Color(0.44, 0.43, 0.41)]
+	for k in 11:
+		var a := TAU * k / 11.0
+		_col(kit, tones[(k * 2) % 3])
+		var start := kit.verts.size()
+		StreetProps._lathe(kit, [[0.0, 0.0], [0.13, 0.0], [0.14, 0.07], [0.11, 0.15], [0.05, 0.19], [0.0, 0.2]], 6)
+		var shape := Basis(Vector3.UP, a + 0.4 * k).scaled(Vector3(1.0 + 0.15 * (k % 3), 0.85 + 0.12 * ((k * 2) % 3), 0.85))
+		_turn_part(kit, start, shape, Vector3(cos(a) * 0.57, 0.0, sin(a) * 0.57))
 	return _commit(kit, 0.9)
 
 
 ## A small garden shed with a gable roof, door to the front: barn red
-## with white corner boards and door trim, the Island's usual (CBC photos
-## after Fiona: red sheds with white trim behind every other house).
+## with white corner boards, door trim and a window on the side, the
+## Island's usual (CBC photos after Fiona: red sheds with white trim
+## behind every other house).
 static func _shed() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.56, 0.18, 0.15))
+	_col(kit, BARN)
 	_box(kit, Vector3(-1.2, 0.0, -1.0), Vector3(1.2, 2.0, 1.0))
 	for z: float in [-1.0, 1.0]:
 		kit.tri(Vector3(-1.2, 2.0, z), Vector3(1.2, 2.0, z), Vector3(0.0, 2.7, z), Vector3(0, 0, signf(z)))
@@ -1028,16 +1177,21 @@ static func _shed() -> ArrayMesh:
 	for s: float in [-1.0, 1.0]:
 		var n := Vector3(s * 0.7, 1.2, 0.0).normalized()
 		kit.quad(Vector3(s * 1.35, 1.92, -1.1), Vector3(0.0, 2.75, -1.1), Vector3(0.0, 2.75, 1.1), Vector3(s * 1.35, 1.92, 1.1), n)
-	_col(kit, Color(0.93, 0.92, 0.88))
+	_col(kit, PAPER)
 	for x: float in [-1.2, 1.2]:
 		for z: float in [-1.0, 1.0]:
 			_box(kit, Vector3(x - 0.06, 0.0, z - 0.06), Vector3(x + 0.06, 2.0, z + 0.06))
 	_box(kit, Vector3(-0.55, 0.0, -1.03), Vector3(0.55, 1.95, -1.01))
-	_col(kit, Color(0.56, 0.18, 0.15))
+	_box(kit, Vector3(1.2, 0.95, -0.38), Vector3(1.23, 1.6, 0.38))
+	_col(kit, BARN)
 	_box(kit, Vector3(-0.45, 0.0, -1.04), Vector3(0.45, 1.85, -1.03))
-	_col(kit, Color(0.93, 0.92, 0.88))
+	_col(kit, Color(0.16, 0.19, 0.21))
+	_box(kit, Vector3(1.23, 1.01, -0.32), Vector3(1.235, 1.54, 0.32))
+	_col(kit, PAPER)
 	StreetProps._bar(kit, Vector3(-0.42, 0.1, -1.05), Vector3(0.42, 1.8, -1.05), 0.03)
 	StreetProps._bar(kit, Vector3(0.42, 0.1, -1.05), Vector3(-0.42, 1.8, -1.05), 0.03)
+	_box(kit, Vector3(1.235, 1.26, -0.32), Vector3(1.245, 1.29, 0.32))
+	_box(kit, Vector3(1.235, 1.01, -0.015), Vector3(1.245, 1.54, 0.015))
 	return _commit(kit, 0.8)
 
 
@@ -1051,21 +1205,34 @@ static func _trampoline() -> ArrayMesh:
 		StreetProps._bar(kit, c, c + Vector3(0, 0.9, 0), 0.03)
 	_col(kit, Color(0.1, 0.1, 0.1))
 	_cyl(kit, 1.5, 0.86, 0.88, 20)
-	_col(kit, Color(0.18, 0.55, 0.34))
+	_col(kit, Color(0.2, 0.45, 0.33))
 	StreetProps._lathe(kit, [[1.5, 0.88], [1.82, 0.88], [1.82, 0.95], [1.5, 0.95]], 20)
 	return _commit(kit, 0.7)
 
 
-## An Adirondack-style lawn chair facing the front.
+## An Adirondack chair facing the front, in the red of the park chairs:
+## slatted seat sloping back on its side stringers, five back slats
+## fanning out, wide flat arms on the front legs.
 static func _lawn_chair() -> ArrayMesh:
 	var kit := _kit()
-	_col(kit, Color(0.85, 0.35, 0.15))
-	kit.quad(Vector3(-0.3, 0.35, -0.35), Vector3(0.3, 0.35, -0.35), Vector3(0.3, 0.3, 0.2), Vector3(-0.3, 0.3, 0.2), Vector3.UP)
-	kit.quad(Vector3(-0.3, 0.3, 0.2), Vector3(0.3, 0.3, 0.2), Vector3(0.32, 1.0, 0.5), Vector3(-0.32, 1.0, 0.5), Vector3(0, 0.4, -0.9).normalized())
-	for x: float in [-0.38, 0.38]:
-		_box(kit, Vector3(x - 0.06, 0.6, -0.4), Vector3(x + 0.06, 0.63, 0.25))
-		_box(kit, Vector3(x - 0.03, 0.0, -0.35), Vector3(x + 0.03, 0.6, -0.3))
-		_box(kit, Vector3(x - 0.03, 0.0, 0.15), Vector3(x + 0.03, 0.35, 0.2))
+	_col(kit, RED_CLAY)
+	for x: float in [-0.3, 0.3]:
+		_plank(kit, Vector3(x, 0.36, -0.42), Vector3(x, 0.04, 0.46), Vector3.RIGHT, 0.035, 0.09)
+		var lx := x * 1.1
+		_box(kit, Vector3(lx - 0.025, 0.0, -0.42), Vector3(lx + 0.025, 0.6, -0.34))
+		_box(kit, Vector3(x * 1.2 - 0.07, 0.6, -0.45), Vector3(x * 1.2 + 0.07, 0.625, 0.32))
+	for k in 5:
+		var z := -0.4 + k * 0.11
+		var y := 0.4 - (z + 0.4) * 0.17
+		_box(kit, Vector3(-0.3, y, z), Vector3(0.3, y + 0.025, z + 0.085))
+	var lean := Vector3(0.0, 0.906, 0.423)
+	var behind := Vector3(0.0, -0.423, 0.906)
+	for k in 5:
+		var f := float(k - 2) / 2.0
+		var foot := Vector3(f * 0.2, 0.3, 0.22)
+		var top := foot + lean * (0.8 - absf(f) * 0.1) + Vector3(f * 0.06, 0.0, 0.0)
+		_plank(kit, foot, top, Vector3.RIGHT, 0.085, 0.02)
+	_obox(kit, Vector3(0.0, 0.3, 0.22) + lean * 0.34 + behind * 0.025, Vector3(0.3, 0.0, 0.0), lean * 0.03, behind * 0.012)
 	return _commit(kit, 0.7)
 
 
@@ -1349,7 +1516,7 @@ static func sandwich_board() -> ArrayMesh:
 		var foot := Vector3(0, 0, side * 0.28)
 		var top := Vector3(0, 0.95, side * 0.03)
 		var n := Vector3(0, 0.28, side * 0.95).normalized()
-		_col(kit, Color(0.45, 0.32, 0.2))
+		_col(kit, STAIN)
 		kit.quad(foot + Vector3(-0.31, 0, 0), foot + Vector3(0.31, 0, 0), top + Vector3(0.31, 0, 0), top + Vector3(-0.31, 0, 0), n)
 		kit.quad(foot + Vector3(0.31, 0, 0), foot + Vector3(-0.31, 0, 0), top + Vector3(-0.31, 0, 0), top + Vector3(0.31, 0, 0), -n)
 		_col(kit, Color(0.1, 0.11, 0.1))
@@ -1500,19 +1667,38 @@ static func _lobster_boat() -> ArrayMesh:
 	return _commit(kit, 0.6)
 
 
-## A stack of lobster traps on a wharf: square wire traps, green and
-## yellow, three high, with a couple of buoys hung on the side.
+## A stack of lobster traps on a wharf: square vinyl-coated wire traps,
+## gold and green, three high and not quite square on each other (the
+## mesh reads darker than the frame, the inside in shade), a couple of
+## spindle buoys with their sticks hung on the side.
 static func _lobster_traps() -> ArrayMesh:
 	var kit := _kit()
-	var cols := [Color(0.2, 0.45, 0.25), Color(0.85, 0.7, 0.15)]
+	var cols := [GOLD.darkened(0.08), Color(0.2, 0.42, 0.3), GOLD.darkened(0.08)]
 	for k in 3:
-		_col(kit, cols[k % 2])
-		var y := k * 0.42
-		_box(kit, Vector3(-0.6, y, -0.32), Vector3(0.6, y + 0.4, 0.32))
-	_col(kit, Color(0.9, 0.3, 0.12))
-	_cyl_at(kit, Vector3(0.62, 0.6, 0.0), 0.12, 0.35)
-	_col(kit, Color(0.95, 0.95, 0.9))
-	_cyl_at(kit, Vector3(0.62, 0.15, 0.2), 0.12, 0.35)
+		var o := Vector3(0.03 * float(k % 2) - 0.015, k * 0.42, 0.04 * float(k - 1))
+		var c: Color = cols[k]
+		_col(kit, c.darkened(0.45))
+		_box(kit, o + Vector3(-0.58, 0.02, -0.3), o + Vector3(0.58, 0.38, 0.3))
+		_col(kit, c)
+		for y: float in [0.0, 0.38]:
+			for z: float in [-0.32, 0.3]:
+				_box(kit, o + Vector3(-0.6, y, z), o + Vector3(0.6, y + 0.025, z + 0.025))
+			for x: float in [-0.6, 0.0, 0.575]:
+				_box(kit, o + Vector3(x, y, -0.32), o + Vector3(x + 0.025, y + 0.025, 0.325))
+		for x: float in [-0.6, 0.0, 0.575]:
+			for z: float in [-0.32, 0.3]:
+				_box(kit, o + Vector3(x, 0.0, z), o + Vector3(x + 0.025, 0.4, z + 0.025))
+	for b: Array in [[Vector3(0.68, 0.55, -0.12), Color(0.85, 0.2, 0.12)], [Vector3(0.68, 0.1, 0.18), PAPER]]:
+		var at: Vector3 = b[0]
+		var bands := [[b[1], [[0.0, 0.0], [0.06, 0.02], [0.11, 0.1], [0.12, 0.17]]], [GOLD, [[0.12, 0.17], [0.12, 0.25]]],
+			[b[1], [[0.12, 0.25], [0.1, 0.31], [0.05, 0.36], [0.0, 0.37]]]]
+		for band: Array in bands:
+			_col(kit, band[0])
+			var start := kit.verts.size()
+			StreetProps._lathe(kit, band[1], 8)
+			_shift(kit, start, at)
+		_col(kit, Color(0.55, 0.45, 0.32))
+		StreetProps._bar(kit, at + Vector3(0, 0.36, 0), at + Vector3(0, 0.72, 0), 0.012)
 	return _commit(kit, 0.8)
 
 
@@ -1592,3 +1778,71 @@ static func _red_portal() -> ArrayMesh:
 	for y: float in [3.9, 4.7]:
 		_box(kit, Vector3(-2.5, y - 0.05, -1.48), Vector3(2.5, y + 0.05, -1.38))
 	return _commit(kit, 0.5)
+
+
+## A box at `c` with half-axes ax, ay, az (any directions: a raked slat).
+static func _obox(kit: MeshKit, c: Vector3, ax: Vector3, ay: Vector3, az: Vector3) -> void:
+	var axes := [ax, ay, az]
+	for i in 3:
+		var u: Vector3 = axes[(i + 1) % 3]
+		var v: Vector3 = axes[(i + 2) % 3]
+		for s: float in [1.0, -1.0]:
+			var f: Vector3 = c + (axes[i] as Vector3) * s
+			kit.quad(f - u - v, f + u - v, f + u + v, f - u + v, (axes[i] as Vector3).normalized() * s)
+
+
+## A board from a to b (the middle of its ends), `w` wide along `across`
+## and `t` thick the third way.
+static func _plank(kit: MeshKit, a: Vector3, b: Vector3, across: Vector3, w: float, t: float) -> void:
+	var along := (b - a) * 0.5
+	var side := across.normalized() * w * 0.5
+	_obox(kit, (a + b) * 0.5, along, side, along.cross(side).normalized() * t * 0.5)
+
+
+## A shape drawn in (z, y) run along X from x0 to x1, ends capped: a
+## dumpster's sloped body, a letter box's rounded top.
+static func _prism_x(kit: MeshKit, prof: Array, x0: float, x1: float) -> void:
+	var n := prof.size()
+	var mid := Vector2.ZERO
+	for p: Vector2 in prof:
+		mid += p
+	mid /= float(n)
+	for i in n:
+		var a: Vector2 = prof[i]
+		var b: Vector2 = prof[(i + 1) % n]
+		var out := Vector2(b.y - a.y, -(b.x - a.x))
+		if out.dot((a + b) * 0.5 - mid) < 0.0:
+			out = -out
+		kit.quad(Vector3(x0, a.y, a.x), Vector3(x1, a.y, a.x), Vector3(x1, b.y, b.x), Vector3(x0, b.y, b.x), Vector3(0.0, out.y, out.x).normalized())
+	var tri := Geometry2D.triangulate_polygon(PackedVector2Array(prof))
+	for x: float in [x0, x1]:
+		var face := Vector3(signf(x - (x0 + x1) * 0.5), 0.0, 0.0)
+		for i in range(0, tri.size(), 3):
+			var p0: Vector2 = prof[tri[i]]
+			var p1: Vector2 = prof[tri[i + 1]]
+			var p2: Vector2 = prof[tri[i + 2]]
+			kit.tri(Vector3(x, p0.y, p0.x), Vector3(x, p1.y, p1.x), Vector3(x, p2.y, p2.x), face)
+
+
+## The flag's eleven-point maple leaf, `size` tall, flat on both faces of
+## a flag at `c`, `off` out from its middle.
+static func _maple_leaf(kit: MeshKit, c: Vector3, size: float, off: float) -> void:
+	var right := [Vector2(0.0, -0.28), Vector2(0.37, -0.37), Vector2(0.3, -0.22), Vector2(0.5, -0.06),
+		Vector2(0.4, -0.01), Vector2(0.46, 0.17), Vector2(0.3, 0.12), Vector2(0.26, 0.2), Vector2(0.14, 0.1),
+		Vector2(0.2, 0.38), Vector2(0.08, 0.32), Vector2(0.0, 0.5)]
+	var pts := PackedVector2Array()
+	for p: Vector2 in right:
+		pts.append(p)
+	for i in range(right.size() - 2, 0, -1):
+		pts.append(Vector2(-(right[i] as Vector2).x, (right[i] as Vector2).y))
+	var tri := Geometry2D.triangulate_polygon(pts)
+	for f: float in [-1.0, 1.0]:
+		var z := Vector3(0.0, 0.0, off * f)
+		for i in range(0, tri.size(), 3):
+			var a := pts[tri[i]] * size
+			var b := pts[tri[i + 1]] * size
+			var d := pts[tri[i + 2]] * size
+			kit.tri(c + z + Vector3(a.x, a.y, 0.0), c + z + Vector3(b.x, b.y, 0.0), c + z + Vector3(d.x, d.y, 0.0), Vector3(0.0, 0.0, f))
+		var s0 := c + z + Vector3(-0.025, -0.48, 0.0) * size
+		var s1 := c + z + Vector3(0.025, -0.27, 0.0) * size
+		kit.quad(s0, Vector3(s1.x, s0.y, s0.z), s1, Vector3(s0.x, s1.y, s0.z), Vector3(0.0, 0.0, f))

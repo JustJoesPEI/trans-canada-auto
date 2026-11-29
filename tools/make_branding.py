@@ -7,17 +7,30 @@ edition, titled the way their editions are, with the edition's name the
 big thing; ours is stamped on a licence plate: green on white like the
 Island's, "TRANS-CANADA AUTO" where the province goes, "SAND BAR" in the
 middle, a made-up province along the bottom, and TCA on the renewal
-sticker. The loading screens are tilted comic-book panels of the game's
-own screenshots (branding/screens/), inked and halftoned here under the
-game's own blue sky, with captions in our own voice. No synthwave sunset:
-that's the other series' look, not the Island's.
+sticker.
 
-Everything is drawn from the screenshots, shapes and the free fonts in
-tools/fonts/, so it can be changed and redrawn any time. Run from the
+The loading screens keep that series' loading-screen grammar, so the riff
+reads at a glance: tilted, overlapping pieces on a dark ground, the plate
+as the centrepiece, a tall poster, and big captions in boxes. The pieces
+are the tourist office's (docs/style.md, "the brochure, honestly"): glossy
+prints, postcards, a clipping from the visitor guide, a corner of the
+visitor map, a rack card from the stand, or the guide itself lying open,
+all of the game's own screenshots (branding/screens/) in its own light,
+under its own blue sky, never inked or halftoned. Brochure headings in
+plate green play it straight; the gold caption under each is the honest
+line (docs/voice.md). Colours are the palette in docs/style.md.
+
+Everything is drawn from the screenshots, shapes, the free fonts in
+tools/fonts/ and the map data (data/elevation.bin for the water,
+data/city/roads.geojson for the streets), so it can be changed and
+redrawn any time. The screenshots are retaken from the spots in SPOTS
+below with tools/shot.sh (--spots prints the command). Run from the
 repository root:
 
     python3 tools/make_branding.py          (everything)
     python3 tools/make_branding.py --itch   (just the itch.io images)
+    python3 tools/make_branding.py --no-boards  (all but the billboards in town)
+    python3 tools/make_branding.py --spots  (the shot.sh line for branding/screens/)
 
 Needs Pillow and NumPy. Writes:
     branding/logo.png             the series name and leaf on their own, transparent
@@ -36,7 +49,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "branding")
@@ -46,11 +59,7 @@ FONTS = os.path.join(ROOT, "tools", "fonts")
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-INK = (22, 16, 28)
 LEAF_RED = (213, 43, 30)
-CLAY = (196, 72, 44)
-CREAM = (250, 244, 230)
-YELLOW = (255, 214, 0)
 
 # The Canadian maple leaf (as in make_flags.py), right half from the top point
 # down to the stem on a 100 x 100 box, mirrored for the left half.
@@ -115,12 +124,6 @@ def _fill(img, w, h, focus=(0.5, 0.5)):
     x = int((img.width - w) * focus[0])
     y = int((img.height - h) * focus[1])
     return img.crop((x, y, x + w, y + h))
-
-
-def _screen(name):
-    """A screenshot without the place name and map credit burned into it."""
-    im = Image.open(os.path.join(SCREENS, name + ".jpg")).convert("RGB")
-    return im.crop((0, 60, im.width, im.height - 50))
 
 
 # ---------------------------------------------------------------- wordmark
@@ -317,70 +320,274 @@ def icon():
     img.alpha_composite(_leaf_layer((n, n), n * 0.36, n * 0.07, n * 0.28, line_w=0.0, outer_w=0.0))
     return img.resize((256, 256), Image.LANCZOS)
 
+# ---------------------------------------------------------------- the collage's pieces
 
-# ---------------------------------------------------------------- comic panels
+# Where each screenshot in branding/screens/ was taken, as tools/shot.sh
+# spots (x, z, yaw, pitch, lift). Retake them with the HUD hidden at full
+# size (--spots prints the command), then save each PNG as NAME.jpg
+# (gas-station and macdougalls are cropped in on the station and the
+# drive-thru, about three quarters of the frame).
+SPOTS = {
+    "downtown": "100,111,42,-5,6",
+    "fitzroy": "-10,-473,315,-4",
+    "fitzroy-hi": "-40,-440,315,-14,12",
+    "gas-station": "405,-2765,262,-3,2.5",
+    "macdougalls": "-2424,-3326,180,-4,3",
+    "megastore": "-1120,-1840,140,-3,3",
+    "overview": "-200,350,20,-18,90",
+    "peakes": "230,250,180,-6,5",
+    "queen-street": "-56,171,42,-4,5",
+    "roundabout": "445,-2590,0,-32,38",
+    "university": "-1000,-2450,35,-15,30",
+    "victoria-park": "-1050,420,200,-8,12",
+}
 
-def _sky_mask(img):
-    """Where the sky is: blue-ish pixels reached straight down from the top."""
-    a = np.asarray(img).astype(np.int16)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    sky = (b > r + 12) & (b > 120) & (b >= g - 5)
-    sky = Image.fromarray((sky * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-    run = np.cumprod(np.asarray(sky) > 0, axis=0).astype(np.uint8) * 255
-    return Image.fromarray(run).filter(ImageFilter.GaussianBlur(1.2))
+# The palette (docs/style.md): every colour on the loading screens is one of these.
+GREEN = (31, 107, 69)        # plate green: brochure headings, the brand
+PAPER = (242, 239, 230)      # brochure paper, cards
+INK = (27, 29, 31)           # text on paper, caption edges
+CLAY = (181, 72, 46)         # red clay: map pins, the odd accent
+HARBOUR = (44, 90, 122)      # harbour blue: water on the map
+GOLD = (242, 194, 48)        # sticker gold: the caption cards
+GLOSS = (251, 250, 245)      # the white border of a photo print
+GROUND = (22, 24, 25)        # the dark ground the pieces are spread on
 
 
-def _sky(img, m, dot=10):
-    """The game's own sky, kept: smoothed, a touch bluer, and printed with
-    a white dot screen that thickens toward the horizon, the way a comic
-    shades a sky. (It used to be a banded sunset with a striped sun, which
-    looked like we were copying someone else's sunset.)"""
-    w, h = img.size
-    sky = img.filter(ImageFilter.GaussianBlur(6))
-    sky = ImageEnhance.Color(sky).enhance(1.25)
-    rows = np.asarray(m).sum(axis=1) / 255
-    clear = np.nonzero(rows < w * 0.02)[0]
-    horizon = max(int(clear[0]) if len(clear) else h // 2, h // 4)
+def _screen(name):
+    """A screenshot from branding/screens/: the game in its own light, as
+    it is (no ink, no halftone)."""
+    return Image.open(os.path.join(SCREENS, name + ".jpg")).convert("RGB")
+
+
+def _round(layer, r):
+    """Round an RGBA layer's corners by r pixels."""
+    m = Image.new("L", layer.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, layer.width - 1, layer.height - 1], radius=r, fill=255)
+    a = np.minimum(np.asarray(layer.split()[3]), np.asarray(m))
+    layer.putalpha(Image.fromarray(a))
+    return layer
+
+
+def _sheen(card, box, strength=20):
+    """A soft diagonal band of light across a glossy print's picture."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
     yy, xx = np.mgrid[0:h, 0:w]
-    t = np.clip(yy / horizon, 0, 1) ** 1.5
-    r = np.hypot(((xx + yy) % dot) - dot / 2, ((xx - yy) % dot) - dot / 2)
-    dots = ((r < t * dot * 0.42) * 120).astype(np.uint8)
-    sky.paste((255, 255, 255), (0, 0, w, h), Image.fromarray(dots))
-    return sky
+    t = xx / w * 0.65 + yy / h * 0.35
+    band = np.clip(1 - np.abs(t - 0.3) / 0.22, 0, 1) ** 1.5 * strength
+    card.paste((255, 255, 255, 255), box, Image.fromarray(band.astype(np.uint8)))
 
 
-def comic(img, colors=28, dot=8):
-    """A screenshot as a comic panel: the colours flattened, ink round the
-    shapes, halftone in the shadows, and the sky the game's own."""
-    img = img.convert("RGB")
-    w, h = img.size
-    m = _sky_mask(img)
-    src = img.filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.MedianFilter(5))
-    src = ImageEnhance.Color(src).enhance(1.5)
-    src = ImageEnhance.Contrast(src).enhance(1.15)
-    a = np.asarray(src).astype(np.float32) * np.array([1.06, 0.99, 0.9]) + np.array([8, 0, -4])
-    src = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    flat = src.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    flat = flat.filter(ImageFilter.ModeFilter(7))
-    # Ink: the edges of the scene (none inside the sky), and the skyline.
-    g = ImageOps.grayscale(img.filter(ImageFilter.MedianFilter(5)))
-    e = g.filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 20 else 0)
-    e = e.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.0)).point(lambda v: 255 if v > 100 else 0)
-    ink = np.asarray(e).astype(np.float32) * (1 - np.asarray(m).astype(np.float32) / 255)
-    ink += (np.asarray(m.filter(ImageFilter.FIND_EDGES)) > 40) * 255.0
-    # Halftone dots in the shadows, on a 45 degree screen.
-    lum = np.asarray(ImageOps.grayscale(flat)).astype(np.float32) / 255
-    yy, xx = np.mgrid[0:h, 0:w]
-    r = np.hypot(((xx + yy) % dot) - dot / 2, ((xx - yy) % dot) - dot / 2)
-    dark = np.clip((0.5 - lum) / 0.5, 0, 1)
-    flat.paste((30, 20, 50), (0, 0, w, h), Image.fromarray(((r < dark * dot * 0.6) * 110).astype(np.uint8)))
-    out = Image.composite(_sky(img, m), flat, m)
-    out.paste(INK, (0, 0, w, h), Image.fromarray(np.clip(ink, 0, 255).astype(np.uint8)))
+def glossy(art, w, h, border=16, chin=0):
+    """A glossy photo print: the picture on white stock with a border (a
+    deeper one along the bottom with chin), a hairline edge and a sheen."""
+    art = _fill(art, w, h)
+    W, H = w + 2 * border, h + 2 * border + chin
+    card = Image.new("RGBA", (W, H), GLOSS + (255,))
+    card.paste(art, (border, border))
+    _sheen(card, (border, border, border + w, border + h))
+    ImageDraw.Draw(card).rectangle([0, 0, W - 1, H - 1], outline=(196, 192, 182, 255), width=1)
+    return _round(card, 4)
+
+
+def postcard(art, w, h, label):
+    """A postcard: the picture nearly to the edge, its place printed in
+    the corner the way the gift shop's are."""
+    b = max(6, int(h * 0.03))
+    card = glossy(art, w, h, border=b)
+    f = font("bebas", max(15, h * 0.085))
+    layer = Image.new("RGBA", card.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((b + h * 0.05, b + h - h * 0.05), label, font=f, fill=PAPER + (255,), anchor="ls")
+    card.alpha_composite(_shadow(layer, (2, 2), 2, 220))
+    card.alpha_composite(layer)
+    return card
+
+
+def rack_card(ad, w):
+    """A tall rack card from the visitor centre's stand: the business's own
+    ad (textures/ads/), printed on card stock. The collage's poster."""
+    h = int(w * ad.height / ad.width)
+    return glossy(ad, w, h, border=max(8, w // 32))
+
+
+def _scissored(layer, seed, wobble=1.6, step=26):
+    """Cut out by hand: the edges wander a pixel or two."""
+    rng = np.random.default_rng(seed)
+    w, h = layer.size
+    pts = []
+    for x in range(0, w, step):
+        pts.append((x, rng.uniform(0, wobble)))
+    for y in range(0, h, step):
+        pts.append((w - 1 - rng.uniform(0, wobble), y))
+    for x in range(w - 1, 0, -step):
+        pts.append((x, h - 1 - rng.uniform(0, wobble)))
+    for y in range(h - 1, 0, -step):
+        pts.append((rng.uniform(0, wobble), y))
+    m = Image.new("L", layer.size, 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    a = np.minimum(np.asarray(layer.split()[3]), np.asarray(m.filter(ImageFilter.GaussianBlur(0.6))))
+    layer.putalpha(Image.fromarray(a))
+    return layer
+
+
+def _copy_lines(d, x, y, w, n, size, seed):
+    """Lines of body copy, too small to read: grey bars of word lengths."""
+    rng = np.random.default_rng(seed)
+    for i in range(n):
+        cx = x
+        end = x + (w if i < n - 1 else w * rng.uniform(0.4, 0.7))
+        while cx < end - size:
+            ww = min(end - cx, size * rng.uniform(1.2, 4.2))
+            d.rounded_rectangle([cx, y, cx + ww, y + size * 0.42], radius=1, fill=(150, 148, 140, 255))
+            cx += ww + size * 0.45
+        y += size * 0.95
+    return y
+
+
+def clipping(art, w, kicker, heading, photo_h, lines=3, seed=0):
+    """A piece cut from the visitor guide: the section in small capitals,
+    a heading in plate green, the photo, and a few lines of copy."""
+    pad = int(w * 0.05)
+    fk = font("bebas", w * 0.05)
+    fh = font("bebas", w * 0.11)
+    line = w * 0.035
+    h = int(pad + w * 0.05 + w * 0.11 + pad * 0.5 + photo_h + pad * 0.6 + lines * line * 0.95 + pad)
+    card = Image.new("RGBA", (w, h), PAPER + (255,))
+    d = ImageDraw.Draw(card)
+    y = pad
+    d.text((pad, y), kicker, font=fk, fill=CLAY + (255,))
+    y += w * 0.055
+    d.text((pad, y), heading, font=fh, fill=GREEN + (255,))
+    y += w * 0.11 + pad * 0.5
+    pw = w - 2 * pad
+    card.paste(_fill(art, pw, photo_h), (pad, int(y)))
+    y += photo_h + pad * 0.6
+    _copy_lines(d, pad, y, pw, lines, line, seed)
+    return _scissored(card, seed)
+
+
+# The town's map, for the map corners: the lidar's sea level for the water,
+# and the streets from the map data.
+_MAP = {}
+_LAT0, _LON0 = 46.2346406, -63.1255718
+_M_LAT = 111132.92 - 559.82 * np.cos(2 * np.radians(_LAT0)) + 1.175 * np.cos(4 * np.radians(_LAT0))
+_M_LON = 111412.84 * np.cos(np.radians(_LAT0)) - 93.5 * np.cos(3 * np.radians(_LAT0))
+_MINOR = {"residential", "unclassified", "tertiary", "tertiary_link", "living_street"}
+_MAJOR = {"primary", "primary_link", "secondary", "secondary_link", "trunk", "trunk_link"}
+
+
+def _map_data():
+    if not _MAP:
+        import json
+        import zlib
+        meta = json.load(open(os.path.join(ROOT, "data", "elevation.json")))
+        raw = zlib.decompress(open(os.path.join(ROOT, "data", meta["file"]), "rb").read())
+        _MAP["height"] = np.frombuffer(raw, dtype="<i2").reshape(meta["nz"], meta["nx"])
+        _MAP["meta"] = meta
+        roads = []
+        for f in json.load(open(os.path.join(ROOT, "data", "city", "roads.geojson")))["features"]:
+            hw = f["properties"].get("highway")
+            g = f.get("geometry")
+            if g and g["type"] == "LineString" and (hw in _MINOR or hw in _MAJOR):
+                pts = [((lon - _LON0) * _M_LON, -(lat - _LAT0) * _M_LAT) for lon, lat in g["coordinates"]]
+                roads.append((hw in _MAJOR, pts))
+        _MAP["roads"] = roads
+    return _MAP
+
+
+def map_corner(w, h, centre, span, title, pins=(), labels=(), seed=0):
+    """A corner torn off the visitor map: the harbour in blue, the streets
+    (the big roads in gold), numbered pins in red clay, the title band in
+    plate green, and the creases it was folded on. centre is game metres
+    (x east, z south), span how many metres across it shows; labels are
+    (text, place) for the water."""
+    m = _map_data()
+    S = 2
+    W, H = w * S, h * S
+    scale = W / span
+    meta = m["meta"]
+    cx, cz = centre
+    x0, z0 = cx - span / 2, cz - span * h / w / 2
+    # water: at sea level on the lidar, sampled onto the map
+    sp = meta["spacing"]
+    c0 = int((x0 - meta["origin_x"]) / sp)
+    r0 = int((z0 - meta["origin_z"]) / sp)
+    nc, nr = int(span / sp), int(span * h / w / sp)
+    hh = m["height"]
+    grid = np.full((nr, nc), 500, dtype=np.int16)
+    rs, cs = max(0, r0), max(0, c0)
+    re, ce = min(hh.shape[0], r0 + nr), min(hh.shape[1], c0 + nc)
+    if re > rs and ce > cs:
+        grid[rs - r0:re - r0, cs - c0:ce - c0] = hh[rs:re, cs:ce]
+    water = Image.fromarray(((grid <= 20) * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
+    water = water.filter(ImageFilter.GaussianBlur(S)).point(lambda v: 255 if v > 127 else 0)
+    img = Image.new("RGBA", (W, H), (236, 230, 212, 255))
+    img.paste(HARBOUR + (255,), (0, 0, W, H), water)
+    d = ImageDraw.Draw(img)
+
+    def px(p):
+        return ((p[0] - x0) * scale, (p[1] - z0) * scale)
+    for major in (False, True):
+        for case in (True, False):
+            for big, pts in m["roads"]:
+                if big != major:
+                    continue
+                q = [px(p) for p in pts]
+                if all(not (-50 < x < W + 50 and -50 < y < H + 50) for x, y in q):
+                    continue
+                if major:
+                    wd = 9 * S if case else 6 * S
+                    col = INK if case else GOLD
+                else:
+                    wd = 5 * S if case else 3 * S
+                    col = (150, 144, 128) if case else (255, 255, 252)
+                d.line(q, fill=col + (255,), width=int(wd), joint="curve")
+    f = font("bebas", 22 * S)
+    for n, p in enumerate(pins):
+        x, y = px(p)
+        r = 15 * S
+        d.ellipse([x - r - 3 * S, y - r - 3 * S, x + r + 3 * S, y + r + 3 * S], fill=PAPER + (255,))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=CLAY + (255,))
+        d.text((x, y + S), str(n + 1), font=f, fill=PAPER + (255,), anchor="mm")
+    fl = font("bebas", 15 * S)
+    for text, p in labels:
+        x, y = px(p)
+        mk = _text_mask(text, fl, spacing=4 * S)
+        img.paste(PAPER + (255,), (int(x - mk.width / 2), int(y - mk.height / 2)), mk)
+    img = img.resize((w, h), Image.LANCZOS)
+    d = ImageDraw.Draw(img)
+    band = int(h * 0.13)
+    d.rectangle([0, 0, w, band], fill=GREEN + (255,))
+    ft = font("bebas", band * 0.72)
+    d.text((band * 0.4, band * 0.55), title, font=ft, fill=PAPER + (255,), anchor="lm")
+    # the creases it was folded on: a light ridge and a dark valley
+    crease = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(crease)
+    x = int(w * 0.5)
+    cd.line([(x, band), (x, h)], fill=(255, 255, 255, 70), width=2)
+    cd.line([(x + 2, band), (x + 2, h)], fill=(0, 0, 0, 30), width=2)
+    y = int(band + (h - band) * 0.5)
+    cd.line([(0, y), (w, y)], fill=(255, 255, 255, 60), width=2)
+    cd.line([(0, y + 2), (w, y + 2)], fill=(0, 0, 0, 26), width=2)
+    img.alpha_composite(crease)
+    # torn off along the right and bottom, cut straight along the others
+    rng = np.random.default_rng(seed)
+    pts = [(0, 0), (w * 0.86, 0)]
+    for y in np.linspace(0, h * 0.86, 16)[1:]:
+        pts.append((w - 1 - rng.uniform(0, w * 0.02) - (y / h) * w * 0.03, y))
+    for x in np.linspace(w * 0.92, 0, 18)[1:]:
+        pts.append((x, h - 1 - rng.uniform(0, h * 0.025) - (x / w) * h * 0.03))
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    ImageDraw.Draw(out).line(pts[1:], fill=(250, 248, 240, 255), width=3)
     return out
 
 
-def _caption(text, size, bg=YELLOW, fg=BLACK, angle=0.0, pad=0.32):
-    """A comic caption box: Anton capitals on a yellow card with a black edge."""
+def _caption(text, size, bg=GOLD, fg=INK, angle=0.0, pad=0.32):
+    """The caption card: Anton capitals, ink on sticker gold, a solid ink
+    edge. Bold, the way that series' loading screens shout."""
     f = font("anton", size)
     lines = text.split("\n")
     d = ImageDraw.Draw(Image.new("L", (1, 1)))
@@ -389,24 +596,45 @@ def _caption(text, size, bg=YELLOW, fg=BLACK, angle=0.0, pad=0.32):
     tw = max(b[2] - b[0] for b in boxes)
     p = int(size * pad)
     w, h = tw + 2 * p, lh * len(lines) + 2 * p - int(size * 0.12)
-    card = Image.new("RGBA", (w + 16, h + 16), (0, 0, 0, 0))
+    e = max(3, size // 14)
+    card = Image.new("RGBA", (w + 2 * e + 8, h + 2 * e + 8), (0, 0, 0, 0))
     cd = ImageDraw.Draw(card)
-    cd.rectangle([4, 4, w + 11, h + 11], fill=BLACK)
-    cd.rectangle([8, 8, w + 7, h + 7], fill=bg)
+    cd.rectangle([4, 4, w + 2 * e + 3, h + 2 * e + 3], fill=INK)
+    cd.rectangle([4 + e, 4 + e, w + e + 3, h + e + 3], fill=bg)
     for i, (ln, b) in enumerate(zip(lines, boxes)):
-        cd.text((8 + p - b[0], 8 + p + i * lh - int(size * 0.17)), ln, font=f, fill=fg)
+        cd.text((4 + e + p - b[0], 4 + e + p + i * lh - int(size * 0.17)), ln, font=f, fill=fg)
     if angle:
         card = card.rotate(angle, resample=Image.BICUBIC, expand=True)
     return card
 
 
-def _panel(art, w, h, angle, border=9):
-    """Art framed as a panel: white border, black keyline, tilted by angle."""
-    art = _fill(art, w, h)
-    fr = Image.new("RGBA", (w + 2 * border + 6, h + 2 * border + 6), BLACK + (255,))
-    fr.paste(Image.new("RGBA", (w + 2 * border, h + 2 * border), WHITE + (255,)), (3, 3))
-    fr.paste(art, (border + 3, border + 3))
-    return fr.rotate(angle, resample=Image.BICUBIC, expand=True)
+def _tag(text, size):
+    """A brochure heading on its own: plate-green tab, paper Bebas capitals,
+    letter-spaced, the way the guide heads its sections."""
+    mk = _text_mask(text, font("bebas", size), spacing=int(size * 0.06))
+    px, py = int(size * 0.32), int(size * 0.2)
+    card = Image.new("RGBA", (mk.width + 2 * px, mk.height + 2 * py), GREEN + (255,))
+    card.paste(Image.new("RGBA", mk.size, PAPER + (255,)), (px, py), mk)
+    ImageDraw.Draw(card).rectangle([3, 3, card.width - 4, card.height - 4], outline=PAPER + (255,), width=2)
+    return card
+
+
+def headed(heading, caption, size, angle=0.0):
+    """A brochure heading over the caption card: the guide's straight face,
+    then the honest line."""
+    t = _tag(heading, size * 0.8)
+    c = _caption(caption.upper(), size)
+    w = max(t.width + int(size * 0.3), c.width)
+    out = Image.new("RGBA", (w, t.height + c.height - 4), (0, 0, 0, 0))
+    out.alpha_composite(c, (0, t.height - 4))
+    out.alpha_composite(t, (int(size * 0.3), 0))
+    if angle:
+        out = out.rotate(angle, resample=Image.BICUBIC, expand=True)
+    return out
+
+
+def _tilt(layer, angle):
+    return layer.rotate(angle, resample=Image.BICUBIC, expand=True) if angle else layer
 
 
 def _place(canvas, layer, cx, cy, shadow=True):
@@ -415,7 +643,7 @@ def _place(canvas, layer, cx, cy, shadow=True):
     if shadow:
         sh = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         sh.paste(layer, (x, y), layer)
-        canvas.alpha_composite(_shadow(sh, (10, 14), 12, 200))
+        canvas.alpha_composite(_shadow(sh, (8, 12), 12, 190))
     canvas.alpha_composite(layer, (x, y))
 
 
@@ -424,88 +652,142 @@ def _ad(name):
 
 
 def _backdrop(w, h):
-    """The black ground the panels sit on, with a faint printed dot screen."""
-    img = Image.new("RGBA", (w, h), (10, 8, 14, 255))
+    """The dark ground the pieces are spread on, a little lighter in the
+    middle, the way a desk lamp falls."""
     yy, xx = np.mgrid[0:h, 0:w]
-    r = np.hypot(((xx + yy) % 14) - 7, ((xx - yy) % 14) - 7)
-    dots = ((r < 2.2) * 26).astype(np.uint8)
-    img.paste((120, 60, 70, 255), (0, 0, w, h), Image.fromarray(dots))
-    return img
+    r = np.hypot((xx - w / 2) / (w * 0.6), (yy - h / 2) / (h * 0.6))
+    k = np.clip(1 - r, 0, 1)[..., None] * 14
+    a = np.array(GROUND, dtype=np.float32)[None, None, :] + k
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA")
+
+
+# ---------------------------------------------------------------- the visitor guide, lying open
+
+def spread(art, w, h, section, folio, focus=(0.5, 0.5)):
+    """The visitor guide lying open: one photo across both pages, the
+    running heads in plate green along the top margin, the fold down the
+    middle and the page edges stacked at the sides."""
+    top = int(h * 0.045)
+    card = Image.new("RGBA", (w, h), PAPER + (255,))
+    card.paste(_fill(art, w, h - top, focus), (0, top))
+    d = ImageDraw.Draw(card)
+    f = font("bebas", top * 0.62)
+    d.text((top * 0.9, top * 0.55), "SAND BAR VISITOR GUIDE 2026", font=f, fill=GREEN + (255,), anchor="lm")
+    d.text((w / 2 - top * 0.9, top * 0.55), str(folio), font=f, fill=INK + (255,), anchor="rm")
+    d.text((w / 2 + top * 0.9, top * 0.55), str(folio + 1), font=f, fill=INK + (255,), anchor="lm")
+    d.text((w - top * 0.9, top * 0.55), section, font=f, fill=GREEN + (255,), anchor="rm")
+    # the fold: shade either side of the gutter, and a bright crease on it
+    xx = np.arange(w)
+    g = np.clip(1 - np.abs(xx - w / 2) / (w * 0.045), 0, 1) ** 2.2 * 92
+    fold = Image.fromarray(np.tile(g.astype(np.uint8), (h, 1)))
+    card.paste((0, 0, 0, 255), (0, 0, w, h), fold)
+    d.line([(w / 2, 0), (w / 2, h)], fill=(255, 255, 255, 70), width=2)
+    _sheen(card, (0, top, w, h), 10)
+    # the pages under it, at the outside edges
+    out = Image.new("RGBA", (w + 12, h + 4), (0, 0, 0, 0))
+    od = ImageDraw.Draw(out)
+    for i in range(3):
+        od.rectangle([i * 2, 2 + i, w + 11 - i * 2, h + 1 - i], fill=(214 - i * 12, 210 - i * 12, 200 - i * 12, 255))
+    out.alpha_composite(card, (6, 0))
+    return out
 
 
 # ---------------------------------------------------------------- loading screens
 
+def _captions_on(img, pieces, size):
+    """Each piece's caption card in its corner, over everything."""
+    for piece, (cx, cy), ang, cap, corner in pieces:
+        if not cap:
+            continue
+        c = _caption(cap.upper(), size, angle=-ang * 1.2)
+        w, h = piece.size
+        ox = -w / 2 + c.width / 2 + 4 if corner[1] == "l" else w / 2 - c.width / 2 - 4
+        oy = -h / 2 + c.height / 2 + 4 if corner[0] == "t" else h / 2 - c.height / 2 - 4
+        _place(img, c, cx + ox, cy + oy, shadow=True)
+
+
 def cover_screen():
-    """The box-art collage: a grid of tilted panels round the wordmark."""
+    """The box-art collage, the brochure rack's version: prints, postcards,
+    a guide clipping, a map corner and a rack card round the plate."""
     W, H = 1920, 1080
     img = _backdrop(W, H)
-    panels = [
-        # art, (cx, cy), (w, h), angle, caption, caption corner
-        (comic(_screen("downtown")), (330, 170), (600, 300), 1.2,
+    # piece, (cx, cy), angle, caption, caption corner ("tl", "br", ...)
+    pieces = [
+        (glossy(_screen("downtown"), 590, 310), (340, 190), 1.4,
          "Your ex is dating\nyour other ex.", "bl"),
-        (comic(_screen("megastore")), (960, 160), (560, 290), -1.3,
-         "Biggest lot in town.\nWindows fog up by ten.", "br"),
-        (comic(_screen("macdougalls")), (1592, 172), (600, 305), -0.8,
+        (postcard(_screen("megastore"), 560, 300, "MARITIME MEGASTORE, CHARLATOWN, P.E.I."), (958, 178), -1.3,
+         "Biggest lot in town.\nWindows fog up by ten.", "tr"),
+        (glossy(_screen("macdougalls"), 590, 310), (1576, 190), -0.9,
          "Breakfast until 11.\nNo exceptions.", "br"),
-        (comic(_screen("victoria-park")), (300, 540), (520, 290), -1.8,
-         "Victoria Park. The\nbenches have seen things.", "tl"),
-        (comic(_screen("roundabout")), (310, 912), (580, 300), -1.4,
-         "Yield. Then yield\nagain. Then go.", "tl"),
-        (comic(_screen("gas-station")), (960, 922), (560, 290), 0.9,
-         "Fill 'er up.\nSay sorry.", "tr"),
-        (comic(_screen("riverside")), (1600, 905), (600, 310), 1.6,
-         "Nobody locks\ntheir car here.", "bl"),
+        (clipping(_screen("victoria-park"), 450, "PARKS AND GREEN SPACES", "VICTORIA PARK", 190, 2, 3),
+         (300, 528), -2.2, "Victoria Park. The\nbenches have seen things.", "bl"),
+        (map_corner(540, 330, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (-1000, 380), (237, 310)],
+                    labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=2),
+         (330, 862), 1.8, "Yield. Then yield\nagain. Then go.", "tr"),
+        (glossy(_screen("gas-station"), 560, 300), (958, 850), 1.0,
+         "Fill 'er up.\nSay sorry.", "br"),
+        (postcard(_screen("fitzroy"), 590, 310, "FITZROY STREET, CHARLATOWN, P.E.I."), (1590, 835), 1.6,
+         "Nobody locks\ntheir car here.", "tl"),
     ]
-    for art, (cx, cy), (w, h), ang, cap, corner in panels:
-        p = _panel(art, w, h, ang)
-        _place(img, p, cx, cy)
-        if cap:
-            c = _caption(cap.upper(), 28, angle=-ang * 1.5)
-            ox = -w / 2 + c.width / 2 + 10 if corner[1] == "l" else w / 2 - c.width / 2 - 10
-            oy = -h / 2 + c.height / 2 + 10 if corner[0] == "t" else h / 2 - c.height / 2 - 10
-            _place(img, c, cx + ox, cy + oy, shadow=False)
-    # a coffee ad pinned up on the right, the way the real cover sneaks one in
-    _place(img, _panel(_ad("tim_hardlys_sausage"), 300, 450, 3.5), 1640, 545)
-    wm = wordmark(620)
-    _place(img, wm, 950, 540)
+    for piece, (cx, cy), ang, cap, corner in pieces:
+        _place(img, _tilt(piece, ang), cx, cy)
+    # the rack card stands in for the series' character poster
+    _place(img, _tilt(rack_card(_ad("tim_hardlys_sausage"), 300), 3.5), 1660, 580)
+    _captions_on(img, pieces, 28)
+    _place(img, wordmark(640), 950, 505)
+    _place(img, _tilt(_tag("THE OFFICIAL VISITOR GUIDE", 46), -1.0), 950, 672)
     return img.convert("RGB")
 
 
-def hero_screen(shot, caption, inset, inset_pos, focus=(0.5, 0.5)):
-    """One big panel filling the screen, a smaller tilted panel tucked in,
-    the wordmark in the corner and a caption across it. A long caption
-    (more than two lines) is set smaller, and the inset sits lower to
-    make room for it."""
+def hero_screen(shot, heading, caption, section, folio, inset, inset_pos, extras=(), focus=(0.5, 0.5)):
+    """The visitor guide lying open across the screen, one photo over both
+    pages; a rack card tucked in on the right, a postcard, print or map
+    corner or two; the plate in the corner and the heading and caption across
+    the top. A long caption (more than two lines) is set smaller."""
     W, H = 1920, 1080
     img = _backdrop(W, H)
-    art = comic(_fill(_screen(shot), 1880, 1040, focus))
-    _place(img, _panel(art, 1860, 1020, 0.0, border=10), W / 2, H / 2, shadow=False)
+    _place(img, _tilt(spread(_screen(shot), 1840, 1010, section, folio, focus), 0.5), W / 2, H / 2 + 2)
     long = caption.count("\n") >= 2
-    iw = 360 if long else 420
-    p = _panel(inset, iw, int(iw * inset.height / inset.width), inset_pos[2])
-    _place(img, p, inset_pos[0], inset_pos[1] + (80 if long else 0))
-    _place(img, wordmark(500), 330, 200)
-    c = _caption(caption.upper(), 54 if long else 64, angle=1.5)
-    _place(img, c, W - c.width / 2 - 70, 40 + c.height / 2, shadow=True)
+    iw = 330 if long else 370
+    _place(img, _tilt(rack_card(inset, iw), inset_pos[2]), inset_pos[0], inset_pos[1] + (70 if long else 0))
+    for piece, (cx, cy, ang) in extras:
+        _place(img, _tilt(piece, ang), cx, cy)
+    _place(img, wordmark(480), 320, 205)
+    c = headed(heading, caption, 50 if long else 60, angle=1.2)
+    _place(img, c, W - c.width / 2 - 70, 60 + c.height / 2, shadow=True)
     return img.convert("RGB")
+
+
+# The roundabouts north of downtown (the map's junction=roundabout rings),
+# for the map on the roundabouts page.
+ROUNDABOUTS = [(42, -1497), (-751, -2072), (1042, -1448), (1257, -1813), (464, -2711)]
 
 
 def loading_screens():
     return [
         cover_screen(),
-        hero_screen("riverside", "Nobody locks their car here.\nJust saying.",
-                    _ad("windys_greasy"), (1640, 600, -3.0)),
-        hero_screen("queen-street", "Last call downtown.\nWhoever you go home with,\nyour nan knows their nan.",
-                    _ad("macdougalls_flurry"), (1650, 620, 2.5)),
-        hero_screen("university", "Student housing.\nThe condoms are free.\nThe rent isn't.",
-                    _ad("tim_hardlys_iced_capp"), (1640, 610, -2.0)),
-        hero_screen("roundabout",
+        hero_screen("fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nJust saying.",
+                    "COMMUNITIES", 22, _ad("windys_greasy"), (1640, 600, -3.0),
+                    extras=[(postcard(_screen("fitzroy-hi"), 420, 236, "FITZROY STREET, CHARLATOWN, P.E.I."),
+                             (300, 760, -3.0))]),
+        hero_screen("queen-street", "A VIBRANT DOWNTOWN",
+                    "Last call downtown.\nWhoever you go home with,\nyour nan knows their nan.",
+                    "NIGHTLIFE", 8, _ad("macdougalls_flurry"), (1650, 630, 2.5),
+                    extras=[(postcard(_screen("peakes"), 420, 236, "PEAKE'S WHARF, CHARLATOWN, P.E.I."),
+                             (300, 770, 2.0))]),
+        hero_screen("university", "A WORLD-CLASS EDUCATION", "Student housing.\nThe condoms are free.\nThe rent isn't.",
+                    "EDUCATION", 30, _ad("tim_hardlys_iced_capp"), (1640, 630, -2.0),
+                    extras=[(clipping(_screen("downtown"), 400, "WHERE TO STAY", "HISTORIC HOMES", 200, 3, 7),
+                             (290, 720, -2.5))]),
+        hero_screen("roundabout", "GETTING AROUND IS EASY",
                     "We have roundabouts.\nAnd roundabouts.\nAnd roundabouts.\nAnd roundabouts.",
-                    _ad("tim_hardlys_bagel"), (1660, 620, 3.0)),
-        hero_screen("gas-station",
-                    "Sorry about the pollution plant.\nSmells like shit all the time.\n"
-                    "But you can blame\nyour girlfriend if you want.",
-                    _ad("tim_hardlys_hiring"), (1680, 620, -2.5)),
+                    "GETTING AROUND", 4, _ad("tim_hardlys_bagel"), (1660, 650, 3.0),
+                    extras=[(map_corner(480, 320, (300, -2150), 2700, "VISITOR MAP", pins=ROUNDABOUTS, seed=5),
+                             (330, 770, -2.5))]),
+        hero_screen("gas-station", "FRESH ISLAND AIR",
+                    "That smell?\nThe pollution control plant.\nIt's controlling it\nas fast as it can.",
+                    "THE OUTDOORS", 16, _ad("tim_hardlys_hiring"), (1680, 650, -2.5),
+                    extras=[(glossy(_screen("victoria-park"), 400, 225, border=12), (300, 780, 2.5))]),
     ]
 
 
@@ -519,16 +801,15 @@ ADS_OUT = os.path.join(ROOT, "textures", "ads")
 TOURISM = {
     "sandbar_bb_roundabouts": ("We have roundabouts.\nAnd roundabouts.\nAnd roundabouts.\nAnd roundabouts.",
                                "roundabout"),
-    "sandbar_bb_plant": ("Sorry about the pollution plant.\nSmells like shit all the time.\n"
-                         "But you can blame\nyour girlfriend if you want.", "gas-station"),
+    "sandbar_bb_plant": ("That smell?\nThe pollution control plant.\nIt's controlling it\nas fast as it can.", "gas-station"),
     "sandbar_bb_recycling": ("That smoke?\nThat's your recycling.\nWe tried.", "megastore"),
     "sandbar_bb_nurse": ("Drive safe.\nThe nurse is your cousin.", "downtown"),
     "sandbar_bb_speed": ("Speed limit 50.\nOr thereabouts.", "university"),
     "sandbar_bb_mother": ("Everyone here knows\nyour mother.\nDrive accordingly.", "queen-street"),
-    "sandbar_bb_locks": ("Nobody locks\ntheir car here.\nJust saying.", "riverside"),
+    "sandbar_bb_locks": ("Nobody locks\ntheir car here.\nJust saying.", "fitzroy"),
     "sandbar_bb_island_time": ("Island time\nis not a speed.", "victoria-park"),
     # the ones that go round on boards anywhere in town
-    "sandbar_bb_from_away": ("Come from away?\nWe can tell.\nYou signal.", "riverside"),
+    "sandbar_bb_from_away": ("Come from away?\nWe can tell.\nYou signal.", "fitzroy-hi"),
     "sandbar_bb_seasons": ("Four seasons:\nAlmost winter. Winter.\nStill winter. Road work.", "university"),
     "sandbar_bb_lobster": ("Lobster used to be\nprison food.\nNow it's forty bucks.", "victoria-park"),
     "sandbar_bb_red_dirt": ("The red dirt\ndoesn't wash out.\nWe've tried.", "roundabout"),
@@ -548,12 +829,10 @@ def _fit_caption(text, max_w, max_h, start=96, pad=0.32):
 
 
 def tourism_billboard(caption, shot):
-    """A 1536 x 480 billboard: a comic panel of the town across the whole
-    face, the caption on its yellow card, the plate, and the fine print."""
+    """A 1536 x 480 billboard: the town in its own light across the whole
+    face, the caption on its gold card, the plate, and the fine print."""
     W, H = 1536, 480
-    art = comic(_fill(_screen(shot), W, H)).convert("RGBA")
-    # the caption as big as the board allows: nearly its full height, and
-    # across to the plate
+    art = _fill(_screen(shot), W, H).convert("RGBA")
     plate = wordmark(320)
     c = _fit_caption(caption, W - plate.width - 90, H - 30, start=150, pad=0.2)
     _place(art, c, 24 + c.width / 2, H / 2, shadow=True)
@@ -562,37 +841,32 @@ def tourism_billboard(caption, shot):
     d = ImageDraw.Draw(art)
     line = "A MESSAGE FROM THE SAND BAR TOURISM BOARD. SORRY."
     tw = d.textlength(line, font=fine)
-    d.rectangle([W - 40 - tw - 16, H - 36, W - 24, H - 8], fill=(10, 8, 14, 200))
-    d.text((W - 32 - tw, H - 34), line, font=fine, fill=CREAM)
-    # a little sun fade and grain, like the other boards in town
-    a = np.asarray(art.convert("RGB"), dtype=np.float32)
-    rng = np.random.default_rng(len(caption))
-    a = np.clip(a * 0.96 + 235 * 0.04 + rng.normal(0.0, 4.0, a.shape[:2])[..., None], 0, 255)
-    return Image.fromarray(a.astype(np.uint8))
+    d.rectangle([W - 40 - tw - 16, H - 36, W - 24, H - 8], fill=GREEN)
+    d.text((W - 32 - tw, H - 34), line, font=fine, fill=PAPER)
+    return art.convert("RGB")
 
 
 # ---------------------------------------------------------------- itch.io
 
 def cover():
-    """itch.io cover, 630 x 500: the loading screens' look in small. Four
-    captioned comic panels, the plate across the middle, the tagline below."""
+    """itch.io cover, 630 x 500: the loading screens' collage in small.
+    Four pieces, the plate across the middle, the tagline below."""
     w, h = 630, 500
     img = _backdrop(w, h)
-    panels = [
-        # shot, (cx, cy), angle, caption, caption corner
-        ("riverside", (158, 84), 1.4, "Nobody locks\ntheir car here.", "tl"),
-        ("macdougalls", (474, 88), -1.2, "Breakfast until 11.\nNo exceptions.", "tr"),
-        ("roundabout", (156, 414), -1.6, "Yield. Then yield\nagain. Then go.", "bl"),
-        ("gas-station", (474, 410), 1.1, "Fill 'er up.\nSay sorry.", "br"),
+    pieces = [
+        # piece, (cx, cy), angle, caption, caption corner
+        (postcard(_screen("fitzroy"), 280, 152, "CHARLATOWN, P.E.I."), (160, 86), 1.4,
+         "Nobody locks\ntheir car here.", "tl"),
+        (glossy(_screen("macdougalls"), 272, 146, border=7), (472, 90), -1.2,
+         "Breakfast until 11.\nNo exceptions.", "tr"),
+        (map_corner(280, 160, (-100, -400), 3000, "VISITOR MAP", pins=[(-33, -38), (-1050, 450)], seed=4),
+         (158, 412), -1.6, "Yield. Then yield\nagain. Then go.", "bl"),
+        (glossy(_screen("gas-station"), 272, 146, border=7), (472, 410), 1.1,
+         "Fill 'er up.\nSay sorry.", "br"),
     ]
-    pw, ph = 296, 160
-    for shot, (cx, cy), ang, cap, corner in panels:
-        art = comic(_fill(_screen(shot), 960, 540))
-        _place(img, _panel(art, pw, ph, ang, border=5), cx, cy)
-        c = _caption(cap.upper(), 14, angle=-ang * 1.5)
-        ox = -pw / 2 + c.width / 2 + 6 if corner[1] == "l" else pw / 2 - c.width / 2 - 6
-        oy = -ph / 2 + c.height / 2 + 6 if corner[0] == "t" else ph / 2 - c.height / 2 - 6
-        _place(img, c, cx + ox, cy + oy, shadow=False)
+    for piece, (cx, cy), ang, cap, corner in pieces:
+        _place(img, _tilt(piece, ang), cx, cy)
+    _captions_on(img, pieces, 14)
     _place(img, wordmark(410), w / 2, h / 2 - 8)
     c = _caption("DRIVE A WHOLE REAL CITY", 20, angle=1.5)
     _place(img, c, w / 2, h / 2 + 108, shadow=True)
@@ -600,26 +874,26 @@ def cover():
 
 
 def banner():
-    """itch.io banner, 960 x 300: the drive in, the plate, a caption."""
+    """itch.io banner, 960 x 300: a print of the drive in across it, the
+    plate, and a heading with its caption."""
     w, h = 960, 300
-    img = Image.new("RGBA", (w, h), (10, 8, 14, 255))
-    art = comic(_fill(_screen("riverside"), w, h))
-    img.paste(art, (0, 0))
-    img.alpha_composite(Image.new("RGBA", (w, h), (10, 8, 14, 60)))
-    _place(img, wordmark(420), 250, h / 2)
-    c = _caption("ISLAND TIME\nIS NOT A SPEED.", 34, angle=-2.0)
-    _place(img, c, w - c.width / 2 - 40, h - c.height / 2 - 34, shadow=True)
+    img = _backdrop(w, h)
+    _place(img, _tilt(glossy(_screen("fitzroy"), 900, 250, border=10), -0.6), w / 2, h / 2, shadow=True)
+    _place(img, wordmark(380), 230, h / 2)
+    c = headed("STAY A WHILE", "Island time\nis not a speed.", 32, angle=-1.5)
+    _place(img, c, w - c.width / 2 - 40, h - c.height / 2 - 30, shadow=True)
     return img.convert("RGB")
 
 
 def background(screen):
     img = screen.filter(ImageFilter.GaussianBlur(6))
-    return Image.blend(img, Image.new("RGB", img.size, (10, 8, 14)), 0.6)
+    return Image.blend(img, Image.new("RGB", img.size, GROUND), 0.6)
 
 
 def _png_small(img, path):
-    """Save as a 256-colour PNG: the printed look survives it, and it's small."""
-    img.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+    """Save as a 256-colour PNG, small enough for the boot splash."""
+    img.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT,
+                                dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
 
 
 def itch(screen=None):
@@ -632,6 +906,10 @@ def itch(screen=None):
 
 
 def main():
+    if "--spots" in sys.argv:
+        print("TCA_SHOT_DIR=/tmp/tca-brand tools/shot.sh --size=1920x1080 --no-hud " +
+              " ".join("%s:%s" % kv for kv in SPOTS.items()))
+        return
     if "--itch" in sys.argv:
         itch()
         print("wrote branding/itch/ (cover, banner, background)")
@@ -649,8 +927,9 @@ def main():
         s.save(os.path.join(OUT, "loading", "%02d.jpg" % (i + 1)), quality=88)
     _png_small(screens[0], os.path.join(OUT, "splash.png"))
     itch(screens[0])
-    for name, spec in TOURISM.items():
-        tourism_billboard(*spec).save(os.path.join(ADS_OUT, name + ".png"), optimize=True)
+    if "--no-boards" not in sys.argv:
+        for name, spec in TOURISM.items():
+            tourism_billboard(*spec).save(os.path.join(ADS_OUT, name + ".png"), optimize=True)
     print("wrote branding/ (logo, title, icon, splash, loading/) and branding/itch/ (cover, banner, background)")
 
 

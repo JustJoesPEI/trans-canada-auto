@@ -164,24 +164,32 @@ def render(room, rng):
         normal = np.where(hit[..., None], n, normal)
         c = np.broadcast_to(bcol, u.shape + (3,)).copy()
         if pattern == "products":
-            # Rows of packets on shelves: coloured blocks.
-            cell = np.floor(p[..., 0] / 0.07) + 31 * np.floor(p[..., 1] / 0.33)
-            pal = np.array([lin(200, 40, 40), lin(240, 200, 60), lin(40, 90, 170), lin(230, 230, 220), lin(60, 140, 60), lin(220, 120, 40)])
+            # Rows of packets on shelves: blocks of a few real packaging
+            # colours, faded by the shop's light (a candy rainbow behind
+            # every window read as stickers).
+            cell = np.floor(p[..., 0] / 0.3) + 31 * np.floor(p[..., 1] / 0.33)
+            pal = np.array([lin(205, 200, 188), lin(176, 170, 158), lin(150, 72, 60), lin(196, 176, 118), lin(190, 186, 176), lin(78, 98, 132), lin(160, 156, 148)]) * 0.7
             pick = (hash2(cell, 3.0) * len(pal)).astype(int) % len(pal)
             prod = pal[pick]
             band = ((p[..., 1] % 0.33) < 0.26)
             c = np.where((band & hit)[..., None], prod, c * 0.6)
         elif pattern == "books":
-            cell = np.floor(p[..., 0] / 0.035 + np.floor(p[..., 1] / 0.4) * 7)
-            pal = np.array([lin(120, 30, 30), lin(30, 50, 100), lin(40, 80, 50), lin(200, 180, 140), lin(90, 60, 40), lin(30, 30, 30)])
+            cell = np.floor(p[..., 0] / 0.05 + np.floor(p[..., 1] / 0.4) * 7)
+            pal = np.array([lin(110, 42, 36), lin(42, 56, 86), lin(52, 76, 56), lin(176, 162, 132), lin(92, 66, 46), lin(40, 38, 36)])
             pick = (hash2(cell, 9.0) * len(pal)).astype(int) % len(pal)
             band = ((p[..., 1] % 0.4) < 0.3)
             c = np.where((band & hit)[..., None], pal[pick], c)
         elif pattern == "clothes":
-            cell = np.floor(p[..., 0] / 0.06) + np.floor(p[..., 2] / 0.06)
-            pal = np.array([lin(30, 30, 40), lin(170, 40, 50), lin(200, 190, 170), lin(60, 90, 140), lin(110, 110, 110), lin(190, 150, 60)])
+            # One garment per 9 cm along the rail, in the colours people
+            # here buy: navy, charcoal, oatmeal, olive, rust, denim, grey.
+            cell = np.floor(p[..., 0] / 0.16) + 17 * np.floor(p[..., 2] / 0.5)
+            pal = np.array([lin(34, 40, 58), lin(52, 52, 54), lin(190, 178, 152), lin(92, 96, 66), lin(140, 70, 48), lin(70, 92, 120), lin(128, 128, 124)])
             pick = (hash2(cell, 5.0) * len(pal)).astype(int) % len(pal)
-            c = pal[pick] * (0.85 + 0.15 * hash2(cell, 2.0))[..., None]
+            c = pal[pick] * (0.9 + 0.1 * hash2(cell, 2.0))[..., None]
+        elif pattern == "menu":
+            # A chalk menu board: lines of pale writing on black.
+            line = ((p[..., 1] % 0.12) < 0.035) & (hash2(np.floor(p[..., 1] / 0.12), 4.0) * 0.6 + 0.3 > (p[..., 0] % 1.0))
+            c = np.where(line[..., None], lin(0.62, 0.6, 0.55), c)
         elif pattern == "screen":
             c = np.broadcast_to(lin(0.25, 0.4, 0.55), c.shape).copy()
         elif pattern == "picture":
@@ -302,7 +310,7 @@ def dark_room():
 
 
 def shop_clothes():
-    r = Room(lin(0.9, 0.9, 0.88), lin(0.55, 0.45, 0.35), lit=1.6, ceiling_kind="plain", light=lin(1.0, 0.95, 0.88), size=SHOP)
+    r = Room(lin(0.9, 0.9, 0.88), lin(0.55, 0.45, 0.35), lit=1.1, ceiling_kind="plain", light=lin(1.0, 0.95, 0.88), size=SHOP)
     for z in (1.0, 2.2):
         r.box(0.4, 0.55, z, 2.2, 1.45, z + 0.45, lin(0.5, 0.5, 0.5), "clothes")
         r.box(0.4, 1.45, z + 0.2, 2.2, 1.5, z + 0.25, lin(0.7, 0.7, 0.72))
@@ -312,11 +320,11 @@ def shop_clothes():
 
 
 def shop_cafe():
-    r = Room(lin(0.55, 0.35, 0.22), lin(0.25, 0.18, 0.12), lit=1.4, floor_kind="wood", light=lin(1.0, 0.82, 0.55),
+    r = Room(lin(0.55, 0.35, 0.22), lin(0.25, 0.18, 0.12), lit=1.1, floor_kind="wood", light=lin(1.0, 0.82, 0.55),
              back=lin(0.15, 0.15, 0.14), size=SHOP)
     r.box(0.0, 0.0, 2.8, 2.6, 1.05, 3.3, lin(0.4, 0.25, 0.15)) # counter
     r.box(0.3, 1.05, 2.9, 0.8, 1.5, 3.2, lin(0.6, 0.6, 0.62)) # espresso machine
-    r.box(0.3, 1.6, 3.98, 2.3, 2.4, 4.0, lin(0.05, 0.05, 0.05), "books") # menu board
+    r.box(0.3, 1.6, 3.98, 2.3, 2.4, 4.0, lin(0.05, 0.05, 0.05), "menu") # menu board
     r.box(0.3, 0.0, 0.8, 1.0, 0.75, 1.5, lin(0.2, 0.2, 0.2)) # table
     r.box(1.6, 0.0, 0.8, 2.3, 0.75, 1.5, lin(0.2, 0.2, 0.2))
     return r
@@ -326,13 +334,13 @@ def shop_store(lit):
     r = Room(lin(0.92, 0.92, 0.9), lin(0.75, 0.75, 0.72), lit=lit, floor_kind="tile", ceiling_kind="panels",
              light=lin(0.95, 1.0, 1.0), size=SHOP)
     for x in (0.0, 1.15, 2.3):
-        r.box(x, 0.0, 1.0, x + 0.3, 1.8, 3.6, lin(0.8, 0.8, 0.8), "products")
-    r.box(0.0, 0.0, 3.7, 2.6, 2.0, 4.0, lin(0.8, 0.8, 0.8), "products")
+        r.box(x, 0.0, 1.0, x + 0.3, 1.8, 3.6, lin(0.5, 0.5, 0.5), "products")
+    r.box(0.0, 0.0, 3.7, 2.6, 2.0, 4.0, lin(0.5, 0.5, 0.5), "products")
     return r
 
 
 def shop_books():
-    r = Room(lin(0.3, 0.35, 0.3), lin(0.45, 0.3, 0.18), lit=1.3, floor_kind="wood", light=lin(1.0, 0.9, 0.7), size=SHOP)
+    r = Room(lin(0.3, 0.35, 0.3), lin(0.45, 0.3, 0.18), lit=1.0, floor_kind="wood", light=lin(1.0, 0.9, 0.7), size=SHOP)
     r.box(0.0, 0.0, 0.8, 0.35, 2.3, 4.0, lin(0.35, 0.22, 0.12), "books")
     r.box(2.25, 0.0, 0.8, 2.6, 2.3, 4.0, lin(0.35, 0.22, 0.12), "books")
     r.box(0.0, 0.0, 3.65, 2.6, 2.3, 4.0, lin(0.35, 0.22, 0.12), "books")
@@ -352,7 +360,7 @@ ROOMS = [
     lambda: living(lin(0.85, 0.78, 0.62), lin(0.3, 0.35, 0.45), 0.0, 4),
     lambda: living(lin(0.6, 0.7, 0.75), lin(0.55, 0.3, 0.2), 0.7, 5),
     lambda: living_tv(6), bedroom, kitchen, parlour,
-    dark_room, shop_clothes, shop_cafe, lambda: shop_store(1.5), shop_books, shop_empty,
+    dark_room, shop_clothes, shop_cafe, lambda: shop_store(1.05), shop_books, shop_empty,
 ]
 
 
@@ -364,6 +372,11 @@ def main():
         # Soften the traced edges a touch (four samples a pixel would be
         # better; this is a blur of half a pixel).
         img = (img + np.roll(img, 1, 0) * 0.25 + np.roll(img, 1, 1) * 0.25) / 1.5
+        if i >= 11:
+            # Shops are seen through big glass from across the street: their
+            # stock is softened a little more, so it reads as a shop and not
+            # as a field of coloured dots shimmering behind the pane.
+            img = (img * 2 + np.roll(img, 1, 0) + np.roll(img, -1, 0) + np.roll(img, 1, 1) + np.roll(img, -1, 1)) / 6
         layers.append((srgb(img) * 255 + 0.5).astype(np.uint8))
     out = np.concatenate(layers, axis=0)
     Image.fromarray(out, "RGB").save(OUT, optimize=True)

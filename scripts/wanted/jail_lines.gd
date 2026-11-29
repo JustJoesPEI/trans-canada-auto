@@ -19,18 +19,18 @@ const DISMISSALS := [
 	"The arresting officer is away at a conference on arresting. Case dismissed.",
 	"Filed in the wrong jurisdiction. The city says it's the FIP's. The FIP says it's the city's. Free to go.",
 	"The Crown's key witness was the review of the review. It isn't finished. Case dismissed.",
-	"The judge has recused herself. She knows your mother.",
+	"The only free courtroom was in Summerside. The file was in Charlatown. Case dismissed.",
 ]
 
 ## Under the fine, as you walk out: one of these.
 const KICKERS := [
-	"Payable at City Hall. Open Tuesdays, 10 to 11:30.",
+	"Payable in person at City Hall. Parking is not validated.",
 	"Receipt to follow in six to eight weeks.",
 	"The province calls it a revenue stream.",
 	"A processing fee was waived. The fee for waiving it was not.",
 	"Your file goes to a committee. The committee meets in the spring.",
 	"The FIP thanks you for your contribution to its next review.",
-	"Cheque, cash, or interac. The Crown doesn't do e-transfers yet.",
+	"Cheque or cash. The Crown takes cards next fiscal year.",
 ]
 
 ## The radio news after a dismissal, read with a straight face.

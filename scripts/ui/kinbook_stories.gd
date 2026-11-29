@@ -110,7 +110,7 @@ const STORIES := {
 				["Paulette G.", "Not on here.", true]]},
 	],
 	"air_fryer": [
-		{"group": "dating", "likes": 280, "text": "Update for everyone who asked about Tyler and the air fryer: he says it was a gift. It was NOT a gift. It was mine. It has my name on the bottom in Sharpie.",
+		{"group": "dating", "likes": 280, "text": "Update for everyone who asked about Tyler and the air fryer: he says it was a gift. It was NOT a gift. It was mine. It has my name on the bottom in permanent marker.",
 			"comments": [["Anonymous", "Which Tyler"], ["Anonymous", "Lifted black truck Tyler", true], ["Anonymous", "Oh THAT air fryer", true], ["Anonymous", "Commenting for updates"]]},
 		{"group": "rants", "likes": 94, "by": "Tyler's mother", "text": "FOR SALE: Air fryer, barely used. Name on the bottom has been mostly scrubbed off. $40 firm. Pick up only.",
 			"comments": [["Kayleigh J.", "Lol"], ["Heather D.", "Mostly"], ["Wanda F.", "This is the one isn't it"], ["Admin", "This is not a buy and sell group.", true]]},

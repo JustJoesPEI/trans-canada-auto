@@ -26,15 +26,13 @@ var _values := {} ## setting name -> Label
 func _ready() -> void:
 	AimSettings.ensure_loaded()
 	add_theme_constant_override("separation", 8)
-	var mouse := _label("Mouse and keyboard", 22)
-	mouse.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
+	var mouse := HudStyle.menu_heading("Mouse and keyboard")
 	add_child(mouse)
 	_slider("mouse_sensitivity", "Mouse sensitivity", AimSettings.MOUSE_MIN, AimSettings.MOUSE_MAX, 0.05)
 	_invert = _button(_toggle_invert)
 	_keys = _button(func() -> void: keys_requested.emit())
 	_keys.text = "Change keys..."
-	var driving := _label("Driving", 22)
-	driving.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
+	var driving := HudStyle.menu_heading("Driving")
 	add_child(driving)
 	_steer_help = _button(func() -> void:
 		DriveSettings.steering = not DriveSettings.steering_on()
@@ -44,8 +42,7 @@ func _ready() -> void:
 		DriveSettings.traction = not DriveSettings.traction_on()
 		DriveSettings.save()
 		refresh())
-	var title := _label("Controller", 22)
-	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
+	var title := HudStyle.menu_heading("Controller")
 	add_child(title)
 	_assist = _button(_next_assist)
 	_curve = _button(_next_curve)
@@ -147,33 +144,16 @@ func _slider(key: String, text: String, lo: float, hi: float, step: float) -> vo
 
 
 func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
+	return HudStyle.menu_label(text, size)
 
 
-## A button in the menu's style (black box, red when picked), a size down.
+## A button in the menu's style (HudStyle.sign_button: a setting, so the
+## quieter paper one), a size down.
 func _button(action: Callable) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(ROW_WIDTH, 40)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 20)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92)
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 14
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	HudStyle.sign_button(b, 19, true)
 	b.pressed.connect(action)
 	add_child(b)
 	return b

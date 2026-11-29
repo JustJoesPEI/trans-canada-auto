@@ -29,7 +29,7 @@ const LINES := {
 	# Level 2: the city police.
 	"level_2": [
 		[["dispatch", "All city units: {colour} {car} on {street}. This is now a whole thing."]],
-		[["dispatch", "Suspect fled a cruiser. That's a level two. Somebody tell the Chief before he reads it on Facebook."]],
+		[["dispatch", "Suspect fled a cruiser. That's a level two. Somebody tell the Chief before he reads it on Kinbook."]],
 		[["city", "City {unit}, in pursuit on {street}. Requesting someone else do the report."]],
 		[["dispatch", "Units responding: {count}. That's everybody. We're short-staffed, so make it count."]],
 		[["dispatch", "Escalating to a pursuit. Overtime has been pre-approved, which has never happened before."]],
@@ -89,7 +89,7 @@ const LINES := {
 	"vehicle_stalled": [
 		[["city", "City {unit}, my cruiser's done. Engine's full of paint. Continuing on foot. Slowly."]],
 		[["fip", "FIP {unit}, vehicle disabled. That's federal property, by the way."]],
-		[["dispatch", "Another cruiser down. Fleet maintenance is going to cry."]],
+		[["dispatch", "Another cruiser down. That's the fleet budget till April."]],
 		[["fip", "SUV's gummed up. Proceeding on foot, as per the review."]],
 	],
 	# Replacements on the way.
@@ -105,7 +105,7 @@ const LINES := {
 		[["fip", "Blocking {street}. If they go round it, that's on the city's sidewalk budget."]],
 	],
 	"harvester": [
-		[["tac", "Harvester in position on {street}. Very PEI."]],
+		[["tac", "Harvester in position on {street}. The farmer's riding along. He insisted."]],
 		[["tac", "We've borrowed a potato harvester. It's blocking {street}. The farmer wants it back by Thursday."]],
 	],
 	"strip": [
@@ -155,6 +155,7 @@ const LINES := {
 	],
 	"pulled_over": [
 		[["city", "They pulled over. Very polite. Writing it up."]],
+		[["dispatch", "Suspect has pulled over. Somebody check they're not just parking."]],
 	],
 	"car_stalled": [
 		[["dispatch", "Suspect vehicle's stalled. All units, move in on foot."]],
@@ -188,6 +189,7 @@ const LINES := {
 	],
 	"impound": [
 		[["dispatch", "Suspect's vehicle is going to the impound lot. Open Tuesdays, ten to eleven-thirty."]],
+		[["city", "Tow's on the way. It'll beat the paperwork."]],
 	],
 	# Someone hit by the player's car: the Island Boo-Boo Bus called.
 	"struck": [
@@ -203,7 +205,7 @@ const LINES := {
 	],
 	# A spree: level 3.
 	"spree": [
-		[["dispatch", "All units, mass casualty event downtown. Suspect vehicle is the same {car} as Tuesday."]],
+		[["dispatch", "All units, multiple pedestrians struck downtown. This is not a paint call."]],
 		[["dispatch", "Multiple pedestrians struck on {street}. FIP, this one's yours."], ["fip_hq", "Since when?"], ["dispatch", "Since the sidewalk."]],
 		[["iwwb", "Brigade on {street}. Nothing's on fire, but we're staying."], ["dispatch", "Copy, Brigade."], ["iwwb", "Kevin, put the hose down."]],
 	],

@@ -32,6 +32,14 @@ A new feature isn't finished until its words are in that voice. Read it
 before writing any, and add to its "landed / didn't land" tables when
 Joe approves or rejects something.
 
+## The look
+
+Everything drawn (town, cars, people, props, signs, menus, loading screens)
+follows `docs/style.md`: the brochure, honestly. Lit like the tourism board
+shot it, full of what the brochure leaves out; real, not cute; colour and
+light, not photo noise; lettering is the hero. Read it before making or
+restyling anything, and add to its "tried with Joe" tables.
+
 ## Models
 
 Every model is built in code, and every new model or added detail must

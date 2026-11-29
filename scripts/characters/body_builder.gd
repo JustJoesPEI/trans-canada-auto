@@ -67,8 +67,8 @@ static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://shaders/person.gdshader")
-		_material.set_shader_parameter("prints", load("res://textures/clothing/prints.png"))
-		_material.set_shader_parameter("uniform_prints", load("res://textures/clothing/uniform_prints.png"))
+		_material.set_shader_parameter("prints", WorldLod.texture("res://textures/clothing/prints.png"))
+		_material.set_shader_parameter("uniform_prints", WorldLod.texture("res://textures/clothing/uniform_prints.png"))
 	return _material
 
 

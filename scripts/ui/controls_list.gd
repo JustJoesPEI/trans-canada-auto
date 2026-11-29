@@ -5,9 +5,10 @@ extends VBoxContainer
 ## (InputSetup), so a key changed on the keyboard page shows here as it is.
 ## The developer keys are listed only in developer mode (DevMode).
 
-const GOLD := Color(1.0, 0.84, 0.0)
-const TEXT := Color(0.95, 0.92, 0.85)
-const DIM := Color(0.95, 0.92, 0.85, 0.7)
+## On the menu's paper card (HudStyle): ink, the section headings in
+## plate green Bebas, the column heads a step back.
+const TEXT := HudStyle.INK
+const DIM := HudStyle.INK_DIM
 ## [heading] or [what it does, keyboard, controller]: a keyboard or
 ## controller entry starting with "@" is an action (or several, joined by
 ## "+"), named from its first binding; anything else is said as it is.
@@ -71,20 +72,23 @@ func refresh() -> void:
 	_cells("", "Keyboard", "Controller", 16, DIM)
 	for r: Array in ROWS + (DEV_ROWS if DevMode.on() else []):
 		if r.size() == 1:
-			_cells(str(r[0]), "", "", 22, GOLD)
+			_cells(str(r[0]), "", "", 28, TEXT, true)
 			continue
-		_cells(str(r[0]), _say(str(r[1]), false), _say(str(r[2]), true), 19, TEXT)
+		_cells(str(r[0]), _say(str(r[1]), false), _say(str(r[2]), true), 18, TEXT)
 
 
-func _cells(a: String, b: String, c: String, size: int, colour: Color) -> void:
+func _cells(a: String, b: String, c: String, size: int, colour: Color, heading := false) -> void:
 	var widths := [300.0, 200.0, 150.0]
 	var texts := [a, b, c]
 	for i in 3:
-		var l := _label(texts[i], size, colour if i == 0 or colour != GOLD else TEXT)
+		var l := HudStyle.menu_heading(texts[i], size) if heading else _label(texts[i], size, colour)
 		l.custom_minimum_size = Vector2(widths[i], 0)
-		if colour == GOLD:
+		if heading:
 			l.size_flags_vertical = Control.SIZE_SHRINK_END
-			l.custom_minimum_size.y = 40
+			l.custom_minimum_size.y = 42
+		elif i > 0 and texts[i] != "" and colour != DIM:
+			# The key itself, in bold (gold doesn't read on paper).
+			l.add_theme_font_override("font", HudStyle.body_font())
 		_grid.add_child(l)
 
 
@@ -122,10 +126,4 @@ static func _name(action: String, pad: bool) -> String:
 
 
 func _label(text: String, size: int, colour: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
+	return HudStyle.menu_label(text, size, colour)

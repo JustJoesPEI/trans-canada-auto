@@ -30,16 +30,16 @@ with `python3 tools/make_branding.py`, or just the itch.io ones with
 | AI generation disclosure | Answer honestly. The code and art were written with an AI coding assistant; the map comes from OpenStreetMap and NRCan. |
 | Custom noun | game |
 | Cover image | `branding/itch/cover.png` |
-| Screenshots | First the loading screens, `branding/loading/01.jpg` to `06.jpg` in order (01 is the box-art collage), then the plain screenshots in `branding/screens/` (downtown, riverside, roundabout, university, queen-street, macdougalls, gas-station, megastore, victoria-park, overview) |
+| Screenshots | First the loading screens, `branding/loading/01.jpg` to `06.jpg` in order (01 is the box-art collage), then the plain screenshots in `branding/screens/` (downtown, fitzroy, queen-street, victoria-park, peakes, university, roundabout, gas-station, macdougalls, megastore, fitzroy-hi, overview) |
 | Visibility | **Draft** while you test (only you can see it), then **Public** |
 
 3. Save. Then, under **Edit theme** on the page itself:
    * Banner: `branding/itch/banner.png`
    * Background: `branding/itch/background.png`, not repeated
    * Colours to match the loading screens and the plate: background
-     `#0a080e`, inner background `#16121c`, text `#faf4e6`, links
-     `#ffd600` (caption yellow), buttons `#00683e` (plate green) with
-     `#ffffff` text
+     `#161819`, inner background `#1b1d1f` (ink), text `#f2efe6` (paper),
+     links `#f2c230` (sticker gold), buttons `#1f6b45` (plate green) with
+     `#f2efe6` text
    * Fonts: headers **Anton** or **Bebas Neue** if offered, body anything
      plain
 

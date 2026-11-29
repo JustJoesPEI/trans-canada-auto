@@ -15,6 +15,9 @@ extends SceneTree
 ## round the camera streams in (the frames fly by and the chunk builders get
 ## every core); drawing comes back on for the few frames each picture needs.
 ##
+## With --no-hud every canvas layer (the HUD, the minimap, prompts) is hidden
+## for each picture: just the town, for the branding's screenshots.
+##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
 ## scenes or map_config.json need a fresh start, which shot.sh does by itself.
@@ -30,12 +33,15 @@ var _dir := "/tmp/tca-shots"
 var _main: Node
 var _world: Node
 var _cam: Camera3D
+var _no_hud := false
 
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dir="):
 			_dir = a.trim_prefix("--dir=")
+		elif a == "--no-hud":
+			_no_hud = true
 	DirAccess.make_dir_recursive_absolute(_dir)
 	_run.call_deferred()
 
@@ -105,6 +111,8 @@ func _shot(spec: String) -> String:
 	RenderingServer.render_loop_enabled = false
 	await _settle()
 	var settled := Time.get_ticks_msec() - t
+	if _no_hud:
+		_hide_canvas(root)
 	RenderingServer.render_loop_enabled = true
 	for i in DRAW_FRAMES:
 		await process_frame
@@ -153,6 +161,16 @@ func _settle() -> void:
 			var miss_far: Array = st._cells_within(st._focus, st._distant()).filter(func(c: Vector2i) -> bool: return not st._near.has(c) and not st._far.has(c))
 			print("SHOTS waiting: near=%d far=%d jobs=%d done=%d missing near=%d facade=%d far=%d frames=%d" % [st._near.size(), st._far.size(), st._jobs.size(), st._done.size(), miss_near.size(), miss_fac.size(), miss_far.size(), Engine.get_process_frames()])
 	await process_frame
+
+
+func _hide_canvas(n: Node) -> void:
+	for c in n.get_children():
+		if c is CanvasLayer:
+			(c as CanvasLayer).visible = false
+		elif c is Control and c.get_parent() == root:
+			(c as Control).visible = false
+		else:
+			_hide_canvas(c)
 
 
 func _write(file: String, text: String) -> void:

@@ -61,7 +61,7 @@ post or story should sound like the person who wrote it.
 | **Garth R.** | Landlord with twelve struggling houses | Story: "some of us landlords are struggling too", the sink, luxury condos on Euston. Everybody's landlord is Garth |
 | **Siobhan L.** | Garth's tenant | "Fix my sink Garth." "GARTH" |
 | **Colby A.** | Outs the anonymous posters | "We all know this is Paulette." "Ok Tanner" |
-| **Tanner O.** | Posts his rant on his own page, then "anonymously" | The Disney ChipIn. "lol" |
+| **Tanner O.** | Posts his rant on his own page, then "anonymously" | The Florida ChipIn ("Orlando or a cruise, depending"). "lol" |
 | **Clayton V.** | His brother-in-law has the paving contract and can do anything for cash | "Mostly from home" |
 | **Doug R.** | Owns the truck everyone borrows. Knows it's Brenda | "Hi Bernard" |
 | **Reggie B.** | His boat sank and everybody knows how | "Was this the same day the boat sank." "Not now Reggie" |

@@ -2,7 +2,7 @@
 """Makes textures/facade/wall_materials.png and roof_materials.png: the
 tiling wall and roof materials the building shaders read
 (shaders/include/building_wall_body.gdshaderinc, building_roof_body), one
-layer each (walls 1024 px, roofs 512), stacked top to bottom as texture
+layer each (walls drawn at 1024 px and stored at 512, roofs 512), stacked top to bottom as texture
 arrays (their .import files).
 
     python3 tools/make_building_materials.py [--preview=sheet.png]
@@ -46,6 +46,7 @@ WALLS = os.path.join(DIR, "wall_materials.png")
 ROOFS = os.path.join(DIR, "roof_materials.png")
 ROOF_LAYERS = 3
 ROOF_SIZE = 512
+WALL_SIZE = 512
 
 
 # --- tiling noise -----------------------------------------------------------
@@ -173,8 +174,9 @@ def finish(shade, joint, height, mean_on_units=True):
 
 def brick(rng):
     """Running bond, 1.8 m square: 24 courses of 7.5 cm, 8 bricks of
-    22.5 cm, 1 cm joints a little recessed. Each brick its own shade, a few
-    burnt dark ones, pale soft ones, chipped arrises, sandy mortar."""
+    22.5 cm, 1 cm joints. Painted Island style: soft-cornered bricks, each
+    lit along its top and shaded at its foot (the painted bevel), colour
+    drifting in broad patches, clean mortar; no pits or grime."""
     W = H = 1.8
     rows = 24
     ch = H / rows
@@ -182,65 +184,52 @@ def brick(rng):
     edges = [i * ch for i in range(rows + 1)]
     breaks = []
     for r in range(rows):
-        off = (bl * 0.5 if r % 2 else 0.0) + rng.uniform(-0.012, 0.012)
-        breaks.append([off + i * bl + rng.uniform(-0.008, 0.008) for i in range(8)])
+        off = (bl * 0.5 if r % 2 else 0.0) + rng.uniform(-0.006, 0.006)
+        breaks.append([off + i * bl + rng.uniform(-0.004, 0.004) for i in range(8)])
     uid, ds, db, dt, lx, wd = rows_layout(W, H, edges, breaks)
-    jh = 0.0045 # half joint
-    edge_n = (fbm(rng, 48, 48, 3) - 0.5) * 0.006 + (value_noise(rng, 220) - 0.5) * 0.003
-    d = rounded(ds - jh, np.minimum(db, dt) - jh, 0.004) + edge_n
-    inside = smoothstep(-0.0008, 0.0012, d)
+    jh = 0.005 # half joint
+    d = rounded(ds - jh, np.minimum(db, dt) - jh, 0.012)
+    inside = smoothstep(-0.0008, 0.0015, d)
+    drift = (fbm(rng, 3, 3, 2) - 0.5) * 0.22
     tone = per_unit(rng, uid, -1.0, 1.0)
-    shade = 0.5 + 0.11 * tone
+    shade = 0.5 + 0.06 * tone + drift
     kind = per_unit(rng, uid)
-    shade = np.where(kind > 0.94, shade - 0.16, shade) # burnt headers
-    shade = np.where(kind < 0.05, shade + 0.1, shade) # soft pale bricks
-    # Each face: fired unevenly (a darker end), sand pits, a little grime.
-    end = per_unit(rng, uid, -1, 1)
-    shade += 0.05 * end * (lx / np.maximum(wd, 1e-3) - 0.5)
-    face = fbm(rng, 64, 64, 4)
-    shade += (face - 0.5) * 0.16
-    pits = speckle(rng, 0.004, 0.8)
-    shade -= pits * 0.18
-    mortar_shade = 0.5 + (fbm(rng, 128, 128, 3) - 0.5) * 0.3 - speckle(rng, 0.02, 0.6) * 0.15
+    shade = np.where(kind > 0.96, shade - 0.09, shade)
+    shade = np.where(kind < 0.04, shade + 0.07, shade)
+    top = 1.0 - smoothstep(0.0, 0.014, dt - jh)
+    foot = 1.0 - smoothstep(0.0, 0.014, db - jh)
+    shade += 0.12 * top - 0.09 * foot
+    mortar_shade = 0.62 + drift * 0.3
     shade = shade * inside + mortar_shade * (1 - inside)
-    height = 0.5 + 0.08 * smoothstep(0.0, 0.004, d) + (face - 0.5) * 0.12 - pits * 0.15
-    height = height * inside + (0.18 + (mortar_shade - 0.5) * 0.2) * (1 - inside)
+    height = 0.5 + 0.1 * smoothstep(0.0, 0.012, d)
+    height = height * inside + 0.2 * (1 - inside)
     return finish(shade, 1 - inside, height)
 
 
 def clapboard(rng):
-    """Painted lap siding, 2.4 m by 1.2 m: twelve 10 cm boards, each thicker
-    at its foot so it throws a thin shadow on the board below, with the
-    odd butt joint, faint grain through the paint and worn spots."""
+    """Painted lap siding, 2.4 m by 1.2 m: twelve 10 cm boards. Painted
+    Island style: each board's thick foot catches the light over a crisp
+    shadow line, the odd butt joint, colour drifting in broad patches; no
+    grain, wear or cracks."""
     W, H = 2.4, 1.2
     boards = 12
     bh = H / boards
     x, y = coords(W, H)
     fy = (y % bh) / bh # 0 at the board's foot, 1 at its top
     row = np.floor(y / bh).astype(int)
-    # Lap: thick at the foot, thin at the top, under the next board.
     height = 0.75 - 0.45 * fy
-    shadow = 1.0 - smoothstep(0.0, 0.07, fy) # the shadow line under each lap
+    shadow = 1.0 - smoothstep(0.0, 0.08, fy)
     joint = shadow * 0.85
-    grain = fbm(rng, 6, 96, 4)
-    grain2 = value_noise(rng, 12, 300)
-    shade = 0.5 + (grain - 0.5) * 0.04 + (grain2 - 0.5) * 0.03
-    shade += 0.05 * fy # a board's top catches less of the sky... and lap shading
-    # Butt joints: about one per board in 2.4 m, at random.
+    lit = smoothstep(0.08, 0.12, fy) * (1.0 - smoothstep(0.12, 0.3, fy))
+    shade = 0.5 + 0.1 * lit - 0.06 * fy
+    shade += (fbm(rng, 3, 3, 2) - 0.5) * 0.12
     jx = rng.uniform(0, W, boards)
-    has = rng.random(boards) < 0.7
+    has = rng.random(boards) < 0.5
     dj = np.abs(((x - jx[row] + W / 2) % W) - W / 2)
-    butt = has[row] * (1.0 - smoothstep(0.0012, 0.003, dj))
-    joint = np.maximum(joint, butt * 0.7)
+    butt = has[row] * (1.0 - smoothstep(0.002, 0.004, dj))
+    joint = np.maximum(joint, butt * 0.6)
     height -= butt * 0.2
-    # Boards differ a touch (repainted at different times).
-    shade += (rng.uniform(-1, 1, boards)[row]) * 0.025
-    # Worn paint and hairline cracks along the grain.
-    wear = smoothstep(0.66, 0.8, fbm(rng, 10, 20, 4)) * smoothstep(0.55, 0.7, grain2)
-    shade -= wear * 0.12
-    cracks = smoothstep(0.86, 0.95, value_noise(rng, 30, 600)) * smoothstep(0.5, 0.7, value_noise(rng, 8, 16))
-    shade -= cracks * 0.1
-    height -= cracks * 0.05
+    shade += (rng.uniform(-1, 1, boards)[row]) * 0.015
     return finish(shade, joint, height)
 
 
@@ -547,7 +536,10 @@ def main():
         rgb = np.stack([s, j, h], axis=-1)
         strips.append((rgb * 255.0 + 0.5).astype(np.uint8))
         print("%2d %-16s shade %.2f-%.2f mean %.3f  joint %.2f" % (i, name, s.min(), s.max(), s.mean(), j.mean()))
-    walls = np.concatenate(strips[:-ROOF_LAYERS], axis=0)
+    # Drawn at N and stored at WALL_SIZE: the Painted Island walls are calm
+    # (shapes, not grain), so half the pixels look the same and save 8 MB
+    # of graphics memory on every level.
+    walls = np.concatenate([np.asarray(Image.fromarray(r, "RGB").resize((WALL_SIZE, WALL_SIZE), Image.LANCZOS)) for r in strips[:-ROOF_LAYERS]], axis=0)
     Image.fromarray(walls, "RGB").save(WALLS, optimize=True)
     roofs = [np.asarray(Image.fromarray(r, "RGB").resize((ROOF_SIZE, ROOF_SIZE), Image.LANCZOS)) for r in strips[-ROOF_LAYERS:]]
     Image.fromarray(np.concatenate(roofs, axis=0), "RGB").save(ROOFS, optimize=True)

@@ -4,7 +4,7 @@ extends Control
 ## middle (docs/design.md section 2, "Feel"): you always know when you've
 ## been hit, where from, and how many more you can take.
 ##
-##   * The paint meter: OUT_HITS segments low in the middle, filling orange
+##   * The paint meter: OUT_HITS segments low in the middle, filling red clay
 ##     as hits land (a fresh one flashes white), and visibly draining once
 ##     you're out of the fire (BodyPaint's regen). Shown while there's paint
 ##     on the meter, and while aiming.
@@ -27,7 +27,7 @@ const SEG_H := 9.0
 const SEG_GAP := 4.0
 const FLASH_TIME := 0.25 ## s a fresh segment flashes
 const LOW_LEFT := 2 ## hits left at which the edges warn
-const METER_COLOUR := Color(1.0, 0.5, 0.1)
+const METER_COLOUR := HudStyle.WARN ## hits taken: red clay, lifted to read (HudStyle)
 
 var _player: Node3D
 var _paint: BodyPaint
@@ -112,19 +112,19 @@ func _draw_meter(at: Vector2) -> void:
 	var f := clampf(_flash / FLASH_TIME, 0.0, 1.0)
 	for i in n:
 		var r := Rect2(x0 + i * (SEG_W + SEG_GAP), at.y - SEG_H * 0.5, SEG_W, SEG_H)
-		draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
+		draw_rect(r.grow(2.0), Color(HudStyle.INK, 0.7))
 		if i < _paint.hits:
 			var c := METER_COLOUR
 			if regen:
 				# Draining: the meter breathes lighter.
-				c = c.lerp(Color(1, 0.85, 0.6), 0.25 + 0.25 * sin(_pulse * 12.0))
+				c = c.lerp(HudStyle.BUTTER, 0.25 + 0.25 * sin(_pulse * 12.0))
 			if i == _paint.hits - 1 and f > 0.0:
-				c = c.lerp(Color.WHITE, f)
+				c = c.lerp(HudStyle.PAPER, f)
 				draw_rect(r.grow(2.0 * f), c)
 			else:
 				draw_rect(r, c)
 		else:
-			draw_rect(r, Color(1, 1, 1, 0.2))
+			draw_rect(r, Color(HudStyle.PAPER, 0.2))
 
 
 ## Arcs round the crosshair towards whoever hit you.

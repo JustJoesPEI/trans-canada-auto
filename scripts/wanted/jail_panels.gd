@@ -24,9 +24,11 @@ const FONT := "res://branding/fonts/Anton-Regular.ttf"
 const BACKDROP := "res://branding/jail/backdrop.jpg"
 ## The panels' art is 1200 x 760.
 const ASPECT := 760.0 / 1200.0
-const YELLOW := Color(1.0, 0.84, 0.0)
-const KEYLINE := Color(0.0, 0.0, 0.0)
-const BORDER := Color(1.0, 1.0, 1.0)
+## The palette (HudStyle): sticker gold caption cards keylined in ink, paper
+## borders, an ink ground.
+const YELLOW := HudStyle.GOLD
+const KEYLINE := HudStyle.INK
+const BORDER := HudStyle.PAPER
 
 var result: Dictionary = {}
 var _panels: Array = []
@@ -62,7 +64,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.03, 0.055)
+	bg.color = HudStyle.INK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 	var dots := TextureRect.new()
@@ -75,7 +77,7 @@ func _ready() -> void:
 	_hint.text = "ANY KEY: SKIP"
 	_hint.add_theme_font_override("font", _font)
 	_hint.add_theme_font_size_override("font_size", 18)
-	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	_hint.add_theme_color_override("font_color", Color(HudStyle.PAPER, 0.75))
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_hint.offset_left = -220
 	_hint.offset_top = -44
@@ -193,7 +195,7 @@ func _caption(text: String, sub: String, panel_w: float) -> PanelContainer:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = YELLOW
-	sb.border_color = Color.BLACK
+	sb.border_color = HudStyle.INK
 	sb.set_border_width_all(4)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
@@ -219,7 +221,7 @@ func _text(text: String, size: int, max_w: float) -> Label:
 	l.text = text
 	l.add_theme_font_override("font", _font)
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color.BLACK)
+	l.add_theme_color_override("font_color", HudStyle.INK)
 	l.add_theme_constant_override("line_spacing", -4)
 	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if w > max_w:

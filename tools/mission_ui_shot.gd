@@ -7,12 +7,14 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
 ##       godot --rendering-driver vulkan --resolution 1920x1080 --path . --script res://tools/mission_ui_shot.gd
 
+## Where the pictures go (TCA_SHOT_DIR, else /tmp/tca-shots).
+var _dir := OS.get_environment("TCA_SHOT_DIR") if OS.get_environment("TCA_SHOT_DIR") != "" else "/tmp/tca-shots"
 var _layer: CanvasLayer
 var _frame := 0
 
 
 func _initialize() -> void:
-	DirAccess.make_dir_recursive_absolute("/tmp/tca-shots")
+	DirAccess.make_dir_recursive_absolute(_dir)
 	var bg := ColorRect.new()
 	bg.color = Color(0.42, 0.42, 0.41)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -102,5 +104,5 @@ func _process(_delta: float) -> bool:
 
 func _shot(name: String) -> void:
 	var img := root.get_texture().get_image()
-	img.save_png("/tmp/tca-shots/%s.png" % name)
-	print("saved /tmp/tca-shots/%s.png" % name)
+	img.save_png(_dir.path_join("%s.png" % name))
+	print("saved %s" % _dir.path_join("%s.png" % name))

@@ -35,16 +35,25 @@ const LOADING_ART := [
 const LOADING_FIRST := 2.5
 const LOADING_HOLD := 5.0
 const LOADING_FADE := 0.8
+## The band along the bottom of the loading screen: its height, and the
+## palette's plate green, paper and sticker gold (docs/style.md), in the
+## brochure's faces.
+const LOADING_BAND := 76
+const LOADING_GREEN := Color("#1f6b45")
+const LOADING_PAPER := Color("#f2efe6")
+const LOADING_GOLD := Color("#f2c230")
+const LOADING_HEAD_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
+const LOADING_BODY_FONT := "res://branding/fonts/LiberationSans-Bold.ttf"
 ## Tips along the bottom of the loading screen, one per picture.
 const LOADING_TIPS := [
 	"Nobody on the Island locks their car. Walk up to a driver's door and press E to find out.",
 	"Space is the handbrake. The roundabouts were built for it, probably.",
 	"Your phone (P) has jobs, SpudDash and the garage. Rent's due either way.",
-	"Everyone in Charlatown knows your mother. Drive accordingly.",
+	"Level one is someone calling your mother. Level four is the federal government. Same news, bigger car.",
 	"The red on the roads isn't paint. It's the dirt. It gets on everything.",
-	"Graphics are in Settings: Low, Medium or High. Low still looks fine, eh.",
+	"Graphics are in Settings: Low, Medium or High. Low is for laptops. It's still the Island.",
 	"Tim Hardly's is open. Tim Hardly's is always open. Nobody knows who Tim is.",
-	"Wanted level: your aunt saw you. Everybody will know by supper.",
+	"Wanted level one: someone called your mother. Lose the cruiser, or sit in a car wash till she calms down.",
 	"Windows fogged up in Victoria Park? The police knock twice. They already know your father.",
 ]
 
@@ -75,6 +84,8 @@ var _version_taps := 0
 ## Holds the settings pages beside the buttons, scrolling when they're taller
 ## than the room left under the title art.
 var _settings: ScrollContainer
+## The paper card the pages are on.
+var _page_card: PanelContainer
 var _menu: Control
 var _character: Button
 var _creator: CharacterCreator
@@ -261,7 +272,7 @@ func _player() -> Node:
 ## Which page is up beside the buttons: "settings", "controls", "keys",
 ## "credits" or "" (none).
 func _settings_page(page: String) -> void:
-	_settings.visible = page != ""
+	_page_card.visible = page != ""
 	_game_settings.visible = page == "settings"
 	_controls_page.visible = page == "controls"
 	_keys.visible = page == "keys"
@@ -282,34 +293,32 @@ func _settings_page(page: String) -> void:
 ## A page's button: opens it, or closes it if it's the one up.
 func _toggle_page(page: String, shown: Control) -> void:
 	_info.text = ""
-	_settings_page("" if _settings.visible and shown.visible else page)
+	_settings_page("" if _page_card.visible and shown.visible else page)
 
 
 func _build_credits() -> VBoxContainer:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 6)
 	var lines := [
-		["Trans-Canada Auto", 22, true],
+		["Trans-Canada Auto", 34, true],
 		["%s. Made on Prince Edward Island." % ("Version " + BuildInfo.label() if BuildInfo.label()[0].is_valid_int() else BuildInfo.label().capitalize()), 19, false],
-		["Map", 22, true],
+		["Map", 28, true],
 		["Map data © OpenStreetMap contributors, under the Open Database License.", 19, false],
 		["Elevation, building heights and trees: Natural Resources Canada, HRDEM. Contains information licensed under the Open Government Licence – Canada.", 19, false],
-		["Sound and pictures", 22, true],
+		["Sound and pictures", 28, true],
 		["Engine recordings: Bryan Gold and Dramatic Cat, from the Sonniss #GameAudioGDC bundle.", 19, false],
 		["Bark texture: Poly Haven (polyhaven.com), CC0.", 19, false],
 		["Made with the Godot Engine (godotengine.org).", 19, false],
-		["The fine print", 22, true],
+		["The fine print", 28, true],
 		["Every business in the game is made up. Any likeness to a real one is a joke, and they know what they did.", 19, false],
 	]
 	for l: Array in lines:
-		var label := Label.new()
-		label.text = str(l[0])
+		var label := HudStyle.menu_heading(str(l[0]), int(l[1])) if bool(l[2]) else HudStyle.menu_label(str(l[0]), int(l[1]))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size = Vector2(560, 0)
-		label.add_theme_font_size_override("font_size", int(l[1]))
-		label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0) if bool(l[2]) else Color(0.95, 0.92, 0.85))
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-		label.add_theme_constant_override("outline_size", 4)
+		if bool(l[2]) and page.get_child_count() > 0:
+			label.custom_minimum_size.y = 44
+			label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		page.add_child(label)
 	return page
 
@@ -339,7 +348,7 @@ func _build_loading() -> void:
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_loading)
 	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.03, 0.055)
+	bg.color = Color("#161819")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading.add_child(bg)
 	for i in 2:
@@ -354,58 +363,57 @@ func _build_loading() -> void:
 	_loading_order = range(1, LOADING_ART.size())
 	_loading_order.shuffle()
 	_loading_art[1].modulate.a = 0.0
-	# A dark band along the bottom for the tip and the spinner to sit on.
-	var band := TextureRect.new()
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0))
-	grad.set_color(1, Color(0, 0, 0, 0.85))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	band.texture = gt
-	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	band.stretch_mode = TextureRect.STRETCH_SCALE
+	# A plate-green band along the bottom for the tip and the spinner, with a
+	# paper rule along its top: the brochure's footer (docs/style.md).
+	var band := ColorRect.new()
+	band.color = LOADING_GREEN
 	band.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	band.offset_top = -150
+	band.offset_top = -LOADING_BAND
 	_loading.add_child(band)
+	var rule := ColorRect.new()
+	rule.color = LOADING_PAPER
+	rule.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	rule.offset_top = -LOADING_BAND - 4
+	rule.offset_bottom = -LOADING_BAND
+	_loading.add_child(rule)
 	# The tip, bottom left.
 	_loading_tip_start = randi() % LOADING_TIPS.size()
-	_loading_tip = _loading_text(20, Color(0.98, 0.96, 0.9))
+	_loading_tip = _loading_text(20, LOADING_PAPER, LOADING_BODY_FONT)
 	_loading_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loading_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loading_tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_loading_tip.offset_left = 48
 	_loading_tip.offset_right = -420
-	_loading_tip.offset_top = -74
-	_loading_tip.offset_bottom = -26
+	_loading_tip.offset_top = -LOADING_BAND + 6
+	_loading_tip.offset_bottom = -6
 	_loading_tip.text = "TIP: " + str(LOADING_TIPS[_loading_tip_start])
 	_loading.add_child(_loading_tip)
 	# What's being built, and a spinner, bottom right.
-	_loading_label = _loading_text(20, Color(1.0, 0.84, 0.0))
+	_loading_label = _loading_text(30, LOADING_GOLD, LOADING_HEAD_FONT)
 	_loading_label.text = "STARTING\u2026"
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loading_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_loading_label.offset_left = -440
 	_loading_label.offset_right = -96
-	_loading_label.offset_top = -66
-	_loading_label.offset_bottom = -36
+	_loading_label.offset_top = -LOADING_BAND
+	_loading_label.offset_bottom = 0
 	_loading.add_child(_loading_label)
 	_loading_spinner = Control.new()
 	_loading_spinner.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_loading_spinner.offset_left = -78
 	_loading_spinner.offset_right = -46
-	_loading_spinner.offset_top = -67
-	_loading_spinner.offset_bottom = -35
+	_loading_spinner.offset_top = -LOADING_BAND * 0.5 - 16.0
+	_loading_spinner.offset_bottom = -LOADING_BAND * 0.5 + 16.0
 	_loading_spinner.draw.connect(_draw_spinner)
 	_loading.add_child(_loading_spinner)
 
 
-func _loading_text(size: int, colour: Color) -> Label:
+func _loading_text(size: int, colour: Color, face: String) -> Label:
 	var l := Label.new()
+	l.add_theme_font_override("font", load(face) as Font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", 6)
 	return l
 
 
@@ -414,8 +422,8 @@ func _draw_spinner() -> void:
 	var c := _loading_spinner.size / 2.0
 	var r := minf(c.x, c.y) - 3.0
 	var a := _loading_time * TAU * 0.9
-	_loading_spinner.draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.18), 5.0, true)
-	_loading_spinner.draw_arc(c, r, a, a + TAU * 0.7, 40, Color(1, 1, 1, 0.95), 5.0, true)
+	_loading_spinner.draw_arc(c, r, 0.0, TAU, 48, Color(LOADING_PAPER, 0.22), 5.0, true)
+	_loading_spinner.draw_arc(c, r, a, a + TAU * 0.7, 40, LOADING_PAPER, 5.0, true)
 
 
 ## Turn the spinner, and every few seconds fade to the next loading picture
@@ -448,7 +456,8 @@ func _build() -> void:
 	_layer.layer = 80
 	add_child(_layer)
 	_shade = ColorRect.new()
-	_shade.color = Color(0.04, 0.03, 0.055, 0.55)
+	# The town shows through, a little dimmed (the menu is over it).
+	_shade.color = Color(HudStyle.INK, 0.42)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(_shade)
@@ -456,6 +465,8 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 64)
+	# Paper cards and road-sign buttons (HudStyle).
+	margin.theme = HudStyle.menu_theme()
 	_layer.add_child(margin)
 	_menu = margin
 	var column := VBoxContainer.new()
@@ -479,13 +490,19 @@ func _build() -> void:
 	row.add_child(_panel)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# The pages are on a paper card (the brochure), beside the signs.
+	_page_card = PanelContainer.new()
+	_page_card.add_theme_stylebox_override("panel", HudStyle.paper_card(28))
+	_page_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_card.visible = false
+	row.add_child(_page_card)
 	_settings = ScrollContainer.new()
 	_settings.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings.follow_focus = true
-	_settings.visible = false
-	row.add_child(_settings)
-	var pages := VBoxContainer.new()
+	_page_card.add_child(_settings)
+	var pages := MarginContainer.new()
+	pages.add_theme_constant_override("margin_right", 14) # room for the scroll bar
 	_settings.add_child(pages)
 	_game_settings = GameSettingsPanel.new()
 	_game_settings.visible = false
@@ -519,19 +536,18 @@ func _build() -> void:
 		_button("Quit", func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",
 				get_tree().quit))
-	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 18)
-	_info.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	_info.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_info.add_theme_constant_override("outline_size", 4)
+	_info = HudStyle.label(18)
 	column.add_child(_info)
-	# Which build this is, small in the bottom-right corner.
-	var version := Label.new()
+	# Which build this is, small in the bottom-right corner: the plate's
+	# renewal sticker.
+	var version := HudStyle.label(17, true, HudStyle.INK, false)
 	version.text = BuildInfo.label()
-	version.add_theme_font_size_override("font_size", 16)
-	version.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85, 0.75))
-	version.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	version.add_theme_constant_override("outline_size", 4)
+	var sticker := HudStyle.keycap()
+	sticker.content_margin_left = 10
+	sticker.content_margin_right = 10
+	sticker.content_margin_top = 2
+	sticker.content_margin_bottom = 1
+	version.add_theme_stylebox_override("normal", sticker)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -544,18 +560,8 @@ func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(320, 52)
-	b.add_theme_font_size_override("font_size", 24)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92) # the wordmark's black box
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95) # maple leaf red
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	# A road sign: plate green, paper border, gold edge when picked.
+	HudStyle.sign_button(b, 24)
 	b.pressed.connect(action)
 	_panel.add_child(b)
 	return b

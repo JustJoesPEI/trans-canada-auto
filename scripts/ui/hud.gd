@@ -32,12 +32,13 @@ const HELP_FADE := 1.5
 ## px from the screen's edges.
 const EDGE := Vector2(24, 18)
 ## The armour bar's plates, and how long a broken one flashes (s).
-const ARMOUR_COLOUR := Color(0.55, 0.82, 1.0)
+const ARMOUR_COLOUR := Color("#9ab1cd") ## slate, lifted to read on the road
 const ARMOUR_FLASH := 0.6
 
 var _world: WorldBuilder
 var _player: Node3D
 var _street: Label
+var _street_sign: PanelContainer
 var _heading: Label
 var _street_name := ""
 var _street_fade := 1.0
@@ -466,16 +467,27 @@ static func _panel_style() -> StyleBoxFlat:
 
 # --- building ----------------------------------------------------------------------------------
 
-## Top left: the street in Bebas Neue, the way you're heading under it in
+## Top left: the street on a green street-name sign (Bebas Neue, paper
+## letters, the thin paper border), the way you're heading under it in
 ## gold, and the key hints under those.
 func _build_street() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", 4)
 	add_child(col)
 	col.position = EDGE
-	_street = HudStyle.label(34, true)
-	col.add_child(_street)
+	_street_sign = PanelContainer.new()
+	_street_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_street_sign.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var blade := HudStyle.sign_panel()
+	blade.content_margin_top = 1
+	blade.content_margin_bottom = 0
+	blade.content_margin_left = 12
+	blade.content_margin_right = 12
+	_street_sign.add_theme_stylebox_override("panel", blade)
+	col.add_child(_street_sign)
+	_street = HudStyle.label(32, true, HudStyle.PAPER, false)
+	_street_sign.add_child(_street)
 	_heading = HudStyle.label(15, true, HudStyle.ACCENT)
 	_heading.add_theme_constant_override("outline_size", 4)
 	col.add_child(_heading)
@@ -539,7 +551,7 @@ func _build_money() -> void:
 	_money_delta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_money_delta.modulate.a = 0.0
 	row.add_child(_money_delta)
-	_money = HudStyle.label(36, true, Color(0.93, 0.97, 0.9))
+	_money = HudStyle.label(36, true)
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_money)
 	var gs := get_tree().root.get_node_or_null("GameState")
@@ -560,14 +572,19 @@ func _on_money(amount: int) -> void:
 
 func _build_prompt() -> void:
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.add_theme_stylebox_override("panel", HudStyle.panel())
+	# A road sign: green, the paper border, the key on its gold sticker.
+	var board := HudStyle.sign_panel()
+	board.content_margin_left = 8
+	board.content_margin_top = 7
+	board.content_margin_bottom = 7
+	_prompt_panel.add_theme_stylebox_override("panel", board)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_prompt_panel.add_child(row)
 	_prompt_key = HudStyle.key_label("", 20)
 	row.add_child(_prompt_key)
-	_prompt_text = Label.new()
-	_prompt_text.add_theme_font_size_override("font_size", 20)
+	_prompt_text = HudStyle.label(20, false, HudStyle.PAPER, false)
+	_prompt_text.add_theme_font_override("font", HudStyle.body_font())
 	row.add_child(_prompt_text)
 	add_child(_prompt_panel)
 	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
@@ -609,10 +626,10 @@ func _build_speed() -> void:
 	_gear = Label.new()
 	_gear.add_theme_font_override("font", HudStyle.heading_font())
 	_gear.add_theme_font_size_override("font_size", 24)
-	_gear.add_theme_color_override("font_color", Color(0.1, 0.1, 0.1))
+	_gear.add_theme_color_override("font_color", HudStyle.INK)
 	var gb := StyleBoxFlat.new()
 	gb.bg_color = HudStyle.ACCENT
-	gb.set_corner_radius_all(5)
+	gb.set_corner_radius_all(4)
 	gb.content_margin_left = 8
 	gb.content_margin_right = 8
 	_gear.add_theme_stylebox_override("normal", gb)
@@ -631,13 +648,14 @@ func _build_speed() -> void:
 	_speed_unit.add_theme_font_override("font", HudStyle.heading_font())
 	_speed_unit.add_theme_font_size_override("font_size", 17)
 	_speed_unit.add_theme_color_override("font_color", HudStyle.DIM)
+	_speed.add_theme_color_override("font_color", HudStyle.TEXT)
 	_speed_unit.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_speed_unit)
 	_speed_bar = Control.new()
 	_speed_bar.custom_minimum_size = Vector2(170, 5)
 	_speed_bar.draw.connect(func() -> void:
 		var s := _speed_bar.size
-		_speed_bar.draw_rect(Rect2(Vector2.ZERO, s), Color(1, 1, 1, 0.12))
+		_speed_bar.draw_rect(Rect2(Vector2.ZERO, s), Color(HudStyle.PAPER, 0.14))
 		var f := clampf(_speed_kmh / 120.0, 0.0, 1.0)
 		_speed_bar.draw_rect(Rect2(Vector2.ZERO, Vector2(s.x * f, s.y)), HudStyle.ACCENT.lerp(HudStyle.WARN, smoothstep(0.6, 1.0, f))))
 	col.add_child(_speed_bar)
@@ -690,7 +708,7 @@ func _build_crosshair() -> void:
 		if _tick_time > 0.0:
 			# The hit tick: four short marks round the ring, white on a
 			# person, grey on a car, bigger and orange for an out.
-			var tick := Color(1.0, 0.55, 0.15) if _tick_out else (Color(1.0, 0.9, 0.2) if _tick_head else (Color(1, 1, 1) if _tick_kind == "person" else Color(0.75, 0.78, 0.8)))
+			var tick := HudStyle.WARN if _tick_out else (HudStyle.GOLD if _tick_head else (HudStyle.PAPER if _tick_kind == "person" else HudStyle.DIM))
 			var r0 := _ring + (4.0 if not _tick_out else 5.0)
 			var r1 := _ring + (10.0 if not _tick_out else 16.0) + (3.0 if _tick_head else 0.0)
 			for k in 4:
@@ -733,7 +751,7 @@ func _build_paint() -> void:
 			else:
 				_armour.draw_rect(r, ARMOUR_COLOUR if i < _plates else Color(1, 1, 1, 0.2)))
 	add_child(_armour)
-	_out = HudStyle.label(72, true, Color(1.0, 0.55, 0.15))
+	_out = HudStyle.label(72, true, HudStyle.WARN)
 	_out.add_theme_constant_override("outline_size", 10)
 	add_child(_out)
 	_out.text = "OUT"
@@ -757,8 +775,10 @@ func _build_weapon() -> void:
 	_weapon_name.add_theme_font_override("font", HudStyle.heading_font())
 	_weapon_name.add_theme_font_size_override("font_size", 28)
 	row.add_child(_weapon_name)
+	_weapon_name.add_theme_color_override("font_color", HudStyle.TEXT)
 	_weapon_ammo = Label.new()
-	_weapon_ammo.add_theme_font_size_override("font_size", 20)
+	_weapon_ammo.add_theme_font_override("font", HudStyle.body_font())
+	_weapon_ammo.add_theme_font_size_override("font_size", 19)
 	_weapon_ammo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_weapon_ammo)
 	_bottom_right.add_child(_weapon_panel)
@@ -773,7 +793,7 @@ func _build_card() -> void:
 	_card.add_theme_constant_override("separation", 3)
 	_card_keys = _hint_label()
 	_card.add_child(_card_keys)
-	_card_status = HudStyle.label(13, false, Color(0.8, 0.92, 1.0, 0.9))
+	_card_status = HudStyle.label(13, false, HudStyle.DIM)
 	_card_status.add_theme_constant_override("outline_size", 4)
 	_card.add_child(_card_status)
 	add_child(_card)
@@ -783,11 +803,15 @@ func _build_card() -> void:
 	_card.visible = false
 
 
-## Over the minimap: the waypoint's name and how far along the streets;
-## and beside it, the key for the map.
+## Over the minimap: the waypoint's name and how far along the streets, on
+## a green guide sign (navigation); and beside it, the key for the map.
 func _build_waypoint() -> void:
 	_waypoint = PanelContainer.new()
-	_waypoint.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.WAYPOINT))
+	var board := HudStyle.sign_panel()
+	board.content_margin_left = 10
+	board.content_margin_top = 8
+	board.content_margin_bottom = 8
+	_waypoint.add_theme_stylebox_override("panel", board)
 	_waypoint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
@@ -804,26 +828,26 @@ func _build_waypoint() -> void:
 	var tcol := VBoxContainer.new()
 	tcol.add_theme_constant_override("separation", -4)
 	row.add_child(tcol)
-	_turn_dist = HudStyle.label(30, true, Color.WHITE, false)
+	_turn_dist = HudStyle.label(30, true, HudStyle.PAPER, false)
 	tcol.add_child(_turn_dist)
-	_turn_text = HudStyle.label(16, false, Color.WHITE, false)
+	_turn_text = HudStyle.label(16, false, HudStyle.PAPER, false)
 	_turn_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_turn_text.custom_minimum_size.x = 230
 	tcol.add_child(_turn_text)
 	var line := ColorRect.new()
-	line.color = Color(1, 1, 1, 0.1)
+	line.color = Color(HudStyle.PAPER, 0.3)
 	line.custom_minimum_size.y = 1
 	col.add_child(line)
 	# Where it's going, and how far in all.
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	col.add_child(foot)
-	_waypoint_name = HudStyle.label(17, true, HudStyle.WAYPOINT.lightened(0.35), false)
+	_waypoint_name = HudStyle.label(18, true, HudStyle.PAPER, false)
 	_waypoint_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_waypoint_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_waypoint_name.custom_minimum_size.x = 150
 	foot.add_child(_waypoint_name)
-	_waypoint_dist = HudStyle.label(15, false, HudStyle.DIM, false)
+	_waypoint_dist = HudStyle.label(15, false, Color(HudStyle.PAPER, 0.8), false)
 	foot.add_child(_waypoint_dist)
 	add_child(_waypoint)
 	_waypoint.visible = false
@@ -832,7 +856,7 @@ func _build_waypoint() -> void:
 	_map_hint.add_theme_constant_override("separation", 6)
 	_map_key = HudStyle.key_label(key_for("map"), 14)
 	_map_hint.add_child(_map_key)
-	var t := HudStyle.label(15, true, Color(1, 1, 1, 0.85))
+	var t := HudStyle.label(16, true)
 	t.text = "Map"
 	_map_hint.add_child(t)
 	add_child(_map_hint)
@@ -889,8 +913,8 @@ func _update_turn() -> void:
 func _draw_turn() -> void:
 	var c := _turn_icon.size * 0.5
 	var kind := str(_turn.get("turn", ""))
-	var col := Color.WHITE
-	_turn_icon.draw_circle(c, 21.0, Color(HudStyle.WAYPOINT, 0.28))
+	var col := HudStyle.PAPER
+	_turn_icon.draw_circle(c, 21.0, Color(HudStyle.PAPER, 0.14))
 	if kind in ["arrive", "off", "address", ""]:
 		MapIcons.pin(_turn_icon, c + Vector2(0, 11), 1.3)
 		return
@@ -898,7 +922,7 @@ func _draw_turn() -> void:
 	var pts := PackedVector2Array()
 	var tip_dir := Vector2.UP
 	if kind == "roundabout":
-		_turn_icon.draw_arc(c + Vector2(0, -2), 7.0, 0.0, TAU, 24, Color(1, 1, 1, 0.55), 3.0, true)
+		_turn_icon.draw_arc(c + Vector2(0, -2), 7.0, 0.0, TAU, 24, Color(HudStyle.PAPER, 0.55), 3.0, true)
 		pts = PackedVector2Array([c + Vector2(0, 16), c + Vector2(0, 5)])
 		_turn_icon.draw_polyline(pts, col, w, true)
 		var a := float(_turn.get("angle", 0.0))
@@ -968,7 +992,7 @@ func _draw_marker() -> void:
 				t = minf(t, (inner.size[axis] * 0.5) / absf(dir[axis]))
 		p = mid + dir * t
 		var side := dir.orthogonal()
-		_marker.draw_colored_polygon(PackedVector2Array([p + dir * 14.0, p - dir * 4.0 + side * 10.0, p - dir * 4.0 - side * 10.0]), Color(0, 0, 0, 0.6))
+		_marker.draw_colored_polygon(PackedVector2Array([p + dir * 14.0, p - dir * 4.0 + side * 10.0, p - dir * 4.0 - side * 10.0]), HudStyle.WAYPOINT_EDGE)
 		_marker.draw_colored_polygon(PackedVector2Array([p + dir * 11.0, p - dir * 2.0 + side * 7.5, p - dir * 2.0 - side * 7.5]), HudStyle.WAYPOINT)
 		p -= dir * 26.0
 	else:
@@ -976,15 +1000,15 @@ func _draw_marker() -> void:
 		var d := PackedVector2Array([p + Vector2(0, -11), p + Vector2(9, 0), p + Vector2(0, 11), p + Vector2(-9, 0)])
 		var o := d.duplicate()
 		o.append(d[0])
-		_marker.draw_polyline(o, Color(0, 0, 0, 0.8), 4.0, true)
+		_marker.draw_polyline(o, HudStyle.WAYPOINT_EDGE, 4.0, true)
 		_marker.draw_colored_polygon(d, HudStyle.WAYPOINT)
-		_marker.draw_circle(p, 3.0, Color.WHITE)
+		_marker.draw_circle(p, 3.0, HudStyle.PAPER)
 		p += Vector2(0, 30)
 	var text := HudStyle.distance_text(gps.remaining)
 	var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 	var at2 := p + Vector2(-size.x * 0.5, 6.0 if edge else 0.0)
-	_marker.draw_string_outline(font, at2, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
-	_marker.draw_string(font, at2, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+	_marker.draw_string_outline(font, at2, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, HudStyle.OUTLINE)
+	_marker.draw_string(font, at2, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, HudStyle.TEXT)
 
 
 func setup(world: WorldBuilder, player: Node3D) -> void:
@@ -1026,7 +1050,7 @@ func _process(delta: float) -> void:
 	# The street name fades in when it changes.
 	if _street_fade < 1.0:
 		_street_fade = minf(1.0, _street_fade + delta * 3.0)
-		_street.modulate.a = _street_fade
+		_street_sign.modulate.a = _street_fade
 	# Money counts up (or down) to what it is.
 	var gs := get_tree().root.get_node_or_null("GameState")
 	if gs != null:
@@ -1054,7 +1078,8 @@ func _process(delta: float) -> void:
 		_street_name = s
 		_street.text = s
 		_street_fade = 0.0
-		_street.modulate.a = 0.0
+		_street_sign.modulate.a = 0.0
+		_street_sign.visible = s != ""
 	var face := -_player.global_basis.z
 	var car: Variant = _player.get("vehicle")
 	if car is Node3D:

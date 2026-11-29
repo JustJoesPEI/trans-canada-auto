@@ -202,6 +202,7 @@ static func prepare() -> void:
 	ShadowProxy.for_mesh(_xwalk_board)
 	if BuildingGenerator.facade_relief:
 		StreetClutter.prepare()
+	StreetClutter.prepare_drains()
 	PlacedProps.prepare()
 	PlacedSigns.prepare()
 	BusStopSigns.prepare()
@@ -252,6 +253,7 @@ func build() -> Node3D:
 		# Stalls first: the cars in busy lots park with the curbside ones.
 		_parking_stalls(root)
 		_curb_parking(root)
+		StreetClutter.new(self).drains(root)
 		_dealer_lots(root)
 		_fences(root)
 		_median_lights(root)
@@ -634,7 +636,9 @@ static func _in_any(p: Vector2, rings: Array[PackedVector2Array]) -> bool:
 # --- street name signs ------------------------------------------------------------------
 
 static func short_name(street: String) -> String:
-	return street.replace(" Street", " St").replace(" Avenue", " Ave").replace(" Road", " Rd")
+	return (street.replace(" Street", " St").replace(" Avenue", " Ave").replace(" Road", " Rd")
+		.replace(" Crescent", " Cres").replace(" Drive", " Dr").replace(" Court", " Crt")
+		.replace(" Boulevard", " Blvd").replace(" Lane", " Ln").replace(" Place", " Pl"))
 
 
 func _street_name_signs(root: Node3D) -> void:
@@ -704,8 +708,11 @@ func _name_blade(post: Node3D, street: String, dir: Vector2, y: float) -> void:
 	for side: float in [1.0, -1.0]:
 		var label := Label3D.new()
 		label.text = short_name(street)
+		label.font = PlacedSigns.SIGN_FONT
 		label.font_size = 64
-		label.pixel_size = 0.004
+		# Fit the blade (1.5 m, a margin each end): long names come down a
+		# size rather than run off the end.
+		label.pixel_size = minf(0.004, 1.32 / (maxf(1.0, label.text.length()) * 64.0 * 0.6))
 		label.outline_size = 0
 		label.modulate = Color(0.95, 0.97, 0.95)
 		label.double_sided = false
@@ -1244,7 +1251,11 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 			var b := turn.scaled(Vector3(vx, vy, vx))
 			var k := int(absf(p.x * 5.0 + p.y * 3.0))
 			trunk_xforms[k % trunk_xforms.size()].append(Transform3D(b, at))
-			light_xforms[k % light_xforms.size()].append(Transform3D(b, at + Vector3(0, CROWN_Y * vy, 0)))
+			# A wide, low tree's crown squashed flat reads as an acacia: keep
+			# it at least 0.8 as tall as wide, its top where the survey has it.
+			var cy := maxf(vy, vx * 0.8)
+			var mid := maxf((CROWN_Y + 2.7) * vy - 2.7 * cy, 2.7 * cy + 2.2)
+			light_xforms[k % light_xforms.size()].append(Transform3D(turn.scaled(Vector3(vx, cy, vx)), at + Vector3(0, mid, 0)))
 		if not lod:
 			trunk_spots.append(at)
 
@@ -1497,14 +1508,16 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 	var wood := MeshKit.new()
 	var kit := MeshKit.new()
 	kit.use_color = true
-	var radii := Vector3(2.4, 1.9, 2.4) * grow
+	# An Island maple or elm: a tall, round oval that hangs low, not a flat
+	# umbrella on a bare pole (the savanna look).
+	var radii := Vector3(2.3, 2.7, 2.3) * grow
 	var hue := Color(leaf.r, leaf.g, leaf.b) / maxf(0.01, leaf.get_luminance())
 	var spots: Array[Vector4] = [] # clump centre and size
 	var base_angle := rng.randf() * TAU
 	for p in primaries:
 		var a := base_angle + TAU * float(p) / float(primaries) + rng.randf_range(-0.4, 0.4)
-		var start := Vector3(cos(a) * 0.6, -1.3, sin(a) * 0.6)
-		var dir := Vector3(cos(a), rng.randf_range(0.1, 0.9), sin(a)).normalized()
+		var start := Vector3(cos(a) * 0.4, -2.1, sin(a) * 0.4)
+		var dir := Vector3(cos(a), rng.randf_range(0.0, 1.1), sin(a)).normalized()
 		var end := dir * radii * rng.randf_range(0.7, 0.85)
 		_limb(wood, start, end, 0.07 * grow, 0.035 * grow)
 		spots.append(Vector4(end.x, end.y, end.z, rng.randf_range(1.1, 1.4)))
@@ -1525,9 +1538,14 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 	for k in 5:
 		var inner := Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.5, 0.5)) * radii
 		spots.append(Vector4(inner.x, inner.y, inner.z, rng.randf_range(1.1, 1.4)))
+	# A skirt low down, so the crown's underside is rounded, not cut flat.
+	for k in 4:
+		var a := base_angle + TAU * (float(k) + 0.5) / 4.0
+		var low := Vector3(cos(a) * 0.75, -0.55, sin(a) * 0.75) * radii
+		spots.append(Vector4(low.x, low.y, low.z, rng.randf_range(1.0, 1.3)))
 	for k in 5:
 		var a := rng.randf() * TAU
-		var top := Vector3(cos(a) * 0.8, 0.85, sin(a) * 0.8) * radii
+		var top := Vector3(cos(a) * 0.55, 0.85, sin(a) * 0.55) * radii
 		spots.append(Vector4(top.x, top.y, top.z, rng.randf_range(1.2, 1.5)))
 	for sp in spots:
 		var c := Vector3(sp.x, sp.y, sp.z)
@@ -1538,7 +1556,7 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 		# Shade: darker low down and further in; a little hue per clump.
 		var lift := clampf((c.y / radii.y + 1.0) * 0.5, 0.0, 1.0)
 		var depth := clampf(c.length() / radii.x, 0.0, 1.0)
-		var shade := (0.35 + 0.45 * lift + 0.3 * depth) * rng.randf_range(0.9, 1.1)
+		var shade := (0.35 + 0.45 * lift + 0.3 * depth) * rng.randf_range(0.96, 1.04)
 		kit.color = Color(lerpf(1.0, hue.r, 0.25), lerpf(1.0, hue.g, 0.25), lerpf(1.0, hue.b, 0.25)) * shade
 		for axis in 3:
 			var u: Vector3 = basis[(axis + 1) % 3] * size * 0.5
@@ -1679,10 +1697,12 @@ static func _card_spruce(variant: int, needle: Color, mat: Material, bark: Mater
 							if kit.verts[m] == corners[q]:
 								kit.colors[m] = cols[q]
 	# The leader at the very top: two crossed upright cards.
-	var top := Vector3(0, height - 0.9, 0)
+	# Short and slim, its foot inside the top whorl, so it reads as the
+	# tree's tip and not a card stuck on top.
+	var top := Vector3(0, height - 1.4, 0)
 	for c in 2:
-		var wv := (Vector3.RIGHT if c == 0 else Vector3.BACK) * 0.35
-		var tipv := top + Vector3.UP * 1.3
+		var wv := (Vector3.RIGHT if c == 0 else Vector3.BACK) * 0.22
+		var tipv := top + Vector3.UP * 1.0
 		kit.color = tint.srgb_to_linear()
 		kit.quad(top - wv, top + wv, tipv + wv, tipv - wv, Vector3.BACK if c == 0 else Vector3.RIGHT,
 			Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
@@ -1753,19 +1773,49 @@ static func _lamp_mesh(mats: Materials) -> ArrayMesh:
 
 
 ## A hanging basket of summer flowers, its bottom at `at`: a dark coir
-## bowl, a mound of green, and bands of red, pink and purple petunias
-## spilling over the rim.
+## bowl and a mound of green over the rim, clumps trailing down its sides,
+## dotted with petunias (red, pink, purple and white).
 static func _hanging_basket(kit: MeshKit, at: Vector3) -> void:
 	var start := kit.verts.size()
-	kit.color = Color(0.2, 0.16, 0.11).srgb_to_linear()
-	_lathe(kit, [[0.0, 0.0], [0.12, 0.02], [0.2, 0.12], [0.24, 0.24]], 8)
-	var bands := [[Color(0.75, 0.12, 0.2), [[0.24, 0.2], [0.33, 0.24], [0.34, 0.32]]],
-		[Color(0.3, 0.5, 0.2), [[0.34, 0.32], [0.3, 0.4]]],
-		[Color(0.85, 0.4, 0.62), [[0.3, 0.4], [0.24, 0.48]]],
-		[Color(0.45, 0.22, 0.6), [[0.24, 0.48], [0.12, 0.55], [0.0, 0.57]]]]
-	for b: Array in bands:
-		kit.color = (b[0] as Color).srgb_to_linear()
-		_lathe(kit, b[1], 8)
+	kit.color = Color(0.25, 0.2, 0.14).srgb_to_linear()
+	_lathe(kit, [[0.0, 0.0], [0.12, 0.02], [0.2, 0.12], [0.24, 0.22]], 8)
+	var green := Color(0.24, 0.4, 0.17).srgb_to_linear()
+	kit.color = green
+	var mound := [[0.24, 0.2], [0.31, 0.25], [0.33, 0.33], [0.28, 0.43], [0.15, 0.5], [0.0, 0.52]]
+	_lathe(kit, mound, 8)
+	var petals := [Color(0.78, 0.12, 0.2), Color(0.88, 0.45, 0.66), Color(0.5, 0.25, 0.62), Color(0.95, 0.93, 0.9)]
+	var spots: Array[Array] = [] ## [centre, outward normal]
+	for k in 7:
+		var a := TAU * (float(k) + 0.3) / 7.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var drop := 0.08 + 0.05 * float(k % 3)
+		var c := d * 0.28 + Vector3.UP * (0.2 - drop)
+		var s := kit.verts.size()
+		kit.color = green
+		_lathe(kit, [[0.0, 0.0], [0.05, 0.02], [0.065, drop * 0.6], [0.045, drop + 0.06], [0.0, drop + 0.08]], 5)
+		var v := kit.verts
+		for i in range(s, v.size()):
+			v[i] += c
+		kit.verts = v
+		spots.append([c + d * 0.065 + Vector3.UP * drop * 0.4, (d + Vector3.UP * 0.2).normalized()])
+	for k in 30:
+		var a := TAU * float(k) * 0.381966
+		var h := 0.24 + 0.26 * fposmod(float(k) * 0.618, 1.0)
+		var r := 0.0
+		for i in mound.size() - 1:
+			var y0: float = mound[i][1]
+			var y1: float = mound[i + 1][1]
+			if h >= y0 and h <= y1:
+				r = lerpf(float(mound[i][0]), float(mound[i + 1][0]), (h - y0) / (y1 - y0))
+		var d := Vector3(cos(a), 0.0, sin(a))
+		spots.append([d * (r + 0.012) + Vector3.UP * h, (d + Vector3.UP * (h - 0.3) * 3.0).normalized()])
+	for k in spots.size():
+		var c: Vector3 = spots[k][0]
+		var n: Vector3 = spots[k][1]
+		var u := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized().rotated(n, float(k) * 0.7) * 0.045
+		var w := n.cross(u).normalized() * 0.045
+		kit.color = (petals[k % petals.size()] as Color).srgb_to_linear()
+		kit.quad(c - u - w, c + u - w, c + u + w, c - u + w, n)
 	var v := kit.verts
 	for i in range(start, v.size()):
 		v[i] += at

@@ -225,7 +225,7 @@ const MODELS := {
 		"brand": "Dodgy",
 		"model": "Rammer 1500",
 		"kind": "Crew cab pickup, four-wheel drive",
-		"blurb": "A crew cab pickup with a big Hemi and a short box. Tall, heavy and quicker than it has any right to be.",
+		"blurb": "A crew cab pickup with a big V8 and a short box. Tall, heavy and quicker than it has any right to be.",
 		"colours": ["#1a1a1c", "#e8e8e6", "#7d1a1d", "#5a5d61", "#24364f"],
 		"price": 52000,
 		"shape": {
@@ -691,7 +691,7 @@ const MODELS := {
 		"model": "Roadmeister Estate",
 		"kind": "Full-size station wagon, rear-wheel drive",
 		"price": 29000,
-		"blurb": "Five and a half metres of wagon, fake wood down both sides and a Corvette's V8 under the hood. The family's whole summer fits in the back.",
+		"blurb": "Five and a half metres of wagon, fake wood down both sides and a sports car's V8 under the hood. The family's whole summer fits in the back.",
 		"colours": ["#2a3550", "#5a1e22", "#e6e2d6", "#3b4a3a", "#8c8f93"],
 		"shape": {
 			"length": 5.5, "width": 2.0, "height": 1.53, "wheel_radius": 0.34, "wheel_width": 0.23,

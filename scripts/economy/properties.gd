@@ -87,7 +87,7 @@ func setup(e: Economy) -> void:
 	_refresh_marks()
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("garage", "Garage", Color(0.4, 0.7, 0.45), _build_tab)
+		phone.add_app("garage", "Garage", HudStyle.SEA_GLASS, _build_tab)
 
 
 # --- where things are ---------------------------------------------------------------------

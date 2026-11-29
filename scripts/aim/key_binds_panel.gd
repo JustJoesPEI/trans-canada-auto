@@ -19,8 +19,7 @@ var _back: Button
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	var title := _label("Keyboard and mouse", 22)
-	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0))
+	var title := HudStyle.menu_heading("Keyboard and mouse")
 	add_child(title)
 	_note = _label("Pick a row, then press the new key or mouse button. Esc keeps the old one.", 16)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -102,35 +101,17 @@ func _name(id: String) -> String:
 
 
 func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
+	return HudStyle.menu_label(text, size)
 
 
-## A button in the menu's style (black box, red when picked), as in
-## AimSettingsPanel, a touch smaller so the list fits.
+## A button in the menu's style, as in AimSettingsPanel, a touch smaller
+## so the list fits.
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(ROW_WIDTH, 34)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 18)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92)
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 14
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	HudStyle.sign_button(b, 17, true)
 	b.pressed.connect(action)
 	add_child(b)
 	return b

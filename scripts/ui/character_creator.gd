@@ -13,10 +13,6 @@ extends Control
 
 signal closed(saved: bool)
 
-const GREEN := Color(0.12, 0.36, 0.24, 0.92)
-const CLAY := Color(0.71, 0.28, 0.17, 0.95)
-const CREAM := Color(0.95, 0.92, 0.85)
-const PANEL := Color(0.05, 0.14, 0.09, 0.9)
 
 ## What a top's second colour is, by kind (tops not listed don't use one).
 const TRIM_NAMES := {"tshirt": "Collar", "hoodie": "Cuffs", "flannel": "Check", "bomber": "Knit bands",
@@ -80,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.08, 0.05, 0.7)
+	shade.color = Color(HudStyle.INK, 0.62)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -88,6 +84,8 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
+	# The menu's look (HudStyle): the choices on a paper card, road-sign buttons.
+	margin.theme = HudStyle.menu_theme()
 	add_child(margin)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
@@ -98,14 +96,12 @@ func _build() -> void:
 	left.custom_minimum_size = Vector2(540, 0)
 	left.add_theme_constant_override("separation", 12)
 	row.add_child(left)
-	left.add_child(_label("Your Character", 34))
+	var heading := HudStyle.label(46, true)
+	heading.text = "Your Character"
+	left.add_child(heading)
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var pstyle := StyleBoxFlat.new()
-	pstyle.bg_color = PANEL
-	pstyle.set_corner_radius_all(8)
-	pstyle.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", pstyle)
+	panel.add_theme_stylebox_override("panel", HudStyle.paper_card(18))
 	left.add_child(panel)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -118,9 +114,9 @@ func _build() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	left.add_child(bar)
-	bar.add_child(_button("Randomize", _randomize, Vector2(128, 48)))
-	bar.add_child(_button("Reset", _reset, Vector2(100, 48)))
-	bar.add_child(_button("Cancel", func() -> void: _close(false), Vector2(110, 48)))
+	bar.add_child(HudStyle.sign_button(_button("Randomize", _randomize, Vector2(128, 48)), 20, true))
+	bar.add_child(HudStyle.sign_button(_button("Reset", _reset, Vector2(100, 48)), 20, true))
+	bar.add_child(HudStyle.sign_button(_button("Cancel", func() -> void: _close(false), Vector2(110, 48)), 20, true))
 	bar.add_child(_button("Done", func() -> void: _close(true), Vector2(150, 48)))
 
 	# Right: the preview, a little world of its own.
@@ -143,7 +139,9 @@ func _build() -> void:
 	right.add_child(under)
 	_walk_button = _button("Walk", _toggle_walk, Vector2(140, 44))
 	under.add_child(_walk_button)
-	under.add_child(_label("Drag to turn", 18))
+	var drag := HudStyle.label(18)
+	drag.text = "Drag to turn"
+	under.add_child(drag)
 
 
 func _build_stage() -> void:
@@ -277,8 +275,7 @@ func _changed(rebuild := false) -> void:
 
 
 func _section(title: String) -> void:
-	var l := _label(title, 22)
-	l.add_theme_color_override("font_color", Color(0.98, 0.78, 0.45))
+	var l := HudStyle.menu_heading(title, 28)
 	_list.add_child(l)
 
 
@@ -306,9 +303,9 @@ func _choice(title: String, key: String, names: Array, index: int, set_index: Ca
 		if not rebuild:
 			index = i
 			value.text = str(names[i])
-	var prev := _button("<", func() -> void: step.call(-1), Vector2(44, 40))
+	var prev := HudStyle.sign_button(_button("<", func() -> void: step.call(-1), Vector2(44, 40)), 20, true)
 	prev.set_meta("key", key + "<")
-	var next := _button(">", func() -> void: step.call(1), Vector2(44, 40))
+	var next := HudStyle.sign_button(_button(">", func() -> void: step.call(1), Vector2(44, 40)), 20, true)
 	next.set_meta("key", key + ">")
 	row.add_child(prev)
 	row.add_child(value)
@@ -361,9 +358,10 @@ func _swatches(title: String, key: String, colours: Array, current: Color, set_c
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = c
 			sb.set_corner_radius_all(4)
-			var lit: bool = chosen or state != "normal"
-			sb.set_border_width_all(3 if chosen else (2 if lit else 1))
-			sb.border_color = Color(1, 1, 1) if chosen else (Color(0.98, 0.78, 0.45) if lit else Color(0, 0, 0, 0.5))
+			# Chosen: an ink ring; picked: the gold one (HudStyle.FOCUS).
+			var lit: bool = state != "normal"
+			sb.set_border_width_all(3 if chosen or lit else 1)
+			sb.border_color = HudStyle.FOCUS if lit else (HudStyle.INK if chosen else Color(HudStyle.INK, 0.3))
 			b.add_theme_stylebox_override(state, sb)
 		b.pressed.connect(func() -> void:
 			set_colour.call(c)
@@ -439,32 +437,18 @@ func _on_preview_input(event: InputEvent) -> void:
 # --- widgets ---------------------------------------------------------------------------
 
 func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", CREAM)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	l.add_theme_constant_override("outline_size", 3)
+	var l := HudStyle.menu_label(text, size)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l
 
 
+## A road-sign button (HudStyle.sign_button); the quieter ones are made
+## paper where they're made.
 func _button(text: String, action: Callable, min_size: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", 20)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = GREEN
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = CLAY
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	HudStyle.sign_button(b, 20)
 	b.pressed.connect(action)
 	return b
 

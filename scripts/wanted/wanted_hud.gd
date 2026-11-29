@@ -1,8 +1,8 @@
 class_name WantedHud
 extends Control
 ## The wanted level on the HUD (design.md section 7), top centre: four
-## police shields, the earned ones filled yellow, the level's name under
-## them in Bebas Neue, and under that a red pill: "IN SIGHT" while police
+## police shields, the earned ones filled red clay, the level's name under
+## them in Bebas Neue, and under that a red clay tag: "IN SIGHT" while police
 ## can see you, or how long you still have to lie low once they've lost you.
 ## While they've lost you the search circle round where they last saw you
 ## is on the minimap (Hud.minimap: set_search_circle), with how far outside
@@ -17,10 +17,12 @@ extends Control
 ##
 ## Only listens to the Wanted autoload; Hud makes one of these.
 
-const YELLOW := Color("#FFD23F")
-const PILL := Color("#c8102e")
-const GOLD := Color(1.0, 0.86, 0.45) # the HUD's accent (key names, the gear)
-const RED := Color(0.95, 0.2, 0.18)
+## The palette (HudStyle): the wanted level is red clay, the one thing it
+## means; shields filled clay with a paper edge, the pill clay.
+const EARNED := HudStyle.CLAY ## an earned shield
+const PILL := HudStyle.CLAY
+const GOLD := HudStyle.ACCENT # the HUD's accent (key names, the gear)
+const RED := HudStyle.WARN
 ## The shields at 1600 x 900, and the gap between them (px).
 const SHIELD := Vector2(34, 38)
 const SHIELD_GAP := 6.0
@@ -167,8 +169,8 @@ func _build_badge() -> void:
 	bebas.spacing_glyph = 2
 	_name.add_theme_font_override("font", bebas)
 	_name.add_theme_font_size_override("font_size", 46)
-	_name.add_theme_color_override("font_color", Color.WHITE)
-	_name.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	_name.add_theme_color_override("font_color", HudStyle.PAPER)
+	_name.add_theme_color_override("font_shadow_color", Color(HudStyle.INK, 0.8))
 	_name.add_theme_constant_override("shadow_offset_x", 2)
 	_name.add_theme_constant_override("shadow_offset_y", 3)
 	_name.add_theme_constant_override("shadow_outline_size", 4)
@@ -178,7 +180,9 @@ func _build_badge() -> void:
 	_pill = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PILL
-	sb.set_corner_radius_all(11)
+	sb.set_corner_radius_all(HudStyle.RADIUS)
+	sb.border_color = Color(HudStyle.PAPER, 0.85)
+	sb.set_border_width_all(1)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 2
@@ -186,19 +190,16 @@ func _build_badge() -> void:
 	_pill.add_theme_stylebox_override("panel", sb)
 	_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_status = Label.new()
-	var bold := FontVariation.new()
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 0.8
-	bold.spacing_glyph = 1
-	_status.add_theme_font_override("font", bold)
+	_status.add_theme_font_override("font", HudStyle.body_font())
 	_status.add_theme_font_size_override("font_size", 12)
-	_status.add_theme_color_override("font_color", Color.WHITE)
+	_status.add_theme_color_override("font_color", HudStyle.PAPER)
 	_pill.add_child(_status)
 	_badge.add_child(_pill)
 	_wash_note = Label.new()
+	_wash_note.add_theme_font_override("font", HudStyle.body_font())
 	_wash_note.add_theme_font_size_override("font_size", 13)
-	_wash_note.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
-	_wash_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_wash_note.add_theme_color_override("font_color", HudStyle.SEA_GLASS)
+	_wash_note.add_theme_color_override("font_outline_color", HudStyle.OUTLINE)
 	_wash_note.add_theme_constant_override("outline_size", 4)
 	_wash_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wash_note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -210,8 +211,8 @@ func _build_badge() -> void:
 	_badge.visible = false
 
 
-## Four police shields: the earned ones yellow with a white edge, the rest
-## a faint white outline.
+## Four police shields: the earned ones red clay with a paper edge, the
+## rest a faint paper outline, both on an ink shadow so they read on sky.
 func _draw_pips() -> void:
 	var level := int(_wanted.get("level")) if _wanted != null else 0
 	var w := SHIELD.x
@@ -225,23 +226,23 @@ func _draw_pips() -> void:
 			o + Vector2(w * 0.22, h * 0.08)])
 		var outline := shield.duplicate()
 		outline.append(shield[0])
+		var drop := PackedVector2Array()
+		for p in shield:
+			drop.append(p + Vector2(1, 2))
+		_pips.draw_colored_polygon(drop, Color(HudStyle.INK, 0.45 if i < level else 0.25))
 		if i < level:
-			_pips.draw_colored_polygon(shield, YELLOW)
-			_pips.draw_polyline(outline, Color.WHITE, 1.5, true)
+			_pips.draw_colored_polygon(shield, EARNED)
+			_pips.draw_polyline(outline, HudStyle.PAPER, 2.0, true)
 		else:
-			_pips.draw_polyline(outline, Color(1, 1, 1, 0.55), 1.5, true)
+			_pips.draw_polyline(outline, Color(HudStyle.PAPER, 0.6), 1.5, true)
 
 func _build_calling() -> void:
 	_calling = Label.new()
 	_calling.text = "SOMEONE'S CALLING IT IN"
-	var bold := FontVariation.new()
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 0.8
-	bold.spacing_glyph = 1
-	_calling.add_theme_font_override("font", bold)
+	_calling.add_theme_font_override("font", HudStyle.body_font())
 	_calling.add_theme_font_size_override("font_size", 15)
-	_calling.add_theme_color_override("font_color", YELLOW)
-	_calling.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_calling.add_theme_color_override("font_color", HudStyle.WARN)
+	_calling.add_theme_color_override("font_outline_color", HudStyle.OUTLINE)
 	_calling.add_theme_constant_override("outline_size", 5)
 	_calling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_calling)
@@ -256,17 +257,15 @@ func _build_wash() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_wash.add_child(row)
-	var l := Label.new()
+	var l := HudStyle.label(22, true, HudStyle.PAPER, false)
 	l.text = "Suds"
-	l.add_theme_font_size_override("font_size", 18)
-	l.add_theme_color_override("font_color", GOLD)
 	row.add_child(l)
 	_wash_bar = Control.new()
 	_wash_bar.custom_minimum_size = Vector2(220, 24)
 	_wash_bar.draw.connect(func() -> void:
 		var s := _wash_bar.size
-		_wash_bar.draw_rect(Rect2(Vector2(0, 6), Vector2(s.x, s.y - 12)), Color(1, 1, 1, 0.15))
-		_wash_bar.draw_rect(Rect2(Vector2(0, 6), Vector2(s.x * clampf(_wash_amount, 0.0, 1.0), s.y - 12)), Color(0.55, 0.8, 1.0)))
+		_wash_bar.draw_rect(Rect2(Vector2(0, 6), Vector2(s.x, s.y - 12)), Color(HudStyle.PAPER, 0.15))
+		_wash_bar.draw_rect(Rect2(Vector2(0, 6), Vector2(s.x * clampf(_wash_amount, 0.0, 1.0), s.y - 12)), HudStyle.SEA_GLASS))
 	row.add_child(_wash_bar)
 	add_child(_wash)
 	_wash.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)

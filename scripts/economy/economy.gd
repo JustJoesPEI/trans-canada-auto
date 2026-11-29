@@ -87,7 +87,7 @@ func _add_jobs_tab() -> void:
 	var phone := Phone.find(get_tree())
 	if phone == null:
 		return
-	phone.add_app("jobs", "Jobs", Color(0.95, 0.55, 0.25), func(box: VBoxContainer) -> void:
+	phone.add_app("jobs", "Jobs", HudStyle.BUTTER, func(box: VBoxContainer) -> void:
 		var head := HudStyle.label(22, true, Color.WHITE, false)
 		box.add_child(head)
 		if jobs.active.is_empty():
