@@ -471,8 +471,9 @@ for s in (-1.0, 1.0):
 	# the tail lamps.
 	for dy, hh in ((0.0, 0.007),) if PARKED else ((0.0, 0.007), (-0.022, 0.003)): # one line when parked
 		pts = []
-		for i in range(81):
-			zz = lerp(FRONT + 0.12, REAR - 0.2, i / 80.0)
+		NS = 30 if PARKED else 80 # points along it (dense up close, so it never sinks)
+		for i in range(NS + 1):
+			zz = lerp(FRONT + 0.12, REAR - 0.2, i / float(NS))
 			pts.append(on_side(zz, 1.06 + dy, 0.0, s)) # straight, a hand's width under the top
 		ribbon(pts, hh, 0.004, (0.9, 0.89, 0.86, 1.0), 'lens')
 	# The gap between the cab and the box.
