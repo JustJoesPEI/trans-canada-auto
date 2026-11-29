@@ -228,6 +228,7 @@ AI) doing the pass to look for on the tour.
 | Cars: the side glass follows the body's lines (a hatch's slope runs on into the quarter window's back edge: a slanted pillar, not a square one) | Civique: "the back of the rear window is too square"; then "back side windows are not close enough"; then Joe's drawn line (too far: "something in between"): the back edge curved, meeting the belt between the two, a wide body panel behind it into the hatch, as on the real car | the studios (side) beside Joe's photo |
 | Cars: mirrors big enough, on a black sail that fills the door glass's front corner | Civique: "they need to take up more room in the corner" | the studios (window view) |
 | Cars: proportions from the reference photo side-on (wheelbase, overhangs, the panel behind the door) | Civique: "if the car was shortened a bit, the rear end brought in" | the studios (side) beside Joe's photo |
+| Cars: nothing inside pokes out of the body (after a reshape, the shape's cabin numbers moved to match: the interior is placed from them) | A square slab stuck out of the Civique's tail after it was shortened |  the studios (side, rear) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
