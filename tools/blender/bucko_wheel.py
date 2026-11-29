@@ -74,6 +74,18 @@ def lathe(profile, segs, radius_at=None):
 	return bm
 
 
+def whole_outward(bm):
+	"""Keep a connected surface's own consistent winding (the lathe's) and
+	turn the whole of it if it faces in: face by face, the walls of the
+	grooves and lugs would be turned the wrong way and seen through."""
+	bm.normal_update()
+	far = max(bm.faces, key=lambda f: math.hypot(f.calc_center_median().y, f.calc_center_median().z))
+	c = far.calc_center_median()
+	if far.normal.dot(Vector((0.0, c.y, c.z))) < 0:
+		for f in bm.faces:
+			f.normal_flip()
+
+
 def outward(bm, centre_fn):
 	"""Face every face away from centre_fn(face centre)."""
 	bm.normal_update()
@@ -133,7 +145,7 @@ def blocks(i, j, r):
 
 
 bm = lathe(prof, SEGS, blocks)
-outward(bm, lambda c: Vector((0.0, c.y, c.z)).normalized() * 0.29)
+whole_outward(bm)
 o = add(bm, 'tyre', 'rubber', RUBBER)
 WALL_FACES = set(f.index for f in o.data.polygons if abs(f.center.x) > 0.105 and math.hypot(f.center.y, f.center.z) < 0.37)
 
