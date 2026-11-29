@@ -785,8 +785,7 @@ def loading_screens():
                     extras=[(map_corner(480, 320, (300, -2150), 2700, "VISITOR MAP", pins=ROUNDABOUTS, seed=5),
                              (330, 770, -2.5))]),
         hero_screen("gas-station", "FRESH ISLAND AIR",
-                    "Sorry about the pollution plant.\nSmells like shit all the time.\n"
-                    "But you can blame\nyour girlfriend if you want.",
+                    "That smell?\nThe pollution control plant.\nIt's controlling it\nas fast as it can.",
                     "THE OUTDOORS", 16, _ad("tim_hardlys_hiring"), (1680, 650, -2.5),
                     extras=[(glossy(_screen("victoria-park"), 400, 225, border=12), (300, 780, 2.5))]),
     ]
