@@ -3,7 +3,7 @@
 // middle of each lane and road grime along the gutters. Near the camera,
 // street furniture from the street-marks array
 // (include/street_marks.gdshaderinc): manhole covers down the lanes and in
-// junctions, storm drains along the gutters.
+// junctions. (Storm drains are a curb prop, StreetClutter.drains.)
 //   UV   = metres * 0.25 (world position)
 //   UV2  x = metres from the right-hand curb, or -1 in a junction box
 //        y = the street's half width (negative on one-way streets)
@@ -72,7 +72,7 @@ void fragment() {
 	float hw = abs(UV2.y);
 
 	// Street furniture, near only: at most one read a pixel (a manhole
-	// cover or a storm drain).
+	// cover).
 	vec2 dpx = dFdx(p);
 	vec2 dpy = dFdy(p);
 	float dax = dFdx(across);
@@ -80,10 +80,9 @@ void fragment() {
 	// Marks are bigger than the grain, so they fade out further away.
 	float mark_ok = 1.0 - smoothstep(0.05, 0.14, px);
 	if (mark_ok > 0.0) {
-		// Manholes and drains go by the street's own lines: along it (from
+		// Manholes go by the street's own lines: along it (from
 		// the way `across` grows over the ground) and across it.
 		vec4 fixture = vec4(0.5, 0.5, 0.5, 0.0);
-		float fixture_layer = MARK_MANHOLE;
 		float det = dpx.x * dpy.y - dpx.y * dpy.x;
 		if (across >= 0.0 && hw > 0.5 && abs(det) > 1e-12) {
 			vec2 g = vec2(dax * dpy.y - day * dpx.y, dpx.x * day - dpy.x * dax) / det;
@@ -96,19 +95,7 @@ void fragment() {
 				float lane = clamp(hw - 1.9, 1.7, 4.4);
 				vec2 dq = vec2(dot(dpx, t), far_side ? -dax : dax);
 				vec2 dqy2 = vec2(dot(dpy, t), far_side ? -day : day);
-				// The gutter drain is off (docs/world_art.md, street marks): its
-				// place came out as a speckled smear down the curb.
-				if (false && dc < 1.2) {
-					// A storm drain in the gutter every 25 m or so, on one side.
-					float k = floor(along / 25.0);
-					float hh = d_hash(vec2(k, floor(hw * 4.0)) + 41.0);
-					if (hh < 0.85 && (hh < 0.42) == far_side) {
-						float ac = (k + 0.25 + 0.5 * d_hash(vec2(k, 3.0))) * 25.0;
-						vec2 q = vec2(along - ac, dc - 0.3) / 0.5;
-						fixture = street_mark(q, dq / 0.5, dqy2 / 0.5, MARK_DRAIN);
-						fixture_layer = MARK_DRAIN;
-					}
-				} else if (abs(dc - lane) < 0.6 && px < 0.03) { // near only: further out its place shimmers into stray bright pixels
+				if (abs(dc - lane) < 0.6 && px < 0.03) { // near only: further out its place shimmers into stray bright pixels
 					// A manhole cover in the middle of a lane every 35 m or so.
 					float k = floor(along / 35.0);
 					float hh = d_hash(vec2(k, floor(hw * 4.0)) + 57.0);
@@ -130,7 +117,7 @@ void fragment() {
 		float fa = fixture.a * mark_ok;
 		c = mix(c, c * fixture.rgb * 2.0, fa);
 		h += fa * (fixture.r * 2.0 - 1.0) * 0.6;
-		rough = mix(rough, MARK_ROUGH[int(fixture_layer)], fa);
+		rough = mix(rough, MARK_ROUGH[int(MARK_MANHOLE)], fa);
 	}
 	if (across >= 0.0 && hw > 0.5) {
 		float w = hw * 2.0;

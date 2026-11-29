@@ -202,6 +202,7 @@ static func prepare() -> void:
 	ShadowProxy.for_mesh(_xwalk_board)
 	if BuildingGenerator.facade_relief:
 		StreetClutter.prepare()
+	StreetClutter.prepare_drains()
 	PlacedProps.prepare()
 	PlacedSigns.prepare()
 	BusStopSigns.prepare()
@@ -252,6 +253,7 @@ func build() -> Node3D:
 		# Stalls first: the cars in busy lots park with the curbside ones.
 		_parking_stalls(root)
 		_curb_parking(root)
+		StreetClutter.new(self).drains(root)
 		_dealer_lots(root)
 		_fences(root)
 		_median_lights(root)

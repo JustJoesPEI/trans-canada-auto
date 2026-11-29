@@ -235,7 +235,7 @@ with their `.import`, and set on the shared materials in
 | `textures/facade/wall_materials.png` | 8 at 512 px (drawn at 1024): brick, clapboard, vinyl, cedar shingle, sandstone, stucco, concrete block, fieldstone | the wall shader | 2.8 MB | every level |
 | `textures/facade/roof_materials.png` | 3 at 512 px: asphalt shingle, standing-seam metal, flat roof | the roof shader | 1.0 MB | every level |
 | `textures/facade/window_rooms.png` | 16 at 256 px: rooms seen through windows | the wall shader | 1.4 MB | High and Medium |
-| `textures/ground/street_decals.png` | 2 at 256 px: manhole cover, storm drain | the asphalt shader | 0.17 MB (2.8 MB as eight 512 px marks, before the calmer style) | every level |
+| `textures/ground/street_decals.png` | 1 at 256 px: manhole cover | the asphalt shader | 0.09 MB (2.8 MB as eight 512 px marks, before the calmer style; the storm drain's layer went when it became a curb prop) | every level |
 
 Measured with `memory_budget.gd` on Low at 1080p when they came in:
 textures 71 to 86-89 MB, settled 210-223 to 226-239 MB, peak 277 to
@@ -289,10 +289,11 @@ centred in its square, RGB a multiplier (0.5 no change), A its coverage.
 No nodes and no Decals: manholes follow the street, along and across it
 (the way the across coordinate, UV2.x, grows over the ground gives the
 street's direction), down a lane, and the odd manhole in a junction. (The
-storm drain in the gutter is off: placed along a direction worked out
-from pixel derivatives, times a position hundreds of metres out, it came
-out as a speckled smear down the curb. Its layer is still in the array;
-a drain wants to be a curb prop.) One read a pixel at most,
+storm drain in the gutter was a mark too, but placed along a direction
+worked out from pixel derivatives, times a position hundreds of metres
+out, it came out as a speckled smear down the curb. It's a curb prop now:
+see "Storm drains" below. A mark whose place needs to be exact to the
+centimetre along a curb is a prop, not a mark.) One read a pixel at most,
 near only (`mark_ok`), with `textureGrad` and derivatives worked out
 before the branches. The scattered marks (cracks, sealed cracks, patches,
 oil, tyre marks, ravelling) went with the calmer style (`docs/style.md`);
@@ -302,6 +303,21 @@ and `LAYERS`, a constant and a roughness in `MARK_ROUGH`
 (`shaders/include/street_marks.gdshaderinc`), `slices/vertical` in the
 `.import`, and a place in the asphalt shader's picks. A 256 px mark layer
 costs 0.09 MB.
+
+**Storm drains** (`StreetClutter.drains`). A cast-iron catch-basin grate
+flush in the gutter against the curb, in a concrete collar, with the
+inlet's slot in the curb face under an iron lintel: one shared mesh of 74
+triangles (flat quads, the bars' lit sides; `_make_drain`), vertex
+colours through `srgb_to_linear` on the shared `vertex_colour(0.6)`. One
+side of each ordinary street with a sidewalk (picked from the street's
+index, so every chunk agrees), every 25 to 40 m from a hash, starting 5 m
+past a junction's mouth; clear of junctions, other streets, driveways
+(`on_service_road`), bridges and map-editor erasures. Tilted to the road
+surface as the street mesh lies (curb height to crown). Tiled MultiMesh in
+100 m tiles, no shadow (flat on the road, W6), no collision, nothing on a
+server; drawn to `WorldLod.distance_for(0.9)` (90 m on High, about 50 on
+Low). On every setting, unlike the hydrants (their meshes come with the
+facade relief): 1 to 4 calls and up to 1,850 triangles a sample chunk.
 
 **Half-size on Low** (`tools/make_low_textures.py`). A picture Low never
 shows bigger than half its size gets a copy at half size in a `low/`

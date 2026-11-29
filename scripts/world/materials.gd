@@ -35,8 +35,8 @@ func _init() -> void:
 	asphalt.shader = load("res://shaders/asphalt.gdshader")
 	concrete = ShaderMaterial.new()
 	concrete.shader = load("res://shaders/sidewalk.gdshader")
-	# Manhole covers and storm drains, placed by the asphalt shader near
-	# the camera (0.17 MB, tools/make_street_decals.py).
+	# Manhole covers, placed by the asphalt shader near the camera
+	# (0.09 MB, tools/make_street_decals.py).
 	asphalt.set_shader_parameter("street_decals", load("res://textures/ground/street_decals.png"))
 	# The broad blotches on both, from the ground's noise texture (W10).
 	var noise := load("res://textures/ground/noise.png")

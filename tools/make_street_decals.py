@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes textures/ground/street_decals.png: the marks on the streets
-(manhole covers and storm drains; cracks, sealed cracks, patches, oil
+(the manhole cover; cracks, sealed cracks, patches, oil
 stains, tyre marks and ravelled asphalt are still drawn here, in MARKS,
 but left out of the array since the calmer style), 256 px layers of a
 texture array (textures/ground/street_decals.png.import) that
@@ -182,23 +182,6 @@ def manhole(rng):
     return rgb, np.maximum(a * (r < frame), ringa * a)
 
 
-def drain(rng):
-    """A storm drain grate: iron bars across a dark slot, in a concrete
-    frame. Drawn across the middle of the square, long side along x."""
-    x, y = grid()
-    w, h = 0.9, 0.5
-    fw = 0.08
-    inside = (np.abs(x) < w) & (np.abs(y) < h)
-    grate = (np.abs(x) < w - fw) & (np.abs(y) < h - fw)
-    bars = (np.abs((y * 7) % 1 - 0.5) > 0.3) # bars run along the curb
-    cross = np.abs(x) < 0.03
-    mult = np.where(inside, 0.9 + (fbm(rng, 30, 2) - 0.5) * 0.15, 0.5) # concrete frame
-    iron = 0.45 + (fbm(rng, 40, 2) - 0.5) * 0.12
-    mult = np.where(grate, np.where(bars | cross, iron, 0.03), mult)
-    alpha = inside.astype(float)
-    return np.repeat(mult[..., None], 3, -1), alpha
-
-
 def oil(rng):
     """An oil stain: dark, brownish, blotchy, with a darker middle."""
     x, y = grid()
@@ -251,18 +234,18 @@ MARKS = {
     "sealed": (sealed, 701),
     "patch": (patch, 702),
     "manhole": (manhole, 703),
-    "drain": (drain, 704),
     "oil": (oil, 705),
     "tyre": (tyre, 706),
     "ravelled": (ravelled, 707),
 }
 # The ones in the array, in layer order. The calmer style (docs/style.md:
 # no grain, pits, gum, oil or grime) turned the scattered marks off, so
-# only the street furniture is left: 0 manhole cover, 1 storm drain. Each
-# is drawn at S and stored at OUT_S: a cover is 0.84 m across, about 3 mm
-# a pixel at 256, sharper than the screen shows it from eye height (and
-# 0.17 MB for the pair, where eight 512 px layers took 2.8 MB).
-LAYERS = ["manhole", "drain"]
+# only the manhole cover is left (the storm drain is a curb prop now,
+# StreetClutter.drains: placed by the shader it smeared). It's drawn at S
+# and stored at OUT_S: a cover is 0.84 m across, about 3 mm a pixel at
+# 256, sharper than the screen shows it from eye height (0.09 MB, where
+# eight 512 px layers took 2.8 MB).
+LAYERS = ["manhole"]
 OUT_S = 256
 
 
