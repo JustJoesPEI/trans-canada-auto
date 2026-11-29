@@ -94,6 +94,42 @@ func ground_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_scale := 0.2
 	ground_tri(a, c, d, uv_scale)
 
 
+## A strip of road paint, a-b-c-d in order round its edge: like
+## ground_quad, with each corner's UV2 its half of the strip's narrow way
+## across (metres, x and z, pointing out from the middle). The paint shader
+## (shaders/road_paint.gdshader) widens a strip a far camera would see as
+## less than a pixel and a half across, and fades it by as much, so far
+## lines read as faint lines instead of breaking into crawling dashes.
+## Turns on use_uv2.
+func paint_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_scale := 0.25) -> void:
+	use_uv2 = true
+	var half_ad := Vector2(a.x - d.x, a.z - d.z) * 0.5
+	var half_ab := Vector2(a.x - b.x, a.z - b.z) * 0.5
+	var ha: Vector2
+	var hb: Vector2
+	var hc: Vector2
+	var hd: Vector2
+	if half_ad.length_squared() <= half_ab.length_squared():
+		# Narrow from a-b to d-c (a line along a-b).
+		ha = half_ad
+		hd = -half_ad
+		hb = Vector2(b.x - c.x, b.z - c.z) * 0.5
+		hc = -hb
+	else:
+		# Narrow from a-d to b-c (a bar across).
+		ha = half_ab
+		hb = -half_ab
+		hd = Vector2(d.x - c.x, d.z - c.z) * 0.5
+		hc = -hd
+	var ua := Vector2(a.x, a.z) * uv_scale
+	var ub := Vector2(b.x, b.z) * uv_scale
+	var uc := Vector2(c.x, c.z) * uv_scale
+	var ud := Vector2(d.x, d.z) * uv_scale
+	var n := Vector3.UP
+	tri_full(a, b, c, n, n, n, n, ua, ub, uc, ha, hb, hc)
+	tri_full(a, c, d, n, n, n, n, ua, uc, ud, ha, hc, hd)
+
+
 ## Vertical wall from ground segment p0-p1, between heights y0 and y1, facing n.
 ## UV x = metres along the wall (+u_offset), UV y = metres of height.
 func wall(p0: Vector2, p1: Vector2, y0: float, y1: float, n: Vector3, u_offset := 0.0) -> void:

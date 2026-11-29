@@ -534,7 +534,7 @@ func _parking_stalls(root: Node3D) -> void:
 				if _in_building(mid, 0.5) or _in_building(p1, 0.5) or not net.clear_of_roads(mid, 0.5):
 					continue
 				var hw := dir * 0.05
-				kit.ground_quad(terrain.at(p0 - hw, -0.05), terrain.at(p1 - hw, -0.05), terrain.at(p1 + hw, -0.05), terrain.at(p0 + hw, -0.05))
+				kit.paint_quad(terrain.at(p0 - hw, -0.05), terrain.at(p1 - hw, -0.05), terrain.at(p1 + hw, -0.05), terrain.at(p0 + hw, -0.05))
 			d += STALL_W
 	_lot_cars = _busy_lot_cars(aisle_lines, lots)
 	if kit.is_empty():
