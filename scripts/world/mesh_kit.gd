@@ -130,6 +130,39 @@ func paint_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv_scale := 0.25
 	tri_full(a, c, d, n, n, n, n, ua, uc, ud, ha, hc, hd)
 
 
+## A panel gap or other hairline on a vehicle's paint, a-b-c-d in order
+## round its edge, facing n: UV.x runs 0 to 1 across its narrow way and
+## UV.y is `shade`, so the paint shaders (car_paint, car_paint_parked) can fade it
+## into the paint once it's thinner than a pixel or so on screen, instead
+## of letting it break into dark dashes that crawl as the car moves.
+## `shade` is how dark it is, as a share of the paint round it (its colour
+## is the paint's times shade): the shader fades it back to the paint.
+## Smooth normals at the corners if given.
+func seam_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, shade: float,
+		na := Vector3.ZERO, nb := Vector3.ZERO, nc := Vector3.ZERO, nd := Vector3.ZERO) -> void:
+	if na == Vector3.ZERO:
+		na = n
+		nb = n
+		nc = n
+		nd = n
+	var ua: Vector2
+	var ub: Vector2
+	var uc: Vector2
+	var ud: Vector2
+	if a.distance_squared_to(d) <= a.distance_squared_to(b):
+		ua = Vector2(0, shade)
+		ub = Vector2(0, shade)
+		uc = Vector2(1, shade)
+		ud = Vector2(1, shade)
+	else:
+		ua = Vector2(0, shade)
+		ud = Vector2(0, shade)
+		ub = Vector2(1, shade)
+		uc = Vector2(1, shade)
+	tri_full(a, b, c, n, na, nb, nc, ua, ub, uc, uv2, uv2, uv2)
+	tri_full(a, c, d, n, na, nc, nd, ua, uc, ud, uv2, uv2, uv2)
+
+
 ## Vertical wall from ground segment p0-p1, between heights y0 and y1, facing n.
 ## UV x = metres along the wall (+u_offset), UV y = metres of height.
 func wall(p0: Vector2, p1: Vector2, y0: float, y1: float, n: Vector3, u_offset := 0.0) -> void:

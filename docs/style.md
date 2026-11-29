@@ -231,7 +231,7 @@ AI) doing the pass to look for on the tour.
 | Cars: nothing inside pokes out of the body (after a reshape, the shape's cabin numbers moved to match: the interior is placed from them) | A square slab stuck out of the Civique's tail after it was shortened |  the studios (side, rear) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
-| Thin lines never break into crawling dashes far off: road paint is drawn at least 1.5 pixels thick and faded toward the asphalt by as much (`MeshKit.paint_quad`, `road_paint.gdshader`); other hairline detail (trim, wires, seams) gets the same treatment or goes | Lot lines on Low at 60% sparkled and "hurt the eyes" (2026-11-29) | look on the tour, on Low |
+| Thin lines never break into crawling dashes far off: road paint is drawn at least 1.5 pixels thick and faded toward the asphalt by as much (`MeshKit.paint_quad`, `road_paint.gdshader`); panel gaps on vehicles are drawn with `MeshKit.seam_quad` and fade into the paint under a pixel and a half (`car_seam.gdshaderinc`); shader detail finer than a pixel (the potato field's plants) goes to its average first; Low's shadows are hard-edged, never a stipple | Lot lines, car panel gaps, shadow edges and the potato fields on Low at 60% sparkled and "hurt the eyes" (2026-11-29) | look on the tour, on Low (`tools/shot.sh --low --scale=0.6`) |
 
 ## Tried with Joe
 

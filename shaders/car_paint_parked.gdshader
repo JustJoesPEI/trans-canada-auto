@@ -5,7 +5,11 @@ shader_type spatial;
 // matching CarBuilder.material(). A whole tile of one model is a single
 // MultiMesh; each car's colour comes from its instance custom data and the
 // paint's vertex colours shade it (white is the colour itself, darker for
-// the panel gaps). The other finishes take their vertex colour as it is.
+// the panel gaps, which fade into the paint when they're too thin on screen
+// to draw: car_seam.gdshaderinc). The other finishes take their vertex
+// colour as it is.
+
+#include "res://shaders/include/car_seam.gdshaderinc"
 
 varying vec3 paint;
 varying flat float finish;
@@ -21,7 +25,7 @@ void vertex() {
 
 void fragment() {
 	if (finish < 0.5) {
-		ALBEDO = to_linear(COLOR.rgb * paint);
+		ALBEDO = to_linear(seam_fade(COLOR.rgb, UV) * paint);
 		METALLIC = 0.45;
 		SPECULAR = 0.6;
 		ROUGHNESS = 0.3;

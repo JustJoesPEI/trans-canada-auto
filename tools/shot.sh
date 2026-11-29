@@ -18,7 +18,9 @@
 # Options (they need a fresh start, which happens by itself when they
 # change): --size=WxH (default 1280x720), --low (the Low graphics setting:
 # a little quicker, plainer), --no-hud (just the town: no HUD, map or
-# prompts over it; for the branding's screenshots).
+# prompts over it; for the branding's screenshots), --scale=0.6 (the 3D
+# drawn at that share of the size and stretched up, as auto resolution
+# does on a slow card; Low starts at 0.6).
 #
 # The game keeps running between calls. It picks up map editor changes
 # (data/edits.json) by itself; when a script, shader, scene or
@@ -35,6 +37,7 @@ GODOT="${GODOT:-godot}"
 SIZE=1280x720
 LOW=""
 NOHUD=""
+SCALE=""
 SHOTS=()
 STOP=""
 for a in "$@"; do
@@ -42,6 +45,7 @@ for a in "$@"; do
 		--size=*) SIZE="${a#--size=}" ;;
 		--low) LOW="--graphics=low" ;;
 		--no-hud) NOHUD="--no-hud" ;;
+		--scale=*) SCALE="--render-scale=${a#--scale=}" ;;
 		--stop) STOP=1 ;;
 		-*) echo "shot.sh: unknown option $a" >&2; exit 2 ;;
 		*) SHOTS+=("$a") ;;
@@ -74,7 +78,7 @@ if [ ${#SHOTS[@]} -eq 0 ]; then
 	exit 2
 fi
 
-OPTS="$SIZE $LOW $NOHUD"
+OPTS="$SIZE $LOW $NOHUD $SCALE"
 if running; then
 	# Restart if the options changed or the game's code is newer than it.
 	if [ "$(cat "$DIR/server.opts" 2>/dev/null)" != "$OPTS" ] || \
@@ -87,7 +91,7 @@ fi
 if ! running; then
 	rm -f "$DIR/server.ready" "$DIR"/*.req "$DIR"/*.done
 	echo "$OPTS" > "$DIR/server.opts"
-	ARGS=(--path . --resolution "$SIZE" --script res://tools/shot_server.gd -- "--dir=$DIR" --no-auto-res $LOW $NOHUD)
+	ARGS=(--path . --resolution "$SIZE" --script res://tools/shot_server.gd -- "--dir=$DIR" --no-auto-res $LOW $NOHUD $SCALE)
 	if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
 		# No screen: software Vulkan under a virtual display.
 		[ -f /opt/lavapipe/lvp_icd.json ] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
