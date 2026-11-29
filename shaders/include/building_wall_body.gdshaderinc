@@ -5,6 +5,10 @@
 
 #include "res://shaders/include/detail.gdshaderinc"
 
+// Low and Medium (no SSAO): 1, so the foot of every wall is shaded a
+// little, where the ground meets it; High (SSAO does it): 0.
+global uniform float gfx_contact;
+
 uniform float fade = 0.0;
 // Buildings are merged a chunk at a time; CUSTOM0.r is each vertex's
 // building number in its chunk. A faded copy of the material can fade up to
@@ -47,9 +51,11 @@ float hash(vec2 p) {
 }
 
 // Trim colours, in linear space: white, cream, dark green, near black.
+// The white is an off-white (about 0.8 on screen, not 0.93): paper-white
+// frames on dark brick put a hard bright edge round every window in town.
 vec3 trim_color(float idx) {
-	if (idx < 0.5) return vec3(0.82, 0.82, 0.78);
-	if (idx < 1.5) return vec3(0.72, 0.62, 0.42);
+	if (idx < 0.5) return vec3(0.6, 0.6, 0.57);
+	if (idx < 1.5) return vec3(0.58, 0.5, 0.34);
 	if (idx < 2.5) return vec3(0.025, 0.07, 0.04);
 	return vec3(0.02, 0.018, 0.016);
 }
@@ -62,7 +68,9 @@ int wall_layer(float style, float pick) {
 	if (style < 1.5) return pick < 0.45 ? MAT_VINYL : MAT_CLAPBOARD;
 	if (style < 2.5) return MAT_SANDSTONE;
 	if (style < 3.5) return pick < 0.3 ? MAT_BRICK : MAT_STUCCO;
-	if (style < 4.5) return MAT_BLOCK;
+	// Modern: a third ribbed metal cladding (drawn in the shader, -1), a
+	// third stucco panels (EIFS), a third concrete block.
+	if (style < 4.5) return pick < 0.36 ? -1 : (pick < 0.7 ? MAT_STUCCO : MAT_BLOCK);
 	if (style < 5.5) return MAT_CEDAR;
 	if (style < 6.5) return -1;
 	if (style < 7.5) return MAT_SANDSTONE;
@@ -124,6 +132,12 @@ void fragment() {
 	// that the bump below turns into light and shade on mortar and boards.
 	float px = length(fwidth(vec2(mx, p.y)));
 	float fine_ok = 1.0 - smoothstep(0.015, 0.05, px);
+	// How far off the windows are, for fading them into the wall: mostly by
+	// metres a pixel up the wall. A wall seen side-on along the street is
+	// squeezed along (fwidth(mx) large) but its windows are still plain to
+	// see; by `px` alone they faded out a few metres off, and every house
+	// down a street read as a blank board.
+	float px_far = max(fwidth(p.y), fwidth(mx) * 0.35);
 	float relief = 0.0;
 	float relief_scale = 0.006;
 	// Each building starts its texture at its own place, so neighbours
@@ -146,7 +160,7 @@ void fragment() {
 		vec2 tuv = vec2(mx, p.y) * tscale + tex_off;
 		vec3 m = texture(wall_materials, vec3(tuv, float(layer))).rgb;
 		if (gfx_detail > 0.5 && fine_ok > 0.0) {
-			vec2 e = max(fwidth(tuv), vec2(1.0 / 1024.0));
+			vec2 e = max(fwidth(tuv), vec2(1.0 / 512.0));
 			float hx = texture(wall_materials, vec3(tuv + vec2(e.x, 0.0), float(layer))).b;
 			float hy = texture(wall_materials, vec3(tuv - vec2(0.0, e.y), float(layer))).b;
 			tex_grad = vec2(hx - m.b, hy - m.b) / (e * MAT_TILE[layer]) * MAT_RELIEF[layer] * fine_ok;
@@ -157,10 +171,28 @@ void fragment() {
 			sh = mix(1.0, sh, 0.35);
 			wall = COLOR.rgb * sh * mix(1.0, 0.82, m.g);
 		} else {
+			// Island colour: the material gives light and shade (its relief,
+			// below) and soft joints, not speckle; the paint colour leads.
 			vec3 jc = MAT_JOINT_K[layer] > 0.0 ? COLOR.rgb * MAT_JOINT_K[layer] : MAT_JOINT[layer];
-			wall = mix(COLOR.rgb, jc, m.g) * sh;
+			wall = mix(COLOR.rgb, jc, m.g * 0.7) * mix(1.0, sh, 0.45);
 		}
 		rough = MAT_ROUGH[layer] + 0.12 * m.g;
+	}
+	bool modern_wall = style > 3.5 && style < 4.5;
+	if (modern_wall && layer < 0) {
+		// Ribbed metal cladding: a trapezoid rib every 30 cm, the flats a
+		// touch darker, a little sheen. One fract, no texture.
+		float f = fract(mx / 0.3);
+		float rib = smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.36, 0.42, f));
+		wall *= 0.9 + 0.1 * rib;
+		relief = rib;
+		relief_scale = 0.02;
+		rough = 0.55;
+	} else if (modern_wall && layer == MAT_STUCCO) {
+		// Stucco panels: a reveal every 1.2 m up and 2.4 m along.
+		float rv = max(step(fract(p.y / 1.2), 0.012), step(fract(mx / 2.4), 0.006));
+		wall *= 1.0 - 0.25 * rv;
+		relief = -rv;
 	}
 	// Ribbed sandstone (style 9, Confederation Centre): ashlar with a
 	// vertical rib every 1.2 m, groups of three tall slot windows every
@@ -185,13 +217,12 @@ void fragment() {
 		// mostly grey fieldstone, darker than the stone colour it's given.
 		wall *= 0.55;
 	}
-	// Weathering: broad mottling, and grime splashed up the bottom of the wall.
-	float mottle = d_fbm(vec2(mx, p.y) * 0.35 + COLOR.rg * 40.0);
-	wall *= 0.9 + 0.16 * mottle;
-	// Rain running down from the roof leaves faint vertical streaks.
-	wall *= 1.0 - 0.1 * smoothstep(0.55, 0.9, d_noise(vec2(mx * 2.5, p.y * 0.06 + COLOR.b * 30.0)));
-	float base_grime = 1.0 - smoothstep(-0.2, 0.9, p.y);
-	wall = mix(wall, wall * vec3(0.55, 0.52, 0.48), base_grime * (0.55 + 0.3 * d_noise(vec2(mx * 3.0, 0.0))));
+	// Painted Island: colour drifts in broad soft patches, a cool painted
+	// shade near the ground and a gentle lift toward the top; no grime.
+	float mottle = d_fbm(vec2(mx, p.y) * 0.12 + COLOR.rg * 40.0);
+	wall *= 0.95 + 0.1 * mottle;
+	wall *= mix(vec3(0.8, 0.84, 0.92), vec3(1.0), smoothstep(-0.2, 1.4, p.y));
+	wall *= mix(0.97, 1.05, smoothstep(2.0, 14.0, p.y));
 
 	vec3 albedo = wall;
 	float metal = 0.0;
@@ -240,7 +271,8 @@ void fragment() {
 	// centimetres a pixel or less), where a window is more than a smudge.
 	bool rooms_near = gfx_detail > 0.5 && px < 0.12;
 	vec3 glow = vec3(0.0);
-	bool windows_here = p.x >= 0.0 && p.y > 0.0 && fi < floors - 0.5 && style < 6.5 + 1.0;
+	// (Not worked out at all where they've faded out entirely; see `far`.)
+	bool windows_here = p.x >= 0.0 && p.y > 0.0 && fi < floors - 0.5 && style < 6.5 + 1.0 && (px_far < 0.3 || style > 6.5);
 
 	if (windows_here && style > 6.5) {
 		// Church: one tall pointed window per bay, spanning the wall.
@@ -295,12 +327,37 @@ void fragment() {
 					float shop = d_hash(vec2(floor(bay / 3.0), 7.0) + COLOR.rg * 41.0 + building_id * 0.13);
 					vec3 room = room_view(vec2((shop_bay + bx) / 3.0, fy), wall_view, vec3(3.0 * bay_metres(style), gf, 5.0), 11.0 + floor(shop * 4.999), px);
 					albedo = albedo * 0.35;
-					glow = room * ROOM_GLOW * 1.4;
+					glow = room * ROOM_GLOW * 1.1;
 				}
 				rough = 0.05; relief = 0.0; tex_k = 0.0;
 				spec = rooms_near ? 0.5 : 0.9;
 			}
-		} else if (!modern) {
+		} else if (modern) {
+			// Ribbon windows: a band of dark glass along each storey with a
+			// slim aluminium mullion every 1.5 m (offices, clinics, the
+			// second floor of a plaza). One test, no holes cut.
+			float fh = fi < 0.5 ? gf : floor_height;
+			bool band = fy > 0.32 && fy < 0.78;
+			if (band) {
+				float mf = fract(mx / 1.5);
+				bool mullion = mf < 0.035 || abs(fy - 0.32) < 0.02 || abs(fy - 0.78) < 0.02;
+				if (mullion) {
+					albedo = vec3(0.12, 0.125, 0.13);
+					rough = 0.4; metal = 0.6; relief = 0.3; tex_k = 0.0;
+				} else {
+					float gy = (fy - 0.32) / 0.46;
+					albedo = mix(vec3(0.02, 0.028, 0.036), vec3(0.11, 0.15, 0.2), smoothstep(0.0, 1.0, gy) * 0.7);
+					if (rooms_near) {
+						float kind = d_hash(vec2(floor(mx / 3.0), fi) + COLOR.rg * 57.0 + building_id * 0.71);
+						vec3 room = room_view(vec2(fract(mx / 3.0), gy), wall_view, vec3(3.0, fh * 0.46, 4.0), floor(kind * 3.999), px);
+						albedo *= 0.4;
+						glow = room * ROOM_GLOW * 0.8;
+					}
+					rough = 0.05; relief = 0.0; tex_k = 0.0;
+					spec = rooms_near ? 0.5 : 0.9;
+				}
+			}
+		} else {
 			vec2 lo = is_house ? vec2(0.36, 0.28) : vec2(0.33, 0.22);
 			vec2 hi = is_house ? vec2(0.64, 0.8) : vec2(0.67, 0.8);
 			float fw = is_house ? 0.05 : 0.03;
@@ -331,6 +388,14 @@ void fragment() {
 					if (g.y > top_g + sash) reveal_side = 3.0; // soffit
 					else if (g.y < lo.y - sash) reveal_side = 1.0; // sill
 					else if (g.x < lo.x - sash || g.x > hi.x + sash) reveal_side = 2.0; // jamb
+				} else if (real_open < 0.5) {
+					// Low: no view ray, so the reveal is painted as
+					// the afternoon sun would show it, a shadowed head and one
+					// shadowed jamb, and the window still sits in the wall
+					// rather than on it like a sticker.
+					float topg = hi.y + (is_house ? 0.0 : 0.05 * sqrt(max(0.0, 1.0 - u_c * u_c)));
+					if (g.y > topg + sash - (is_house ? 0.05 : 0.08)) reveal_side = 3.0;
+					else if (g.x < lo.x - sash + (is_house ? 0.025 : 0.045)) reveal_side = 2.0;
 				}
 				if (reveal_side > 0.5) {
 					vec3 rv = is_house ? trim : wall;
@@ -340,8 +405,12 @@ void fragment() {
 				} else {
 					bool in_glass = g.x > lo.x && g.x < hi.x && g.y > lo.y && g.y < top;
 					float mid_y = (lo.y + hi.y) * 0.5;
-					bool muntin = abs(g.y - mid_y) < 0.014 || abs(g.x - 0.5) < 0.009;
-					if (!in_glass || muntin) {
+					// The glazing bars and sash are a few centimetres: past a
+					// few centimetres a pixel they only flicker, so they go
+					// (the glass takes a touch of the frame's colour instead).
+					bool bars_seen = px < 0.07;
+					bool muntin = bars_seen && (abs(g.y - mid_y) < 0.014 || abs(g.x - 0.5) < 0.009);
+					if ((!in_glass && bars_seen) || muntin) {
 						albedo = trim;
 						rough = 0.6; relief = 0.0; tex_k = 0.0;
 					} else {
@@ -384,7 +453,7 @@ void fragment() {
 							glow = inside * ROOM_GLOW;
 							inside *= 0.1;
 						}
-						albedo = inside;
+						albedo = bars_seen ? inside : mix(inside, trim, 0.1);
 						// Old glass isn't perfectly flat: each pane reflects a little differently.
 						rough = 0.03 + 0.1 * d_hash(vec2(wid, floor(g.y / max(0.01, mid_y)))); relief = 0.0; tex_k = 0.0;
 						spec = lit_room ? 0.5 : 0.9;
@@ -394,17 +463,18 @@ void fragment() {
 				albedo = (sill || hood) && style < 0.5 ? vec3(0.62, 0.58, 0.5) : trim;
 				rough = 0.6; relief = 0.0; tex_k = 0.0;
 				relief = sill || hood ? 0.5 : 0.3; tex_k = 0.0;
-			} else if (bx > lo.x - 0.02 && bx < hi.x + 0.02 && fy < lo.y - sash && fy > lo.y - sash - 0.35 * (0.6 + 0.4 * d_hash(vec2(bay, fi)))) {
-				// Rain streaks running down from the sill.
-				float st = d_noise(vec2(mx * 14.0, fi * 3.0 + bay));
-				albedo *= 1.0 - 0.18 * smoothstep(0.4, 0.8, st) * smoothstep(lo.y - sash - 0.35, lo.y - sash, fy);
 			}
+			// (No rain streaks under the sills: grime for its own sake,
+			// docs/style.md rule 5.)
 			// A front door on the ground floor of houses (second bay).
 			if (is_house && fi < 0.5 && bay > 0.5 && bay < 1.5) {
 				if (bx > 0.36 && bx < 0.64 && fy < 0.72) {
-					// Door colour picked per house: red, navy or green.
-					float pick = hash(vec2(COLOR.r * 31.0, COLOR.b * 17.0));
-					vec3 door = pick < 0.34 ? vec3(0.3, 0.03, 0.02) : (pick < 0.67 ? vec3(0.02, 0.04, 0.12) : vec3(0.03, 0.1, 0.05));
+					// Door colour picked per house (by its number, so a street of
+					// the same siding doesn't get the same door): barn red,
+					// navy, forest green, black or stained wood, all deep.
+					float pick = hash(vec2(COLOR.r * 31.0 + building_id * 0.37, COLOR.b * 17.0));
+					vec3 door = pick < 0.25 ? vec3(0.16, 0.028, 0.022) : (pick < 0.5 ? vec3(0.018, 0.035, 0.09)
+						: (pick < 0.7 ? vec3(0.025, 0.07, 0.04) : (pick < 0.85 ? vec3(0.018, 0.017, 0.016) : vec3(0.16, 0.075, 0.03))));
 					albedo = (bx > 0.37 && bx < 0.63 && fy < 0.7) ? door : trim;
 					glow = vec3(0.0);
 					rough = 0.5; relief = 0.0; tex_k = 0.0;
@@ -423,6 +493,24 @@ void fragment() {
 		albedo = COLOR.rgb;
 		glow = vec3(0.0);
 		rough = 0.7; relief = 0.0; tex_k = 0.0;
+	}
+	// Far off, the window grid is a few pixels a window and crawls as the
+	// camera moves (most of all on Low, drawn at a smaller size and
+	// stretched): it fades into the wall's average colour, the way a
+	// distant terrace reads as one colour. By metres a pixel, so it starts
+	// sooner when the picture is drawn smaller. About 120-300 m at 1080p.
+	float far = smoothstep(0.12, 0.3, px_far);
+	if (far > 0.0 && style < 6.5) {
+		float glazed = shop_building ? 0.3 : 0.18;
+		vec3 avg = mix(wall, mix(trim, vec3(0.03, 0.035, 0.04), 0.7), glazed);
+		albedo = mix(albedo, avg, far);
+		glow *= 1.0 - far;
+		rough = mix(rough, 0.85, far);
+		spec = mix(spec, 0.5, far);
+	}
+	// Contact shade at the foot of the wall, as SSAO gives High.
+	if (gfx_contact > 0.0) {
+		albedo *= mix(1.0, 0.6 + 0.4 * smoothstep(0.0, 1.1, p.y), gfx_contact);
 	}
 	ALBEDO = albedo;
 	EMISSION = glow;

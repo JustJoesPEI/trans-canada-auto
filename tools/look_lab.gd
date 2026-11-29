@@ -234,6 +234,7 @@ func _apply(look: String) -> void:
 			_env.ssao_radius = 2.2
 			_env.ssao_light_affect = 0.5
 			_env.fog_light_color = Color(0.76, 0.78, 0.8)
+			_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL # the old looks were exponential
 			_env.fog_density = 0.0028
 			_env.fog_aerial_perspective = 0.2
 			_env.fog_sky_affect = 0.5
@@ -253,6 +254,7 @@ func _apply(look: String) -> void:
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			_env.ambient_light_energy = 0.45
 			_env.fog_light_color = Color(0.88, 0.8, 0.7)
+			_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL # the old looks were exponential
 			_env.fog_density = 0.0028
 			_env.fog_sun_scatter = 0.35
 			_env.fog_aerial_perspective = 0.5
@@ -273,6 +275,7 @@ func _apply(look: String) -> void:
 			_env.ssao_intensity = 3.0
 			_env.ssao_light_affect = 0.3
 			_env.fog_light_color = Color(0.7, 0.75, 0.8)
+			_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL # the old looks were exponential
 			_env.fog_density = 0.0022
 			_env.tonemap_agx_contrast = 1.3
 			_env.adjustment_saturation = 0.88

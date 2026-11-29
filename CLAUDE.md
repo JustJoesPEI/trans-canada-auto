@@ -32,6 +32,22 @@ A new feature isn't finished until its words are in that voice. Read it
 before writing any, and add to its "landed / didn't land" tables when
 Joe approves or rejects something.
 
+## The look
+
+Everything drawn (town, cars, people, props, signs, menus, loading screens)
+follows `docs/style.md`: the brochure, honestly. Lit like the tourism board
+shot it, full of what the brochure leaves out; real, not cute; colour and
+light, not photo noise; lettering is the hero. Read it before making or
+restyling anything, and add to its "tried with Joe" tables.
+
+Joe doesn't repeat himself: every correction he makes goes in
+`docs/style.md`'s **"Fix once"** table (and in `tools/style_lint.py` when a
+script can catch it), and is never undone. A style pass follows "How a
+style pass works" there, or `/style-pass` (`.claude/skills/style-pass/`):
+`python3 tools/style_lint.py` (errors fail the build), then
+`tools/style_tour.sh` for the same town spots and studios every time,
+compared with what Joe last approved (`docs/style_refs/approved/`).
+
 ## Models
 
 Every model is built in code, and every new model or added detail must
@@ -46,7 +62,11 @@ features. After changing a model, run
 and keep it within budget (it fails the build otherwise). Check how it
 looks with `tools/car_studio.gd` (vehicles) or `tools/cargo_studio.gd`
 (loads), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
-police, the paramedics and the hose) with `tools/action_studio.gd`. After
+police, the paramedics and the hose) with `tools/action_studio.gd`. The
+front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
+checks no triangle, in any LOD, joins a door to the body (it'd stretch into
+a spike when the door opens), and `car_studio.gd -- --doors=1 --lod=4` shows
+them open at Low's level of detail. After
 changing a fleet's livery or the car bodies (panels, seams, arches),
 `tools/livery_check.gd` checks every word, crest and unit number sits on
 its own panel, clear of the wheel arches and seams, on the paint.
@@ -89,6 +109,11 @@ hundred:
         godot --rendering-driver vulkan --resolution 960x540 --fixed-fps 60 --path . \
         --script res://tools/view_budget.gd -- --graphics=low --why
 
+After changing the town map (`scripts/ui/world_map.gd`),
+`tools/map_frames.gd` (with the real renderer, as above) times its frames
+still, panning, zooming and zoomed out, against the same scene with it shut;
+`tools/map_check.gd` checks what it does.
+
 After changing how streets are built, `tools/audit_shapes.gd` lists
 folded curbs, corners left sharp, stubs, divided-road forks and
 underpasses (with coordinates for `tools/shot.sh`); `tools/audit_roads.gd`
@@ -124,9 +149,23 @@ After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
 drives every move on Tenner's notepad in the Queen Parkade and lets the
 meter run out for the ticket; `tools/mission_ui_shot.gd` takes pictures of
 the title card, notepad, captions and result sheet without the town.
+Every job's steps (the order taken, holding at the window, the stop done,
+paid, cancelled) show on the beat card (`scripts/missions/beat_card.gd`,
+said by `Jobs`; a new company or mission gets a style in
+`BeatCard.STYLES`); `tools/beat_shot.gd` takes pictures of it.
 `tools/sound_drive.gd` records a scripted drive through the car sound
 code (`--chase` with `--fixed-fps 40` hears it as the game does at a
-lower frame rate).
+lower frame rate). After changing the controller's rumble
+(`DriveRumble`, `Rumble`) or what it reads off the car (tyre slide,
+springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
+(kerbs, a swerve, gravel, grass, a handbrake turn, a wall) and says what
+each motor got and how often it went out to the controller, with no
+controller needed (`--physics=30` as Low; `--car=` for a bus or a
+truck). A pad's steering (`Car._stick_steer`) is on a lap in
+`tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
+diving and squatting you see (`Car._sway_body`: drawn only, over the
+springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
+`tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
 
 ## Server budget
 

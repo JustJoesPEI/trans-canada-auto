@@ -141,7 +141,15 @@ func _sign(kind: String, p: StreetData.MapPoint) -> Node3D:
 			var cw := w if w > 0.0 else 0.9
 			var ch := h if h > 0.0 else 0.6
 			var top := 2.0 + ch
-			_post(holder, top, 0.045)
+			if cw > 2.0:
+				# A big board (a development or a business sign) stands on two
+				# square posts with a frame in its lettering colour round it,
+				# as a sign shop builds them.
+				for sx: float in [-0.36, 0.36]:
+					_post(holder, top, 0.06, Color(0.32, 0.27, 0.22), true, Vector3(cw * sx, 0, 0))
+				_box(holder, Vector3(cw + 0.12, ch + 0.12, 0.03), Vector3(0, top - ch * 0.5, 0.04), fg if fg.a > 0.0 else BLACK)
+			else:
+				_post(holder, top, 0.045)
 			_box(holder, Vector3(cw, ch, 0.03), Vector3(0, top - ch * 0.5, 0.05), bg if bg.a > 0.0 else WHITE)
 			_text(holder, text, Vector3(0, top - ch * 0.5, 0.07), Vector2(cw * 0.9, ch * 0.8), fg if fg.a > 0.0 else BLACK, false)
 		"pylon":
@@ -219,6 +227,11 @@ func _sign(kind: String, p: StreetData.MapPoint) -> Node3D:
 				_box(holder, Vector3(bw, bh, 0.27), Vector3(0, 4.0 + bh * 0.5, 0), bg if bg.a > 0.0 else WHITE)
 				_text(holder, text, Vector3(0, 4.0 + bh * 0.5, 0.14), Vector2(bw * 0.9, bh * 0.75), fg if fg.a > 0.0 else BLACK, true, 0.14)
 	if not _kit.is_empty():
+		# The colours above are sign colours as people pick them (sRGB); the
+		# material reads vertex colours as linear, so convert, or every sign
+		# comes out paler than its paint (dark green read as sage).
+		for k in _kit.colors.size():
+			_kit.colors[k] = _kit.colors[k].srgb_to_linear()
 		var mi := MeshInstance3D.new()
 		mi.mesh = _kit.commit_indexed(null, Materials.get_shared().vertex_colour(0.55))
 		mi.visibility_range_end = DRAW_DISTANCE
@@ -320,6 +333,12 @@ func _bar(_holder: Node3D, at: Vector3, length: float, thick: float, angle: floa
 	_kit_box(Vector3(length, thick, 0.01), at, Basis(Vector3.BACK, angle))
 
 
+## The sign-maker's face: one bold sans for every placed sign
+## (docs/style.md, lettering is the hero). Preloaded: signs are built on
+## the chunk builders' threads.
+const SIGN_FONT := preload("res://branding/fonts/LiberationSans-Bold.ttf")
+
+
 ## Text sized to fit `box` (width, height in metres), on the front (and
 ## the back too when `both`, `back` metres behind the middle).
 func _text(holder: Node3D, text: String, at: Vector3, box: Vector2, colour: Color, both: bool, back := 0.0) -> void:
@@ -331,10 +350,11 @@ func _text(holder: Node3D, text: String, at: Vector3, box: Vector2, colour: Colo
 		longest = maxi(longest, l.length())
 	var font := 64
 	# Roughly 0.6 em per character and 1.2 em per line.
-	var px := minf(box.x / (longest * font * 0.62), box.y / (lines.size() * font * 1.15))
+	var px := minf(box.x / (longest * font * 0.66), box.y / (lines.size() * font * 1.15))
 	for side: float in ([1.0, -1.0] if both else [1.0]):
 		var label := Label3D.new()
 		label.text = text
+		label.font = SIGN_FONT
 		label.font_size = font
 		label.pixel_size = px
 		label.outline_size = 0

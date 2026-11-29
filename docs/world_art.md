@@ -232,10 +232,10 @@ with their `.import`, and set on the shared materials in
 
 | Array | Layers | Read by | Graphics memory | On |
 |---|---|---|---|---|
-| `textures/facade/wall_materials.png` | 8 at 1024 px: brick, clapboard, vinyl, cedar shingle, sandstone, stucco, concrete block, fieldstone | the wall shader | 11.2 MB | every level |
+| `textures/facade/wall_materials.png` | 8 at 512 px (drawn at 1024): brick, clapboard, vinyl, cedar shingle, sandstone, stucco, concrete block, fieldstone | the wall shader | 2.8 MB | every level |
 | `textures/facade/roof_materials.png` | 3 at 512 px: asphalt shingle, standing-seam metal, flat roof | the roof shader | 1.0 MB | every level |
 | `textures/facade/window_rooms.png` | 16 at 256 px: rooms seen through windows | the wall shader | 1.4 MB | High and Medium |
-| `textures/ground/street_decals.png` | 8 at 512 px: street marks | the asphalt and sidewalk shaders | 2.8 MB | every level |
+| `textures/ground/street_decals.png` | 1 at 256 px: manhole cover | the asphalt shader | 0.09 MB (2.8 MB as eight 512 px marks, before the calmer style; the storm drain's layer went when it became a curb prop) | every level |
 
 Measured with `memory_budget.gd` on Low at 1080p when they came in:
 textures 71 to 86-89 MB, settled 210-223 to 226-239 MB, peak 277 to
@@ -255,7 +255,10 @@ height (`d_tex_bump`, smooth up close, where a screen-space bump of a
 texture breaks into 2x2 blocks). The style picks the layer
 (`wall_layer()`), and a per-building hash picks a variant (half the
 clapboard houses are vinyl, a third of painted buildings painted brick, a
-quarter of pitched roofs metal). *To add a material:* write a function in
+quarter of pitched roofs metal; plain modern boxes are a third ribbed
+metal cladding, drawn in the shader with one `fract`, a third stucco
+panels with their reveals, a third block, with ribbon windows instead of
+sashes). *To add a material:* write a function in
 the tool returning shade, joint and height that tile, append it to
 `LAYERS`, add its constant and a row to every table in
 `shaders/include/building_materials.gdshaderinc` (size, joint, relief,
@@ -274,24 +277,59 @@ ceiling show the right parallax. The room is added as light of its own
 centimetres a pixel), one read, with its mip level worked out from the
 distance: a mipmapped read inside the window branches, with the GPU's own
 derivatives, gave noise. Layers 0-3 offices, 4-10 flats and houses (10 a
-dark empty room), 11-15 shops. *To add a room:* a function returning a
+dark empty room), 11-15 shops. The shops' stock is a few real
+packaging and clothing colours, faded, and softened a pixel more than the
+other rooms: a rainbow of packets and spines behind every pane read as
+stickers and shimmered from across the street. *To add a room:* a function returning a
 `Room` with its boxes (a shop with `size=SHOP`), into `ROOMS` in its
 group, then the ranges in the shader's picks and `slices/vertical`.
 
 **Street marks** (`tools/make_street_decals.py`). Each layer is one mark
 centred in its square, RGB a multiplier (0.5 no change), A its coverage.
-No nodes and no Decals: the asphalt shader puts one scattered mark (cracks,
-sealed cracks, patch, oil, tyre marks, ravelling) in each 6 m cell that a
-hash picks, sized and turned so it stays inside the cell, so a pixel reads
-only its own cell's; storm drains and manholes follow the street, along
-and across it (the way the across coordinate, UV2.x, grows over the
-ground gives the street's direction), drains at the gutter and manholes
-down a lane. At most two reads a pixel, near only (`mark_ok`), with
-`textureGrad` and derivatives worked out before the branches. *To add a
-mark:* a function returning colour and coverage, appended to `LAYERS`, a
-roughness in `MARK_ROUGH` (`shaders/include/street_marks.gdshaderinc`),
-and a place in the asphalt or sidewalk shader's picks. A mark layer costs
-0.35 MB.
+No nodes and no Decals: manholes follow the street, along and across it
+(the way the across coordinate, UV2.x, grows over the ground gives the
+street's direction), down a lane, and the odd manhole in a junction. (The
+storm drain in the gutter was a mark too, but placed along a direction
+worked out from pixel derivatives, times a position hundreds of metres
+out, it came out as a speckled smear down the curb. It's a curb prop now:
+see "Storm drains" below. A mark whose place needs to be exact to the
+centimetre along a curb is a prop, not a mark.) One read a pixel at most,
+near only (`mark_ok`), with `textureGrad` and derivatives worked out
+before the branches. The scattered marks (cracks, sealed cracks, patches,
+oil, tyre marks, ravelling) went with the calmer style (`docs/style.md`);
+the tool still draws them (`MARKS`) but leaves them out of the array.
+*To add a mark:* a function returning colour and coverage, into `MARKS`
+and `LAYERS`, a constant and a roughness in `MARK_ROUGH`
+(`shaders/include/street_marks.gdshaderinc`), `slices/vertical` in the
+`.import`, and a place in the asphalt shader's picks. A 256 px mark layer
+costs 0.09 MB.
+
+**Storm drains** (`StreetClutter.drains`). A cast-iron catch-basin grate
+flush in the gutter against the curb, in a concrete collar, with the
+inlet's slot in the curb face under an iron lintel: one shared mesh of 74
+triangles (flat quads, the bars' lit sides; `_make_drain`), vertex
+colours (deep iron) through `srgb_to_linear` on the shared
+`vertex_colour(0.85)` (smoother, it glared white looking into the sun). One
+side of each ordinary street with a sidewalk (picked from the street's
+index, so every chunk agrees), every 25 to 40 m from a hash, starting 5 m
+past a junction's mouth; clear of junctions, other streets, driveways
+(`on_service_road`), bridges and map-editor erasures. Tilted to the road
+surface as the street mesh lies (curb height to crown). Tiled MultiMesh in
+100 m tiles, no shadow (flat on the road, W6), no collision, nothing on a
+server; drawn to `WorldLod.distance_for(0.9)` (90 m on High, about 50 on
+Low). On every setting, unlike the hydrants (their meshes come with the
+facade relief): 1 to 4 calls and up to 1,850 triangles a sample chunk.
+On Low the busiest views draw 1 or 2 calls of them (`view_budget.gd`
+when they came in: downtown 470, Grafton 534, mall lot 301, Buymart 286,
+UPEI 316, farmers' market 249, all under 900).
+
+**Half-size on Low** (`tools/make_low_textures.py`). A picture Low never
+shows bigger than half its size gets a copy at half size in a `low/`
+folder beside it, and is loaded with `WorldLod.texture(path)`, which
+takes that copy on Low: the clothes' prints (6.6 MB to 1.7 MB). Low draws
+the town at 60% of the screen to begin with, so a copy has to be seen at
+less than half its pixels on a full-resolution screen to look the same;
+lettering seen big (fleet liveries, signs, ads) keeps its full size.
 
 ## Budgets
 
@@ -373,6 +411,38 @@ every setting):
 |---|---|---|
 | Downtown | 1,088 | 436 (traffic and people out) |
 | Grafton | 689 (minimap already fixed) | 476 |
+
+## The performance pass (Nov 2026)
+
+After the restyle, measured on Low at 1080p in software (lavapipe;
+`memory_budget.gd`, the same run without `--verbose` before and after),
+`view_budget.gd -- --graphics=low --why`, and `world_budget.gd`:
+
+| | Before | After |
+|---|---|---|
+| Graphics memory on Low, settled (spawn, east, north) | 250, 245, 251 MB | 226, 222, 228 MB |
+| Peak on Low | 252 MB | 228 MB |
+| Textures on Low | 82-84 MB | 75-77 MB |
+| Allocator's reserve ("other") on Low | 68 MB | 52 MB |
+| Street marks array | 8 x 512 px, 2.7 MB | 2 x 256 px, 0.17 MB |
+| Clothing prints on Low | 5.3 + 1.3 MB | 1.3 + 0.3 MB |
+| Asphalt and sidewalk, broad noise | d_fbm, 12 hashes, 2-3 times a pixel | one texture read each |
+| Draw calls, Low, worst heading: downtown, Grafton, mall lot, Buymart, UPEI, farmers' market | 468, 590, 310, 283, 306, 240 | the same (no surfaces changed) |
+| World budget, every sample chunk | within budget | the same (no meshes changed) |
+
+The textures and the allocator's reserve both came down: with the 2048 px
+prints sheet and the eight-layer array gone, the renderer reserves a block
+less. Pictures before and after (downtown, Fitzroy, University Avenue, High
+and Low) are the same to the eye; the asphalt's soft blotches fall in
+different places. On High the memory is the same less the 2.5 MB of the
+array. Frames drawn in software: downtown High 1,172 draw calls (447
+shadows) both times.
+
+The freeze by Riverside Drive was a deadlock, not the town: a billboard's
+turn waited on the main thread, holding the ads' lock, for a picture whose
+load was queued behind a chunk build that was waiting for that lock
+(`Ads.material`; `tools/ads_lock_check.gd`). **Never wait for a load, a
+task or a thread while holding a lock a chunk build can want.**
 
 ## Distant chunks: the next step
 

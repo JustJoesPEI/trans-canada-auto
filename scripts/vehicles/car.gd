@@ -95,6 +95,9 @@ var speed := 0.0
 ## computer drivers, whose driving is tuned to the plain car), 1 always,
 ## 0 never.
 var steer_assist := -1
+## Steering from a stick (_stick_steer): 1 always, 0 never, -1 (the usual)
+## when the player drives with a controller. Tools set it.
+var stick_steer := -1
 var traction_assist := -1
 ## 0..1, how fast it's going (full at about 150 km/h), for the camera.
 var run_amount := 0.0
@@ -569,7 +572,12 @@ func _ready() -> void:
 				for lod: bool in [false, true]:
 					var w := MeshInstance3D.new()
 					w.mesh = CarBuilder.wheel_mesh(r, width, style, lod, dual_off)
-					w.scale = Vector3(s, 1.0, 1.0)
+					if CarBuilder.HANDMADE_WHEELS.has(style):
+						# Turned round, not mirrored: its tyre's lettering reads
+						# the right way on both sides.
+						w.rotation.y = PI if s < 0.0 else 0.0
+					else:
+						w.scale = Vector3(s, 1.0, 1.0)
 					if lod:
 						ModelLod.far_only(w, ModelLod.WHEEL_RANGE)
 					else:
@@ -1448,16 +1456,134 @@ func _physics_step(delta: float) -> void:
 	run_amount = clampf(absf(speed) / 42.0, 0.0, 1.0)
 	# A hard knock: the velocity changed far more than the tyres could do.
 	var jolt := (linear_velocity - _last_velocity).length()
+	_sway_accel = (linear_velocity - _last_velocity) / delta
 	# (Not in its first moments: a car placed already moving, as traffic is,
 	# would read its own starting speed as a crash.)
 	if jolt > 4.0 and not freeze and _age > 0.1:
 		crashed.emit(jolt)
 		_jolt_camera(clampf((jolt - 3.0) / 12.0, 0.15, 1.0))
 	_last_velocity = linear_velocity
+	if driver != null and ai_controls == null and not TrafficDensity.server:
+		# (The knock only as it counts for a crash, above: not a car just placed.)
+		DriveRumble.step(self, delta, jolt if not freeze and _age > 0.1 else 0.0) # (returns at once without a controller)
 	if not TrafficDensity.server:
+		_sway_body(delta, _sway_accel)
 		_animate(delta) # (wheels turning: a server draws nothing)
 	_update_lamps()
 	_update_dirt()
+
+
+## The body's sway on its springs, drawn: leaning out in a corner, the nose
+## down braking, squatting pulling away, and a rock back as it settles, the
+## weight you see move in a big driving game. The springs (and the handling,
+## and everything else) are as they were; this is the body mesh alone,
+## tipped over its wheels a little more than the springs alone tip it (a
+## real car's are stiff: about a degree and a half in a hard corner, which
+## looks like a box on wheels from a chase camera). Near cars only, on its
+## own spring (SWAY_HZ, SWAY_DAMPING) so it overshoots once and settles.
+## Not on a server, not on rails (the autopilot tips those itself).
+const SWAY_ROLL := deg_to_rad(2.6) ## more lean per g sideways
+const SWAY_PITCH := deg_to_rad(1.6) ## more dive (and squat) per g
+const SWAY_MAX_G := 1.3 ## a knock harder than this sways no further
+const SWAY_HZ := 1.5
+const SWAY_DAMPING := 0.33 ## of critical: one visible bob back, then still
+const SWAY_NEAR := 90.0 ## m from the camera
+var _sway_accel := Vector3.ZERO
+var _sway := Vector4.ZERO ## roll, roll speed, pitch, pitch speed (rad, rad/s)
+var _swaying := false
+var _sway_shown := Vector2.ZERO ## as drawn, after keeping clear of the tyres
+
+
+func _sway_body(delta: float, accel: Vector3) -> void:
+	if _body == null:
+		return
+	var near := not freeze and _age > 0.2 and camera_position(self).distance_squared_to(global_position) < SWAY_NEAR * SWAY_NEAR
+	if not near:
+		if _swaying:
+			_swaying = false
+			_sway = Vector4.ZERO
+			_sway_shown = Vector2.ZERO
+			_body.transform = Transform3D.IDENTITY
+		return
+	_swaying = true
+	var b := global_basis
+	var lim := SWAY_MAX_G * 9.81
+	# Sideways: + to the right; along: + forward. Pushed left (turning left),
+	# the body leans out, the right side down.
+	var side := clampf(accel.dot(b.x), -lim, lim) / 9.81
+	var along := clampf(accel.dot(-b.z), -lim, lim) / 9.81
+	if wheels_down == 0:
+		side = 0.0 # in the air nothing's pushing it over its wheels
+		along = 0.0
+	var w := TAU * SWAY_HZ
+	var k := w * w
+	var c := 2.0 * SWAY_DAMPING * w
+	# Roll about the car's length (+ the right side up), pitch about its
+	# width (+ the nose up): braking (along < 0) puts the nose down.
+	_sway.y += (k * (SWAY_ROLL * side - _sway.x) - c * _sway.y) * delta
+	_sway.x += _sway.y * delta
+	_sway.w += (k * (SWAY_PITCH * along - _sway.z) - c * _sway.w) * delta
+	_sway.z += _sway.w * delta
+	_apply_sway()
+
+
+## The arches are cut this far over a tyre at rest (CarBuilder._arch_radius),
+## and the sway keeps SWAY_CLEAR of it free.
+const ARCH_GAP := 0.055
+const SWAY_CLEAR := 0.012
+
+
+## How far toward the loaded wheels the body turns about (0 the middle, 1
+## right over them): leaning, more lifting off the inside wheels than
+## sinking onto the outside ones; diving, the nose down and the tail up
+## about evenly. Lifting never meets a tyre, so the lean shows on the
+## tightest arches; the rest sinks no further than the arch allows.
+const SWAY_ROLL_OVER := 0.55
+const SWAY_PITCH_OVER := 0.35
+
+
+func _apply_sway() -> void:
+	var lean := _sway.x
+	var dip := _sway.z
+	var front := float(shape.get("front_axle", -1.3))
+	var rear := float(shape.get("rear_axle", 1.3))
+	var mid := (front + rear) * 0.5
+	var half_track := 0.0
+	for m in _mounts:
+		half_track = maxf(half_track, absf(m.x))
+	# (The point moves only as the lean or dip passes through nothing, so
+	# there's no step.) Lean < 0 is the right side down; dip < 0 the nose.
+	var pivot := Vector3(-signf(lean) * half_track * SWAY_ROLL_OVER, wheel_radius,
+		lerpf(mid, front if dip < 0.0 else rear, SWAY_PITCH_OVER))
+	# Never down onto a tyre: each arch comes down by about lean * x - dip * z
+	# (from the pivot), and has what the springs haven't already taken of its
+	# gap (a wheel pushed up into its arch, past where it sits at rest).
+	var scale := 1.0
+	for i in _n:
+		if _is_leg[i]:
+			continue
+		var m := _mounts[i]
+		var down := -(lean * (m.x - pivot.x) - dip * (m.z - pivot.z))
+		if down <= 0.0:
+			continue
+		var room := ARCH_GAP - SWAY_CLEAR - maxf(0.0, _travel_of[i] - _wheel_drop[i])
+		scale = minf(scale, maxf(room, 0.0) / down)
+	_sway_shown = Vector2(lean, dip) * scale
+	var rot := Basis(Vector3.BACK, _sway_shown.x) * Basis(Vector3.RIGHT, _sway_shown.y)
+	_body.transform = Transform3D(rot, pivot - rot * pivot)
+
+
+## Holds the drawn body at this sway (rad: lean, + the right side up; dip,
+## + the nose up), for tools/car_studio.gd to photograph.
+func pose_sway(lean: float, dip: float) -> void:
+	_sway = Vector4(lean, 0.0, dip, 0.0)
+	_apply_sway()
+
+
+## How far the drawn body is tipped over its wheels by the sway (rad: lean,
+## + the right side up; dip, + the nose up), for tools.
+func body_sway() -> Vector2:
+	return _sway_shown
 
 
 ## On rails or let go (see `rail`). Let go, it carries on moving as it was
@@ -1470,6 +1596,13 @@ func set_rail(on: bool) -> void:
 		return
 	if on:
 		rail = true
+		_sway_accel = Vector3.ZERO # (not worked out on rails: the tyre sound reads it)
+		if _swaying:
+			# The autopilot tips the whole car on rails: the body level on it.
+			_swaying = false
+			_sway = Vector4.ZERO
+			_sway_shown = Vector2.ZERO
+			_body.transform = Transform3D.IDENTITY
 		# A car just made is held static for its first steps, then kinematic:
 		# a body made kinematic straight away is moved as if from wherever the
 		# physics last had it (for a car just made, the middle of the map: a
@@ -1686,9 +1819,22 @@ func _read_controls(delta: float) -> void:
 		brake_in = Input.get_action_strength("brake_reverse")
 		steer_target = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 		_handbrake = Input.is_action_pressed("handbrake")
+	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
+	if stick:
+		steer_target = _stick_steer(steer_target)
+	if (driver != null and ai_controls == null) or steer_weight == 1:
+		# The weight in the wheel: it eases into a turn and out of it, slower
+		# the heavier the vehicle (STEER_EASE), rather than starting and
+		# stopping dead.
+		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / _steer_ease_time()))
+		steer_target = _steer_eased
+	else:
+		_steer_eased = steer_target
 	var st: Dictionary = spec["steering"]
 	# Steering wheel: turns in at its speed, centres a bit faster.
 	var rate := float(st["speed"]) if absf(steer_target) > absf(_steer_in) and signf(steer_target) == signf(_steer_in) or _steer_in == 0.0 else float(st["return"])
+	if stick:
+		rate *= STICK_RATE
 	_steer_in = move_toward(_steer_in, steer_target, rate * delta)
 	var kmh := absf(speed) * 3.6
 	# Less lock the faster it goes, down to high_speed_degrees by lock_kmh
@@ -1728,6 +1874,43 @@ func _read_controls(delta: float) -> void:
 		_throttle = 0.0
 	brake_applied = _brake
 	handbrake_on = _handbrake
+
+
+## The weight in the player's steering (seconds the wheel takes to ease
+## into a turn): a light car's is barely there, a big SUV's you feel, a
+## truck's or a bus's takes a moment to wind on. Not the computer drivers'
+## (traffic is tuned to its steering as it is).
+const STEER_EASE := Vector2(0.03, 0.08) ## at 1000 kg and 3000 kg
+const STEER_EASE_HEAVY := 0.16 ## by 9000 kg
+var _steer_eased := 0.0
+## The weight in the steering for a computer driver too: 1 (tools), or -1
+## (the usual: only a person's).
+var steer_weight := -1
+
+
+func _steer_ease_time() -> float:
+	return lerpf(STEER_EASE.x, STEER_EASE.y, smoothstep(1000.0, 3000.0, mass)) \
+		+ (STEER_EASE_HEAVY - STEER_EASE.y) * smoothstep(3000.0, 9000.0, mass)
+
+
+## A stick, not a key: the wheel follows it this much quicker. The steering
+## wheel's own speed (CarModels "steering" speed and return) is there to
+## turn a key's all-or-nothing into a turn of the wheel; a stick already
+## goes over at the thumb's speed, and a wheel that trails it feels like
+## steering through a sponge.
+const STICK_RATE := 1.6
+## At speed, how much of the stick's travel is the fine part: the first
+## half of the stick turns the wheel about a third of the way (lane changes,
+## a long bend on the highway), the rest goes to full lock. Parking and
+## tight turns it's straight across (STICK_CURVE_KMH).
+const STICK_CURVE := 0.5
+const STICK_CURVE_KMH := Vector2(25.0, 90.0)
+
+
+## The stick's steer (-1..1) through the response curve above.
+func _stick_steer(x: float) -> float:
+	var k := STICK_CURVE * smoothstep(STICK_CURVE_KMH.x, STICK_CURVE_KMH.y, absf(speed) * 3.6)
+	return x * (1.0 - k + k * x * x)
 
 
 ## Engine torque (N m) at an rpm, from the curve.

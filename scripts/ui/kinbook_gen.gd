@@ -40,7 +40,7 @@ const GENERAL_RANTS := [
 	"RANT: Two hours on hold with the province to be told to call the city. The city told me to call the province.",
 	"RANT: The orange cones on {street} have been there so long they're on the map now.",
 	"RANT: Paid $14 for parking downtown to go to a meeting about the parking downtown.",
-	"RANT: To the person who keeps putting their recycling in MY blue bin. I know it's you. You're the only one who buys that much Pepsi.",
+	"RANT: To the person who keeps putting their recycling in MY blue bin. I know it's you. You're the only one on the street who buys that much diet ginger ale.",
 	"RANT: The guy at {place} called me \"bud\" four times in one sentence. I counted.",
 	"RANT: The Tim Hardly's line on {street} went past the Ervin's again. Some of us have jobs. Some of us are in the line too, but still.",
 ]
@@ -88,7 +88,7 @@ const NOSY := ["Ok but what happened though", "Is this about {who_first}", "Did 
 # --- the dating group -----------------------------------------------------------------------
 
 const MAN_DESCS := ["drives a lifted black truck", "works \"in sales\"", "has a boat but no house", "has a goatee and an opinion about the bridge",
-	"is \"between places\"", "lives in Stratford but says Charlottetown", "has eleven pictures with fish", "says he's 6'1\"",
+	"is \"between places\"", "lives in Stratford but says Charlatown", "has eleven pictures with fish", "says he's 6'1\"",
 	"calls his truck \"her\"", "is \"getting into crypto\""]
 const MAN_CLAIMS := ["Says he's not looking for anything serious, then asked to meet my mother.",
 	"Says he's single. His profile says \"it's complicated\" since 2017.", "Told me he owns a business. It's a pressure washer.",
@@ -124,7 +124,7 @@ const CHIPIN_COMMENTS := ["Shared!", "Can't give but sharing", "Is this a real o
 
 # --- threads that wander off topic (added to any post) -----------------------------------------
 
-const GENERAL_COMMENTS := ["Following", ".", "Commenting for updates", "PM me hun", "My cousin does that, PM me", "Google it",
+const GENERAL_COMMENTS := ["Following", ".", "Commenting for updates", "PM me hun", "My cousin does that, PM me", "Look it up hun",
 	"Same thing happened to me", "This is why I moved to Alberta", "Island Electric strikes again", "Welcome to the Island",
 	"Who's your father?", "Call the province", "Lol", "Wow", "This is the Island now", "Story of my life"]
 const TANGENTS := [

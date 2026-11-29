@@ -1,0 +1,253 @@
+# The game's look
+
+How Trans-Canada Auto looks, worked out with Joe (2026-11-29). It's the
+picture's side of `docs/voice.md`, and works the same way: **a straight
+face, and the honest line in what's shown.** Everything drawn (the town,
+cars, people, props, signs, menus, loading screens, photos) follows
+this, inside the drawing-cost rules of `docs/models.md` and
+`docs/world_art.md`. A new model or texture isn't finished until it fits.
+
+The short version: **the brochure, honestly.** Lit like the tourism board
+shot it; full of what the brochure leaves out.
+
+## The rules
+
+1. **The straight face is the light.** Every frame is lit like the
+   tourism ad: a warm afternoon sun, cool blue shade, a little more colour
+   than life, under the game's own blue sky. Never a synthwave sunset
+   (that's the other series). The light and grade are in
+   `scenes/main.tscn` (sun, sky, environment adjustment). The air is
+   clear like the brochure's shot from a hill: depth fog, nothing for
+   the first 200 m, then thickening to the far plane, so the town far off
+   stays crisp and only the horizon goes soft (on Low it's full where
+   Low's town ends, `Graphics.FOG_END_LOW`). Exponential fog veiled the
+   whole view from up high in milk, however thin it was set.
+2. **The honest line is what's in the frame.** The true, specific Island
+   detail: portables behind the school, NOW HIRING / STAFF HOUSING NOT
+   INCLUDED, a crane over another condo, the Tim's line out onto
+   Riverside, a vinyl box between two heritage houses, the patched
+   pothole, the lifted truck. Dirt isn't the joke; the situation is. No
+   grime for its own sake.
+3. **Real, not cute.** Believable proportions and silhouettes, simplified
+   but grounded. No toy look, nothing chunky-friendly or twee (no
+   gingerbread). Cars look like what people here drive; people look like
+   Islanders. Nobody in the frame knows they're funny: silly things (the
+   Boo-Boo Bus) are drawn dead straight.
+4. **The palette is the place.** Red clay, field green, harbour blue, and
+   the real house colours (by neighbourhood, `data/map_config.json`),
+   beige vinyl included. Truth over prettiness.
+5. **Surfaces are colour and light, not photo noise.** Materials show
+   their shapes (bricks, boards, slabs, leaves) with clean joints and a
+   lit edge; colour drifts in broad patches. No grain, pits, gum, oil or
+   grime texture. Wear only where it tells something.
+6. **Lettering is the hero.** Signs, fleet lettering, school signs,
+   sandwich boards, ads and prints are made properly, to one standard,
+   because that's where the jokes are. In a calm, clean world the words
+   are the sharpest thing on screen.
+7. **Brandable people and cars.** A TCA person and a TCA car are
+   recognizable in silhouette, by one consistent way of simplifying the
+   real thing, never by cartoon proportions. **Joe's pick (2026-11-29):
+   faceted, flat-shaded low poly at real adult proportions**: hard planes
+   that catch the light, flat colour blocks for clothes with crisp edges,
+   faceted hair, hats and beards, a deadpan face drawn the same way on
+   everyone (the brand), about 1,200-2,000 triangles a person. Built in
+   our own code for everyone (women, older people, teens, every uniform),
+   never a bought pack. Cars in the same crisp, planed language.
+8. **Photos borrow the formats.** A shot can come out as a tourism ad, a
+   real-estate listing or a Kinbook post: the format is the straight face,
+   the caption the honest line (and the caption follows `docs/voice.md`).
+
+## The palette
+
+The colours everything is chosen from (sRGB). Paint, signs, UI, art.
+
+| Name | Hex | For |
+|---|---|---|
+| Plate green | `#1f6b45` | The licence plate, road signs, the brand colour, UI headings and buttons |
+| Paper | `#f2efe6` | Sign boards, brochure pages, cards, light UI |
+| Ink | `#1b1d1f` | Text on paper, dark UI panels (at 85-90%) |
+| Red clay | `#b5482e` | Warnings, wanted, the Island's soil, accents |
+| Harbour blue | `#2c5a7a` | Water, maps, links, the police side |
+| Field green | `#4f8a3a` | Money in, good news, grass |
+| Sticker gold | `#f2c230` | Keys to press, the renewal sticker, one highlight per screen |
+| Clapboard set | butter `#f2d27a`, sea-glass `#8cc3a0`, slate `#6e8fb5`, barn red `#8a3a2e`, cream `#f2ead2` | Houses, and the odd UI accent |
+
+## Props and models
+
+- **Built like the real thing, simplified one way.** Real proportions and
+  the parts that make it read (a hydrant's caps, a lamp's lantern, a
+  dumpster's lids); no bevel-everything toy look, no grime texture.
+- **True colours.** Vertex colours are picked in sRGB and converted to
+  linear before the mesh is committed (`Color.srgb_to_linear()`), or the
+  prop comes out pale. Paint from the palette; steel, concrete and wood
+  in plain believable tones.
+- **Clean, not new.** A little wear where it tells something (a dented
+  newspaper box, a faded parking sign), never dirt for its own sake.
+- **Signs are made by a sign shop.** One bold face (Liberation Sans Bold,
+  `PlacedSigns.SIGN_FONT`), real sign colours, a frame and proper posts
+  on big boards (`PlacedSigns`). Road signs follow the real Canadian
+  standards. Words follow `docs/voice.md`.
+- Drawing-cost rules first (`docs/models.md`, `docs/world_art.md`).
+- `PlacedProps` keeps the palette and the plain materials (iron, galvanised
+  steel, concrete, stained and weathered wood, the post office's red) as
+  constants; use them in a new prop. Under the warm sun and the grade a
+  colour reads brighter and warmer than its swatch, so pick a little
+  deeper than life. `tools/prop_studio.gd` lines every prop up on a pad
+  in the game's light, for checking one before and after.
+- Windbreaks and hedgerows aren't added by hand: the lidar's trees
+  (`StreetProps._lidar_trees`) already stand where the real ones do,
+  farm edges included.
+
+## The interface
+
+The interface is made of real Island things, played straight, the way
+the logo is a licence plate: road signs, the plate, a tourism brochure,
+the receipt, the ticket, the phone. Not glassy sci-fi panels and not the
+other series' look.
+
+- **Type.** Headings and big numbers in Bebas Neue (the plate's
+  lettering); everything else in Liberation Sans Bold or the body face.
+  Captions on loading screens and cards: Bebas or Anton. One face per job.
+- **Panels are objects.** A road-sign green panel with a thin paper
+  border (navigation, the map, prompts); a paper card with ink text
+  (menus, results, the brochure); an ink panel at 85-90% only where the
+  world must show through (the HUD over the road). Small radius (4-6 px),
+  a flat 1-2 px edge, a soft drop shadow; no gradients, no glow.
+- **Colour means one thing.** Plate green for navigation and the brand,
+  sticker gold for the key to press and the one number that matters, red
+  clay for warnings and the wanted level, field green for money in.
+- **Picked and chosen never look alike.** The one the mouse or controller
+  is on gets a sticker gold edge; a setting that's on turns the other way
+  round (paper buttons fill green, green ones go paper). All in
+  `HudStyle` (`sign_button`, `paper_card`, `sign_panel`, `panel`,
+  `menu_theme`): a new screen uses those, not its own boxes.
+- **On ink, two colours lift a step.** Red clay and field green are too
+  dark to read as text on an ink panel, so over the world they're lifted
+  (`HudStyle.WARN`, `GOOD`); on paper they're used as they are. Gold text
+  never goes on paper (it doesn't read): keys there are bold ink.
+- **Real things for the HUD's jobs.** The street you're on is a green
+  street-name sign; the next turn is a green guide sign; a prompt is a
+  sign with the key on its gold sticker; the town map is the province's
+  road map (paper land, butter highway); the version is the plate's
+  renewal sticker. The wanted level is red clay shields, never yellow
+  stars (that's the other series).
+- **Plain first, one dry line at most** (`docs/voice.md`, menus).
+- **Readable at a glance** on a sunny street and on a phone-sized screen:
+  outlines or a panel behind any text over the world.
+
+## Loading screens, the title and the store page
+
+- **The riff has to land.** The loading screens send up the big
+  crime-sandbox series' own loading screens, and players must get that
+  at a glance (Joe, 2026-11-29): keep its grammar (a collage of tilted,
+  overlapping panels on a dark ground, the edition logo in the middle, a
+  tall poster panel, big bold captions in boxes), made of our own pieces.
+  Riff, don't copy: no copied art, fonts or sunset.
+- **The brochure, honestly.** The collage's pieces are tourism-brochure
+  material: the game's own screenshots in its own light (not inked or
+  halftoned), laid out like the province's guide, with brochure headings
+  in plate green and a caption that ends on the honest line.
+- **Keep that series' loading-screen grammar** (Joe, 2026-11-29), so the
+  riff reads at a glance: tilted, overlapping pieces on a dark ground, the
+  plate as the centrepiece, a tall poster (a rack card from the visitor
+  centre's stand), and big bold captions in boxes (ink on sticker gold,
+  Anton). The pieces are the tourist office's: glossy prints, postcards,
+  a clipping from the visitor guide, a torn-off corner of the visitor map,
+  the guide lying open. Someone who's played that series should laugh at
+  the layout, someone from the Island at the brochure. No copied art, no
+  look-alike of its typeface. All drawn by `tools/make_branding.py`.
+- **The licence plate is the logo.** "TRANS-CANADA AUTO" where the
+  province goes, the edition in the middle, "PRINCE EDDIE ISLAND" along
+  the bottom, the TCA sticker. Keep it everywhere the name appears.
+- Under the game's own blue sky, never a synthwave sunset.
+
+## How a style pass works
+
+Joe doesn't repeat himself: every correction he makes becomes a rule
+here, and a check in a script where one can catch it. A pass is run by
+typing `/style-pass` in Claude Code (`.claude/skills/style-pass/SKILL.md`),
+or by hand:
+
+1. **Read** this file, `docs/voice.md`, and the "Fix once" table below.
+2. **Check**: `python3 tools/style_lint.py` (errors fail the build; look
+   at the warnings).
+3. **Look**: `tools/style_tour.sh`. The same twelve town spots (two with a
+   parked car and people) and the studios (every prop, the uniforms, four
+   cars), then `/tmp/tca-style/compare.jpg`: what Joe last approved
+   (`docs/style_refs/approved/`) on the left, now on the right.
+4. **Fix the worst thing first**, against these rules and the drawing
+   budgets (`model_budget`, `world_budget`, and `memory_budget` /
+   `view_budget` for anything drawn by the hundred).
+5. **Show Joe** the compare sheet. His verdict goes in "Tried with Joe";
+   anything he corrects goes in "Fix once" (and into `style_lint.py` if a
+   script can spot it). When he approves, `tools/style_tour.sh --approve`
+   makes these the pictures the next pass is judged against.
+
+One pass, one theme (people, cars, a neighbourhood, the interface), small
+enough for Joe to judge in one look. Passes only add to this file; they
+never quietly undo a rule.
+
+## Fix once
+
+Everything Joe has corrected, so nobody has to be told twice. "Checked
+by" names what catches it automatically; the rest is for the person (or
+AI) doing the pass to look for on the tour.
+
+| Rule | Why (Joe's correction) | Checked by |
+|---|---|---|
+| Vertex colours converted with `srgb_to_linear()`, or on a material that reads sRGB (the car materials) | Signs and props came out washed out, dark green read as sage | `style_lint.py` (srgb) |
+| No real business, brand or product in front of a player; stand-ins only | voice.md rule 6; the voice pass found Facebook, Pepsi, Burger Baron... | `style_lint.py` (real-name) |
+| The town is Charlatown on signs and in the world | One name for the place, as on every sign | `style_lint.py` (charlatown) |
+| One sign face (`PlacedSigns.SIGN_FONT`), one heading face (`HudStyle.heading_font()`) | Signs looked like placeholder text | `style_lint.py` (font, warning) |
+| Shared materials in the world, never `StandardMaterial3D.new()` in a prop | Draw calls and memory (world_art W2) | `style_lint.py` (material, warning) |
+| Never a synthwave sunset | It's the other series' look | `style_lint.py` (sunset, warning) |
+| Real, not cute: no toy figures, chunky-friendly shapes, gingerbread | Rejected twice; doesn't fit the voice | the tour (people, props) |
+| No whole-screen filters (inked outlines, comic) | Didn't look good; the look comes from the things | the tour |
+| No grime, grain, stains or photo noise; wear only where it tells something | Mixed realism read as placeholder | the tour |
+| Island trees: round, full crowns that hang low; no flat umbrellas on bare poles | Read as an African savanna | the tour (farm edge, Belvedere) |
+| Potato fields read green over red from the road | Bare red read as desert | the tour (farm edge) |
+| Paint a step deep and calm (barn red, not tomato); grade saturation 1.12 | Reds read loud under the warm grade | the tour (Fitzroy) |
+| Roads a neutral grey, matte; no glare or glitter into the sun | Read purple, then brown, then sparkled | the tour (Belvedere, University) |
+| Every house has windows and a door | Bungalows and strips had blank walls | the tour (Allen, Belvedere) |
+| Street-name signs fit their names | "Jordan Crescent" ran off the blade | the tour (Allen) |
+| Lettering is the hero: signs made by a sign shop (frame, posts, real colours) | Boards looked like plain panels | the tour, the studios |
+| Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
+| People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
+| Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
+| Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique) | the studios (cars) |
+| Cars: windscreens are one smooth pane (no S-bends) set in a dark surround; a boxy truck's is flat, upright and square | "Wavy" A pillar on the Civique; the Bucko's looked like the Civic's; chrome surround too bright | the studios (cars) |
+| Cars: wheel arches are round to their full circle, the fender flaring out round them, never sucked in or stepped | Civique arches looked pushed in, then flat-topped; the Bucko's "nice and round" | the studios (cars) |
+| Cars: lamps lie on the body in one layer under a clear lens; nothing pokes through the bonnet or flickers | Headlamps clipped the hood and flickered | the studios (cars) |
+| Cars: side trims and pinstripes stay on the side, below the fender's top, never onto the bonnet | The Bucko's pinstripe climbed onto the hood | the studios (cars) |
+| Cars: mirrors face back down the side, glass to the rear | The Bucko's mirrors looked pointed in | the studios (cars) |
+| Wheels: solid tyres (every face turned out, no see-through tread), real tread and sidewall, a rim with depth; lettering reads the right way on both sides | "I can see through the tire treads"; "make the wheels and tires look good" | the studios (wheel view) |
+| Cars: true to the reference's proportions (roof height, windscreen rake) | The Bucko's roof a touch high | the studios beside Joe's photo |
+| Cars: smooth panels, no dents or ripples (shapes are smooth curves through their points, not eased to a stop at each) | "The body work looks banged up" (Civique front) | the studios (front three-quarter, low) |
+| Cars: every pane of glass sits in a dark surround, set into the body (side windows too: belt moulding, top strip, black ends) | The Civique's hatch glass "looks floaty"; "the side windows need a piece of trim too" | the studios (rear) |
+| Nothing floats: every part laid on the body by a ray that can't miss, or left out | Wipers hung in the sky over the cars | the studios (look at the sky round the car) |
+| Cars: the side glass follows the body's lines (a hatch's slope runs on into the quarter window's back edge: a slanted pillar, not a square one) | Civique: "the back of the rear window is too square"; then "back side windows are not close enough"; then Joe's drawn line (too far: "something in between"): the back edge curved, meeting the belt between the two, a wide body panel behind it into the hatch, as on the real car | the studios (side) beside Joe's photo |
+| Cars: mirrors big enough, on a black sail that fills the door glass's front corner | Civique: "they need to take up more room in the corner" | the studios (window view) |
+| Cars: proportions from the reference photo side-on (wheelbase, overhangs, the panel behind the door) | Civique: "if the car was shortened a bit, the rear end brought in" | the studios (side) beside Joe's photo |
+| Cars: nothing inside pokes out of the body (after a reshape, the shape's cabin numbers moved to match: the interior is placed from them) | A square slab stuck out of the Civique's tail after it was shortened |  the studios (side, rear) |
+| Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
+| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
+
+## Tried with Joe
+
+| Landed | Why |
+|---|---|
+| The warm afternoon light and colour grade | The straight face; it made the town feel like a place |
+| Calmer, cleaner textures (the "Painted Island" pass: no grain or grime, lit edges, broad colour drift) | One standard for the town, the cars and the people |
+| Faceted, flat-shaded people at real proportions (reference: a stock ultra-low-poly pack) | Sharp, grown-up, not cartoonish; cheap for crowds. Built ourselves, everyone included |
+| **Approved (2026-11-29, 0.1.155): the Civique hatch and the Fjord Bucko**, the only cars Joe has approved ("getting close to the style I want", then "I approve the civic and the bronco") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
+
+| Didn't land | Lesson |
+|---|---|
+| Plastic toy figures for people | Cute and borrowed; we want our own, grounded |
+| A whole-screen inked outline / comic filter | Didn't look good; the look has to come from the things themselves |
+| Blurring the existing photo-style textures | Paving didn't change, leaves broke up: restyle at the source |
+| Gingerbread trim, chunky-friendly shapes, "Greetings from" postcards | Twee: doesn't fit the voice |
+| The first Bucko windscreen: raked and rounded like the Civique's | A truck's glass is flat, upright and square: each car its own shape |
+| The Civique's quarter window run right back to the tail lamp (Joe's own line) | Too much glass: "something in between yours and mine", curved like the real one |
+| A chrome windscreen surround on the Bucko | Too bright; dark trim round the glass |
+| Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |

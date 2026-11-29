@@ -1,15 +1,15 @@
 class_name GameSettingsPanel
 extends VBoxContainer
 ## The Settings page of the menu (TitleMenu): the graphics setting (Low,
-## Medium or High, picked from three, with what each is for), the volume,
+## Medium or High, picked from three, with what each is for), the
+## brightness (Graphics.set_brightness), the volume,
 ## the frame rate counter, and, once developer mode is on (DevMode), the
 ## switch to turn it off. Every change is saved straight away. Works with a
 ## controller: up and down between rows, left and right on the slider and
-## the graphics row. Same look as AimSettingsPanel beside it.
+## the graphics row. Same look as AimSettingsPanel beside it: on the menu's paper card
+## (HudStyle).
 
 const ROW_WIDTH := 560.0
-const GOLD := Color(1.0, 0.84, 0.0)
-const TEXT := Color(0.95, 0.92, 0.85)
 ## What each setting is for, under the three buttons (Graphics.Level order).
 const LEVEL_NOTES := [
 	"For laptops and older computers. Plainer buildings, a shorter view. Still the Island.",
@@ -22,6 +22,8 @@ var _level_note: Label
 var _restart_note: Label
 var _volume: HSlider
 var _volume_value: Label
+var _bright: HSlider
+var _bright_value: Label
 var _fps: Button
 var _dev_title: Label
 var _dev: Button
@@ -44,12 +46,8 @@ func _ready() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.text = ["Low", "Medium", "High"][l]
 		b.toggle_mode = true
-		# The one chosen is red; the one the mouse or controller is on gets
-		# a gold edge, so the two never look alike.
-		var on := b.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-		on.border_color = GOLD
-		b.add_theme_stylebox_override("hover", on)
-		b.add_theme_stylebox_override("focus", on)
+		# The one chosen is filled green; the one the mouse or controller is
+		# on gets a gold edge, so the two never look alike (HudStyle).
 		row.add_child(b)
 		_levels.append(b)
 	_level_note = _label("", 18)
@@ -57,34 +55,23 @@ func _ready() -> void:
 	_level_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(_level_note)
 	_restart_note = _label("The plainer buildings come and go the next time you start the game.", 18)
-	_restart_note.add_theme_color_override("font_color", GOLD)
+	_restart_note.add_theme_color_override("font_color", HudStyle.CLAY)
 	_restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_restart_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(_restart_note)
+	var brow := _slider_row("Brightness", Graphics.BRIGHTNESS_MIN, Graphics.BRIGHTNESS_MAX, _set_brightness)
+	_bright = brow[0]
+	_bright_value = brow[1]
+	var bnote := _label("Middle is the Island as it's lit. Down for a bright screen or a long drive.", 18)
+	bnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bnote.custom_minimum_size = Vector2(ROW_WIDTH, 0)
+	add_child(bnote)
 	_fps = _button(_toggle_fps)
 	add_child(_fps)
 	add_child(_heading("Sound"))
-	var vrow := HBoxContainer.new()
-	vrow.custom_minimum_size = Vector2(ROW_WIDTH, 36)
-	vrow.add_theme_constant_override("separation", 12)
-	add_child(vrow)
-	var vname := _label("Volume", 20)
-	vname.custom_minimum_size = Vector2(200, 0)
-	vrow.add_child(vname)
-	_volume = HSlider.new()
-	_volume.min_value = 0.0
-	_volume.max_value = 1.0
-	_volume.step = 0.05
-	_volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_volume.custom_minimum_size = Vector2(240, 24)
-	_volume.focus_mode = Control.FOCUS_ALL
-	_volume.value_changed.connect(_set_volume)
-	vrow.add_child(_volume)
-	_volume_value = _label("", 20)
-	_volume_value.custom_minimum_size = Vector2(64, 0)
-	_volume_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vrow.add_child(_volume_value)
+	var vrow := _slider_row("Volume", 0.0, 1.0, _set_volume)
+	_volume = vrow[0]
+	_volume_value = vrow[1]
 	_dev_title = _heading("Developer")
 	add_child(_dev_title)
 	_dev = _button(func() -> void:
@@ -109,6 +96,9 @@ func refresh() -> void:
 	var s := get_tree().root.get_node_or_null("Sound") if is_inside_tree() else null
 	var v := float(s.get("volume")) if s != null else 1.0
 	_volume.set_value_no_signal(v)
+	var b := float(g.get("brightness")) if g != null else 1.0
+	_bright.set_value_no_signal(b)
+	_bright_value.text = _bright_text(b)
 	_volume_value.text = "%d%%" % roundi(v * 100.0)
 	_dev_title.visible = DevMode.on()
 	_dev.visible = DevMode.on()
@@ -160,41 +150,59 @@ func _set_volume(v: float) -> void:
 	_volume_value.text = "%d%%" % roundi(v * 100.0)
 
 
+func _set_brightness(b: float) -> void:
+	var g := _graphics()
+	if g != null:
+		g.call("set_brightness", b)
+	_bright_value.text = _bright_text(b)
+
+
+## As a step from the middle: "0", "+2", "-3" (each 0.05 of exposure).
+func _bright_text(b: float) -> String:
+	var steps := roundi((b - 1.0) / 0.05)
+	return "%+d" % steps if steps != 0 else "0"
+
+
+## A name, a slider and its value on one row: [slider, value label].
+func _slider_row(text: String, lo: float, hi: float, changed: Callable) -> Array:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(ROW_WIDTH, 36)
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var name_l := _label(text, 20)
+	name_l.custom_minimum_size = Vector2(200, 0)
+	row.add_child(name_l)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 0.05
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sl.custom_minimum_size = Vector2(240, 24)
+	sl.focus_mode = Control.FOCUS_ALL
+	sl.value_changed.connect(changed)
+	row.add_child(sl)
+	var value := _label("", 20)
+	value.custom_minimum_size = Vector2(64, 0)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
+	return [sl, value]
+
+
 func _heading(text: String) -> Label:
-	var l := _label(text, 22)
-	l.add_theme_color_override("font_color", GOLD)
-	return l
+	return HudStyle.menu_heading(text)
 
 
 func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", TEXT)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
+	return HudStyle.menu_label(text, size)
 
 
-## A button in the menu's style (black box, red when picked or chosen).
+## A button in the menu's style (HudStyle.sign_button: a setting, so the
+## quieter paper one, filled green when it's the one chosen).
 func _button(action: Callable, width := ROW_WIDTH) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(width, 40)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 20)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92)
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 14
-	normal.content_margin_right = 14
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
-	b.add_theme_stylebox_override("hover_pressed", hover)
+	HudStyle.sign_button(b, 19, true)
 	b.pressed.connect(action)
 	return b

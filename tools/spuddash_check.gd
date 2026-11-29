@@ -138,8 +138,12 @@ func _checks(gs: Node) -> void:
 		var expect := SpudDash.crash_loss(12.0) * float(jobs.active["data"]["fragile"])
 		_check(absf((before - after_hit) - minf(expect, before)) < 0.001, "a hard hit spills the food (%d%% → %d%%), once per knock" % [roundi(before * 100.0), roundi(after_hit * 100.0)])
 		_check(jobs._panel != null and str(jobs.active["cargo"]) == "Food" and is_equal_approx(float((jobs.active["cargo_state"] as Callable).call(jobs.active)), after_hit), "the job panel shows it")
+		car.linear_velocity = Vector3(0, 0, -14.0)
 		car.bumped.emit(4.0)
-		_check(float(jobs.active["data"]["food"]) < after_hit or after_hit == 0.0, "so does a big jolt")
+		car.linear_velocity = Vector3.ZERO
+		_check(float(jobs.active["data"]["food"]) < after_hit or after_hit == 0.0, "so does a big jolt at speed")
+		_check(SpudDash.bump_loss(7.0, 2.5) < 0.01 and SpudDash.bump_loss(7.0, 14.0) > 0.2,
+			"but not a curb taken at a crawl round a corner (%.3f at 9 km/h, %.3f at 50)" % [SpudDash.bump_loss(7.0, 2.5), SpudDash.bump_loss(7.0, 14.0)])
 		var before_roll := float(jobs.active["data"]["food"])
 		car.rotation = Vector3(0, 0, PI)
 		await _frames(3)

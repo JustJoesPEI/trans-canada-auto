@@ -43,10 +43,8 @@ void fragment() {
 	float rough = 0.88;
 	float metal = 0.0;
 	float kind = UV2.x;
-	float h = 0.0;
 	float px = length(fwidth(UV));
 	float fine_ok = 1.0 - smoothstep(0.02, 0.07, px);
-	float h_scale = 0.01;
 	// Pitched roofs, copper and flat roofs take a material layer: one
 	// array read on every level. A quarter of the pitched roofs are
 	// standing-seam metal, as so many on the Island are.
@@ -75,27 +73,26 @@ void fragment() {
 			tex_grad = vec2(hx - m.b, hy - m.b) / (e * MAT_TILE[layer]) * MAT_RELIEF[layer] * fine_ok;
 		}
 		vec3 jc = MAT_JOINT_K[layer] > 0.0 ? c * MAT_JOINT_K[layer] : MAT_JOINT[layer];
-		c = mix(c, jc, m.g) * m.r * 2.0;
+		c = mix(c, jc, m.g * 0.6) * mix(1.0, m.r * 2.0, 0.45);
 		rough = MAT_ROUGH[layer];
 	}
 	if (layer == MAT_ASPHALT_SHINGLE) {
-		// Streaks running down the slope, and moss low on the roof.
-		c *= 0.9 + 0.14 * d_noise(vec2(UV.x * 1.5, UV.y * 0.15));
-		float moss = smoothstep(0.62, 0.85, d_fbm(UV * 0.8)) * (1.0 - smoothstep(0.5, 3.0, UV.y));
-		c = mix(c, d_lin(vec3(0.3, 0.33, 0.2)) * 0.6, moss * 0.5);
+		// Streaks running down the slope. (The moss that was worked out
+		// here, a whole fbm a pixel, had been turned off: gone.)
+		c *= 0.97 + 0.05 * d_noise(vec2(UV.x * 1.5, UV.y * 0.15));
 	} else if (layer == MAT_STANDING_SEAM) {
 		// Painted metal fades in broad patches; copper weathers toward green.
 		c *= 0.88 + 0.2 * d_fbm(UV * 0.4 + pick * 9.0);
 		metal = kind > 3.5 ? 0.3 : 0.5;
 	} else if (layer == MAT_FLAT_ROOF) {
-		// Broad patching and ponding stains.
+		// Membrane in broad sheets of slightly different age: a soft drift,
+		// no ponding stains (from a hill they read as dirt, not water).
 		vec2 q = wpos.xz;
-		c *= 0.85 + 0.25 * d_fbm(q * 0.25);
-		float pond = smoothstep(0.6, 0.8, d_fbm(q * 0.12 + 3.0));
-		c *= 1.0 - 0.25 * pond;
-		rough = mix(rough, 0.6, pond);
+		c *= 0.94 + 0.1 * d_fbm(q * 0.05);
 	} else if (kind > 1.5 && kind < 2.5) {
-		c = mix(c, vec3(0.8, 0.79, 0.74), step(0.5, fract(UV.x / 0.6)));
+		// Striped canvas: the stripes are an unbleached cream, not paper
+		// white (which glared like a candy-shop awning in the sun).
+		c = mix(c, vec3(0.66, 0.6, 0.46), step(0.5, fract(UV.x / 0.6)));
 		c *= 0.92 + 0.1 * d_noise(UV * 3.0);
 		rough = 0.95;
 	} else {
@@ -103,7 +100,6 @@ void fragment() {
 		rough = 0.95;
 	}
 	if (gfx_detail > 0.5 && fine_ok > 0.0) {
-		NORMAL = d_bump(NORMAL, VERTEX, h * h_scale * fine_ok, 1.0);
 		if (tex_grad != vec2(0.0)) {
 			NORMAL = d_tex_bump(NORMAL, VERTEX, tuv, tex_grad);
 		}

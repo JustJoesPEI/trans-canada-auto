@@ -1,8 +1,8 @@
 class_name Minimap
 extends Control
 ## The minimap, bottom left: a round map of the streets and the water
-## round the player, turned so up is the way the camera looks, with a white
-## rim that turns red while you're wanted. On it: you (an arrow), and what
+## round the player, turned so up is the way the camera looks, with a paper
+## rim that turns red clay while you're wanted. On it: you (an arrow), and what
 ## other code puts there through a small API:
 ##
 ##   Minimap.find(get_tree())          the one on the HUD (or null)
@@ -51,16 +51,18 @@ const WATER_CELL := 10.0
 const MIN_WIDTH := 7.0
 const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
 
-const BACK := Color(0.08, 0.09, 0.1, 0.84)
-const STREET := Color(0.78, 0.79, 0.78, 0.85)
-const YOU := Color(1.0, 0.86, 0.45) ## the HUD's accent, so the arrow shows on the streets
-const HIGHWAY := Color(1.0, 0.86, 0.45, 0.9)
-const WATER := Color(0.2, 0.42, 0.62, 0.75)
-const RIM := Color(1, 1, 1, 0.95)
-const RED := Color(0.95, 0.2, 0.18)
-const WASH := Color(0.35, 0.75, 1.0)
-const POLICE_BLUE := Color(0.25, 0.45, 1.0)
-const FIP := Color(0.9, 0.85, 0.55)
+## The palette (HudStyle): an ink disc, paper streets, the highway in
+## butter, harbour-blue water, a paper rim (red clay while you're wanted).
+const BACK := Color(HudStyle.INK, 0.88)
+const STREET := Color(HudStyle.PAPER, 0.78)
+const YOU := HudStyle.GOLD ## the HUD's accent, so the arrow shows on the streets
+const HIGHWAY := Color(HudStyle.BUTTER, 0.92)
+const WATER := Color(HudStyle.HARBOUR, 0.9)
+const RIM := HudStyle.PAPER
+const RED := HudStyle.WARN
+const WASH := HudStyle.SEA_GLASS
+const POLICE_BLUE := HudStyle.SLATE
+const FIP := HudStyle.CREAM
 
 ## The person whose map this is (the player), and the town.
 var player: Node3D
@@ -133,8 +135,8 @@ func _ready() -> void:
 	_caption = Label.new()
 	_caption.add_theme_font_override("font", _font)
 	_caption.add_theme_font_size_override("font_size", 20)
-	_caption.add_theme_color_override("font_color", Color.WHITE)
-	_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_caption.add_theme_color_override("font_color", HudStyle.TEXT)
+	_caption.add_theme_color_override("font_outline_color", HudStyle.OUTLINE)
 	_caption.add_theme_constant_override("outline_size", 5)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.visible = false
@@ -398,8 +400,8 @@ func _draw_route() -> void:
 	if pts.size() < 2:
 		return
 	var px := range_m / (size.x * 0.5)
-	_route.draw_polyline(pts, Color(0, 0, 0, 0.55), 7.0 * px, true)
-	_route.draw_polyline(pts, HudStyle.WAYPOINT, 4.5 * px, true)
+	_route.draw_polyline(pts, HudStyle.WAYPOINT_EDGE, 10.0 * px, true)
+	_route.draw_polyline(pts, HudStyle.WAYPOINT, 6.0 * px, true)
 
 
 func _draw_icons() -> void:
@@ -434,7 +436,7 @@ func _draw_icons() -> void:
 			var tip := mid + dir * (r - 3.0 * k)
 			var side := dir.orthogonal()
 			_icons.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 12.0 * k + side * 7.0 * k, tip - dir * 12.0 * k - side * 7.0 * k]), HudStyle.WAYPOINT)
-			_icons.draw_circle(tip - dir * 16.0 * k, 5.5 * k, Color(0, 0, 0, 0.8))
+			_icons.draw_circle(tip - dir * 16.0 * k, 5.5 * k, HudStyle.WAYPOINT_EDGE)
 			_icons.draw_circle(tip - dir * 16.0 * k, 3.5 * k, HudStyle.WAYPOINT)
 		else:
 			MapIcons.pin(_icons, at, k * 0.9)
@@ -449,14 +451,14 @@ func _draw_icons() -> void:
 	# North on the rim.
 	var north := (to_map(player.global_position + Vector3(0, 0, -100)) - mid).normalized() if player != null else Vector2.UP
 	var n_at := mid + north * (r - 1.0 * k)
-	_icons.draw_circle(n_at, 9.0 * k, Color(0.08, 0.09, 0.1, 0.9))
+	_icons.draw_circle(n_at, 9.0 * k, HudStyle.INK)
 	var fs := int(15 * k)
 	var nw := _font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	_icons.draw_string(_font, n_at + Vector2(-nw.x * 0.5, nw.y * 0.32), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	_icons.draw_string(_font, n_at + Vector2(-nw.x * 0.5, nw.y * 0.32), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
 	# The rim: white, red (pulsing) while wanted.
 	var rim := RIM
 	if alarm:
-		rim = RED.lerp(Color(1.0, 0.45, 0.4), 0.5 + 0.5 * sin(_t * 6.0))
+		rim = HudStyle.CLAY.lerp(HudStyle.WARN, 0.5 + 0.5 * sin(_t * 6.0))
 	_icons.draw_arc(mid, r - 1.5 * k, 0.0, TAU, 72, rim, 3.0 * k, true)
 
 

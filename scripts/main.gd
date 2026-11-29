@@ -377,6 +377,7 @@ func _process(delta: float) -> void:
 			heading = lerp_angle(heading, atan2(-v.x, -v.z), slide)
 		camera_rig.follow_yaw = heading
 		camera_rig.follow_rate = clampf(1.4 + absf(car.speed) * 0.12, 1.4, 4.5)
+		camera_rig.drive_turn = car.speed * car.yaw_rate
 		hud.set_speed(absf(car.speed) * 3.6 * SPEEDO_SCALE, _gear_text(car))
 		hud.set_crosshair(0.0)
 		hud.set_scope(0.0)

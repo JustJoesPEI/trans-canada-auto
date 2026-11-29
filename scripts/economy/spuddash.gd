@@ -35,6 +35,7 @@ const CRASH_FROM := 4.0 ## m/s of jolt (Car.crashed starts there)
 const CRASH_LOSS := 0.025 ## per m/s over it
 const BUMP_FROM := 1.6 ## m/s of suspension punch (Car.bumped)
 const BUMP_LOSS := 0.04
+const BUMP_FULL_SPEED := 12.0 ## m/s (43 km/h): a bump this fast or faster costs it all
 const ROLL_LOSS := 0.45
 const HIT_GAP := 0.4 ## s: one knock, however many frames it shows in
 ## Paint coverage that leaves no tip at all.
@@ -70,7 +71,7 @@ func setup(economy: Economy) -> void:
 	start(economy.jobs, economy.addresses, economy.world, economy.player, economy.hud)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("spuddash", "SpudDash", Color(0.85, 0.3, 0.3), _build_tab)
+		phone.add_app("spuddash", "SpudDash", HudStyle.BARN, _build_tab)
 
 
 ## The parts it needs, without the town (tools/spuddash_check.gd).
@@ -243,15 +244,22 @@ func make_job(offer: Dictionary, mode: String) -> Dictionary:
 		"condition": func(job: Dictionary) -> float: return 0.3 + 0.7 * float(job["data"]["food"]),
 		"stops": [
 			{"name": "Pick up", "address": str(place["name"]), "at": place["pickup"], "radius": float(place["radius"]), "wait": 3.0,
+				"title": "Pick up at %s" % place["name"],
+				"holding_title": "Out front" if kitchen else "At the window",
+				"stamp": "Order up", "done_line": SpudDashLines.PICKED[_rng.randi() % SpudDashLines.PICKED.size()],
 				"in_vehicle": null if kitchen else true,
 				"near": _ground(place["at"]) if kitchen else null, "near_radius": 28.0,
 				"holding": "They've seen you. Hold still; nobody runs food out to a moving car" if kitchen else "Hold at the window. They're counting the napkins",
 				"wrong_way": "" if kitchen else "The window serves cars. Feet are a liability",
 				"hint": "Pull up or walk up out front; they'll run it out" if kitchen else "Stop at the drive-thru window", "on_reach": _picked_up},
 			{"name": "Drop off", "address": addr, "at": _ground(door), "radius": 5.0, "wait": 1.0, "in_vehicle": false,
+				"title": "Drop off at %s" % addr, "holding_title": "At the door",
+				"holding": SpudDashLines.KNOCKING[_rng.randi() % SpudDashLines.KNOCKING.size()],
+				"arrive": "Park it and get out. The last bit's on foot.", "arrive_radius": 40.0, "stamp": "Delivered",
 				"wrong_way": "Out of the car. Nobody tips a bumper",
 				"hint": "Park and walk it to the door", "on_reach": _dropped},
 		],
+		"cancel_line": "No pay. The food's yours now, technically.",
 		"on_finish": _finished,
 		"on_cancel": func(_job: Dictionary) -> void: _carry(null),
 		"data": data,
@@ -335,12 +343,12 @@ func _finished(job: Dictionary, pay: int) -> void:
 	last_rating = r
 	if int(r["tip"]) > 0:
 		get_tree().root.get_node("GameState").call("add_money", int(r["tip"]))
-	# After Jobs' "Job done" title has had its moment.
-	if hud != null and hud.has_method("show_title"):
-		var h := hud
-		get_tree().create_timer(3.4).timeout.connect(func() -> void:
-			if is_instance_valid(h):
-				h.call("show_title", "%d/5 from %s · tip %s" % [int(r["stars"]), r["client"], CarModels.dollars(int(r["tip"]))], "\"%s\"" % r["line"]))
+	# On the beat card after Jobs' "Delivered" (it queues).
+	if jobs != null:
+		var tip := int(r["tip"])
+		jobs.beat({"head": "From %s" % r["client"], "stars": int(r["stars"]), "steps": 0,
+			"sub": ("Tip %s" % CarModels.dollars(tip)) if tip > 0 else "No tip", "sub_good": tip > 0,
+			"quote": str(r["line"]), "secs": 5.0}, job)
 
 
 # --- the food in the car -----------------------------------------------------------------------
@@ -403,7 +411,17 @@ func _on_bumped(punch: float) -> void:
 	if punch < BUMP_FROM or now < _bump_until:
 		return
 	_bump_until = now + HIT_GAP
-	spill(clampf((punch - BUMP_FROM) * BUMP_LOSS, 0.0, 0.4))
+	var v := (_car as RigidBody3D).linear_velocity.length() if _car is RigidBody3D and is_instance_valid(_car) else BUMP_FULL_SPEED
+	spill(bump_loss(punch, v))
+
+
+## Food lost to a bump of `punch` (Car.bumped) at `speed` m/s. By the speed
+## it's taken at, squared: a wheel rolling up a curb at a crawl round a
+## corner reads as a big punch (the suspension meets the curb's face at
+## once) but spills nothing; a pothole at 50 does.
+static func bump_loss(punch: float, speed: float) -> float:
+	var at_speed := clampf(speed / BUMP_FULL_SPEED, 0.0, 1.0)
+	return clampf((punch - BUMP_FROM) * BUMP_LOSS * at_speed * at_speed, 0.0, 0.4)
 
 
 func _process(_delta: float) -> void:

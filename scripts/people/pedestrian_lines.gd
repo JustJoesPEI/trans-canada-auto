@@ -35,8 +35,8 @@ const ANYONE := [
 	"Three Tim Hardly's on one street. Still a line.", "Somebody left their keys in it. Classic.",
 	"That's the Gallants' car. They're not at work.", "Red mud on the new shoes. Of course.",
 	"If I see one more 'luxury condos' sign.", "Who's that? Not from here. Look at the shoes.",
-	"Somebody's already posted about this, I bet.", "That'll be on Facebook in ten minutes.",
-	"Groceries were sixty dollars. It was one bag.", "Two years less a day. For what, though?",
+	"Somebody's already posted about this, I bet.", "That'll be on Kinbook in ten minutes.",
+	"Groceries were sixty dollars. It was one bag.", "Fourteen people at the viewing. For a basement.",
 	"Bridge toll's only one way. Think about that.", "Is that pothole new, or just deeper?",
 	"I could move out west. Then I'd be out west.", "Cheaper to fly to Florida than to Halifax.",
 	"Said I'd only stay a year. That was 1998.", "Everybody knows everybody. Nobody tells me anything.",
@@ -75,14 +75,14 @@ const BY_KIND := {
 	"senior": [
 		"In my day this was all potato fields.", "Gas was a quarter once, you know.",
 		"Read the obituaries. Nobody I know. Good day.", "Three funerals this week. Lovely sandwiches at two of them.",
-		"Bingo tonight. Marjorie cheats.", "I'll tell Doris. She'll have it on Facebook before I'm home.",
+		"Bingo tonight. Marjorie cheats.", "I'll tell Doris. She'll have it on Kinbook before I'm home.",
 		"Paid off the house in '79. Eleven thousand dollars.", "My grandson's thirty-eight. Still downstairs.",
 		"Nine hours in Emergency. Brought a book. Finished it.", "My doctor retired. He was eighty-one.",
 		"Mind the ice. There's no ice. Mind it anyway.", "These new houses. Cardboard and hope.",
 		"Voted the same way fifty years. They never noticed.", "Pension went up two dollars. Power went up forty.",
 		"I don't need a phone. I have Doris.", "They tore down the good one and kept the ugly one.",
 		"Who's that one belong to? Not a MacDonald. Too tall.",
-		"Doctor I don't have told me to walk more. So I'm walking.",
+		"Walking for my heart. Nobody's checked it since my doctor retired.",
 	],
 	"jogger": [
 		"Breathe. Breathe.", "Hill. Why is there a hill.", "Just one more block.",
@@ -97,7 +97,7 @@ const BY_KIND := {
 		"Moving to Toronto. Can't afford Toronto.", "Whole school will know by lunch.",
 		"Third shift at Tim's this week. I smell like Hardly Bits.", "Minimum wage. Maximum customer.",
 		"Saw my teacher at the Megastore. Horrifying.", "Mom and Dad met in grade nine. Here. Gross.",
-		"Saving for a car. And a house. Ha.", "Grandma's on Facebook, so I'm not.",
+		"Saving for a car. And a house. Ha.", "Grandma's on Kinbook, so I'm not.",
 		"Is there a bus? There's never a bus.", "Someone's filming. Act natural.",
 		"Everyone in my class is my cousin. Dating is a nightmare.",
 		"Applied to ten jobs. Got one. It's my uncle's.",
@@ -118,7 +118,7 @@ const CHATS := [
 	["How's your mother?", "Oh, she's grand.", "Get a doctor yet?", "Year six."],
 	["Who's your father?", "Bernie MacDonald.", "Which one?", "The other one."],
 	["Haven't seen you in ages!", "I was in Summerside.", "For how long?", "An afternoon."],
-	["Did you hear about the Gallants?", "No! Tell me.", "Can't. It's not on Facebook yet."],
+	["Did you hear about the Gallants?", "No! Tell me.", "Can't. It's not on Kinbook yet."],
 	["Off to the market?", "If I can find parking.", "There's no parking.", "There's never parking."],
 	["You're looking well!", "I'm not.", "No, you're not."],
 	["Saw your truck at Countess Auto.", "Needed one bolt.", "Get it?", "Got a winch."],
@@ -147,13 +147,13 @@ const CHATS := [
 ## A car coming at them.
 const DODGE := [
 	"Hey! Watch it!", "I'm walking here!", "Sidewalk, buddy! Side. Walk.", "Whoa!", "Are you nuts?!",
-	"You'll be on Facebook for that!", "I've got your plate!", "Easy! I've got no doctor!",
+	"You'll be on Kinbook for that!", "I've got your plate!", "Easy! I've got no doctor!",
 	"I'm not dying in front of a Tim's!", "Learn to drive! Or leave!", "That was close!", "I know that truck!",
 ]
 ## Painted.
 const PAINTED := [
 	"My good coat!", "That's going in the wash.", "Hey! I'm still paying for this jacket!", "Not the face!",
-	"Oh, that's going on Facebook.", "I'm calling the police. They won't come, but I'm calling.",
+	"Oh, that's going in Rants & Raves.", "I'm calling the police. They won't come, but I'm calling.",
 	"Really? On a Tuesday?", "Ow! Who raised you?", "That's dry-clean only!", "I'm on my lunch!",
 	"There's no doctor for this, you know.",
 ]
@@ -190,7 +190,7 @@ const NOTICE := {
 	"stalled": ["Just left it there. Island parking.", "Somebody's having a day.", "That's not a parking spot. Is it now?"],
 	"painted": ["Well. It's a colour.", "That won't come off at the car wash.", "Must be a Tuesday.", "Somebody's going in the group for that."],
 	"arrest": ["Out by supper.", "Two years less a day. Less a day.", "Knew it. I knew it.", "Somebody's mother's getting a call."],
-	"struck": ["Is he okay? He's talking. He's okay.", "On the SIDEWALK.", "Somebody get the plate.", "I'm calling the Boo-Boo Bus."],
+	"struck": ["Is he okay? He's talking. He's okay.", "Don't move him. My cousin's a nurse. She's in Halifax now, but still.", "Somebody get the plate.", "I'm calling the Boo-Boo Bus."],
 	"boo_boo": ["Four minutes. Not bad.", "They gave him a blanket. I want a blanket.", "Eleven hours if they take him in, mind.", "That's the good neck brace."],
 	"brigade": ["Is something on fire?", "They come to everything now.", "That's Marlene's Kevin on the hose.", "Nothing's on fire. They just like it here."],
 }
@@ -240,7 +240,7 @@ const BOARD := [
 ]
 ## Riding along.
 const RIDE_FAST := [
-	"Easy! I've got eggs!", "This isn't the Gold Cup!", "Slow down!", "I don't have a doctor!",
+	"Easy! I've got eggs!", "This isn't the Gold Cup!", "Slow down!", "My insurance just went up! Again!",
 	"I'd like to see my grandchildren!", "My heart! I'm on a list for that!",
 ]
 const RIDE_CRASH := [
@@ -257,7 +257,7 @@ const RIDE_CHAT := [
 ]
 const RIDE_POLICE := [
 	"Why are the police behind us?!", "I didn't sign up for this!", "Let me out!", "I have a job interview!",
-	"If this goes on Facebook, I wasn't here.",
+	"If this goes on Kinbook, I wasn't here.",
 ]
 ## Paying.
 const PAID_GOOD := ["Thanks! Keep the change.", "Smooth ride. Here you go.", "Perfect. Thank you!",

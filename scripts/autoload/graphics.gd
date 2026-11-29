@@ -88,6 +88,11 @@ const NAMES := {Level.LOW: "Low", Level.MEDIUM: "Medium", Level.HIGH: "High"}
 const SAVE_PATH := "user://graphics.cfg"
 
 var level := Level.HIGH
+## The player's Brightness (Settings): a multiplier on each scene's own
+## exposure, saved with the level. 1 is the town as it's lit.
+var brightness := 1.0
+const BRIGHTNESS_MIN := 0.7
+const BRIGHTNESS_MAX := 1.3
 
 var _label: Label
 var _label_time := 0.0
@@ -148,6 +153,9 @@ const FIRST_FIT_AFTER := 1.0
 
 func _ready() -> void:
 	level = _load_level()
+	var saved_b := ConfigFile.new()
+	if saved_b.load(SAVE_PATH) == OK:
+		brightness = clampf(float(saved_b.get_value("graphics", "brightness", 1.0)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if a == "--graphics=low":
 			level = Level.LOW
@@ -173,6 +181,9 @@ func _ready() -> void:
 	# applied to everything as it joins the scene (_on_node_added).
 	WorldLod.near_share = RANGE_SHARE[level].x
 	WorldLod.far_share = RANGE_SHARE[level].y
+	# Low loads the half-size copies of the pictures it never shows big
+	# (WorldLod.texture; switching to or from Low takes effect next start).
+	WorldLod.half_textures = level == Level.LOW
 	_msaa_default = ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0)
 	_apply_msaa()
 	_apply_mesh_lod()
@@ -588,6 +599,18 @@ func level_name(l := -1) -> String:
 	return str(NAMES.get(level if l < 0 else l, "High"))
 
 
+## The Brightness slider (Settings): every scene's exposure times `b`, at
+## once, and remembered.
+func set_brightness(b: float) -> void:
+	brightness = clampf(b, BRIGHTNESS_MIN, BRIGHTNESS_MAX)
+	for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		_apply_to(node)
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("graphics", "brightness", brightness)
+	cfg.save(SAVE_PATH)
+
+
 ## The next level down, wrapping from Low back to High (F10, the menu).
 func cycle() -> void:
 	set_level(Level.HIGH if level == Level.LOW else ((level - 1) as Level))
@@ -671,6 +694,9 @@ const MESH_LOD_THRESHOLD := [4.0, 2.0, 1.0]
 ## them, and F3 shows them.
 const DRAW_CALL_BUDGET := [900, 1600, 2500]
 const RANGE_SHARE := [Vector2(0.55, 0.8), Vector2(0.75, 0.95), Vector2(1.0, 1.0)]
+## m: where the haze is full on Low (see _apply_to), a little past where
+## Low's distant town ends (distant_radius plus most of a chunk).
+const FOG_END_LOW := 640.0
 
 
 func _apply_mesh_lod() -> void:
@@ -679,6 +705,9 @@ func _apply_mesh_lod() -> void:
 
 func _apply_shader_detail() -> void:
 	RenderingServer.global_shader_parameter_set("gfx_detail", 0.0 if level == Level.LOW else 1.0)
+	# Without SSAO (Low and Medium) the walls shade their own feet, for
+	# nothing (building_wall_body.gdshaderinc), so the town isn't flat.
+	RenderingServer.global_shader_parameter_set("gfx_contact", 0.0 if level == Level.HIGH else 1.0)
 
 
 func _apply_to(node: Node) -> void:
@@ -695,6 +724,21 @@ func _apply_to(node: Node) -> void:
 		# Compatibility renderer from warning about it.
 		env.ssil_enabled = high and RenderingServer.get_current_rendering_method() == "forward_plus"
 		env.glow_enabled = not low
+		# The player's Brightness, on the scene's own exposure.
+		if not env.has_meta("exposure"):
+			env.set_meta("exposure", env.tonemap_exposure)
+		env.tonemap_exposure = float(env.get_meta("exposure")) * brightness
+		# The haze is depth fog (scenes/main.tscn): clear to 200 m, then
+		# thickening to the camera's far plane (fog_depth_end 0), so the town
+		# from a hill is crisp and only the horizon is soft. Exponential fog
+		# veiled everything past a hundred metres, the hill view most of all
+		# (it looks through 250-900 m of it). Low's distant town stops at
+		# 450 m (a chunk's near edge), so there the haze is full by
+		# FOG_END_LOW and the town's edge melts into it as before.
+		if env.fog_mode == Environment.FOG_MODE_DEPTH:
+			if not env.has_meta("fog_end"):
+				env.set_meta("fog_end", env.fog_depth_end)
+			env.fog_depth_end = FOG_END_LOW if low else float(env.get_meta("fog_end"))
 		# The sky's lighting (ambient light and reflections) is a cube map
 		# with its blurred levels: 256 a side by default. On Low, 64 lights
 		# the town the same (the ambient is from its blurriest levels) for a

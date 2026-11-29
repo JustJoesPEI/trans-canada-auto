@@ -96,26 +96,32 @@ const MODELS := {
 	"civique": {
 		"brand": "Hanaka",
 		"model": "Civique",
-		"kind": "Four-door sedan, front-wheel drive",
+		"kind": "Three-door hatchback, front-wheel drive",
 		"price": 24500,
 		"blurb": "The sensible one. Front-wheel drive, light steering, and it goes where you point it. Half the Island learned to drive in one.",
 		"colours": ["#2f5a56", "#8c8f93", "#6b1f24", "#e9e7e1", "#25324a"],
 		"shape": {
-			"length": 4.72, "width": 1.8, "height": 1.42,
-			"wheel_radius": 0.31, "wheel_width": 0.2, "track_half": 0.81,
-			"front_axle": -1.35, "rear_axle": 1.35,
+			# Modelled in Blender after Joe's reference, an early-90s
+			# three-door hatch (tools/blender/civique_body.py writes the
+			# body, civique_wheel.py the seven-spoke wheels). The numbers
+			# here place the interior, the doors, the wheels and the
+			# collision, and match the file.
+			"handmade": "res://data/vehicles/civique_body.json",
+			"handmade_parked": "res://data/vehicles/civique_body_parked.json",
+			"length": 3.92, "width": 1.69, "height": 1.34,
+			"wheel_radius": 0.3, "wheel_width": 0.195, "track_half": 0.73,
+			"front_axle": -1.2, "rear_axle": 1.22,
 			"stations": [
-				[-2.36, 0.83, 0.3, 0.6], [-2.31, 0.87, 0.27, 0.69], [-2.1, 0.89, 0.27, 0.77],
-				[-1.5, 0.9, 0.28, 0.84], [-0.8, 0.9, 0.28, 0.9], [0.9, 0.9, 0.28, 0.92],
-				[1.55, 0.89, 0.28, 0.91], [2.15, 0.87, 0.29, 0.88], [2.31, 0.84, 0.3, 0.72], [2.36, 0.81, 0.32, 0.62],
+				[-1.95, 0.7, 0.27, 0.56], [-1.88, 0.78, 0.21, 0.62], [-1.72, 0.82, 0.175, 0.654], [-1.4, 0.845, 0.2, 0.705],
+				[-0.86, 0.845, 0.2, 0.77], [0.0, 0.845, 0.2, 0.795], [0.85, 0.845, 0.2, 0.815], [1.35, 0.845, 0.2, 0.819],
+				[1.75, 0.835, 0.15, 0.813], [1.89, 0.81, 0.15, 0.81], [1.97, 0.76, 0.26, 0.7],
 			],
-			"cabin": {"belt": 0.9, "roof": 1.41, "wb": 0.86, "wr": 0.69, "za": -0.82, "zb": -0.06, "zc": 0.78, "zd": 1.45,
-				"doors": 4, "c_pillar": 0.26},
-			"seat": [-0.38, 0.53, 0.18], "lights_y": 0.57, "tail_y": 0.68,
-			# Ten-spoke alloys, body-colour bumpers, wrap-round tail lamps.
-			"wheel_style": "alloy10", "caliper": "#8c8e92",
-			"bumper": "body", "lamps": "projector", "tails": "wrap", "handles": "body", "exhaust": "single",
-			"chrome_trim": true, "antenna": "fin", "drive": "fwd", "plate": "RCL 902",
+			"cabin": {"belt": 0.795, "roof": 1.28, "wb": 0.79, "wr": 0.6, "za": -0.86, "zb": -0.16, "zc": 1.31, "zd": 1.74,
+				"doors": 2},
+			"door_z": [-0.88, 0.475],
+			"seat": [-0.37, 0.42, 0.12], "lights_y": 0.6, "tail_y": 0.73,
+			"wheel_style": "eg7", "caliper": "#8c8e92",
+			"drive": "fwd", "plate": "RCL 902",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
 		},
 		"drive": {
@@ -219,7 +225,7 @@ const MODELS := {
 		"brand": "Dodgy",
 		"model": "Rammer 1500",
 		"kind": "Crew cab pickup, four-wheel drive",
-		"blurb": "A crew cab pickup with a big Hemi and a short box. Tall, heavy and quicker than it has any right to be.",
+		"blurb": "A crew cab pickup with a big V8 and a short box. Tall, heavy and quicker than it has any right to be.",
 		"colours": ["#1a1a1c", "#e8e8e6", "#7d1a1d", "#5a5d61", "#24364f"],
 		"price": 52000,
 		"shape": {
@@ -540,26 +546,31 @@ const MODELS := {
 		},
 	},
 	"bucko": {
-		# Our Ford Bronco (2021 on): a boxy two-door 4x4 with round lamps and a spare on the back.
+		# Our Ford Bronco, the full-size one (1987-91, after Joe's reference):
+		# a slab-sided two-door 4x4 under a removable hardtop, chrome
+		# bumpers and grille, the XLT two-tone. Modelled in Blender
+		# (tools/blender/bucko_body.py, bucko_wheel.py).
 		"brand": "Fjord",
 		"model": "Bucko",
 		"kind": "Two-door off-roader, four-wheel drive",
 		"price": 48000,
-		"blurb": "A box on big tyres with round eyes and a spare on its back. Slow to turn and tall in the wind, and it doesn't care what's under it.",
-		"colours": ["#2d6b78", "#d9a21b", "#e8e6df", "#3b4a3a", "#1a1a1c"],
+		"blurb": "A box on big tyres with a chrome grin. Slow to turn and tall in the wind, and it doesn't care what's under it.",
+		"colours": ["#9a9da2", "#7d1f22", "#2b4a6b", "#e8e6df", "#3b4a3a"],
 		"shape": {
-			"length": 4.41, "width": 1.93, "height": 1.85, "wheel_radius": 0.41, "wheel_width": 0.3,
-			"track_half": 0.84, "front_axle": -1.27, "rear_axle": 1.23,
+			"handmade": "res://data/vehicles/bucko_body.json",
+			"handmade_parked": "res://data/vehicles/bucko_body_parked.json",
+			"length": 4.85, "width": 1.97, "height": 1.82, "wheel_radius": 0.39, "wheel_width": 0.26,
+			"track_half": 0.84, "front_axle": -1.42, "rear_axle": 1.23,
 			"stations": [
-				[-2.205, 0.9, 0.55, 1.02], [-2.17, 0.95, 0.5, 1.12], [-1.95, 0.96, 0.5, 1.14],
-				[-1.2, 0.965, 0.5, 1.15], [-0.6, 0.965, 0.5, 1.16], [0.8, 0.965, 0.5, 1.16], [1.5, 0.965, 0.51, 1.16],
-				[1.95, 0.96, 0.52, 1.16], [2.06, 0.95, 0.54, 1.15], [2.1, 0.92, 0.58, 1.12],
+				[-2.27, 0.94, 0.62, 1.03], [-2.2, 0.975, 0.589, 1.032], [-2.0, 0.985, 0.553, 1.048], [-1.6, 0.985, 0.55, 1.08],
+				[-0.55, 0.985, 0.55, 1.13], [0.5, 0.985, 0.55, 1.134], [1.5, 0.985, 0.55, 1.139], [2.2, 0.985, 0.55, 1.14],
+				[2.35, 0.977, 0.588, 1.14], [2.42, 0.965, 0.6, 1.14],
 			],
-			"cabin": {"belt": 1.15, "roof": 1.85, "wb": 0.92, "wr": 0.86, "za": -0.72, "zb": -0.48, "zc": 1.92, "zd": 2.02, "doors": 2, "c_pillar": 0.3},
-			"seat": [-0.42, 0.88, -0.05], "lights_y": 0.92, "tail_y": 1.0, "spare": true, "flares": true,
-			"wheel_style": "steel6", "caliper": "#1c1c1c", "bumper": "black", "lamps": "round", "tails": "tall",
-			"handles": "black", "exhaust": "single", "antenna": "mast", "drive": "awd", "winch": true, "plate": "BKO 021",
-			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
+			"cabin": {"belt": 1.13, "roof": 1.74, "wb": 0.94, "wr": 0.86, "za": -0.55, "zb": -0.16, "zc": 2.28, "zd": 2.4, "doors": 2},
+			"door_z": [-0.58, 0.55],
+			"seat": [-0.42, 0.86, 0.3], "lights_y": 0.865, "tail_y": 1.03,
+			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "awd", "plate": "BKO 021",
+			"interior": {"seat": "#4a4f57", "insert": "#5d636c", "dash": "#2a2d32", "lower": "#34373d", "carpet": "#2a2c30", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		"drive": {
@@ -685,7 +696,7 @@ const MODELS := {
 		"model": "Roadmeister Estate",
 		"kind": "Full-size station wagon, rear-wheel drive",
 		"price": 29000,
-		"blurb": "Five and a half metres of wagon, fake wood down both sides and a Corvette's V8 under the hood. The family's whole summer fits in the back.",
+		"blurb": "Five and a half metres of wagon, fake wood down both sides and a sports car's V8 under the hood. The family's whole summer fits in the back.",
 		"colours": ["#2a3550", "#5a1e22", "#e6e2d6", "#3b4a3a", "#8c8f93"],
 		"shape": {
 			"length": 5.5, "width": 2.0, "height": 1.53, "wheel_radius": 0.34, "wheel_width": 0.23,

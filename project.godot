@@ -11,7 +11,7 @@ config/description="Open-world driving game set in real Canadian places. First m
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://branding/icon.png"
-boot_splash/bg_color=Color(0.0392, 0.0314, 0.0549, 1)
+boot_splash/bg_color=Color(0.0863, 0.0941, 0.098, 1)
 boot_splash/image="res://branding/splash.png"
 boot_splash/stretch_mode=1
 boot_splash/fullsize=true
@@ -74,6 +74,10 @@ textures/default_filters/anisotropic_filtering_level=3
 gfx_detail={
 "type": "float",
 "value": 1.0
+}
+gfx_contact={
+"type": "float",
+"value": 0.0
 }
 paint_now={
 "type": "float",

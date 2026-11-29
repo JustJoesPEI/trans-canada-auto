@@ -30,9 +30,11 @@ const INNER := 92.0
 const MOUSE_PICK := 24.0
 const STICK_PICK := 0.45
 const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
-const PANEL := Color(0.08, 0.09, 0.1, 0.86)
-const PANEL_LIT := Color(0.18, 0.2, 0.22, 0.94)
-const GOLD := Color(1.0, 0.86, 0.45)
+## The palette (HudStyle): ink wedges, the one pointed at plate green with a
+## gold edge, paper letters.
+const PANEL := Color(HudStyle.INK, 0.86)
+const PANEL_LIT := Color(HudStyle.PLATE, 0.95)
+const GOLD := HudStyle.GOLD
 ## What each one is for, under its name in the middle (design's "How it plays").
 const BLURBS := {
 	"islander": "Semi-auto. The one everybody starts with.",
@@ -179,7 +181,7 @@ func _draw() -> void:
 	var step := TAU / n
 	var marker: PaintMarker = player.get("marker")
 	# The dim behind, and each slot as a ring segment.
-	draw_circle(mid, (OUTER + 26.0) * k, Color(0, 0, 0, 0.25))
+	draw_circle(mid, (OUTER + 26.0) * k, Color(HudStyle.INK, 0.25))
 	for i in n:
 		var id := str(_ids[i])
 		var owned := _owns(id)
@@ -194,32 +196,32 @@ func _draw() -> void:
 		draw_colored_polygon(poly, PANEL_LIT if lit else PANEL)
 		var edge := poly.duplicate()
 		edge.append(poly[0])
-		draw_polyline(edge, Color(1, 1, 1, 0.9) if lit else Color(1, 1, 1, 0.18), 2.0 if lit else 1.0, true)
+		draw_polyline(edge, GOLD if lit else Color(HudStyle.PAPER, 0.18), 2.5 if lit else 1.0, true)
 		var w := PaintWeapons.get_weapon(id)
 		var at := mid + Vector2.from_angle(-PI * 0.5 + i * step) * (INNER + OUTER) * 0.5 * k
 		var name := str(w["type"]).to_upper()
 		var fs := int(24 * k)
 		var tw := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var col := Color.WHITE if owned else Color(1, 1, 1, 0.35)
+		var col := HudStyle.PAPER if owned else Color(HudStyle.PAPER, 0.35)
 		draw_string(_font, at + Vector2(-tw * 0.5, 0.0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		var sub := "LOCKED" if not owned else ("%d / %d" % [marker.ammo_for(id), int(w["hopper"])] if marker != null else "")
 		var sfs := int(15 * k)
 		var sw := ThemeDB.fallback_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		draw_string(ThemeDB.fallback_font, at + Vector2(-sw * 0.5, 20.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, GOLD if owned and lit else Color(1, 1, 1, 0.55 if owned else 0.3))
+		draw_string(ThemeDB.fallback_font, at + Vector2(-sw * 0.5, 20.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, GOLD if owned and lit else Color(HudStyle.PAPER, 0.55 if owned else 0.3))
 		if id == _current_id():
 			draw_circle(at + Vector2(0, -30.0 * k), 3.5 * k, GOLD)
 	# The middle: the pointed one's name and what it does.
-	draw_circle(mid, (INNER - 8.0) * k, Color(0.05, 0.06, 0.07, 0.82))
+	draw_circle(mid, (INNER - 8.0) * k, Color(HudStyle.INK, 0.86))
 	if pointed >= 0:
 		var id := str(_ids[pointed])
 		var w := PaintWeapons.get_weapon(id)
 		var title := str(w["type"]).to_upper()
 		var fs := int(22 * k)
 		var tw := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, mid + Vector2(-tw * 0.5, -22.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		draw_string(_font, mid + Vector2(-tw * 0.5, -22.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
 		var nick := '"%s"' % str(w["name"])
 		var nfs := int(13 * k)
 		var nw := ThemeDB.fallback_font.get_string_size(nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
 		draw_string(ThemeDB.fallback_font, mid + Vector2(-nw * 0.5, -4.0 * k), nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, GOLD)
 		var blurb := str(BLURBS.get(id, "")) + ("" if _owns(id) else " Sold at Ervin's.")
-		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 16.0 * k), blurb, HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, int(12 * k), 3, Color(1, 1, 1, 0.8))
+		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 16.0 * k), blurb, HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, int(12 * k), 3, Color(HudStyle.PAPER, 0.8))

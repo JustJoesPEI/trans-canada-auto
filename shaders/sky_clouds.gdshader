@@ -10,22 +10,26 @@ render_mode use_quarter_res_pass;
 // overhead, thinning out toward the horizon, lit brighter round the sun.
 // They don't move: a sky that uses TIME redraws its lighting every frame.
 // On Low graphics (gfx_detail 0) the ripples are coarser.
+// Kept soft on purpose: the sky is a third of the screen, and a field of
+// small hard-edged white puffs on strong blue was the busiest, brightest
+// thing in the picture (players found it tiring). Big soft patches, gentle
+// ripples, a hazy horizon.
 
 global uniform float gfx_detail;
 
-uniform vec3 top_color : source_color = vec3(0.2, 0.39, 0.68);
+uniform vec3 top_color : source_color = vec3(0.27, 0.43, 0.65);
 uniform vec3 horizon_color : source_color = vec3(0.64, 0.72, 0.8);
 uniform vec3 ground_bottom : source_color = vec3(0.5, 0.55, 0.6);
 uniform vec3 ground_horizon : source_color = vec3(0.6, 0.66, 0.72);
 uniform float sky_curve = 0.12;
-uniform float energy = 1.1;
+uniform float energy = 1.0;
 uniform float sun_angle_max = 20.0; // degrees: how far the glow round the sun reaches
 uniform float sun_curve = 0.08;
 // How much of the sky the clouds cover (0 none .. 1 overcast).
-uniform float cover : hint_range(0.0, 1.0) = 0.68;
+uniform float cover : hint_range(0.0, 1.0) = 0.58;
 uniform vec3 cloud_lit : source_color = vec3(0.98, 0.98, 0.97);
 uniform vec3 cloud_shade : source_color = vec3(0.64, 0.68, 0.76);
-uniform float cloud_scale = 0.9; // layers of cloud per unit of the flat layer
+uniform float cloud_scale = 0.55; // layers of cloud per unit of the flat layer
 
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -59,26 +63,28 @@ vec4 clouds(vec3 dir, float sun_dot) {
 		return vec4(0.0);
 	}
 	vec2 uv = dir.xz / (dir.y + 0.08) * cloud_scale;
-	int ripple_octaves = gfx_detail > 0.5 ? 4 : 2;
+	int ripple_octaves = gfx_detail > 0.5 ? 3 : 2;
 	// Big patches of cloud and blue...
 	float big = fbm(uv * 0.55 + vec2(3.0, 7.0), 4);
 	// ...made of rows of small rounded puffs (the mackerel ripples),
 	// stretched a little across the wind.
-	vec2 r = vec2(uv.x * 1.0 + uv.y * 0.35, uv.y * 1.3 - uv.x * 0.2) * 7.0;
+	vec2 r = vec2(uv.x * 1.0 + uv.y * 0.35, uv.y * 1.3 - uv.x * 0.2) * 5.0;
 	float puffs = fbm(r + big * 2.5, ripple_octaves);
-	float d = big * 0.8 + (puffs - 0.5) * 0.7;
+	float d = big * 0.85 + (puffs - 0.5) * 0.45;
 	float edge = 1.0 - cover;
-	float dens = smoothstep(edge - 0.04, edge + 0.1, d);
+	float dens = smoothstep(edge - 0.1, edge + 0.22, d);
 	// Thin out toward the horizon, where the layer is seen edge on.
-	dens *= smoothstep(0.02, 0.22, dir.y);
+	dens *= smoothstep(0.03, 0.32, dir.y);
 	// Lit side toward the sun, a little grey in the thick middles.
 	float thick = smoothstep(edge, edge + 0.3, d);
 	// Each ripple shaded on its underside: light tops, grey troughs.
 	float trough = smoothstep(0.62, 0.38, puffs);
-	vec3 c = mix(cloud_lit, cloud_shade, clamp(thick * 0.55 + trough * 0.45, 0.0, 1.0));
+	vec3 c = mix(cloud_lit, cloud_shade, clamp(thick * 0.5 + trough * 0.25, 0.0, 1.0));
 	float near_sun = pow(max(sun_dot, 0.0), 6.0);
-	c += (LIGHT0_ENABLED ? LIGHT0_COLOR : vec3(1.0)) * near_sun * 0.6;
-	return vec4(c * 1.05, dens * 0.92);
+	c += (LIGHT0_ENABLED ? LIGHT0_COLOR : vec3(1.0)) * near_sun * 0.4;
+	// Low down, the far cloud melts into the haze.
+	c = mix(horizon_color, c, smoothstep(0.03, 0.4, dir.y));
+	return vec4(c, dens * 0.82);
 }
 
 void sky() {

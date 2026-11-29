@@ -43,42 +43,52 @@ const PAN_SPEED := 900.0 ## px a second with the stick or keys
 const CLICK_SLOP := 6.0 ## px a press can move and still be a click
 const PICK := 15.0 ## px from an icon that picks it
 
-const BACK := Color(0.05, 0.06, 0.07, 0.97)
-const LAND := Color(0.11, 0.12, 0.12)
-const STREET := Color(0.62, 0.63, 0.62)
-const MINOR := Color(0.38, 0.39, 0.38)
-const HIGHWAY := Color(1.0, 0.86, 0.45, 0.95)
-const WATER := Color(0.16, 0.32, 0.48)
+## The look: the province's road map, played straight (docs/style.md). The
+## land a shade under paper, the streets paper with a warm grey edge, the
+## highway butter, the water harbour blue washed out the way it prints, the
+## names in ink with a paper halo; the side panel a road sign (HudStyle).
+const BACK := HudStyle.INK
+const LAND := Color("#e6e0cf")
+const STREET := HudStyle.PAPER
+const STREET_EDGE := Color("#b3aa96")
+const MINOR := Color("#f8f6f0")
+const HIGHWAY := HudStyle.BUTTER
+const HIGHWAY_EDGE := Color("#b8963e")
+const WATER := Color("#93adbf")
 
 ## What each kind of place looks like: [colour, filter group, label].
+## Colours from the palette and the clapboard set (HudStyle): field green
+## outdoors, harbour blue for water and the police, plate green for the
+## landmarks you find your way by, sticker gold only for a mission (the one
+## that matters), butter for work; the rest in the house colours.
 const KINDS := {
-	"park": [Color(0.36, 0.7, 0.36), "outdoors", "Park"],
-	"golf": [Color(0.36, 0.7, 0.36), "outdoors", "Golf course"],
-	"cemetery": [Color(0.55, 0.6, 0.58), "outdoors", "Cemetery"],
-	"water": [Color(0.3, 0.6, 0.9), "outdoors", "Pond"],
-	"marina": [Color(0.3, 0.6, 0.9), "outdoors", "Marina"],
-	"sport": [Color(0.3, 0.72, 0.62), "outdoors", "Sports"],
-	"school": [Color(0.95, 0.6, 0.25), "landmarks", "School"],
-	"landmark": [Color(1.0, 0.86, 0.45), "landmarks", "Landmark"],
-	"church": [Color(0.75, 0.62, 0.95), "landmarks", "Church"],
-	"coffee": [Color(0.72, 0.5, 0.33), "food", "Coffee"],
-	"food": [Color(0.95, 0.42, 0.3), "food", "Food"],
-	"grocery": [Color(0.3, 0.78, 0.78), "shops", "Groceries"],
-	"shop": [Color(0.3, 0.78, 0.78), "shops", "Shop"],
-	"cinema": [Color(0.3, 0.78, 0.78), "shops", "Cinema"],
-	"gas": [Color(0.9, 0.3, 0.3), "services", "Gas"],
-	"bank": [Color(0.5, 0.8, 0.4), "services", "Bank"],
-	"hotel": [Color(0.6, 0.65, 0.95), "services", "Hotel"],
-	"dealer": [Color(0.45, 0.65, 1.0), "services", "Car dealer"],
-	"car_wash": [Color(0.35, 0.75, 1.0), "services", "Car wash"],
-	"police_station": [Color(0.25, 0.45, 1.0), "services", "Police"],
+	"park": [HudStyle.FIELD, "outdoors", "Park"],
+	"golf": [HudStyle.FIELD, "outdoors", "Golf course"],
+	"cemetery": [Color("#7d827b"), "outdoors", "Cemetery"],
+	"water": [HudStyle.HARBOUR, "outdoors", "Pond"],
+	"marina": [HudStyle.HARBOUR, "outdoors", "Marina"],
+	"sport": [Color("#4f9a76"), "outdoors", "Sports"],
+	"school": [HudStyle.BARN, "landmarks", "School"],
+	"landmark": [HudStyle.PLATE, "landmarks", "Landmark"],
+	"church": [HudStyle.SLATE, "landmarks", "Church"],
+	"coffee": [Color("#7a5236"), "food", "Coffee"],
+	"food": [HudStyle.CLAY, "food", "Food"],
+	"grocery": [Color("#3f7f86"), "shops", "Groceries"],
+	"shop": [Color("#3f7f86"), "shops", "Shop"],
+	"cinema": [Color("#3f7f86"), "shops", "Cinema"],
+	"gas": [HudStyle.BARN, "services", "Gas"],
+	"bank": [HudStyle.FIELD, "services", "Bank"],
+	"hotel": [HudStyle.SLATE, "services", "Hotel"],
+	"dealer": [HudStyle.SLATE, "services", "Car dealer"],
+	"car_wash": [Color("#4f8fb0"), "services", "Car wash"],
+	"police_station": [HudStyle.HARBOUR, "services", "Police"],
 	# The money side (docs/design.md section 6½): where to work, buy, keep cars.
-	"job_board": [Color(1.0, 0.86, 0.45), "work", "Jobs"],
-	"custom_shop": [Color(0.95, 0.55, 0.2), "services", "Custom shop"],
-	"parkade": [Color(0.45, 0.65, 1.0), "services", "Parking"],
-	"property": [Color(0.78, 0.49, 1.0), "services", "Your place"],
+	"job_board": [HudStyle.BUTTER, "work", "Jobs"],
+	"custom_shop": [HudStyle.BARN, "services", "Custom shop"],
+	"parkade": [HudStyle.SLATE, "services", "Parking"],
+	"property": [HudStyle.PLATE, "services", "Your place"],
 	# Missions (scripts/missions/): someone waiting with something for you.
-	"mission": [Color(1.0, 0.55, 0.15), "work", "Mission"],
+	"mission": [HudStyle.GOLD, "work", "Mission"],
 }
 const GROUPS := [["all", "All"], ["work", "Work"], ["landmarks", "Landmarks"], ["outdoors", "Outdoors"], ["food", "Food"], ["shops", "Shops"], ["services", "Services"]]
 ## Kinds that are only scenery (points of interest, hidden by default)
@@ -106,6 +116,7 @@ var _root: Control
 var _view: Control ## the map area (clips)
 var _cam: Node2D ## world -> view
 var _tiles: Array[Node2D] = []
+var _stale := {} ## tiles to draw again at this zoom when they come into view
 var _water: Node2D
 var _route: Node2D
 var _overlay: Control
@@ -137,6 +148,7 @@ var _hover := -1 ## index in places under the pointer
 var _list_pick := -1
 var _was_captured := false
 var _was_paused := false
+var _had_3d := false
 var _built := false
 var _dot_textures := {}
 var _tab_bar: HBoxContainer
@@ -201,6 +213,10 @@ func open() -> void:
 	get_tree().paused = true
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# The map covers the whole screen: the town behind it isn't drawn
+	# while it's open (it was, every frame, under the paper).
+	_had_3d = not get_viewport().disable_3d
+	get_viewport().disable_3d = true
 	_layout()
 	if player != null and is_instance_valid(player):
 		centre = _here()
@@ -221,6 +237,8 @@ func close() -> void:
 		return
 	is_open = false
 	visible = false
+	if _had_3d:
+		get_viewport().disable_3d = false
 	get_tree().paused = _was_paused
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -407,8 +425,16 @@ func _process(delta: float) -> void:
 		if not is_equal_approx(step, _tiles_zoom):
 			_tiles_zoom = step
 			for t in _tiles:
-				t.queue_redraw()
+				_stale[t] = true
 		_route.queue_redraw()
+	# Only the tiles in view are drawn again at a new zoom, the rest when
+	# they come into it (a whole town's streets at once is a stutter).
+	if not _stale.is_empty():
+		var seen := Rect2(_to_world(Vector2.ZERO), _view.size / zoom).grow(TILE * 0.5)
+		for t: Node2D in _stale.keys():
+			if seen.intersects(t.get_meta("rect")):
+				_stale.erase(t)
+				t.queue_redraw()
 	_overlay.queue_redraw()
 	_update_waypoint_panel()
 
@@ -536,10 +562,11 @@ func _build_map() -> void:
 			list.sort_custom(func(a: RoadNetwork.RoadEdge, b: RoadNetwork.RoadEdge) -> bool: return _rank(a) < _rank(b))
 			node.draw.connect(func() -> void:
 				var px := 1.0 / maxf(_tiles_zoom if _tiles_zoom > 0.0 else zoom, 0.0001) # metres per pixel
-				for e: RoadNetwork.RoadEdge in list:
-					var col := HIGHWAY if e.is_highway() else (MINOR if e.minor else STREET)
-					var least := (2.6 if e.is_highway() else (1.0 if e.minor else 1.6)) * px
-					node.draw_polyline(e.points, col, maxf(least, e.half_width * 2.0), true))
+				_draw_streets(node, list, px))
+			var rect: Rect2 = (list[0] as RoadNetwork.RoadEdge).bounds
+			for e: RoadNetwork.RoadEdge in list:
+				rect = rect.merge(e.bounds)
+			node.set_meta("rect", rect)
 			_cam.add_child(node)
 			_tiles.append(node)
 	_route = Node2D.new()
@@ -547,6 +574,74 @@ func _build_map() -> void:
 	_route.draw.connect(_draw_route)
 	_cam.add_child(_route)
 	_load_places()
+
+
+## One tile's streets, the printed map's way: every street's edge first,
+## then the streets over them (lanes, then streets, highways on top). All
+## of it one batch of triangles (one draw call a tile, not two a street:
+## a few thousand separate lines kept the map at 15 fps), each line with a
+## pixel of soft edge, as an antialiased line has.
+static func _draw_streets(ci: CanvasItem, list: Array, px: float) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for pass_ in 2:
+		for e: RoadNetwork.RoadEdge in list:
+			var least := (2.6 if e.is_highway() else (1.0 if e.minor else 1.6)) * px
+			var w := maxf(least, e.half_width * 2.0)
+			if pass_ == 0:
+				_stroke(pts, cols, idx, e.points, HIGHWAY_EDGE if e.is_highway() else STREET_EDGE, w + 2.0 * px, px)
+			else:
+				_stroke(pts, cols, idx, e.points, HIGHWAY if e.is_highway() else (MINOR if e.minor else STREET), w, px)
+	if not idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+
+## A line `w` wide along `line` into the batch: at each point the two
+## sides (mitred at a bend, as draw_polyline does) and a feather `soft`
+## wider that fades to nothing.
+static func _stroke(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, line: PackedVector2Array, c: Color, w: float, soft: float) -> void:
+	var n := line.size()
+	if n < 2:
+		return
+	var clear := Color(c, 0.0)
+	var h := w * 0.5
+	var base := pts.size()
+	pts.resize(base + n * 4)
+	cols.resize(base + n * 4)
+	var at := idx.size()
+	idx.resize(at + (n - 1) * 18)
+	for i in n:
+		var p := line[i]
+		var d := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var side := Vector2(-d.y, d.x)
+		if i > 0:
+			var d0 := (p - line[i - 1]).normalized()
+			# Mitred: as wide across the bend as the straight line either
+			# side (limited, so a sharp turn doesn't spike).
+			if i < n - 1:
+				side /= clampf(side.dot(Vector2(-d0.y, d0.x)), 0.5, 1.0)
+		var o := base + i * 4
+		var hs := side * h
+		var ss := side * (h + soft)
+		pts[o] = p - ss
+		pts[o + 1] = p - hs
+		pts[o + 2] = p + hs
+		pts[o + 3] = p + ss
+		cols[o] = clear
+		cols[o + 1] = c
+		cols[o + 2] = c
+		cols[o + 3] = clear
+		if i < n - 1:
+			for q in 3:
+				var v := o + q
+				idx[at] = v
+				idx[at + 1] = v + 1
+				idx[at + 2] = v + 5
+				idx[at + 3] = v
+				idx[at + 4] = v + 5
+				idx[at + 5] = v + 4
+				at += 6
 
 
 static func _rank(e: RoadNetwork.RoadEdge) -> int:
@@ -625,8 +720,8 @@ func _draw_route() -> void:
 	var px := 1.0 / maxf(zoom, 0.0001)
 	var pts := gps.route_ahead()
 	if pts.size() > 1:
-		_route.draw_polyline(pts, Color(0, 0, 0, 0.6), 8.0 * px, true)
-		_route.draw_polyline(pts, HudStyle.WAYPOINT, 5.0 * px, true)
+		_route.draw_polyline(pts, Color(HudStyle.INK, 0.35), 8.5 * px, true)
+		_route.draw_polyline(pts, HudStyle.WAYPOINT, 5.5 * px, true)
 
 
 func _draw_overlay() -> void:
@@ -662,7 +757,7 @@ func _draw_overlay() -> void:
 				break
 		if clear or hot:
 			taken.append(box)
-			_name(text, at, size, Color.WHITE if hot else Color(1, 1, 1, 0.85))
+			_name(text, at, size, HudStyle.INK if hot else Color(HudStyle.INK, 0.85))
 	# Police units.
 	if minimap != null:
 		for t: Dictionary in minimap.tracked:
@@ -671,13 +766,13 @@ func _draw_overlay() -> void:
 			var p := (t["node"] as Node3D).global_position
 			var at := _to_view(Vector2(p.x, p.z))
 			if view.has_point(at):
-				_overlay.draw_circle(at, 6.0 * k, Color(0, 0, 0, 0.75))
+				_overlay.draw_circle(at, 6.0 * k, HudStyle.INK)
 				_overlay.draw_circle(at, 4.5 * k, Minimap.RED if str(t["kind"]) == "police" else Minimap.FIP)
 		# The search circle.
 		if minimap.search_radius > 0.0:
 			var c := _to_view(Vector2(minimap.search_centre.x, minimap.search_centre.z))
-			_overlay.draw_circle(c, minimap.search_radius * zoom, Color(Minimap.RED, 0.18))
-			_overlay.draw_arc(c, minimap.search_radius * zoom, 0.0, TAU, 64, Minimap.RED, 2.0, true)
+			_overlay.draw_circle(c, minimap.search_radius * zoom, Color(HudStyle.CLAY, 0.16))
+			_overlay.draw_arc(c, minimap.search_radius * zoom, 0.0, TAU, 64, HudStyle.CLAY, 2.5, true)
 	# The waypoint.
 	if gps != null and gps.shows_pin():
 		var w := _to_view(Vector2(gps.target.x, gps.target.z))
@@ -693,8 +788,8 @@ func _draw_overlay() -> void:
 	if pad:
 		var m := _view.size * 0.5
 		for d: Vector2 in [Vector2(1, 0), Vector2(0, 1)]:
-			_overlay.draw_line(m - d * 14.0 * k, m - d * 5.0 * k, Color.WHITE, 2.0)
-			_overlay.draw_line(m + d * 5.0 * k, m + d * 14.0 * k, Color.WHITE, 2.0)
+			_overlay.draw_line(m - d * 14.0 * k, m - d * 5.0 * k, HudStyle.INK, 2.0)
+			_overlay.draw_line(m + d * 5.0 * k, m + d * 14.0 * k, HudStyle.INK, 2.0)
 	_draw_scale(k)
 
 
@@ -706,7 +801,7 @@ func _label_rank(i: int) -> int:
 
 
 func _name(text: String, at: Vector2, size: int, colour: Color) -> void:
-	_overlay.draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.85))
+	_overlay.draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(HudStyle.PAPER, 0.9))
 	_overlay.draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
 
@@ -718,16 +813,16 @@ func _draw_scale(k: float) -> void:
 			metres = m
 	var o := Vector2(28 * k, _view.size.y - 30 * k)
 	var w := metres * zoom
-	_overlay.draw_rect(Rect2(o + Vector2(-8, -24) * k, Vector2(w + 16 * k, 34 * k)), Color(0, 0, 0, 0.45))
-	_overlay.draw_line(o, o + Vector2(w, 0), Color.WHITE, 2.0)
-	_overlay.draw_line(o + Vector2(0, -6 * k), o + Vector2(0, 2 * k), Color.WHITE, 2.0)
-	_overlay.draw_line(o + Vector2(w, -6 * k), o + Vector2(w, 2 * k), Color.WHITE, 2.0)
-	_overlay.draw_string(_font, o + Vector2(0, -9 * k), HudStyle.distance_text(metres), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k), Color.WHITE)
+	_overlay.draw_rect(Rect2(o + Vector2(-8, -24) * k, Vector2(w + 16 * k, 34 * k)), Color(HudStyle.PAPER, 0.85))
+	_overlay.draw_line(o, o + Vector2(w, 0), HudStyle.INK, 2.0)
+	_overlay.draw_line(o + Vector2(0, -6 * k), o + Vector2(0, 2 * k), HudStyle.INK, 2.0)
+	_overlay.draw_line(o + Vector2(w, -6 * k), o + Vector2(w, 2 * k), HudStyle.INK, 2.0)
+	_overlay.draw_string(_font, o + Vector2(0, -9 * k), HudStyle.distance_text(metres), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k), HudStyle.INK)
 	var n := Vector2(_view.size.x - 34 * k, 40 * k)
-	_overlay.draw_circle(n, 16 * k, Color(0, 0, 0, 0.55))
-	_overlay.draw_colored_polygon(PackedVector2Array([n + Vector2(0, -12) * k, n + Vector2(6, 2) * k, n + Vector2(-6, 2) * k]), Minimap.RED)
+	_overlay.draw_circle(n, 16 * k, HudStyle.INK)
+	_overlay.draw_colored_polygon(PackedVector2Array([n + Vector2(0, -12) * k, n + Vector2(6, 2) * k, n + Vector2(-6, 2) * k]), HudStyle.CLAY)
 	var nw := _font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k))
-	_overlay.draw_string(_font, n + Vector2(-nw.x * 0.5, 13 * k), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), Color.WHITE)
+	_overlay.draw_string(_font, n + Vector2(-nw.x * 0.5, 13 * k), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), HudStyle.PAPER)
 
 
 # --- the panel on the right --------------------------------------------------------------------
@@ -762,9 +857,13 @@ func _build_ui() -> void:
 
 	_side = PanelContainer.new()
 	_side.name = "Side"
-	var sb := HudStyle.panel()
+	# A road sign down the right: plate green, a paper edge.
+	var sb := HudStyle.sign_panel(3)
 	sb.set_corner_radius_all(0)
-	sb.bg_color = Color(0.07, 0.08, 0.09, 0.98)
+	sb.border_width_top = 0
+	sb.border_width_bottom = 0
+	sb.border_width_right = 0
+	sb.shadow_size = 10
 	sb.content_margin_left = 20
 	sb.content_margin_right = 20
 	sb.content_margin_top = 18
@@ -774,33 +873,34 @@ func _build_ui() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_side.add_child(col)
-	var title := HudStyle.label(44, true, Color.WHITE, false)
+	var title := HudStyle.label(48, true, HudStyle.PAPER, false)
 	title.text = "Charlatown"
 	col.add_child(title)
-	_street_label = HudStyle.label(16, false, HudStyle.DIM, false)
+	_street_label = HudStyle.label(16, false, Color(HudStyle.PAPER, 0.85), false)
 	col.add_child(_street_label)
 
 	# The waypoint.
 	var wp := PanelContainer.new()
-	wp.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.WAYPOINT))
+	# The waypoint on a paper card.
+	wp.add_theme_stylebox_override("panel", HudStyle.paper_card(12))
 	col.add_child(wp)
 	var wcol := VBoxContainer.new()
 	wcol.add_theme_constant_override("separation", 2)
 	wp.add_child(wcol)
 	var whead := HBoxContainer.new()
 	wcol.add_child(whead)
-	var wl := HudStyle.label(15, true, HudStyle.WAYPOINT, false)
+	var wl := HudStyle.label(17, true, HudStyle.PLATE, false)
 	wl.text = "Waypoint"
 	wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	whead.add_child(wl)
 	_wp_clear = _small_button("Clear", func() -> void:
 		if gps != null:
-			gps.clear())
+			gps.clear(), true)
 	whead.add_child(_wp_clear)
-	_wp_name = HudStyle.label(22, true, Color.WHITE, false)
+	_wp_name = HudStyle.label(24, true, HudStyle.INK, false)
 	_wp_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	wcol.add_child(_wp_name)
-	_wp_dist = HudStyle.label(15, false, HudStyle.DIM, false)
+	_wp_dist = HudStyle.label(15, false, HudStyle.INK_DIM, false)
 	wcol.add_child(_wp_dist)
 
 	# Tabs: Places (the list below), and whatever the money side adds
@@ -857,18 +957,19 @@ func _build_ui() -> void:
 	_list.set_column_expand(1, false)
 	_list.set_column_custom_minimum_width(1, 74)
 	_list.add_theme_font_size_override("font_size", 16)
-	_list.add_theme_color_override("font_color", Color(0.92, 0.93, 0.94))
-	_list.add_theme_color_override("font_hovered_color", Color.WHITE)
-	_list.add_theme_color_override("font_selected_color", Color.WHITE)
+	_list.add_theme_font_override("font", HudStyle.body_font())
+	_list.add_theme_color_override("font_color", Color(HudStyle.PAPER, 0.92))
+	_list.add_theme_color_override("font_hovered_color", HudStyle.PAPER)
+	_list.add_theme_color_override("font_selected_color", HudStyle.INK)
 	var empty := StyleBoxEmpty.new()
 	_list.add_theme_stylebox_override("panel", empty)
 	_list.add_theme_stylebox_override("focus", empty)
 	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(1, 1, 1, 0.07)
+	hover.bg_color = Color(HudStyle.PAPER, 0.12)
 	hover.set_corner_radius_all(5)
 	_list.add_theme_stylebox_override("hovered", hover)
 	var sel := StyleBoxFlat.new()
-	sel.bg_color = Color(HudStyle.WAYPOINT, 0.3)
+	sel.bg_color = HudStyle.PAPER
 	sel.set_corner_radius_all(5)
 	_list.add_theme_stylebox_override("selected", sel)
 	_list.add_theme_stylebox_override("selected_focus", sel)
@@ -882,7 +983,7 @@ func _build_ui() -> void:
 	_list.item_mouse_selected.connect(_on_list_clicked)
 	_places_box.add_child(_list)
 
-	_hint = HudStyle.label(14, false, HudStyle.DIM, false)
+	_hint = HudStyle.label(14, false, Color(HudStyle.PAPER, 0.8), false)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_hint)
 	get_viewport().size_changed.connect(_layout)
@@ -962,39 +1063,47 @@ func make_button(text: String, action: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var focus := StyleBoxFlat.new()
-	focus.bg_color = Color(HudStyle.ACCENT, 0.35)
-	focus.set_corner_radius_all(5)
-	focus.content_margin_left = 10
-	focus.content_margin_right = 10
-	focus.content_margin_top = 3
-	focus.content_margin_bottom = 2
+	focus.draw_center = false
+	focus.border_color = HudStyle.FOCUS
+	focus.set_border_width_all(3)
+	focus.set_corner_radius_all(HudStyle.RADIUS)
+	focus.set_expand_margin_all(2)
 	b.add_theme_stylebox_override("focus", focus)
 	return b
 
 
-func _small_button(text: String, action: Callable) -> Button:
+## A small button on the green side panel: a paper edge, paper letters;
+## on (the kind shown), paper with green letters. `on_paper` is one on the
+## waypoint's paper card: green letters and edge.
+func _small_button(text: String, action: Callable, on_paper := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", HudStyle.heading_font())
-	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_font_size_override("font_size", 18)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(1, 1, 1, 0.06)
-	normal.set_corner_radius_all(5)
+	normal.bg_color = Color(0, 0, 0, 0)
+	normal.border_color = HudStyle.PLATE if on_paper else Color(HudStyle.PAPER, 0.7)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(HudStyle.RADIUS - 1)
 	normal.content_margin_left = 10
 	normal.content_margin_right = 10
 	normal.content_margin_top = 3
 	normal.content_margin_bottom = 2
 	var hot := normal.duplicate() as StyleBoxFlat
-	hot.bg_color = Color(1, 1, 1, 0.16)
+	hot.bg_color = Color(HudStyle.PLATE, 0.12) if on_paper else Color(HudStyle.PAPER, 0.14)
 	var on := normal.duplicate() as StyleBoxFlat
-	on.bg_color = HudStyle.ACCENT
+	on.bg_color = HudStyle.PLATE if on_paper else HudStyle.PAPER
+	on.border_color = on.bg_color
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hot)
 	b.add_theme_stylebox_override("pressed", on)
 	b.add_theme_stylebox_override("hover_pressed", on)
-	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.1, 0.1))
-	b.add_theme_color_override("font_hover_pressed_color", Color(0.1, 0.1, 0.1))
+	var fg := HudStyle.PLATE if on_paper else HudStyle.PAPER
+	for c in ["font_color", "font_hover_color", "font_focus_color"]:
+		b.add_theme_color_override(c, fg)
+	b.add_theme_color_override("font_pressed_color", HudStyle.PAPER if on_paper else HudStyle.PLATE)
+	b.add_theme_color_override("font_hover_pressed_color", HudStyle.PAPER if on_paper else HudStyle.PLATE)
 	b.pressed.connect(action)
 	return b
 
@@ -1039,7 +1148,7 @@ func _fill_list() -> void:
 		row.set_tooltip_text(0, "%s  ·  %s" % [pl["name"], KINDS.get(str(pl["kind"]), [0, 0, ""])[2]])
 		row.set_text(1, HudStyle.distance_text(d))
 		row.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
-		row.set_custom_color(1, HudStyle.DIM)
+		row.set_custom_color(1, Color(HudStyle.PAPER, 0.7))
 	_list_pick = -1
 	if world != null and world.has_method("street_name_at") and bool(world.get("is_built")):
 		var s := str(world.call("street_name_at", here))

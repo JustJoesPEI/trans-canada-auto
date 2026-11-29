@@ -333,7 +333,7 @@ func _flag_row(line: PackedVector2Array, flags: Array, height: float) -> void:
 		_box_body(root, g, Vector3(0.25, height, 0.25), 0.0)
 	var pm := MeshInstance3D.new()
 	pm.name = "Poles"
-	pm.mesh = ModelLod.finish_kits([[poles, _vertex_colour_material(0.4, 0.3)]])
+	pm.mesh = ModelLod.finish_kits([[_linear(poles), _vertex_colour_material(0.4, 0.3)]])
 	root.add_child(pm)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/flag_row.gdshader")
@@ -343,6 +343,15 @@ func _flag_row(line: PackedVector2Array, flags: Array, height: float) -> void:
 	# No automatic LODs here: the ripple needs the strip's columns.
 	fm.mesh = cloth.commit_indexed(null, mat)
 	root.add_child(fm)
+
+
+## The kit's vertex colours, picked in sRGB, made linear for the shared
+## vertex-colour material (which reads them as linear: unconverted, a
+## prop comes out pale). Call once, just before the kit is committed.
+static func _linear(kit: MeshKit) -> MeshKit:
+	for k in kit.colors.size():
+		kit.colors[k] = kit.colors[k].srgb_to_linear()
+	return kit
 
 
 ## The shared vertex-coloured material (docs/world_art.md W2).
@@ -380,7 +389,7 @@ func _iron_fence(line: PackedVector2Array, height: float) -> void:
 	add_child(root)
 	var steel := MeshKit.new()
 	steel.use_color = true
-	steel.color = Color(0.04, 0.04, 0.045)
+	steel.color = Color(0.1, 0.1, 0.11)
 	var brick := MeshKit.new()
 	brick.use_color = true
 	brick.color = Color(0.5, 0.24, 0.18)
@@ -429,8 +438,8 @@ func _iron_fence(line: PackedVector2Array, height: float) -> void:
 		brick.color = Color(0.5, 0.24, 0.18)
 	var mi := MeshInstance3D.new()
 	mi.name = "Fence"
-	mi.mesh = ModelLod.finish_kits([[steel, _vertex_colour_material(0.5, 0.4)]])
-	brick.commit_indexed(mi.mesh as ArrayMesh, _vertex_colour_material(0.85, 0.0))
+	mi.mesh = ModelLod.finish_kits([[_linear(steel), _vertex_colour_material(0.5, 0.4)]])
+	_linear(brick).commit_indexed(mi.mesh as ArrayMesh, _vertex_colour_material(0.85, 0.0))
 	root.add_child(mi)
 
 
@@ -482,7 +491,7 @@ func _welcome_sign(p: Vector2, facing: float, texture: String) -> void:
 	_block(stone, Vector3(0, 2.5, 0), Vector3(w + 0.25, 0.18, 0.85), Vector2.RIGHT)
 	var mi := MeshInstance3D.new()
 	mi.name = "Wall"
-	mi.mesh = ModelLod.finish_kits([[stone, _vertex_colour_material(0.9, 0.0)]])
+	mi.mesh = ModelLod.finish_kits([[_linear(stone), _vertex_colour_material(0.9, 0.0)]])
 	root.add_child(mi)
 	_face(root, texture, Vector3(0, 1.45, -0.356), w - 0.5, (w - 0.5) / 4.0)
 	_box_body(root, Vector3(0, -0.4, 0), Vector3(w + 0.5, 3.1, 1.0), 0.0, true)
@@ -532,7 +541,7 @@ func _lane_sign(p: Vector2, facing: float, m: Dictionary) -> void:
 	if marker != "":
 		_block(steel, Vector3(0, bottom - 0.75, -0.01), Vector3(0.6, 0.6, 0.02), Vector2.RIGHT)
 	var mi := MeshInstance3D.new()
-	mi.mesh = steel.commit_indexed(null, _vertex_colour_material(0.5, 0.5))
+	mi.mesh = _linear(steel).commit_indexed(null, _vertex_colour_material(0.5, 0.5))
 	root.add_child(mi)
 	WorldLod.limit(mi, bottom + h + 2.0)
 	_face(root, str(m.get("texture", "")), Vector3(0, bottom + h * 0.5, -0.022), w, h)
@@ -588,7 +597,7 @@ func _pylon_sign(p: Vector2, facing: float, m: Dictionary) -> void:
 		_face(root, str(pd.get("texture", "")), Vector3(0, y - h * 0.5, -depth * 0.5), w, h, true)
 		y -= h + 0.15
 	var mi := MeshInstance3D.new()
-	mi.mesh = kit.commit_indexed(null, _vertex_colour_material(0.6, 0.3))
+	mi.mesh = _linear(kit).commit_indexed(null, _vertex_colour_material(0.6, 0.3))
 	root.add_child(mi)
 	WorldLod.limit(mi)
 	_box_body(root, Vector3.ZERO, Vector3(0.4, lowest, 0.4), 0.0, true)
@@ -637,7 +646,7 @@ func _mural_wall(line: PackedVector2Array, facing: float, texture: String, heigh
 		_block(kit, Vector3(x, height + 0.4, 0), Vector3(pier + 0.12, 0.14, pier + 0.12), Vector2.RIGHT)
 	var mi := MeshInstance3D.new()
 	mi.name = "Wall"
-	mi.mesh = ModelLod.finish(kit.commit_indexed(null, _vertex_colour_material(0.85, 0.0)))
+	mi.mesh = ModelLod.finish(_linear(kit).commit_indexed(null, _vertex_colour_material(0.85, 0.0)))
 	root.add_child(mi)
 	WorldLod.limit(mi)
 	var ph := height - 0.6

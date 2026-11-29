@@ -116,6 +116,35 @@ Baron, Gulf and Budget Lodge all were).
 | Kinbook's first, polite version | Too tame. The real groups are trashy, the comments go off on tangents |
 | A real company named (Canada Packers, Sandspit) | Stand-ins or places only |
 
+### Pending Joe (2026-11-29 voice pass, not yet approved)
+
+Notes from a pass over every line; each needs Joe's yes or no before it
+moves to a table above.
+
+- **The town's social media is Kinbook, everywhere.** People on foot and
+  the police radio said "Facebook"; now they say Kinbook (or "Rants &
+  Raves"), the way the phone does.
+- **One stand-in per business, on every sign.** The same shop had two
+  names on two signs (Murky's / Mulligan's pharmacy, Infamous / Notorious
+  Peppers, Pam's / Stan's, Papa Moe's / Papa Jo-Jo's, Dina's / Dyno's,
+  Carlane / Carlean, two brewery names); one name each now.
+- **"Charlatown" on every sign**, never "Charlottetown" (the event
+  grounds, the yacht club, the cruise terminal, the rural high school).
+- **Brand names in passing count too:** Pepsi, Sharpie, Kleenex, Disney,
+  Google, Interac, Hemi and Corvette came out; a real long-term care
+  home's sign (now Hedgerow House), the racetrack's real name (Red Odds,
+  as on its grandstand) and the RCMP's "Mounted Police" sign (the FIP's
+  now) too. "Burger Baron" was back on the Burger Premier tower.
+- **No puns on other people's restaurants.** MacDougall's late-night
+  board joked about the Chinese places' names ("Can't-On", "China
+  Guardin'"); now it's the bars closed and the cab an hour out.
+- **The tourism board doesn't do toilet jokes.** The pollution plant
+  board ("Smells like shit... blame your girlfriend") is now "It's
+  controlling it as fast as it can."
+- **A serious moment gets a straight line.** The police radio no longer
+  jokes about a mass casualty ("same car as Tuesday"); "This is not a
+  paint call."
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`
@@ -124,5 +153,6 @@ Baron, Gulf and Budget Lodge all were).
 - Police radio: `scripts/police/radio_lines.gd`; jail: `scripts/wanted/jail_lines.gd`
 - The Boo-Boo Bus, the Brigade, people hurt and the banter: `scripts/emergency/emergency_lines.gd`
 - SpudDash: `scripts/economy/spuddash_lines.gd`
+- The beat card (the ticket that drops in at each step of a job or mission: ORDER UP, DELIVERED, CANCELLED): its plain defaults in `scripts/missions/beat_lines.gd`, a job's own on its stops (`title`, `holding`, `arrive`, `stamp`, `done_line`; SpudDash's in `spuddash_lines.gd`). Headline plain and clear, the dry line in the pen note at the bottom
 - Missions: `scripts/missions/*_lines.gd` (The Garage, Tenner's driving test: `garage_lines.gd`). Each homage mission gets its own title card look too (`TitleCard.STYLES`)
 - World brands: the README's table

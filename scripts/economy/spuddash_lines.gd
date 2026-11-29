@@ -12,11 +12,11 @@ const ORDERS := {
 	"Eh&W Burger Bar": [["Two root beer floats", 2.0], ["A Papa Burger and onion rings", 1.0], ["A gallon jug of root beer, glass", 1.8]],
 	"Burger Premier": [["Two Premier Doubles, no pickles", 0.9], ["A Mushroom Melt and a strawberry shake", 1.5], ["Eight cheeseburgers for a hockey team", 0.8]],
 	"Cluckers": [["A 12-piece bucket and a gravy", 1.3], ["Popcorn chicken for a birthday party", 0.9], ["Two wraps and the hot sauce they keep behind the counter", 1.0]],
-	"Dairy Duchess": [["A Flurry, already melting", 2.0], ["An ice cream cake that says CONGRATS ON THE PERMIT", 2.4], ["Four dipped cones in a tray", 2.2]],
-	"MacDougall's": [["Two Big MacDougalls and a large fries", 0.9], ["Forty nuggets in one bag", 0.8], ["A McFlounder and a hot apple pie", 1.1]],
+	"Dairy Duchess": [["A Squall, already melting", 2.0], ["An ice cream cake that says CONGRATS ON THE PERMIT", 2.4], ["Four dipped cones in a tray", 2.2]],
+	"MacDougall's": [["Two Big MacDougalls and a large fries", 0.9], ["Forty nuggets in one bag", 0.8], ["A MacFlounder and a hot apple pie", 1.1]],
 	"Bangor Pizza": [["Two large pepperoni", 1.2], ["A donair pizza, extra sauce", 1.4], ["A party sub and a garlic fingers", 1.1]],
 	"SubPar": [["A footlong for a committee meeting", 0.8], ["Three subs, toasted, labelled", 0.9]],
-	"Windy's": [["A Breezy and two square burgers", 1.5], ["Spicy nuggets and a chili", 1.3]],
+	"Windy's": [["A Chilly and two square burgers", 1.5], ["Spicy nuggets and a chili", 1.3]],
 	"Wyoming's": [["Thirty wings, hot", 1.2], ["A rack of ribs and a coleslaw", 1.3], ["A loaded poutine the size of a hubcap", 1.4]],
 }
 ## Orders at the town's own kitchens (data/city/kitchens.json), by food.
@@ -32,6 +32,20 @@ const FOOD_ORDERS := {
 	"diner": [["A hot turkey sandwich, gravy separate", 1.4], ["Two clubhouses and a fries", 1.0], ["A full breakfast at dinnertime", 1.2], ["Poutine for the whole office", 1.3], ["A lobster roll and a fries", 1.1]],
 }
 const ORDER_ANY := [["A bag of takeout", 1.0], ["Two combos and a drink tray", 1.5]]
+
+## A note on the ticket when the order's in the car (the beat card).
+const PICKED := [
+	"It's on the passenger seat. Every pothole comes off the tip.",
+	"Drinks in the cup holder. Corners come out of the tip.",
+	"They taped the bag shut. That's their part done.",
+	"The receipt says thank you for your patience. It means the customer's.",
+]
+## At the door, while you wait for it to open.
+const KNOCKING := [
+	"Knocking. The dog's answering first.",
+	"Knocking. Someone's yelling 'it's open' from the basement.",
+	"Ringing. The doorbell camera's having a look at you.",
+]
 
 const CLIENTS := ["Darlene", "Wade", "Bernice", "Gord", "Shelley", "Tanner", "Marlene", "Lorne", "Kayleigh",
 	"Doug", "Reggie", "Paulette", "Clayton", "Heather", "Ramesh", "Priya", "Jean-Guy", "Siobhan", "Mohammed",
@@ -76,7 +90,7 @@ const LINES := [
 const HAPPY := [
 	"Still hot. Who are you?",
 	"Five stars. Would get fed again.",
-	"Quickest thing on the Island since the bridge toll.",
+	"Quickest thing on the Island since the last premier.",
 	"Not a fry out of place. Faith in institutions: partly restored.",
 	"Perfect. I'll tell my mother, and she'll tell yours.",
 ]
@@ -84,16 +98,20 @@ const SLOW := [
 	"Arrived. Eventually. Like the new hospital wing.",
 	"I aged. The fries aged.",
 	"Did you take the Arterial at five?",
+	"Lukewarm. Like the throne speech.",
+	"Forty minutes. I've been on hold with the province for less.",
 ]
 const BUMPY := [
 	"A bit shaken. So am I, after watching you park.",
 	"The burger's a wrap now.",
 	"Some of the drink made it.",
+	"The fries are in the burger now. Saves me a step.",
 ]
 const WRECKED := [
 	"This was dinner. It's a casserole now.",
 	"Did you deliver it or drop it off the bridge?",
 	"I've filed a complaint with a committee that'll never meet.",
+	"It's going in Rants & Raves. With pictures.",
 ]
 const PAINTED := [
 	"My order arrived %s.",
