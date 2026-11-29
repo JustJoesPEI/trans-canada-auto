@@ -309,7 +309,7 @@ func _build_tab(box: VBoxContainer) -> void:
 		col.add_child(_card(post, _ago(float(e["t"]))))
 
 
-## The blue bar and the "What's on your mind?" box.
+## The blue bar and the "What's going on, hun?" box.
 func _masthead() -> Control:
 	var out := VBoxContainer.new()
 	out.add_theme_constant_override("separation", 0)
@@ -341,7 +341,7 @@ func _masthead() -> Control:
 	pill.add_theme_stylebox_override("panel", ps)
 	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.add_child(_l("What's on your mind?", 14, GREY, false, false))
+	pill.add_child(_l("What's going on, hun?", 14, GREY, false, false))
 	row.add_child(pill)
 	out.add_child(comp)
 	return out
