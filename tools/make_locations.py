@@ -93,7 +93,14 @@ def centre_area(pts):
     return (cx / (3 * a), cz / (3 * a)), abs(a) * 0.5
 
 
+# Real businesses that OSM names as places (the racetrack's grounds):
+# their stand-ins, as on the signs.
+STAND_INS = {"Red Shores": "Red Odds"}
+
+
 def island_name(name):
+    for real, ours in STAND_INS.items():
+        name = name.replace(real, ours)
     return name.replace("Charlottetown", "Charlatown")
 
 

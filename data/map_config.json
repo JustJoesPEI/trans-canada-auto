@@ -2668,7 +2668,7 @@
           "from": 0.65,
           "to": 0.85,
           "colour": "#2f5d45",
-          "sign": "Mulligan's Pharmacy",
+          "sign": "Murky's Pharmacy",
           "sign_colour": "#ffffff",
           "sign_text": "#1f4fa0",
           "sign_height": 1.0
@@ -3714,7 +3714,7 @@
       "roof": "flat",
       "wall_height": 8.0,
       "shop": false,
-      "sign": "Charlottetown Rural High School",
+      "sign": "Charlatown Rural High School",
       "sign_colour": "#1d1d1d",
       "sign_text": "#f2c230"
     },
@@ -4446,7 +4446,7 @@
       "base_height": 0.8,
       "trim": "white",
       "shop": false,
-      "sign": "The Garden Home",
+      "sign": "Hedgerow House",
       "sign_colour": "#1f4a3a",
       "sign_text": "#e7d79a",
       "front_street": "North River Road"
@@ -5862,7 +5862,7 @@
       "roof_colour": "#3c3f43",
       "trim": "white",
       "shop": false,
-      "sign": "Charlottetown Yacht Club",
+      "sign": "Charlatown Yacht Club",
       "sign_colour": "#1d2b3a",
       "sign_text": "#ffffff"
     },
@@ -6267,7 +6267,7 @@
       "cap_height": 0.6,
       "shop": false,
       "cornice": false,
-      "sign": "Port Charlottetown Cruise Terminal",
+      "sign": "Port Charlatown Cruise Terminal",
       "sign_colour": "#2f8a78",
       "sign_text": "#ffffff",
       "doors": [
@@ -8015,7 +8015,7 @@
           "to": 0.45,
           "colour": "#6b4a32",
           "glass": true,
-          "sign": "Island Brewing Concern",
+          "sign": "Gentle Island Brewing Co.",
           "sign_colour": "#1d1d1d",
           "sign_text": "#e3b04b"
         }
@@ -8328,7 +8328,7 @@
       "style": "plain",
       "colour": "#efe3c7",
       "roof": "gabled",
-      "sign": "Notorious Peppers",
+      "sign": "Infamous Peppers",
       "sign_colour": "#c8102e",
       "sign_text": "#ffd200"
     },
@@ -8614,7 +8614,7 @@
       "wall_height": 6.6,
       "base_colour": "#8b5b47",
       "base_height": 0.8,
-      "sign": "Mulligan's Parkdale Pharmacy",
+      "sign": "Murky's Parkdale Pharmacy",
       "sign_colour": "#1e5a3a",
       "sign_text": "#ffffff",
       "front_street": "St Peters Road"
@@ -9718,7 +9718,7 @@
         -63.1391
       ],
       "units": [
-        {"from": 0.72, "to": 1.0, "colour": "#7a5236", "height": 6.8, "glass": false, "sign": "Burger|Baron", "sign_colour": "#d62300", "sign_text": "#f5ebdc", "sign_height": 1.6, "_comment": "the brown entrance tower with the round logo"}
+        {"from": 0.72, "to": 1.0, "colour": "#7a5236", "height": 6.8, "glass": false, "sign": "Burger|Premier", "sign_colour": "#d62300", "sign_text": "#f5ebdc", "sign_height": 1.6, "_comment": "the brown entrance tower with the round logo"}
       ]
     },
     "158560854": {
@@ -10555,7 +10555,7 @@
       "sign_text": "#ffc72c",
       "awning": "none",
       "colour": "#9a8b7c",
-      "_comment": "Open all night for everyone too far gone for the Canton or China Garden; breakfast until 11, not 11:01.",
+      "_comment": "Open all night for whoever nobody else will serve; breakfast until 11, not 11:01.",
       "posters": [
         "macdougalls_kiosk",
         "macdougalls_app",
