@@ -63,31 +63,68 @@ static func live_count() -> int:
 	return n
 
 
+## Whether material(ad) would come back without waiting for its picture to
+## load: it's in use already, or its fetch has finished (or was never
+## asked for). A billboard waits for this before turning (AdRotator), so the
+## main thread never sits waiting on a load.
+static func is_ready(ad: String) -> bool:
+	var path := DIR + ad + ".png"
+	_mats_lock.lock()
+	var ok := (_mats.has(ad) and (_mats[ad] as WeakRef).get_ref() != null) or not _pending.has(path) \
+			or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	_mats_lock.unlock()
+	return ok
+
+
 ## The shared material for an ad (printed paper or vinyl: a little sheen).
 ## Chunks are built on several threads at once, so the cache is locked.
 ## Hold on to it (a mesh's material, an override) while it's in use: the
 ## cache only knows of it while something does.
+##
+## The picture is loaded with the lock let go. Waiting for a load while
+## holding it froze the game for good (Nov 2026, by the boards on
+## Riverside Drive): a billboard's turn on the main thread waited, lock
+## held, for its fetched picture; the fetch is a low-priority task, queued
+## behind the chunk builds; and the chunk build holding the worker was
+## waiting for the lock, to put up a shop's poster. Nothing moved again.
 static func material(ad: String) -> StandardMaterial3D:
+	var path := DIR + ad + ".png"
 	_mats_lock.lock()
-	var out: StandardMaterial3D = null
-	if _mats.has(ad):
-		out = (_mats[ad] as WeakRef).get_ref() as StandardMaterial3D
+	var out := _cached(ad)
+	var fetched := false
+	if out == null:
+		# Fetched ahead (fetch()): this call collects it (and only this one).
+		fetched = _pending.has(path)
+		_pending.erase(path)
+	_sweep()
+	_mats_lock.unlock()
+	if out != null:
+		return out
+	var tex: Texture2D = null
+	if fetched:
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED or st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			tex = ResourceLoader.load_threaded_get(path)
+	if tex == null:
+		tex = load(path)
+	_mats_lock.lock()
+	# Another thread may have made it meanwhile: share theirs.
+	out = _cached(ad)
 	if out == null:
 		out = StandardMaterial3D.new()
-		var path := DIR + ad + ".png"
-		# Fetched ahead (fetch()): collected from the worker; else loaded now.
-		var st := ResourceLoader.load_threaded_get_status(path)
-		if _pending.has(path) and (st == ResourceLoader.THREAD_LOAD_LOADED or st == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
-			out.albedo_texture = ResourceLoader.load_threaded_get(path)
-		else:
-			out.albedo_texture = load(path)
-		_pending.erase(path)
+		out.albedo_texture = tex
 		out.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		out.roughness = 0.45
 		_mats[ad] = weakref(out)
-	_sweep()
 	_mats_lock.unlock()
 	return out
+
+
+## The live material for an ad, or null. Under the lock.
+static func _cached(ad: String) -> StandardMaterial3D:
+	if _mats.has(ad):
+		return (_mats[ad] as WeakRef).get_ref() as StandardMaterial3D
+	return null
 
 
 ## A flat picture `size` metres across facing +Z, centred on its node.

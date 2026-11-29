@@ -74,6 +74,11 @@ func _turn(now: float) -> void:
 			_fetching = next
 			Ads.fetch(ads[next])
 	if turn != _shown:
+		# Its picture still loading (the chunk builds go first): keep the
+		# last one up a moment rather than wait for it on the main thread.
+		if not Ads.is_ready(ads[turn]):
+			_next = now + 0.25
+			return
 		_shown = turn
 		material_override = Ads.material(ads[turn])
 	# Next: the fetch at three quarters of the way through the turn, or the
