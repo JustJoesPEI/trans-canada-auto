@@ -213,6 +213,7 @@ AI) doing the pass to look for on the tour.
 | Lettering is the hero: signs made by a sign shop (frame, posts, real colours) | Boards looked like plain panels | the tour, the studios |
 | Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
 | People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
+| Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
@@ -223,6 +224,7 @@ AI) doing the pass to look for on the tour.
 | The warm afternoon light and colour grade | The straight face; it made the town feel like a place |
 | Calmer, cleaner textures (the "Painted Island" pass: no grain or grime, lit edges, broad colour drift) | One standard for the town, the cars and the people |
 | Faceted, flat-shaded people at real proportions (reference: a stock ultra-low-poly pack) | Sharp, grown-up, not cartoonish; cheap for crowds. Built ourselves, everyone included |
+| The Civique hatch and the Fjord Bucko from the people-and-vehicles rework (2026-11-29: "getting close to the style I want") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
 
 | Didn't land | Lesson |
 |---|---|

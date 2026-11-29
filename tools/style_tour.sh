@@ -9,6 +9,9 @@
 #   tools/style_tour.sh --approve       Joe liked it: make these the new
 #                                       approved pictures (docs/style_refs/)
 #
+# The cars: the Civique and the Bucko are the reference cars (docs/style.md),
+# shown beside the rest so they're brought to the same level.
+#
 # Writes /tmp/tca-style/now/*.png, then two sheets:
 #   /tmp/tca-style/tour.jpg      everything, labelled
 #   /tmp/tca-style/compare.jpg   approved (left) against now (right)
@@ -102,7 +105,7 @@ if [ -n "$STUDIOS" ]; then
 		[ -f "$OUT/uniforms/${w}_front.png" ] && cp "$OUT/uniforms/${w}_front.png" "$NOW/s_uniform_${w}.png"
 	done
 	"${RENDER[@]}" "$GODOT" --rendering-driver vulkan --resolution 1280x720 --path . \
-		--script res://tools/car_studio.gd -- --out="$OUT/cars" --cars=civique,pony_gt,halfton,cps --views=front,side >/dev/null 2>&1
+		--script res://tools/car_studio.gd -- --out="$OUT/cars" --cars=civique,bucko,pony_gt,halfton,cps --views=front,side >/dev/null 2>&1
 	for f in "$OUT"/cars/*_front.png "$OUT"/cars/*_side.png; do [ -f "$f" ] && cp "$f" "$NOW/s_car_$(basename "$f")"; done
 fi
 
