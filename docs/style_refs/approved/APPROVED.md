@@ -9,6 +9,12 @@ compared against these; replace them only when Joe approves a pass
   as in 0.1.155: "I approve the civic and the bronco, those are the only
   cars I approved". No other car is approved; the rest are brought to
   these two.
+- **The Fjord Halfton 150** (`s_car_halfton_*`, front and side), approved
+  by Joe on 2026-11-29 as in 0.1.161 ("approve"). The three reference cars
+  are now the Civique, the Bucko and the Halfton.
 - **Town spots, props and uniforms** (`t*`, `s_props_*`, `s_uniform_*`):
   the starting set, the game as released in 0.1.154 (Joe okayed it for
   main, not approved piece by piece). Taken at commit 77ff54b.
+
+- **2026-11-29, commit 89a40f8:** 2 pictures approved by Joe (s_car_halfton_front, s_car_halfton_side ...). Say what in a
+  line here: approve only what he named.
