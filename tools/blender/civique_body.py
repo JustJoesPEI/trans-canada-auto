@@ -42,7 +42,12 @@ ZB_PIL = 0.47 # the B pillar
 ZQ = 1.3 # the quarter window ends; the D pillar
 ZQ2 = 1.46 # the hatch glass starts on the side
 # The side windows: the door's, the quarter's, the hatch's round the corner.
-SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZQ), (ZQ2, ZD - 0.03)]
+SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
+# The pillar between the quarter window and the hatch glass: a band laid
+# across the side glass, sloping forward up it, parallel to the hatch (on
+# the real car the hatch's slope runs on into the window's back edge).
+# Its front edge: z at the belt, z at the top of the glass; its width.
+D_PILLAR = (1.7, 1.32, 0.16)
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -559,10 +564,35 @@ for s in (-1.0, 1.0):
 		parts.append((o2, 'satin', BLACK))
 	c, n = on_side(0.3, 0.71, 0.0, s)
 	block(c + n * 0.008, (0.11, 0.022, 0.018), BLACK, 'satin', facing(n), 0.005)
-	mz = ZA + 0.22
-	c, n = on_side(mz, key(YS, mz) + 0.02, 0.0, s)
-	block(c + Vector((s * 0.06, 0.08, 0)), (0.1, 0.085, 0.05), BLACK, 'satin', (0, 0, -s * 0.1), 0.015)
-	block(c + Vector((s * 0.015, 0.03, 0.01)), (0.05, 0.05, 0.04), BLACK, 'satin', bevel=0.008)
+	# The mirror's sail: a black plastic triangle filling the door glass's
+	# front corner (the glass doesn't reach down into it), and the mirror
+	# on it, big, reaching out from the corner.
+	z0 = SIDE_PANES[0][0]
+	yb_ = section(z0)[7][1]
+	# Its top corner under the glass's top edge (the A pillar slopes down
+	# over the door glass's front, so the glass is short there).
+	zt = z0 + 0.1
+	yt = min(yb_ + 0.16, section(zt)[8][1] - 0.015)
+	corner = [(z0 + 0.004, yb_ + 0.004), (z0 + 0.24, yb_ + 0.004), (zt, yt), (z0 + 0.004, min(yt, section(z0 + 0.004)[8][1] - 0.01))]
+	bm2 = bmesh.new()
+	fan = []
+	for zz, yy in corner:
+		c, n = on_side(zz, yy, 0.0, s)
+		fan.append((bm2.verts.new(c + n * 0.005), n))
+	f = bm2.faces.new([v for v, _ in fan])
+	f.normal_update()
+	if f.normal.x * s < 0:
+		f.normal_flip()
+	me2 = bpy.data.meshes.new('sail')
+	bm2.to_mesh(me2)
+	bm2.free()
+	o2 = bpy.data.objects.new('sail', me2)
+	scene.collection.objects.link(o2)
+	parts.append((o2, 'satin', BLACK))
+	c, n = on_side(z0 + 0.03, yb_ + 0.05, 0.0, s)
+	block(c + n * 0.02 + Vector((0, 0, 0.01)), (0.05, 0.07, 0.07), BLACK, 'satin', facing(n), 0.012)
+	block(c + Vector((s * 0.1, 0.03, 0.0)), (0.17, 0.11, 0.065), BLACK, 'satin', (0, -s * 0.12, -s * 0.06), 0.02)
+	block(c + Vector((s * 0.11, 0.03, 0.034)), (0.145, 0.088, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.12, -s * 0.06), 0.0)
 	c, n = on_side(FRONT + 0.26, 0.52, 0.0, s)
 	block(c + n * 0.004, (0.07, 0.03, 0.012), AMBER, 'lens', facing(n), 0.004)
 # The grille: a slot between the lamps; the bumper's intake under it, its
@@ -632,6 +662,41 @@ for front in (True, False):
 	o2 = bpy.data.objects.new('rub', me2)
 	scene.collection.objects.link(o2)
 	parts.append((o2, 'rubber', (0.035, 0.035, 0.04, 1.0)))
+# The D pillar laid across the side glass (see D_PILLAR), in the paint,
+# edged in the same black trim.
+for s in (-1.0, 1.0):
+	zb_, zt_, wd = D_PILLAR
+	ylo, yhi = 0.83, 1.27
+	rows = []
+	bm2 = bmesh.new()
+	for i in range(11):
+		yy = lerp(ylo, yhi, i / 10.0)
+		zf = lerp(zb_, zt_, i / 10.0)
+		row = []
+		for zz in (zf - 0.008, zf, zf + wd, zf + wd + 0.008):
+			c, n = on_side(zz, yy, 0.0, s)
+			row.append(bm2.verts.new(c + n * 0.005))
+		rows.append((row, n))
+	faces_paint, faces_trim = [], []
+	for i in range(10):
+		for k in range(3):
+			f = bm2.faces.new((rows[i][0][k], rows[i][0][k + 1], rows[i + 1][0][k + 1], rows[i + 1][0][k]))
+			f.normal_update()
+			if f.normal.x * s < 0:
+				f.normal_flip()
+			(faces_paint if k == 1 else faces_trim).append(f)
+	# Split into two objects: the paint, the trim either side.
+	for keep, part, col in ((faces_paint, 'paint', WHITE), (faces_trim, 'rubber', (0.035, 0.035, 0.04, 1.0))):
+		bm3 = bm2.copy()
+		drop = [f for f, f0 in zip(bm3.faces, bm2.faces) if f0 not in keep]
+		bmesh.ops.delete(bm3, geom=drop, context='FACES')
+		me3 = bpy.data.meshes.new('dpillar')
+		bm3.to_mesh(me3)
+		bm3.free()
+		o3 = bpy.data.objects.new('dpillar', me3)
+		scene.collection.objects.link(o3)
+		parts.append((o3, part, col))
+	bm2.free()
 # The side windows' top and foot: a black strip along each (the belt
 # moulding at the foot), laid on the body along the glass's edges.
 for s in (-1.0, 1.0):
