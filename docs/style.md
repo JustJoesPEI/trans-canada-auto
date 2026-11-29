@@ -103,8 +103,14 @@ other series' look.
 
 ## Loading screens, the title and the store page
 
-- **The brochure, honestly.** Each loading screen is a page of a tourism
-  brochure: the game's own screenshots in its own light (not inked or
+- **The riff has to land.** The loading screens send up the big
+  crime-sandbox series' own loading screens, and players must get that
+  at a glance (Joe, 2026-11-29): keep its grammar (a collage of tilted,
+  overlapping panels on a dark ground, the edition logo in the middle, a
+  tall poster panel, big bold captions in boxes), made of our own pieces.
+  Riff, don't copy: no copied art, fonts or sunset.
+- **The brochure, honestly.** The collage's pieces are tourism-brochure
+  material: the game's own screenshots in its own light (not inked or
   halftoned), laid out like the province's guide, with brochure headings
   in plate green and a caption that ends on the honest line.
 - **The licence plate is the logo.** "TRANS-CANADA AUTO" where the
