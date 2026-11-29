@@ -1244,7 +1244,11 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 			var b := turn.scaled(Vector3(vx, vy, vx))
 			var k := int(absf(p.x * 5.0 + p.y * 3.0))
 			trunk_xforms[k % trunk_xforms.size()].append(Transform3D(b, at))
-			light_xforms[k % light_xforms.size()].append(Transform3D(b, at + Vector3(0, CROWN_Y * vy, 0)))
+			# A wide, low tree's crown squashed flat reads as an acacia: keep
+			# it at least 0.8 as tall as wide, its top where the survey has it.
+			var cy := maxf(vy, vx * 0.8)
+			var mid := maxf((CROWN_Y + 2.7) * vy - 2.7 * cy, 2.7 * cy + 2.2)
+			light_xforms[k % light_xforms.size()].append(Transform3D(turn.scaled(Vector3(vx, cy, vx)), at + Vector3(0, mid, 0)))
 		if not lod:
 			trunk_spots.append(at)
 
@@ -1497,14 +1501,16 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 	var wood := MeshKit.new()
 	var kit := MeshKit.new()
 	kit.use_color = true
-	var radii := Vector3(2.4, 1.9, 2.4) * grow
+	# An Island maple or elm: a tall, round oval that hangs low, not a flat
+	# umbrella on a bare pole (the savanna look).
+	var radii := Vector3(2.3, 2.7, 2.3) * grow
 	var hue := Color(leaf.r, leaf.g, leaf.b) / maxf(0.01, leaf.get_luminance())
 	var spots: Array[Vector4] = [] # clump centre and size
 	var base_angle := rng.randf() * TAU
 	for p in primaries:
 		var a := base_angle + TAU * float(p) / float(primaries) + rng.randf_range(-0.4, 0.4)
-		var start := Vector3(cos(a) * 0.6, -1.3, sin(a) * 0.6)
-		var dir := Vector3(cos(a), rng.randf_range(0.1, 0.9), sin(a)).normalized()
+		var start := Vector3(cos(a) * 0.4, -2.1, sin(a) * 0.4)
+		var dir := Vector3(cos(a), rng.randf_range(0.0, 1.1), sin(a)).normalized()
 		var end := dir * radii * rng.randf_range(0.7, 0.85)
 		_limb(wood, start, end, 0.07 * grow, 0.035 * grow)
 		spots.append(Vector4(end.x, end.y, end.z, rng.randf_range(1.1, 1.4)))
@@ -1525,9 +1531,14 @@ static func _branchy_crown(variant: int, leaf: Color, leaves: Material, bark: Ma
 	for k in 5:
 		var inner := Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.5, 0.5)) * radii
 		spots.append(Vector4(inner.x, inner.y, inner.z, rng.randf_range(1.1, 1.4)))
+	# A skirt low down, so the crown's underside is rounded, not cut flat.
+	for k in 4:
+		var a := base_angle + TAU * (float(k) + 0.5) / 4.0
+		var low := Vector3(cos(a) * 0.75, -0.55, sin(a) * 0.75) * radii
+		spots.append(Vector4(low.x, low.y, low.z, rng.randf_range(1.0, 1.3)))
 	for k in 5:
 		var a := rng.randf() * TAU
-		var top := Vector3(cos(a) * 0.8, 0.85, sin(a) * 0.8) * radii
+		var top := Vector3(cos(a) * 0.55, 0.85, sin(a) * 0.55) * radii
 		spots.append(Vector4(top.x, top.y, top.z, rng.randf_range(1.2, 1.5)))
 	for sp in spots:
 		var c := Vector3(sp.x, sp.y, sp.z)

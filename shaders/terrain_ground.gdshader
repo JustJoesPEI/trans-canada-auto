@@ -142,17 +142,18 @@ void fragment() {
 		// apart across x (the tyres feel the same furrows,
 		// GroundMap.bump_at), young plants along the ridge tops, thicker in
 		// some stretches than others, and darker wet hollows.
-		rows_seen = 1.0 - smoothstep(0.04, 0.22, px);
+		rows_seen = 1.0 - smoothstep(0.08, 0.45, px);
 		ridge = 0.5 + 0.5 * sin(wpos.x * 6.2832 / 0.9);
-		float growth = mix(0.25, 0.8, smoothstep(0.3, 0.7, gn(wpos.xz * 0.012 + 40.0).g));
+		float growth = mix(0.5, 0.88, smoothstep(0.3, 0.7, gn(wpos.xz * 0.012 + 40.0).g));
 		float leaves = d_noise(wpos.xz * vec2(4.0, 6.0)) * 0.65 + d_noise(wpos.xz * vec2(13.0, 17.0)) * 0.35;
 		float plants = smoothstep(0.55, 0.95, ridge) * smoothstep(1.0 - growth, 1.1 - growth, leaves) * 0.9;
 		float wet_soil = smoothstep(0.55, 0.75, gn(wpos.xz * 0.05 + 11.0).b);
 		vec3 soil = lin(mix(vec3(0.44, 0.26, 0.19), vec3(0.31, 0.17, 0.12), wet_soil * 0.8)) * (0.88 + 0.2 * fine);
 		soil *= mix(1.0, 0.75 + 0.35 * ridge, rows_seen);
-		vec3 crop = lin(vec3(0.23, 0.33, 0.14)) * (0.7 + 0.45 * leaves);
+		vec3 crop = lin(vec3(0.24, 0.42, 0.16)) * (0.85 + 0.25 * leaves);
 		// From afar the rows blur into a green tint over the soil.
-		vec3 field = mix(soil, crop, mix(growth * 0.3, plants, rows_seen));
+		// Painted Island: a potato field reads green over red from the road.
+		vec3 field = mix(soil, crop, mix(0.35 + growth * 0.6, plants, rows_seen));
 		c = mix(c, field, soft.x);
 	}
 	if (soft.y > 0.0) {
