@@ -68,6 +68,10 @@ BUMP_F = 0.46 # the bumpers' top edges
 BUMP_R = 0.5
 
 
+def lerp(a, b, t):
+	return a + (b - a) * t
+
+
 def smoothstep01(t):
 	t = max(0.0, min(1.0, t))
 	return t * t * (3 - 2 * t)
@@ -108,7 +112,7 @@ def section(z):
 	for az in (FA, RA):
 		d = abs(z - az)
 		fl = max(fl, 1.0 - smoothstep01((d - ARCH + 0.05) / 0.25))
-	flare = 0.01 * fl * (1.0 - b)
+	flare = 0.006 * fl * (1.0 - b)
 	line_y = LINE_Y * (1.0 - b) + bt * b
 	pts = [
 		(0.0, yb + 0.01, 'under'),
@@ -131,6 +135,8 @@ def section(z):
 			(w - 0.055, ys + 0.012, 'glass_low'),
 			(wt + 0.035, roof - min(0.07, h * 0.3), 'glass_high'),
 			(wt - 0.075 * ap, roof - min(0.022, h * 0.1) - 0.012 * ap, 'roof_edge'),
+			# Where the windscreen's rubber surround meets the glass.
+			(lerp(wt - 0.075 * ap, wt * 0.55, 0.14), roof - min(0.022, h * 0.1) * 0.6 - 0.008 * ap, 'frame'),
 			(wt * 0.55, roof + 0.012, 'roof'),
 			(0.0, roof + 0.016, 'roof'),
 		]
@@ -139,6 +145,7 @@ def section(z):
 		hw = w - 0.03
 		pts += [
 			(hw - 0.03, ys + 0.006, 'deck'),
+			(hw * 0.86, ys + 0.011, 'deck'),
 			(hw * 0.72, ys + 0.016, 'deck'),
 			(hw * 0.45, ys + 0.022, 'deck'),
 			(hw * 0.2, ys + 0.025, 'deck'),
@@ -162,9 +169,13 @@ def glass_kind(z, seg):
 		if ZQ2 < z < ZD - 0.03:
 			return 'glass' # the hatch glass, round the corner
 		return 'paint'
-	if seg in (9, 10) and ZA + 0.06 < z < ZB - 0.04:
-		return 'glass' # the windscreen, inside its A pillars
-	if seg in (8, 9, 10):
+	if seg in (9, 10, 11) and ZA + 0.06 < z < ZB - 0.04:
+		# The windscreen, inside its A pillars, set in a black rubber
+		# surround: round the sides (seg 9) and along the top and bottom.
+		if seg == 9 or z < ZA + 0.1 or z > ZB - 0.075:
+			return 'black'
+		return 'glass'
+	if seg in (8, 9, 10, 11):
 		if ZC + 0.03 < z < ZD - 0.03:
 			return 'glass' # the hatch
 		return 'paint'
@@ -178,7 +189,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
-		ZA, ZA + 0.06, ZA + 0.18, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
+		ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -367,12 +378,42 @@ def block(c, size, col, part, rot=(0, 0, 0), bevel=0.006):
 
 
 for s in (-1.0, 1.0):
-	# Headlamps: wide, low, following the corner; a clear lens on a grey
-	# reflector; an amber corner light round the side.
-	for x, wid, col in ((0.42, 0.3, CLEAR), (0.64, 0.12, AMBER)):
-		c, n = on_front(s * x, 0.6)
-		block(c + n * 0.008, (wid, 0.085, 0.03), col, 'lens', facing(n))
-		block(c - n * 0.004, (wid + 0.014, 0.096, 0.03), (0.45, 0.45, 0.47, 1.0), 'chrome', facing(n))
+	# Headlamps: wide, low, following the nose. Each is a set of shells
+	# laid on the body by rays: a black housing, a chrome reflector with a
+	# lamp in it, an amber corner, and a clear lens over the lot.
+	def lamp_patch(x0, x1, y0, y1, lift, col, part, nx=10, ny=3):
+		bm2 = bmesh.new()
+		rows = []
+		for j in range(ny + 1):
+			row = []
+			for i in range(nx + 1):
+				x = s * lerp(x0, x1, i / nx)
+				y = lerp(y0, y1, j / ny)
+				c, n = on_front(x, y)
+				row.append(bm2.verts.new(c + n * lift))
+			rows.append(row)
+		for j in range(ny):
+			for i in range(nx):
+				bm2.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+		bm2.normal_update()
+		for f in bm2.faces:
+			if f.normal.z > 0:
+				f.normal_flip()
+		me2 = bpy.data.meshes.new('lamp')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('lamp', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, part, col))
+	# Every layer sampled every 2.5 cm across, so their facets follow the
+	# nose alike, each a clear step out from the one under it.
+	def cols(x0, x1):
+		return max(2, int(round((x1 - x0) / 0.025)))
+	lamp_patch(0.2, 0.745, 0.548, 0.652, 0.003, (0.03, 0.03, 0.035, 1.0), 'satin', cols(0.2, 0.745), 3) # housing
+	lamp_patch(0.23, 0.6, 0.562, 0.638, 0.011, (0.55, 0.56, 0.58, 1.0), 'chrome', cols(0.23, 0.6), 2) # reflector
+	lamp_patch(0.36, 0.47, 0.575, 0.625, 0.016, (0.95, 0.95, 0.9, 1.0), 'lens', cols(0.36, 0.47), 1) # the lamp
+	lamp_patch(0.615, 0.735, 0.562, 0.638, 0.011, AMBER, 'lens', cols(0.615, 0.735), 2) # amber corner
+	lamp_patch(0.22, 0.74, 0.556, 0.644, 0.024, (0.8, 0.86, 0.92, 0.22), 'glass', cols(0.22, 0.74), 3) # clear lens
 	# Tail lamps: across the back under the hatch glass and round onto the
 	# sides: red, an amber band, a white reversing lamp inboard.
 	for x, wid, col, y, h in ((0.51, 0.42, RED, 0.73, 0.125), (0.55, 0.32, AMBER, 0.65, 0.03), (0.22, 0.12, CLEAR, 0.73, 0.125)):
@@ -465,7 +506,7 @@ for az in (FA, RA):
 	for s in (-1.0, 1.0):
 		bm2 = bmesh.new()
 		n = 20
-		x_out = s * (key(W, az) + 0.01)
+		x_out = s * (key(W, az) - 0.03) # tucked inside, so the arch's edge is paint
 		x_in = s * (key(W, az) - 0.3)
 		ring_o = []
 		ring_i = []
