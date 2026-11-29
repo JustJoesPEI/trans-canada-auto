@@ -97,6 +97,21 @@ other series' look.
 - **Colour means one thing.** Plate green for navigation and the brand,
   sticker gold for the key to press and the one number that matters, red
   clay for warnings and the wanted level, field green for money in.
+- **Picked and chosen never look alike.** The one the mouse or controller
+  is on gets a sticker gold edge; a setting that's on turns the other way
+  round (paper buttons fill green, green ones go paper). All in
+  `HudStyle` (`sign_button`, `paper_card`, `sign_panel`, `panel`,
+  `menu_theme`): a new screen uses those, not its own boxes.
+- **On ink, two colours lift a step.** Red clay and field green are too
+  dark to read as text on an ink panel, so over the world they're lifted
+  (`HudStyle.WARN`, `GOOD`); on paper they're used as they are. Gold text
+  never goes on paper (it doesn't read): keys there are bold ink.
+- **Real things for the HUD's jobs.** The street you're on is a green
+  street-name sign; the next turn is a green guide sign; a prompt is a
+  sign with the key on its gold sticker; the town map is the province's
+  road map (paper land, butter highway); the version is the plate's
+  renewal sticker. The wanted level is red clay shields, never yellow
+  stars (that's the other series).
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.

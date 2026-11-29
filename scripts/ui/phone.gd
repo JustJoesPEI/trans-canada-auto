@@ -16,8 +16,11 @@ extends CanvasLayer
 const LAYER := 71 ## over the map (70), under the pause menu (80)
 const SIZE := Vector2(380, 720) ## px at 1600 x 900
 const MARGIN := 28.0
-const BODY := Color(0.05, 0.05, 0.06, 1.0)
-const SCREEN := Color(0.09, 0.1, 0.12, 1.0)
+## The phone stays a phone; its screen is in the palette (HudStyle): ink,
+## paper letters, the apps' icons in the clapboard colours, its buttons
+## small road signs.
+const BODY := Color("#101113")
+const SCREEN := HudStyle.INK
 
 var is_open := false
 var pad := false ## last input from a controller
@@ -49,7 +52,7 @@ func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
-	add_app("map", "Map", Color(0.36, 0.62, 0.95), Callable())
+	add_app("map", "Map", HudStyle.HARBOUR, Callable())
 	visible = false
 
 
@@ -127,24 +130,20 @@ func make_button(text: String, action: Callable) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# A small road sign (HudStyle.sign_button), Bebas on it.
+	HudStyle.sign_button(b, 18)
 	b.add_theme_font_override("font", HudStyle.heading_font())
-	b.add_theme_font_size_override("font_size", 17)
-	var normal := _round(Color(1, 1, 1, 0.08), 8)
-	normal.content_margin_left = 12
-	normal.content_margin_right = 12
-	normal.content_margin_top = 4
-	normal.content_margin_bottom = 3
-	var hot := normal.duplicate() as StyleBoxFlat
-	hot.bg_color = Color(1, 1, 1, 0.18)
-	var focus := normal.duplicate() as StyleBoxFlat
-	focus.bg_color = Color(HudStyle.ACCENT, 0.35)
-	var down := normal.duplicate() as StyleBoxFlat
-	down.bg_color = HudStyle.ACCENT
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hot)
-	b.add_theme_stylebox_override("focus", focus)
-	b.add_theme_stylebox_override("pressed", down)
-	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.1, 0.1))
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := b.get_theme_stylebox(state) as StyleBoxFlat
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 2
+		sb.border_width_left = 1
+		sb.border_width_top = 1
+		sb.border_width_right = 1
+		sb.border_width_bottom = 1
+		sb.shadow_size = 0
 	b.pressed.connect(action)
 	return b
 
@@ -263,7 +262,7 @@ func _build_ui() -> void:
 	_body.name = "Body"
 	var bezel := _round(BODY, 38)
 	bezel.set_content_margin_all(12)
-	bezel.border_color = Color(0.25, 0.26, 0.28)
+	bezel.border_color = Color("#3a3d40")
 	bezel.set_border_width_all(2)
 	bezel.shadow_color = Color(0, 0, 0, 0.5)
 	bezel.shadow_size = 18
@@ -284,14 +283,14 @@ func _build_ui() -> void:
 	# The status bar: the time, the notch, your money.
 	var status := HBoxContainer.new()
 	col.add_child(status)
-	_clock = HudStyle.label(15, true, Color.WHITE, false)
+	_clock = HudStyle.label(16, true, HudStyle.PAPER, false)
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.add_child(_clock)
 	var notch := Panel.new()
 	notch.custom_minimum_size = Vector2(70, 16)
 	notch.add_theme_stylebox_override("panel", _round(BODY, 8))
 	status.add_child(notch)
-	_money = HudStyle.label(15, true, HudStyle.GOOD, false)
+	_money = HudStyle.label(16, true, HudStyle.GOOD, false)
 	_money.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status.add_child(_money)
@@ -302,7 +301,7 @@ func _build_ui() -> void:
 	col.add_child(head)
 	_back = make_button("‹ Home", func() -> void: show_app(""))
 	head.add_child(_back)
-	_title = HudStyle.label(22, true, Color.WHITE, false)
+	_title = HudStyle.label(26, true, HudStyle.PAPER, false)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
 
@@ -357,18 +356,24 @@ func _fill_home() -> void:
 		icon.add_theme_font_size_override("font_size", 40)
 		var c: Color = app["colour"]
 		icon.add_theme_stylebox_override("normal", _round(c, 18))
-		icon.add_theme_stylebox_override("hover", _round(c.lightened(0.15), 18))
+		icon.add_theme_stylebox_override("hover", _round(c.lightened(0.12), 18))
 		icon.add_theme_stylebox_override("pressed", _round(c.darkened(0.2), 18))
-		var focus := _round(c.lightened(0.15), 18)
-		focus.border_color = HudStyle.ACCENT
+		var focus := StyleBoxFlat.new()
+		focus.draw_center = false
+		focus.set_corner_radius_all(20)
+		focus.border_color = HudStyle.FOCUS
 		focus.set_border_width_all(3)
+		focus.set_expand_margin_all(3)
+		focus.anti_aliasing = true
 		icon.add_theme_stylebox_override("focus", focus)
-		for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			icon.add_theme_color_override(s, Color.WHITE)
+		# Ink letters on the light colours (butter, sea-glass), paper on the rest.
+		var letter := HudStyle.INK if c.get_luminance() > 0.55 else HudStyle.PAPER
+		for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			icon.add_theme_color_override(s, letter)
 		var app_id := id
 		icon.pressed.connect(func() -> void: show_app(app_id))
 		cell.add_child(icon)
-		var caption := HudStyle.label(14, false, Color.WHITE, false)
+		var caption := HudStyle.label(14, false, HudStyle.PAPER, false)
 		caption.text = str(app["title"])
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(caption)

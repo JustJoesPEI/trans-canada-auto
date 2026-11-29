@@ -4,12 +4,10 @@ extends Control
 ## (the one that does it, and the one that doesn't). The one that doesn't
 ## has the focus to start with, and Esc (or B) is the same as it, so a
 ## stray press never quits the game or throws away a setting. Same look as
-## the menu: black boxes, red when picked.
+## the menu (HudStyle): a paper card, the title in plate green, the one that
+## does it a road sign, the one that doesn't the quieter paper button.
 ##
 ##   ConfirmBox.ask(parent, "Quit the game?", "A line under it.", "Quit", "Stay", func(): ...)
-
-const GOLD := Color(1.0, 0.84, 0.0)
-const TEXT := Color(0.95, 0.92, 0.85)
 
 var _yes_action: Callable
 var _no_action: Callable
@@ -43,28 +41,26 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	theme = HudStyle.menu_theme()
 	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.0, 0.0, 0.55)
+	shade.color = Color(HudStyle.INK, 0.5)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.03, 0.03, 0.96)
-	style.border_color = Color(0.98, 0.98, 0.96)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(28)
+	var style := HudStyle.paper_card(30)
+	style.border_color = HudStyle.PLATE
+	style.border_width_top = 6
 	panel.add_theme_stylebox_override("panel", style)
 	centre.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	panel.add_child(column)
-	column.add_child(_label(title, 28, GOLD))
+	column.add_child(HudStyle.menu_heading(title, 38))
 	if line != "":
-		var l := _label(line, 20, TEXT)
+		var l := HudStyle.menu_label(line, 20)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(560 if line.length() > 160 else 460, 0)
 		column.add_child(l)
@@ -80,6 +76,7 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 		queue_free()
 		if _no_action.is_valid():
 			_no_action.call())
+	HudStyle.sign_button(_no, 21, true)
 	row.add_child(_no)
 	(yes if focus_yes else _no).grab_focus.call_deferred()
 
@@ -91,33 +88,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _label(text: String, size: int, colour: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
-
-
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(150, 46)
-	b.add_theme_font_size_override("font_size", 22)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92)
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 16
-	normal.content_margin_right = 16
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	HudStyle.sign_button(b, 21)
 	b.pressed.connect(action)
 	return b

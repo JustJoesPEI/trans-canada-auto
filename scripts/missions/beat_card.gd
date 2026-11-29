@@ -36,16 +36,18 @@ const PRINT := ScoreSheet.PRINT
 const INK := Notepad.INK
 const GREEN := ScoreSheet.GREEN
 const RED := ScoreSheet.RED
-const WARN_HEAD := Color(0.86, 0.36, 0.12)
-const STAR := Color(0.9, 0.62, 0.1)
+const WARN_HEAD := HudStyle.CLAY
+const STAR := HudStyle.GOLD
 
 ## A style: head (the header band's colour), sound (a MissionSounds
 ## function: "bell", "" for none) and done_stamp (the last beat's stamp,
-## for a job that doesn't say its own).
+## for a job that doesn't say its own). Header colours from the palette
+## (HudStyle): a plain job in ink, a company in its own (SpudDash barn red,
+## as its app; Delayed & Lost harbour blue); a warning is red clay.
 const STYLES := {
-	"job": {"head": Color(0.22, 0.25, 0.3), "sound": "beat_tick"},
-	"spuddash": {"head": Color(0.8, 0.24, 0.22), "sound": "bell", "done_stamp": "Delivered"},
-	"Delayed & Lost": {"head": Color(0.88, 0.48, 0.12), "sound": "beat_tick", "done_stamp": "Signed for"},
+	"job": {"head": HudStyle.INK, "sound": "beat_tick"},
+	"spuddash": {"head": HudStyle.BARN, "sound": "bell", "done_stamp": "Delivered"},
+	"Delayed & Lost": {"head": HudStyle.HARBOUR, "sound": "beat_tick", "done_stamp": "Signed for"},
 }
 
 var _cur := {} ## the beat up now ({} for none)

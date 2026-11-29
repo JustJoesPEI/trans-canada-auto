@@ -84,7 +84,7 @@ func setup(w: Node, p: Node3D, h: Node) -> void:
 		_wanted.arrested.connect(func(_r: Dictionary) -> void: _arrested = true)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("kinbook", "Kinbook", Color(0.3, 0.45, 0.85), _build_tab)
+		phone.add_app("kinbook", "Kinbook", HudStyle.SLATE, _build_tab)
 
 
 func _process(delta: float) -> void:
@@ -267,14 +267,16 @@ func feed() -> Array:
 
 ## The app looks like the social media it is: a light page, a card per
 ## post with the poster's picture, a photo when there is one, the
-## reactions and comment count, and the comments in bubbles under it.
-const PAGE := Color("#f0f2f5")
-const CARD := Color.WHITE
-const INK := Color("#050505")
-const GREY := Color("#65676b")
-const BUBBLE := Color("#f0f2f5")
-const BLUE := Color("#1b74e4")
-const RULE := Color("#e4e6eb")
+## reactions and comment count, and the comments in bubbles under it. In
+## the game's palette (HudStyle): paper for the page, ink for the words, its
+## own blue the harbour's.
+const PAGE := Color("#e9e5da")
+const CARD := HudStyle.PAPER
+const INK := HudStyle.INK
+const GREY := HudStyle.INK_DIM
+const BUBBLE := Color("#e6e1d4")
+const BLUE := HudStyle.HARBOUR
+const RULE := HudStyle.PAPER_EDGE
 ## The groups' pictures: [text, colour].
 const GROUP_PICS := {"rants": ["R&R", Color("#c0392b")], "dating": ["?!", Color("#d63384")]}
 ## Reactions on each kind of post, most first.
@@ -323,7 +325,7 @@ func _masthead() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
 	bar.add_child(v)
-	v.add_child(_l("kinbook", 26, Color.WHITE, true, false))
+	v.add_child(_l("kinbook", 26, HudStyle.PAPER, true, false))
 	v.add_child(_l("Everybody you know, and their business.", 12, Color(1, 1, 1, 0.85)))
 	out.add_child(bar)
 	var comp := PanelContainer.new()
@@ -477,11 +479,11 @@ func _chipin_box(f: Dictionary) -> Control:
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 8)
 	bar.add_theme_stylebox_override("background", _box_style(RULE, 4))
-	bar.add_theme_stylebox_override("fill", _box_style(Color("#31a24c"), 4))
+	bar.add_theme_stylebox_override("fill", _box_style(HudStyle.FIELD, 4))
 	v.add_child(bar)
 	var done := raised >= goal
 	v.add_child(_l("%s raised of %s" % [CarModels.dollars(raised), CarModels.dollars(goal)], 13,
-		Color("#31a24c") if done else GREY, done))
+		HudStyle.FIELD if done else GREY, done))
 	var give := PanelContainer.new()
 	give.add_theme_stylebox_override("panel", _box_style(Color("#e7f3ff"), 6, 10, 6))
 	var gl := _l("Chip In", 14, BLUE, true, false)
