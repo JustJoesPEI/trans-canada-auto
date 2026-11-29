@@ -21,6 +21,22 @@ extends RefCounted
 ## wheels shared.
 
 const MODELS := {
+	# The Hanaka Civique hatch, after the 1992-95 three-door on Joe's
+	# reference: 4.07 m long, 1.70 m wide, 1.34 m tall, a 2.57 m wheelbase.
+	# A long flat roof to a raked hatch over a wide back window, tail lamps
+	# wrapping the corners, deep body-colour bumpers, a black door strip.
+	"hatch": {
+		"name": "Hanaka Civique hatch", "badge": "CIVIQUE", "plate": "MUD 51", "colours": ["#c9cbcc", "#7d1f22", "#2b4a6b", "#2a2b2e"],
+		"front": -1.95, "rear": 2.12, "fa": -1.2, "ra": 1.37, "R": 0.29, "tw": 0.185, "yb": 0.17,
+		"w": [[-1.95, 0.8], [-1.6, 0.84], [-1.0, 0.85], [1.0, 0.85], [1.8, 0.845], [2.12, 0.83]],
+		"deck": [[-1.95, 0.62], [-1.6, 0.67], [-1.2, 0.73], [-0.85, 0.78], [0.0, 0.8], [1.0, 0.83], [1.6, 0.85], [1.9, 0.86], [2.12, 0.84]],
+		"line": 0.66, "corner": [0.3, 0.12],
+		"cab": {"za": -0.85, "zb": -0.15, "zc": 1.5, "zd": 2.04, "roof": 1.33, "wt": 0.62, "b": 0.48, "q": 1.62},
+		"doors": 2, "seat": [-0.37, 0.42, 0.1], "lamps": "swept", "grille": "slot", "bumper": "integrated", "rims": "hubcap",
+		"moulding": true, "front_plate": false,
+		"nose_roll": [0.08, 0.26], "tail_roll": [0.02, 0.06], "tuck": 0.05, "shelf": 0.03, "crown": 0.03,
+		"yb_ends": 0.13, "arch": 0.035, "glass_tint": "#1c2126", "glass_alpha": 0.9, "tail_size": [0.27, 0.075],
+	},
 	# The Hanaka Civique coupe, after the 1999-2000 car of the same shape on
 	# Joe's photo (an Island regular): 4.45 m long, 1.70 m wide, 1.37 m
 	# tall, a 2.62 m wheelbase, 185/65R14 tyres. Body-colour bumpers with a
@@ -641,7 +657,7 @@ func _paint_col(part: String, p: Vector3, tag: String) -> Color:
 	if part == "glass":
 		if spec.has("glass_tint"):
 			var t := Color.html(spec["glass_tint"])
-			return Color(t.r, t.g, t.b, 0.55)
+			return Color(t.r, t.g, t.b, float(spec.get("glass_alpha", 0.55)))
 		return Color(0.09, 0.11, 0.13, 0.32)
 	if part != "paint":
 		return Color.WHITE
@@ -1824,10 +1840,13 @@ func _ends_modern() -> void:
 		if b.z.z < 0.0:
 			b = Basis(-b.x, b.y, -b.z)
 		var c := Vector3(tx, ty, tz - 0.03)
-		_pill(k["satin"], c, Vector3(0.24, 0.065, 0.055), Color(0.05, 0.05, 0.055), 5.0, b, 16, 4)
-		_pill(k["lens"], c + b.z * 0.045 + b.x * 0.06 * s, Vector3(0.16, 0.057, 0.014), TAIL, 6.0, b, 16, 4)
-		_pill(k["lens"], c + b.z * 0.045 - b.x * 0.13 * s, Vector3(0.05, 0.057, 0.014), AMBER, 6.0, b, 10, 4)
-		_pill(k["lens"], c + b.z * 0.046 - b.x * 0.2 * s, Vector3(0.028, 0.057, 0.014), LENS, 6.0, b, 8, 4)
+		var ts: Array = spec.get("tail_size", [0.24, 0.065])
+		var hl := float(ts[0]) / 0.24
+		var hh := float(ts[1])
+		_pill(k["satin"], c, Vector3(0.24 * hl, hh, 0.055), Color(0.05, 0.05, 0.055), 5.0, b, 16, 4)
+		_pill(k["lens"], c + b.z * 0.045 + b.x * 0.06 * hl * s, Vector3(0.16 * hl, hh - 0.008, 0.014), TAIL, 6.0, b, 16, 4)
+		_pill(k["lens"], c + b.z * 0.045 - b.x * 0.13 * hl * s, Vector3(0.05 * hl, hh - 0.008, 0.014), AMBER, 6.0, b, 10, 4)
+		_pill(k["lens"], c + b.z * 0.046 - b.x * 0.2 * hl * s, Vector3(0.028 * hl, hh - 0.008, 0.014), LENS, 6.0, b, 8, 4)
 	var rline := []
 	var ro := []
 	for i in 25:
