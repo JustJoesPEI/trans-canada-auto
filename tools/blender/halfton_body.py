@@ -502,14 +502,42 @@ for s in (-1.0, 1.0):
 		z0, z1 = ZA + 0.05, ZB + 0.02
 		d = Vector((0.0, y1 - y0, z1 - z0)).normalized()
 		across = Vector((0.0, -d.z, d.y)) # in the side, square to the edge
+		# A grid laid point by point on the side (so it hugs the curve), its
+		# top running up into the roof's edge (it joins the roof, no gap).
+		z1 = ZB + 0.06
+		y1 = key(ROOF, ZB) - 0.02
+		bm2 = bmesh.new()
+		rows = []
+		for i in range(13):
+			t = i / 12.0
+			row = []
+			for k in range(5):
+				off = (k / 4.0 - 0.5) * 0.07 # across the pillar
+				zz = lerp(z0, z1, t) + 0.035 + across.z * off
+				yy = lerp(y0, y1, t) + across.y * off
+				top = section(zz)[8][1] + 0.012 # the side glass's top: the roof's paint starts there
+				c, n = on_side(zz, min(yy, top), 0.0, s)
+				row.append(bm2.verts.new(c + n * 0.002))
+			rows.append(row)
+		for i in range(12):
+			for k in range(4):
+				f = bm2.faces.new((rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]))
+				f.normal_update()
+				if f.normal.x * s < 0:
+					f.normal_flip()
+		me2 = bpy.data.meshes.new('apillar')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('apillar', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, 'paint', WHITE))
 		pts = []
-		for i in range(9):
-			t = i / 8.0
-			c, n = on_side(lerp(z0, z1, t) + 0.035, lerp(y0, y1, t), 0.0, s)
-			pts.append((c, n))
-		ribbon(pts, 0.035, 0.004, WHITE, 'paint', lambda i: across)
-		pts2 = [(c + across * 0.037, n) for c, n in pts]
-		ribbon(pts2, 0.004, 0.005, BLACK, 'rubber', lambda i: across)
+		for i in range(13):
+			t = i / 12.0
+			zz = lerp(z0, z1, t) + 0.035 + across.z * 0.037
+			yy = lerp(y0, y1, t) + across.y * 0.037
+			pts.append(on_side(zz, min(yy, section(zz)[8][1] + 0.005), 0.0, s))
+		ribbon(pts, 0.004, 0.003, BLACK, 'rubber', lambda i: across) # the seal behind it
 		# The vent window's post: black, upright in the door glass a hand
 		# behind the A pillar's foot, up to meet the pillar (as on Joe's
 		# close-up), so the glass's front corner is its own little window.
@@ -667,7 +695,7 @@ for o, part, col in parts:
 		ids = []
 		for v in f.verts:
 			ids.append(len(out["verts"]) // 3)
-			n = f.normal
+			n = v.normal if part == 'paint' else f.normal # painted pieces shade smooth like the body
 			out["verts"] += [v.co.x, v.co.y, v.co.z]
 			out["normals"] += [n.x, n.y, n.z]
 		out["indices"] += ids
