@@ -35,16 +35,25 @@ const LOADING_ART := [
 const LOADING_FIRST := 2.5
 const LOADING_HOLD := 5.0
 const LOADING_FADE := 0.8
+## The band along the bottom of the loading screen: its height, and the
+## palette's plate green, paper and sticker gold (docs/style.md), in the
+## brochure's faces.
+const LOADING_BAND := 76
+const LOADING_GREEN := Color("#1f6b45")
+const LOADING_PAPER := Color("#f2efe6")
+const LOADING_GOLD := Color("#f2c230")
+const LOADING_HEAD_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
+const LOADING_BODY_FONT := "res://branding/fonts/LiberationSans-Bold.ttf"
 ## Tips along the bottom of the loading screen, one per picture.
 const LOADING_TIPS := [
 	"Nobody on the Island locks their car. Walk up to a driver's door and press E to find out.",
 	"Space is the handbrake. The roundabouts were built for it, probably.",
 	"Your phone (P) has jobs, SpudDash and the garage. Rent's due either way.",
-	"Everyone in Charlatown knows your mother. Drive accordingly.",
+	"Level one is someone calling your mother. Level four is the federal government. Same news, bigger car.",
 	"The red on the roads isn't paint. It's the dirt. It gets on everything.",
-	"Graphics are in Settings: Low, Medium or High. Low still looks fine, eh.",
+	"Graphics are in Settings: Low, Medium or High. Low is for laptops. It's still the Island.",
 	"Tim Hardly's is open. Tim Hardly's is always open. Nobody knows who Tim is.",
-	"Wanted level: your aunt saw you. Everybody will know by supper.",
+	"Wanted level one: someone called your mother. Lose the cruiser, or sit in a car wash till she calms down.",
 	"Windows fogged up in Victoria Park? The police knock twice. They already know your father.",
 ]
 
@@ -339,7 +348,7 @@ func _build_loading() -> void:
 	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_loading)
 	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.03, 0.055)
+	bg.color = Color("#161819")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading.add_child(bg)
 	for i in 2:
@@ -354,58 +363,57 @@ func _build_loading() -> void:
 	_loading_order = range(1, LOADING_ART.size())
 	_loading_order.shuffle()
 	_loading_art[1].modulate.a = 0.0
-	# A dark band along the bottom for the tip and the spinner to sit on.
-	var band := TextureRect.new()
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0))
-	grad.set_color(1, Color(0, 0, 0, 0.85))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	band.texture = gt
-	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	band.stretch_mode = TextureRect.STRETCH_SCALE
+	# A plate-green band along the bottom for the tip and the spinner, with a
+	# paper rule along its top: the brochure's footer (docs/style.md).
+	var band := ColorRect.new()
+	band.color = LOADING_GREEN
 	band.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	band.offset_top = -150
+	band.offset_top = -LOADING_BAND
 	_loading.add_child(band)
+	var rule := ColorRect.new()
+	rule.color = LOADING_PAPER
+	rule.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	rule.offset_top = -LOADING_BAND - 4
+	rule.offset_bottom = -LOADING_BAND
+	_loading.add_child(rule)
 	# The tip, bottom left.
 	_loading_tip_start = randi() % LOADING_TIPS.size()
-	_loading_tip = _loading_text(20, Color(0.98, 0.96, 0.9))
+	_loading_tip = _loading_text(20, LOADING_PAPER, LOADING_BODY_FONT)
 	_loading_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loading_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loading_tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_loading_tip.offset_left = 48
 	_loading_tip.offset_right = -420
-	_loading_tip.offset_top = -74
-	_loading_tip.offset_bottom = -26
+	_loading_tip.offset_top = -LOADING_BAND + 6
+	_loading_tip.offset_bottom = -6
 	_loading_tip.text = "TIP: " + str(LOADING_TIPS[_loading_tip_start])
 	_loading.add_child(_loading_tip)
 	# What's being built, and a spinner, bottom right.
-	_loading_label = _loading_text(20, Color(1.0, 0.84, 0.0))
+	_loading_label = _loading_text(30, LOADING_GOLD, LOADING_HEAD_FONT)
 	_loading_label.text = "STARTING\u2026"
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loading_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_loading_label.offset_left = -440
 	_loading_label.offset_right = -96
-	_loading_label.offset_top = -66
-	_loading_label.offset_bottom = -36
+	_loading_label.offset_top = -LOADING_BAND
+	_loading_label.offset_bottom = 0
 	_loading.add_child(_loading_label)
 	_loading_spinner = Control.new()
 	_loading_spinner.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_loading_spinner.offset_left = -78
 	_loading_spinner.offset_right = -46
-	_loading_spinner.offset_top = -67
-	_loading_spinner.offset_bottom = -35
+	_loading_spinner.offset_top = -LOADING_BAND * 0.5 - 16.0
+	_loading_spinner.offset_bottom = -LOADING_BAND * 0.5 + 16.0
 	_loading_spinner.draw.connect(_draw_spinner)
 	_loading.add_child(_loading_spinner)
 
 
-func _loading_text(size: int, colour: Color) -> Label:
+func _loading_text(size: int, colour: Color, face: String) -> Label:
 	var l := Label.new()
+	l.add_theme_font_override("font", load(face) as Font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", colour)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", 6)
 	return l
 
 
@@ -414,8 +422,8 @@ func _draw_spinner() -> void:
 	var c := _loading_spinner.size / 2.0
 	var r := minf(c.x, c.y) - 3.0
 	var a := _loading_time * TAU * 0.9
-	_loading_spinner.draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.18), 5.0, true)
-	_loading_spinner.draw_arc(c, r, a, a + TAU * 0.7, 40, Color(1, 1, 1, 0.95), 5.0, true)
+	_loading_spinner.draw_arc(c, r, 0.0, TAU, 48, Color(LOADING_PAPER, 0.22), 5.0, true)
+	_loading_spinner.draw_arc(c, r, a, a + TAU * 0.7, 40, LOADING_PAPER, 5.0, true)
 
 
 ## Turn the spinner, and every few seconds fade to the next loading picture
