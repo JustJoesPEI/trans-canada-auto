@@ -16,7 +16,12 @@ shot it; full of what the brochure leaves out.
    tourism ad: a warm afternoon sun, cool blue shade, a little more colour
    than life, under the game's own blue sky. Never a synthwave sunset
    (that's the other series). The light and grade are in
-   `scenes/main.tscn` (sun, sky, environment adjustment).
+   `scenes/main.tscn` (sun, sky, environment adjustment). The air is
+   clear like the brochure's shot from a hill: depth fog, nothing for
+   the first 200 m, then thickening to the far plane, so the town far off
+   stays crisp and only the horizon goes soft (on Low it's full where
+   Low's town ends, `Graphics.FOG_END_LOW`). Exponential fog veiled the
+   whole view from up high in milk, however thin it was set.
 2. **The honest line is what's in the frame.** The true, specific Island
    detail: portables behind the school, NOW HIRING / STAFF HOUSING NOT
    INCLUDED, a crane over another condo, the Tim's line out onto

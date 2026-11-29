@@ -694,6 +694,9 @@ const MESH_LOD_THRESHOLD := [4.0, 2.0, 1.0]
 ## them, and F3 shows them.
 const DRAW_CALL_BUDGET := [900, 1600, 2500]
 const RANGE_SHARE := [Vector2(0.55, 0.8), Vector2(0.75, 0.95), Vector2(1.0, 1.0)]
+## m: where the haze is full on Low (see _apply_to), a little past where
+## Low's distant town ends (distant_radius plus most of a chunk).
+const FOG_END_LOW := 640.0
 
 
 func _apply_mesh_lod() -> void:
@@ -725,6 +728,17 @@ func _apply_to(node: Node) -> void:
 		if not env.has_meta("exposure"):
 			env.set_meta("exposure", env.tonemap_exposure)
 		env.tonemap_exposure = float(env.get_meta("exposure")) * brightness
+		# The haze is depth fog (scenes/main.tscn): clear to 200 m, then
+		# thickening to the camera's far plane (fog_depth_end 0), so the town
+		# from a hill is crisp and only the horizon is soft. Exponential fog
+		# veiled everything past a hundred metres, the hill view most of all
+		# (it looks through 250-900 m of it). Low's distant town stops at
+		# 450 m (a chunk's near edge), so there the haze is full by
+		# FOG_END_LOW and the town's edge melts into it as before.
+		if env.fog_mode == Environment.FOG_MODE_DEPTH:
+			if not env.has_meta("fog_end"):
+				env.set_meta("fog_end", env.fog_depth_end)
+			env.fog_depth_end = FOG_END_LOW if low else float(env.get_meta("fog_end"))
 		# The sky's lighting (ambient light and reflections) is a cube map
 		# with its blurred levels: 256 a side by default. On Low, 64 lights
 		# the town the same (the ambient is from its blurriest levels) for a
