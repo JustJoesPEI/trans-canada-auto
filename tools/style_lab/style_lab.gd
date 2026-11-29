@@ -751,7 +751,8 @@ func _apply_ao(root: Node3D, path: String) -> void:
 				cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 				cols.fill(Color.WHITE)
 			for j in mini(cols.size(), vals.size()):
-				var m := 0.45 + 0.55 * float(vals[j])
+				# Only the deep spots: open surfaces stay their colour.
+				var m := lerpf(0.62, 1.0, clampf(float(vals[j]) / 0.82, 0.0, 1.0))
 				cols[j] = Color(cols[j].r * m, cols[j].g * m, cols[j].b * m, cols[j].a)
 			arr[Mesh.ARRAY_COLOR] = cols
 			var fmt: int = (old as ArrayMesh).surface_get_format(si)
@@ -908,3 +909,119 @@ func _proto(out: String) -> void:
 		_look_at(hp + cd * 9.0 + side * 2.0 + Vector3(0, 2.4, 0), hp + Vector3(0, 0.5, 0), 55.0)
 		await _shot("%s/h_play_%s.png" % [out, version], 3)
 		h.free()
+
+
+
+# --- the character sheet: the TCA Islander ---------------------------------------------------
+
+## The brand Islander: a plate-green work jacket with the game's own print,
+## a red clay toque, jeans, work boots, and the straight face.
+func _brand_look() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var look := HumanoidModel.random_appearance(rng)
+	look["height"] = 1.78
+	look["build"] = 1.04
+	look["hair_style"] = 0
+	look["skin"] = Color(0.86, 0.66, 0.53)
+	look["hair"] = Color(0.3, 0.2, 0.12)
+	look["outfit"] = {"hat": {"kind": "toque", "color": Color.html("#b5482e")},
+		"top": {"kind": "jacket", "color": Color.html("#1f6b45"), "print": "tca"},
+		"bottom": {"kind": "jeans", "color": Color.html("#2c4a6e")},
+		"shoes": {"kind": "boots", "color": Color(0.27, 0.18, 0.11)}}
+	look["under"] = Color.html("#f2efe6")
+	return look
+
+
+func _sheetdump(out: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out)
+	FolkBody_opts(PEOPLE4)
+	var m: HumanoidModel = FolkPerson.new()
+	m.set_appearance(_brand_look())
+	_stage.add_child(m)
+	await process_frame
+	_dump(m, "%s/in_brand.json" % out)
+	m.free()
+
+
+## A photo studio: a paper-coloured sweep under the same sun and sky.
+func _studio() -> void:
+	for c in _stage.get_children():
+		if c is MeshInstance3D:
+			c.free()
+	var paper := Color.html("#f2efe6")
+	_box(Vector3(0, -0.05, 0), Vector3(60, 0.1, 60), paper.darkened(0.06), 0.95)
+	_box(Vector3(0, 6.0, -6.0), Vector3(60, 12.0, 0.2), paper.darkened(0.02), 0.95)
+
+
+func _sheet(out: String) -> void:
+	_studio()
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
+	var at := Vector3(0.0, 0.0, 0.0)
+	FolkBody_opts(PEOPLE4)
+	var m: HumanoidModel = FolkPerson.new()
+	m.set_appearance(_brand_look())
+	_stage.add_child(m)
+	m.position = at
+	await process_frame
+	_apply_ao(m, "%s/ao_brand.json" % out)
+	print("LAB sheet brand: %d triangles" % _tris(m.mesh_instance.mesh))
+	# The hero: three-quarters, lit from the front side, camera a little low.
+	# People face -z; the camera is on +z, so PI is a straight front view.
+	var turns := {"hero": PI - 0.55, "front": PI, "three": PI - 0.75, "side": PI * 0.5, "back": 0.0}
+	for v: String in turns:
+		m.rotation.y = float(turns[v])
+		var cam := Vector3(0.0, 1.0, 4.2) if v != "hero" else Vector3(0.6, 0.85, 3.6)
+		_look_at(cam, Vector3(0.0, 0.92, 0.0), 30.0 if v != "hero" else 34.0)
+		await _shot("%s/sheet_%s.png" % [out, v], 5)
+	m.rotation.y = PI - 0.45
+	_look_at(Vector3(0.18, 1.66, 0.8), Vector3(0.0, 1.62, 0.0), 26.0)
+	await _shot("%s/sheet_face.png" % out, 4)
+	# Walking, mid-stride.
+	m.rotation.y = PI * 0.5 + 0.35
+	m.set_motion(1.6)
+	for i in 28:
+		m._process(1.0 / 30.0)
+		await process_frame
+	_look_at(Vector3(0.2, 1.0, 4.0), Vector3(0.0, 0.92, 0.0), 30.0)
+	await _shot("%s/sheet_walk.png" % out, 1)
+	m.free()
+	# The cast in silhouette: flat ink on paper.
+	var env: Environment = (_stage.get_child(0) as WorldEnvironment).environment
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color.html("#1b1d1f")
+	var looks := _cast()
+	looks.insert(0, _brand_look())
+	var cast := []
+	for i in looks.size():
+		var p: HumanoidModel = FolkPerson.new()
+		p.set_appearance(looks[i])
+		_stage.add_child(p)
+		p.position = Vector3(-3.6 + i * 0.95, 0.0, 0.0)
+		p.rotation.y = PI - 0.35
+		cast.append(p)
+	await process_frame
+	for p: HumanoidModel in cast:
+		p.mesh_instance.material_override = ink
+	for c in _stage.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	var bg := env.background_mode
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.html("#f2efe6")
+	env.adjustment_enabled = false
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_look_at(Vector3(-0.3, 1.0, 7.5), Vector3(-0.3, 0.92, 0.0), 32.0)
+	await _shot("%s/sheet_cast_ink.png" % out, 4)
+	# And in colour.
+	env.background_mode = bg
+	env.adjustment_enabled = true
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	for c in _stage.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = true
+	for p: HumanoidModel in cast:
+		p.mesh_instance.material_override = null
+	await _shot("%s/sheet_cast.png" % out, 4)
