@@ -21,7 +21,7 @@ const float MARK_CELL = 6.0;
 // 0.25: darker than the sidewalks and walls, so the bottom half of the
 // screen is the calm part of the picture, as streets are (0.3 read as a
 // light grey sheet in the sun).
-uniform vec3 base_color : source_color = vec3(0.26, 0.255, 0.28);
+uniform vec3 base_color : source_color = vec3(0.27, 0.262, 0.252);
 
 varying vec3 wpos;
 
@@ -175,7 +175,7 @@ void fragment() {
 		// Gutter: grit and dust along the curb, with a seam at the curb itself.
 		float gutter = 1.0 - smoothstep(0.05, 0.55, dc);
 		float grit = d_fbm(p * 1.3 + 3.0);
-		c = mix(c, c * vec3(0.86, 0.88, 0.95), gutter * 0.6);
+		c = mix(c, c * 0.88, gutter * 0.6);
 		c *= 1.0 - (1.0 - smoothstep(0.0, 0.06, dc)) * 0.35;
 	} else if (across < 0.0) {
 		// Junction box: turning traffic polishes it unevenly.

@@ -69,10 +69,10 @@ const CIVIC_TYPES := ["public", "civic", "government", "school", "college", "uni
 const CHURCH_TYPES := ["church", "cathedral", "chapel"]
 
 const BRICK := [Color(0.55, 0.25, 0.18), Color(0.6, 0.31, 0.21), Color(0.47, 0.22, 0.17), Color(0.63, 0.37, 0.26), Color(0.52, 0.31, 0.25), Color(0.42, 0.24, 0.2)]
-const PAINTED := [Color(0.93, 0.86, 0.68), Color(0.95, 0.8, 0.45), Color(0.55, 0.72, 0.6), Color(0.45, 0.58, 0.72), Color(0.6, 0.2, 0.17), Color(0.93, 0.92, 0.88), Color(0.85, 0.62, 0.5), Color(0.27, 0.48, 0.45)]
+const PAINTED := [Color(0.93, 0.86, 0.68), Color(0.95, 0.8, 0.45), Color(0.55, 0.72, 0.6), Color(0.45, 0.58, 0.72), Color(0.5, 0.21, 0.18), Color(0.93, 0.92, 0.88), Color(0.8, 0.62, 0.52), Color(0.27, 0.48, 0.45)]
 ## Island heritage colours: cream, butter yellow, sea-glass green, slate blue,
 ## barn red, sage, robin's egg, salmon, harbour teal, white.
-const CLAPBOARD := [Color(0.95, 0.92, 0.82), Color(0.96, 0.84, 0.48), Color(0.55, 0.76, 0.62), Color(0.45, 0.6, 0.76), Color(0.66, 0.2, 0.16), Color(0.66, 0.73, 0.55), Color(0.62, 0.82, 0.85), Color(0.9, 0.6, 0.48), Color(0.25, 0.52, 0.55), Color(0.94, 0.94, 0.91)]
+const CLAPBOARD := [Color(0.95, 0.92, 0.82), Color(0.96, 0.84, 0.48), Color(0.55, 0.76, 0.62), Color(0.45, 0.6, 0.76), Color(0.52, 0.21, 0.18), Color(0.64, 0.7, 0.55), Color(0.62, 0.8, 0.83), Color(0.84, 0.62, 0.52), Color(0.25, 0.52, 0.55), Color(0.94, 0.94, 0.91)]
 const SHINGLE := [Color(0.56, 0.53, 0.48), Color(0.52, 0.39, 0.28), Color(0.62, 0.58, 0.52), Color(0.45, 0.33, 0.25)]
 const SANDSTONE := [Color(0.66, 0.44, 0.34), Color(0.7, 0.5, 0.39), Color(0.72, 0.68, 0.6)]
 ## Plain modern buildings out of downtown: concrete, beige and grey cladding.
@@ -502,7 +502,9 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 		floors = 0.0
 	var wall_color: Color = spec["wall_color"]
 	if facade_relief:
-		# Island colour: the paint as it is, not washed out; roofs a little calmer.
+		# Island colour: the paint nearly as it is (a touch calmer, so the
+		# grade's extra colour doesn't make it loud); roofs calmer still.
+		wall_color = _weathered(wall_color, 0.12, 0.97)
 		spec["roof_color"] = _weathered(spec["roof_color"], 0.1, 0.97)
 	var trim_color: Color = _trim_srgb(spec["trim"])
 	var uv2 := Vector2(style, (1.0 if shop else 0.0) + 0.1 * float(spec["trim"]))
