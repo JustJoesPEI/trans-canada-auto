@@ -78,6 +78,15 @@ The colours everything is chosen from (sRGB). Paint, signs, UI, art.
   on big boards (`PlacedSigns`). Road signs follow the real Canadian
   standards. Words follow `docs/voice.md`.
 - Drawing-cost rules first (`docs/models.md`, `docs/world_art.md`).
+- `PlacedProps` keeps the palette and the plain materials (iron, galvanised
+  steel, concrete, stained and weathered wood, the post office's red) as
+  constants; use them in a new prop. Under the warm sun and the grade a
+  colour reads brighter and warmer than its swatch, so pick a little
+  deeper than life. `tools/prop_studio.gd` lines every prop up on a pad
+  in the game's light, for checking one before and after.
+- Windbreaks and hedgerows aren't added by hand: the lidar's trees
+  (`StreetProps._lidar_trees`) already stand where the real ones do,
+  farm edges included.
 
 ## The interface
 

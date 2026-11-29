@@ -1764,19 +1764,49 @@ static func _lamp_mesh(mats: Materials) -> ArrayMesh:
 
 
 ## A hanging basket of summer flowers, its bottom at `at`: a dark coir
-## bowl, a mound of green, and bands of red, pink and purple petunias
-## spilling over the rim.
+## bowl and a mound of green over the rim, clumps trailing down its sides,
+## dotted with petunias (red, pink, purple and white).
 static func _hanging_basket(kit: MeshKit, at: Vector3) -> void:
 	var start := kit.verts.size()
-	kit.color = Color(0.2, 0.16, 0.11).srgb_to_linear()
-	_lathe(kit, [[0.0, 0.0], [0.12, 0.02], [0.2, 0.12], [0.24, 0.24]], 8)
-	var bands := [[Color(0.75, 0.12, 0.2), [[0.24, 0.2], [0.33, 0.24], [0.34, 0.32]]],
-		[Color(0.3, 0.5, 0.2), [[0.34, 0.32], [0.3, 0.4]]],
-		[Color(0.85, 0.4, 0.62), [[0.3, 0.4], [0.24, 0.48]]],
-		[Color(0.45, 0.22, 0.6), [[0.24, 0.48], [0.12, 0.55], [0.0, 0.57]]]]
-	for b: Array in bands:
-		kit.color = (b[0] as Color).srgb_to_linear()
-		_lathe(kit, b[1], 8)
+	kit.color = Color(0.25, 0.2, 0.14).srgb_to_linear()
+	_lathe(kit, [[0.0, 0.0], [0.12, 0.02], [0.2, 0.12], [0.24, 0.22]], 8)
+	var green := Color(0.24, 0.4, 0.17).srgb_to_linear()
+	kit.color = green
+	var mound := [[0.24, 0.2], [0.31, 0.25], [0.33, 0.33], [0.28, 0.43], [0.15, 0.5], [0.0, 0.52]]
+	_lathe(kit, mound, 8)
+	var petals := [Color(0.78, 0.12, 0.2), Color(0.88, 0.45, 0.66), Color(0.5, 0.25, 0.62), Color(0.95, 0.93, 0.9)]
+	var spots: Array[Array] = [] ## [centre, outward normal]
+	for k in 7:
+		var a := TAU * (float(k) + 0.3) / 7.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var drop := 0.08 + 0.05 * float(k % 3)
+		var c := d * 0.28 + Vector3.UP * (0.2 - drop)
+		var s := kit.verts.size()
+		kit.color = green
+		_lathe(kit, [[0.0, 0.0], [0.05, 0.02], [0.065, drop * 0.6], [0.045, drop + 0.06], [0.0, drop + 0.08]], 5)
+		var v := kit.verts
+		for i in range(s, v.size()):
+			v[i] += c
+		kit.verts = v
+		spots.append([c + d * 0.065 + Vector3.UP * drop * 0.4, (d + Vector3.UP * 0.2).normalized()])
+	for k in 30:
+		var a := TAU * float(k) * 0.381966
+		var h := 0.24 + 0.26 * fposmod(float(k) * 0.618, 1.0)
+		var r := 0.0
+		for i in mound.size() - 1:
+			var y0: float = mound[i][1]
+			var y1: float = mound[i + 1][1]
+			if h >= y0 and h <= y1:
+				r = lerpf(float(mound[i][0]), float(mound[i + 1][0]), (h - y0) / (y1 - y0))
+		var d := Vector3(cos(a), 0.0, sin(a))
+		spots.append([d * (r + 0.012) + Vector3.UP * h, (d + Vector3.UP * (h - 0.3) * 3.0).normalized()])
+	for k in spots.size():
+		var c: Vector3 = spots[k][0]
+		var n: Vector3 = spots[k][1]
+		var u := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized().rotated(n, float(k) * 0.7) * 0.045
+		var w := n.cross(u).normalized() * 0.045
+		kit.color = (petals[k % petals.size()] as Color).srgb_to_linear()
+		kit.quad(c - u - w, c + u - w, c + u + w, c - u + w, n)
 	var v := kit.verts
 	for i in range(start, v.size()):
 		v[i] += at

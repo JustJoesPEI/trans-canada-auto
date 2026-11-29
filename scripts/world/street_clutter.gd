@@ -73,16 +73,28 @@ func build(root: Node3D) -> void:
 	root.add_child(body)
 
 
-## A fire hydrant: red barrel, yellow bonnet and side caps.
+## A fire hydrant: a red barrel on its breakaway flange, a gold bonnet
+## with the operating nut on top, two hose nozzles at the sides and the
+## big pumper nozzle to the front (-Z), each under a gold cap. Colours
+## in sRGB, made linear for the shared vertex-colour material.
 static func _make_hydrant() -> ArrayMesh:
 	var kit := MeshKit.new()
 	kit.use_color = true
-	kit.color = Color(0.62, 0.08, 0.06).srgb_to_linear()
-	StreetProps._lathe(kit, [[0.0, 0.0], [0.17, 0.0], [0.17, 0.06], [0.12, 0.08], [0.12, 0.58], [0.15, 0.62], [0.0, 0.62]], 10)
-	kit.color = Color(0.85, 0.66, 0.1).srgb_to_linear()
-	StreetProps._lathe(kit, [[0.0, 0.62], [0.14, 0.62], [0.12, 0.72], [0.05, 0.8], [0.03, 0.86], [0.0, 0.86]], 10)
-	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK]:
-		_cube(kit, side * 0.15 + Vector3(0, 0.42, 0), Vector3(0.05, 0.05, 0.05))
+	var red := Color(0.66, 0.1, 0.08)
+	var gold := Color(0.86, 0.68, 0.14)
+	kit.color = red
+	StreetProps._lathe(kit, [[0.0, 0.0], [0.16, 0.0], [0.16, 0.04], [0.125, 0.07], [0.115, 0.09], [0.115, 0.56], [0.14, 0.58], [0.14, 0.62], [0.0, 0.62]], 10)
+	kit.color = gold
+	StreetProps._lathe(kit, [[0.0, 0.62], [0.135, 0.62], [0.125, 0.69], [0.085, 0.76], [0.04, 0.79], [0.0, 0.79]], 10)
+	StreetProps._lathe(kit, [[0.0, 0.79], [0.032, 0.79], [0.032, 0.85], [0.0, 0.85]], 5)
+	for n: Array in [[Vector3.RIGHT, 0.44, 0.04], [Vector3.LEFT, 0.44, 0.04], [Vector3.FORWARD, 0.4, 0.06]]:
+		var r: float = n[2]
+		kit.color = red
+		_nozzle(kit, n[0], n[1], [[0.0, 0.1], [r, 0.1], [r, 0.17], [0.0, 0.17]])
+		kit.color = gold
+		_nozzle(kit, n[0], n[1], [[0.0, 0.17], [r + 0.012, 0.17], [r + 0.012, 0.21], [r * 0.5, 0.225], [0.0, 0.225]])
+	for k in kit.colors.size():
+		kit.colors[k] = kit.colors[k].srgb_to_linear()
 	return ModelLod.finish(kit.commit(null, Materials.get_shared().vertex_colour(0.5)))
 
 
@@ -95,3 +107,17 @@ static func _cube(kit: MeshKit, c: Vector3, h: Vector3) -> void:
 			var v: Vector3 = ax[(i + 2) % 3]
 			var f: Vector3 = c + ax[i] * s
 			kit.quad(f - u - v, f + u - v, f + u + v, f - u + v, n)
+
+
+## A short lathed part on the hydrant, turned from up to `dir` at height y.
+static func _nozzle(kit: MeshKit, dir: Vector3, y: float, profile: Array) -> void:
+	var start := kit.verts.size()
+	StreetProps._lathe(kit, profile, 8)
+	var b := Basis(Quaternion(Vector3.UP, dir))
+	var v := kit.verts
+	var nn := kit.normals
+	for i in range(start, v.size()):
+		v[i] = b * v[i] + Vector3(0.0, y, 0.0)
+		nn[i] = b * nn[i]
+	kit.verts = v
+	kit.normals = nn
