@@ -48,7 +48,10 @@ const PLATE_FONT := {
 	"X": ["#.#", "#.#", ".#.", "#.#", "#.#"], "Y": ["#.#", "#.#", ".#.", ".#.", ".#."],
 }
 ## Radius of the rim as a share of the whole wheel, by style.
-const RIM_FRAC := {"mag5": 0.64, "alloy10": 0.68, "steel6": 0.6, "black5": 0.68, "gold10": 0.7, "lace": 0.64, "hubcap": 0.62, "aero": 0.7}
+## Wheels modelled in Blender: near file, far file, the radius and width
+## they were made at.
+const HANDMADE_WHEELS := {"eg7": ["res://data/vehicles/civique_wheel.json", "res://data/vehicles/civique_wheel_far.json", 0.3, 0.195]}
+const RIM_FRAC := {"eg7": 0.59, "mag5": 0.64, "alloy10": 0.68, "steel6": 0.6, "black5": 0.68, "gold10": 0.7, "lace": 0.64, "hubcap": 0.62, "aero": 0.7}
 ## The wheel styles beyond the first three: the spoke pattern each one uses
 ## (see _rim_solid) and its colours [face, lip, centre cap].
 ##   black5  five spokes in gloss gunmetal (a modern sport sedan's)
@@ -241,8 +244,9 @@ func make_parked() -> ArrayMesh:
 	var style: String = shape.get("wheel_style", "alloy10")
 	var r := float(shape["wheel_radius"])
 	var w := float(shape["wheel_width"])
-	var tyre := _tyre_kit(r, w, style, true)
-	var rim := _rim_kit(r, w, style, true)
+	var wk := _wheel_kits(r, w, style, true)
+	var tyre: MeshKit = wk[0]
+	var rim: MeshKit = wk[1]
 	var shield := _brake_kits(r, w, style, Color.BLACK, true)[0] as MeshKit
 	for z: float in [float(shape["front_axle"]), float(shape["rear_axle"])]:
 		for side: float in [-1.0, 1.0]:
@@ -299,6 +303,15 @@ func _build() -> void:
 			kit.use_color = true
 			kits[name] = kit
 	_k = _main
+	if shape.has("handmade"):
+		# A body modelled in Blender (tools/blender/): its shell and parts
+		# as made, the game's own plate, interior and lamp glow on it.
+		_handmade()
+		if not parked:
+			_k = _detail
+		_interior()
+		_k = _main
+		return
 	_lower_body()
 	if shape.get("flares", false):
 		_flares()
@@ -339,6 +352,90 @@ func _build() -> void:
 		_spare_tyre()
 	if shape.get("police", false):
 		_police()
+
+
+# --- bodies modelled in Blender ------------------------------------------------------------------
+#
+# A model whose shape has "handmade" (a file written by a script in
+# tools/blender/) is drawn from that file instead of built from stations:
+# every triangle with its normal, colour and part, small trim marked
+# near-only, the plate's place and the tail lamps' outlines. The shape's
+# numbers (stations, cabin, axles) still place the interior, the doors,
+# the wheels and the collision, so they're kept matching the file.
+
+## Blender's parts in CarBuilder's surfaces.
+const HANDMADE_PARTS := {"paint": "paint", "glass": "glass", "satin": "rough", "lens": "gloss", "chrome": "metal", "rubber": "rough"}
+static var _handmade_files := {}
+static var _handmade_lock := Mutex.new()
+
+
+## The file's triangles sorted into kits once (main and near-only, by
+## surface), with its plate and lamps; every look of the model copies them.
+static func handmade_file(path: String, raw := false) -> Dictionary:
+	var key := path + ("/raw" if raw else "")
+	_handmade_lock.lock()
+	if _handmade_files.has(key):
+		var known: Dictionary = _handmade_files[key]
+		_handmade_lock.unlock()
+		return known
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", [])}
+	var v: PackedFloat32Array = PackedFloat32Array(d["verts"])
+	var n: PackedFloat32Array = PackedFloat32Array(d["normals"])
+	var c: PackedFloat32Array = PackedFloat32Array(d["colors"])
+	var parts: Array = d["parts"]
+	var ix: PackedInt32Array = PackedInt32Array(d["indices"])
+	var near: Array = d.get("near", [])
+	var z := Vector2.ZERO
+	for t in ix.size() / 3:
+		var where: Dictionary = out["near"] if not near.is_empty() and int(near[t]) == 1 else out["main"]
+		var name: String = str(parts[t]) if raw else HANDMADE_PARTS.get(str(parts[t]), "rough")
+		if not where.has(name):
+			var k := MeshKit.new()
+			k.use_color = true
+			where[name] = k
+		var kit: MeshKit = where[name]
+		var p: Array[Vector3] = []
+		var nn: Array[Vector3] = []
+		for q in 3:
+			var vi := ix[t * 3 + q]
+			p.append(Vector3(v[vi * 3], v[vi * 3 + 1], v[vi * 3 + 2]))
+			nn.append(Vector3(n[vi * 3], n[vi * 3 + 1], n[vi * 3 + 2]))
+		kit.color = Color(c[t * 4], c[t * 4 + 1], c[t * 4 + 2], c[t * 4 + 3])
+		kit.tri_full(p[0], p[1], p[2], nn[0] + nn[1] + nn[2], nn[0], nn[1], nn[2], z, z, z, z, z, z)
+	_handmade_files[key] = out
+	_handmade_lock.unlock()
+	return out
+
+
+static func _copy_kit(dst: MeshKit, src: MeshKit) -> void:
+	dst.verts.append_array(src.verts)
+	dst.normals.append_array(src.normals)
+	dst.colors.append_array(src.colors)
+	dst.uvs.resize(dst.verts.size())
+
+
+func _handmade() -> void:
+	var path := str(shape.get("handmade_parked", shape["handmade"])) if parked else str(shape["handmade"])
+	var f := handmade_file(path)
+	for name: String in f["main"]:
+		_copy_kit(_main[name], f["main"][name])
+	# The windows in the game's own tint, like every other car's.
+	var gk: MeshKit = _main["glass"]
+	var g := _glass()
+	for i in gk.colors.size():
+		gk.colors[i] = g
+	if not parked:
+		for name: String in f["near"]:
+			_copy_kit(_detail[name], f["near"][name])
+	var pl: Array = f["plate"]
+	if pl.size() == 2:
+		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, 0.3, 0.15)
+	if not parked:
+		for l: Array in f["lamps"]:
+			var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
+			var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))
+			LampGlow.note(lamps, LampGlow.BRAKE if str(l[0]) == "brake" else LampGlow.REVERSE, LampGlow.rect(c, float(l[2]), float(l[3]), ln), ln)
 
 
 ## The window glass: a fleet can ask for it darker ("glass_alpha"; a
@@ -3139,8 +3236,9 @@ static func wheel_mesh(r: float = 0.31, width: float = 0.2, style := "alloy10", 
 	var key := "wheel/%.3f/%.3f/%s/%s/%.3f" % [r, width, style, lod, dual]
 	if _wheel_meshes.has(key):
 		return _wheel_meshes[key]
-	var tyre := _tyre_kit(r, width, style, lod)
-	var rim := _rim_kit(r, width, style, lod)
+	var kits := _wheel_kits(r, width, style, lod)
+	var tyre: MeshKit = kits[0]
+	var rim: MeshKit = kits[1]
 	if dual > 0.0:
 		var t2 := MeshKit.new()
 		t2.use_color = true
@@ -3154,6 +3252,27 @@ static func wheel_mesh(r: float = 0.31, width: float = 0.2, style := "alloy10", 
 	var mesh := ModelLod.finish_kits([[tyre, material("rubber")], [rim, material("metal")]])
 	_wheel_meshes[key] = mesh
 	return mesh
+
+
+## The tyre and the rim of a wheel in its own space: built, or for a
+## wheel modelled in Blender (HANDMADE_WHEELS) its tyre and rim from the
+## file, scaled to fit (the brake behind them is the game's own).
+static func _wheel_kits(r: float, width: float, style: String, lod: bool) -> Array:
+	if not HANDMADE_WHEELS.has(style):
+		return [_tyre_kit(r, width, style, lod), _rim_kit(r, width, style, lod)]
+	var hw: Array = HANDMADE_WHEELS[style]
+	var f := handmade_file(str(hw[1]) if lod else str(hw[0]), true)
+	var s := r / float(hw[2])
+	var xf := Transform3D(Basis.IDENTITY.scaled(Vector3(width / float(hw[3]), s, s)), Vector3.ZERO)
+	var tyre := MeshKit.new()
+	tyre.use_color = true
+	var rim := MeshKit.new()
+	rim.use_color = true
+	if f["main"].has("rubber"):
+		_append(tyre, f["main"]["rubber"], xf, false)
+	if f["main"].has("chrome"):
+		_append(rim, f["main"]["chrome"], xf, false)
+	return [tyre, rim]
 
 
 ## What sits behind the spokes and steers with the wheel but doesn't spin:
@@ -3561,6 +3680,10 @@ func _split_doors() -> void:
 		if p[0] == "door1":
 			z0 = float(p[1]) + SEAM
 			z1 = float(p[2]) - SEAM
+	if shape.has("door_z"):
+		# A handmade body says where its door's gaps are.
+		z0 = float(shape["door_z"][0]) + SEAM
+		z1 = float(shape["door_z"][1]) - SEAM
 	if z0 == INF or z1 - z0 < 0.5:
 		return
 	var belt := float(cab["belt"])

@@ -71,6 +71,20 @@ helpers.
 Anything placed in the town (props, trees, buildings, signs, textures)
 also follows the world rules in `docs/world_art.md`.
 
+### Bodies modelled in Blender
+
+A car can be modelled in Blender instead of built from stations: a script
+in `tools/blender/` (run with Blender's Python module; see its header)
+writes `data/vehicles/NAME.json`, and the model's shape names it
+(`"handmade"`, and `"handmade_parked"` for the parked version). The
+Civique is the first (`civique_body.py`, `civique_wheel.py`). The same
+rules hold, done in the script: small trim marked near-only (it goes in
+the detail mesh), a parked version subdivided once with no trim, a far
+wheel beside the near one (`CarBuilder.HANDMADE_WHEELS`). The shape's
+numbers (stations, cabin, axles, `door_z`) still place the interior,
+the doors, the wheels and the collision, so keep them matching the file.
+After changing the script, run it, then `tools/model_budget.gd`.
+
 ## Budgets
 
 Set in `tools/model_budget.gd` (`BUDGETS`). Up close means within 5 m;

@@ -96,26 +96,32 @@ const MODELS := {
 	"civique": {
 		"brand": "Hanaka",
 		"model": "Civique",
-		"kind": "Four-door sedan, front-wheel drive",
+		"kind": "Three-door hatchback, front-wheel drive",
 		"price": 24500,
 		"blurb": "The sensible one. Front-wheel drive, light steering, and it goes where you point it. Half the Island learned to drive in one.",
 		"colours": ["#2f5a56", "#8c8f93", "#6b1f24", "#e9e7e1", "#25324a"],
 		"shape": {
-			"length": 4.72, "width": 1.8, "height": 1.42,
-			"wheel_radius": 0.31, "wheel_width": 0.2, "track_half": 0.81,
-			"front_axle": -1.35, "rear_axle": 1.35,
+			# Modelled in Blender after Joe's reference, an early-90s
+			# three-door hatch (tools/blender/civique_body.py writes the
+			# body, civique_wheel.py the seven-spoke wheels). The numbers
+			# here place the interior, the doors, the wheels and the
+			# collision, and match the file.
+			"handmade": "res://data/vehicles/civique_body.json",
+			"handmade_parked": "res://data/vehicles/civique_body_parked.json",
+			"length": 4.07, "width": 1.69, "height": 1.34,
+			"wheel_radius": 0.3, "wheel_width": 0.195, "track_half": 0.73,
+			"front_axle": -1.2, "rear_axle": 1.37,
 			"stations": [
-				[-2.36, 0.83, 0.3, 0.6], [-2.31, 0.87, 0.27, 0.69], [-2.1, 0.89, 0.27, 0.77],
-				[-1.5, 0.9, 0.28, 0.84], [-0.8, 0.9, 0.28, 0.9], [0.9, 0.9, 0.28, 0.92],
-				[1.55, 0.89, 0.28, 0.91], [2.15, 0.87, 0.29, 0.88], [2.31, 0.84, 0.3, 0.72], [2.36, 0.81, 0.32, 0.62],
+				[-1.95, 0.7, 0.27, 0.56], [-1.88, 0.78, 0.21, 0.62], [-1.72, 0.82, 0.175, 0.654], [-1.4, 0.845, 0.2, 0.705],
+				[-0.86, 0.845, 0.2, 0.77], [0.0, 0.845, 0.2, 0.795], [1.0, 0.845, 0.2, 0.815], [1.5, 0.845, 0.2, 0.819],
+				[1.9, 0.835, 0.15, 0.813], [2.04, 0.81, 0.15, 0.81], [2.12, 0.76, 0.26, 0.7],
 			],
-			"cabin": {"belt": 0.9, "roof": 1.41, "wb": 0.86, "wr": 0.69, "za": -0.82, "zb": -0.06, "zc": 0.78, "zd": 1.45,
-				"doors": 4, "c_pillar": 0.26},
-			"seat": [-0.38, 0.53, 0.18], "lights_y": 0.57, "tail_y": 0.68,
-			# Ten-spoke alloys, body-colour bumpers, wrap-round tail lamps.
-			"wheel_style": "alloy10", "caliper": "#8c8e92",
-			"bumper": "body", "lamps": "projector", "tails": "wrap", "handles": "body", "exhaust": "single",
-			"chrome_trim": true, "antenna": "fin", "drive": "fwd", "plate": "RCL 902",
+			"cabin": {"belt": 0.795, "roof": 1.28, "wb": 0.79, "wr": 0.6, "za": -0.86, "zb": -0.16, "zc": 1.46, "zd": 2.04,
+				"doors": 2},
+			"door_z": [-0.88, 0.475],
+			"seat": [-0.37, 0.42, 0.12], "lights_y": 0.6, "tail_y": 0.73,
+			"wheel_style": "eg7", "caliper": "#8c8e92",
+			"drive": "fwd", "plate": "RCL 902",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
 		},
 		"drive": {
