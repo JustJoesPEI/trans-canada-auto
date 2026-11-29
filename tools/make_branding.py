@@ -519,8 +519,7 @@ ADS_OUT = os.path.join(ROOT, "textures", "ads")
 TOURISM = {
     "sandbar_bb_roundabouts": ("We have roundabouts.\nAnd roundabouts.\nAnd roundabouts.\nAnd roundabouts.",
                                "roundabout"),
-    "sandbar_bb_plant": ("Sorry about the pollution plant.\nSmells like shit all the time.\n"
-                         "But you can blame\nyour girlfriend if you want.", "gas-station"),
+    "sandbar_bb_plant": ("That smell?\nThe pollution control plant.\nIt's controlling it\nas fast as it can.", "gas-station"),
     "sandbar_bb_recycling": ("That smoke?\nThat's your recycling.\nWe tried.", "megastore"),
     "sandbar_bb_nurse": ("Drive safe.\nThe nurse is your cousin.", "downtown"),
     "sandbar_bb_speed": ("Speed limit 50.\nOr thereabouts.", "university"),

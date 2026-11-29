@@ -362,11 +362,11 @@ for breakfast. Like Tim Hardly's, but worse. No, you can't have a burger.",
 hamburger. But hey, we do breakfast." and "Try our new Breakfast Fries.
 They're fries." (two at each Windy's, one for each way in:
 `place_billboards.py --each=2`).
-MacDougall's is open all night for anyone too far gone for the local
-Chinese places ("Too drunk for the Can't-On Cafe? Kicked out of the China
-Guardin'? We'll take you. We have to."), serves breakfast until 11 (you
+MacDougall's is open all night for anyone nobody else will serve ("Bars
+closed? Pizza place said no? Cab's still an hour out? We'll take you. We
+have to."), serves breakfast until 11 (you
 got here at 11:01; watch us enjoy this), and runs the Dollar Menu (nothing
-on it is a dollar), the prize game (everyone wins a medium fry) and the
+on it is a dollar; it's a figure of speech), the prize game (everyone wins a medium fry) and the
 MacRib (was it ever gone? was it ever a rib?). Its windows: order at the
 kiosk, then wait while we ignore you; download the app for 0% off; the
 MacFlurry, available in this picture; breakfast until 11, not 11:01.
@@ -374,9 +374,9 @@ The **Sand Bar Tourism Board** has billboards too, in the loading screens'
 comic look (a panel of the town, the caption on a yellow card, the plate,
 "A message from the Sand Bar Tourism Board. Sorry."), each put up by what
 it's about: "We have roundabouts. And roundabouts. And roundabouts. And
-roundabouts." at four roundabouts round the edge of town; "Sorry about the
-pollution plant. Smells like shit all the time. But you can blame your
-girlfriend if you want." both ways into the Pollution Control Plant;
+roundabouts." at four roundabouts round the edge of town; "That smell? The
+pollution control plant. It's controlling it as fast as it can." both ways
+into the Pollution Control Plant;
 "That smoke? That's your recycling. We tried." by the district heating
 plant; "Drive safe. The nurse is your cousin." both ways into the QEH;
 "Speed limit 50. Or thereabouts." by UPEI; "Everyone here knows your
