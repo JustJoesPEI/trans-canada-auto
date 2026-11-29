@@ -78,6 +78,9 @@ static var _materials := {}
 ## new car colour, so it's behind a lock.
 static var _materials_lock := Mutex.new()
 static var _wheel_meshes := {}
+## Tools only (tools/style_preview): paint and pillar settings to try a
+## style ("pillar": a scale on the pillars' width). Empty in the game.
+static var preview_style := {}
 
 var shape: Dictionary
 var paint: Color
@@ -136,12 +139,12 @@ static func paint_material(colour: Color) -> StandardMaterial3D:
 		m.albedo_color = colour
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
-		m.metallic = 0.45
+		m.metallic = float(preview_style.get("metallic", 0.45))
 		m.metallic_specular = 0.6
-		m.roughness = 0.3
+		m.roughness = float(preview_style.get("roughness", 0.3))
 		m.clearcoat_enabled = true
-		m.clearcoat = 1.0
-		m.clearcoat_roughness = 0.04
+		m.clearcoat = float(preview_style.get("clearcoat", 1.0))
+		m.clearcoat_roughness = float(preview_style.get("clearcoat_roughness", 0.04))
 		_materials[key] = m
 	var out: StandardMaterial3D = _materials[key]
 	_materials_lock.unlock()
@@ -807,20 +810,21 @@ func _cabin() -> void:
 		var lift := Vector3(s * 0.006, 0.0, 0.0)
 		var inset := Vector3(-s * 0.012, 0.0, 0.0)
 		var quads := []
+		var pk := float(preview_style.get("pillar", 1.0))
 		# A-pillar along the windshield edge.
-		quads.append([paint_kit, _pc(), [a, b, b + Vector3(0, 0, 0.08), a + Vector3(0, 0, 0.11)]])
+		quads.append([paint_kit, _pc(), [a, b, b + Vector3(0, 0, 0.08 * pk), a + Vector3(0, 0, 0.11 * pk)]])
 		# B-pillar between the doors (gloss black), or the quarter-window line on a coupe.
 		var zb_p := _b_pillar_z()
 		var top_b := Vector3(wr * s, roof, zb_p)
 		var low_b := Vector3(wb * s, belt, zb_p)
-		quads.append([gloss, GLOSS_BLACK, [low_b + Vector3(0, 0, -0.05), top_b + Vector3(0, 0, -0.05), top_b + Vector3(0, 0, 0.05), low_b + Vector3(0, 0, 0.05)]])
+		quads.append([gloss, GLOSS_BLACK, [low_b + Vector3(0, 0, -0.05 * pk), top_b + Vector3(0, 0, -0.05 * pk), top_b + Vector3(0, 0, 0.05 * pk), low_b + Vector3(0, 0, 0.05 * pk)]])
 		# C-pillar.
 		if zd - zc > 0.05:
-			quads.append([paint_kit, _pc(), [c + Vector3(0, 0, -c_pillar), c, d, d + Vector3(0, 0, -c_pillar * 1.3)]])
+			quads.append([paint_kit, _pc(), [c + Vector3(0, 0, -c_pillar * minf(pk, 1.5)), c, d, d + Vector3(0, 0, -c_pillar * minf(pk, 1.5) * 1.3)]])
 		else:
-			quads.append([paint_kit, _pc(), [c_low + Vector3(0, 0, -c_pillar), c + Vector3(0, 0, -c_pillar), c, c_low]])
+			quads.append([paint_kit, _pc(), [c_low + Vector3(0, 0, -c_pillar * minf(pk, 1.5)), c + Vector3(0, 0, -c_pillar * minf(pk, 1.5)), c, c_low]])
 		# Roof rail.
-		quads.append([paint_kit, _pc(), [b + Vector3(0, -0.045, 0), c + Vector3(0, -0.045, 0), c, b]])
+		quads.append([paint_kit, _pc(), [b + Vector3(0, -0.045 * pk, 0), c + Vector3(0, -0.045 * pk, 0), c, b]])
 		for q: Array in quads:
 			var kit: MeshKit = q[0]
 			var p: Array = q[2]
@@ -831,7 +835,7 @@ func _cabin() -> void:
 			rough.quad(p[0] + inset, p[1] + inset, p[2] + inset, p[3] + inset, -out)
 		# A thin window surround under the roof rail, and the belt moulding.
 		trim_kit.color = trim_col
-		trim_kit.quad(b + lift * 1.3 + Vector3(0, -0.06, 0), c + lift * 1.3 + Vector3(0, -0.06, 0), c + lift * 1.3 + Vector3(0, -0.045, 0), b + lift * 1.3 + Vector3(0, -0.045, 0), out)
+		trim_kit.quad(b + lift * 1.3 + Vector3(0, -0.045 * pk - 0.015, 0), c + lift * 1.3 + Vector3(0, -0.045 * pk - 0.015, 0), c + lift * 1.3 + Vector3(0, -0.045 * pk, 0), b + lift * 1.3 + Vector3(0, -0.045 * pk, 0), out)
 		trim_kit.quad(a + lift * 1.3, d + lift * 1.3, d + lift * 1.3 + Vector3(0, 0.022, 0), a + lift * 1.3 + Vector3(0, 0.022, 0), out)
 	_sills(wb, belt, za, zd)
 	# A cab whose back is upright (a pickup) needs a back wall below the glass.

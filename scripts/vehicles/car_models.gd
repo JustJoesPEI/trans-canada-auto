@@ -1129,8 +1129,15 @@ static func has_model(id: String) -> bool:
 
 ## The model's shape with a livery's changes on top ("" for none), and
 ## the unit number on its plate.
+## Tools only (tools/style_preview): reshapes every model to try a style.
+## Never set in the game.
+static var preview_restyle := Callable()
+
+
 static func shape_for(id: String, livery := "", unit := 0) -> Dictionary:
 	var base: Dictionary = get_model(id)["shape"]
+	if preview_restyle.is_valid():
+		base = preview_restyle.call(base.duplicate(true))
 	if livery == "" or not LIVERIES.has(livery):
 		return base
 	var out := base.duplicate(true)
