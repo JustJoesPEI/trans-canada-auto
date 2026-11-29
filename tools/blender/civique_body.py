@@ -42,14 +42,14 @@ ZB_PIL = 0.47 # the B pillar
 ZQ = 1.3 # the quarter window ends; the D pillar
 ZQ2 = 1.46 # the hatch glass starts on the side
 # The side windows: the door's, the quarter's, the hatch's round the corner.
-SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, 1.5)]
+SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
 # The pillar between the quarter window and the hatch glass: a band laid
 # across the side glass, sloping forward up it, parallel to the hatch (on
 # the real car the hatch's slope runs on into the window's back edge).
 # Its front edge: z at the belt, z at the top of the glass; where it ends
 # (the side glass ends under it: behind it the pillar is body to the
 # hatch, as on Joe's photos of the real car).
-D_PILLAR = (1.4, 1.15, 1.51)
+D_PILLAR = (1.77, 1.17, None) # Joe's line: from the window's top back corner down to the belt by the tail lamp
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -667,21 +667,40 @@ for front in (True, False):
 # The D pillar laid across the side glass (see D_PILLAR), in the paint,
 # edged in the same black trim.
 for s in (-1.0, 1.0):
-	zb_, zt_, zend = D_PILLAR
+	zb_, zt_, _ = D_PILLAR
+	NQ = 3 if PARKED else 8 # strips across the pillar (a parked car's are few)
+	NR = 5 if PARKED else 10 # and up it
 	ylo, yhi = 0.83, 1.27
+
+	def glass_end(y):
+		# Where the side glass ends at height y: its top edge comes down
+		# with the hatch, so the higher the row, the further forward.
+		lo, hi = 1.0, ZD - 0.03
+		if section(hi)[8][1] >= y:
+			return hi
+		for _ in range(30):
+			mid = (lo + hi) * 0.5
+			if section(mid)[8][1] >= y:
+				lo = mid
+			else:
+				hi = mid
+		return lo
 	rows = []
 	bm2 = bmesh.new()
-	for i in range(11):
-		yy = lerp(ylo, yhi, i / 10.0)
-		zf = lerp(zb_, zt_, i / 10.0)
+	for i in range(NR + 1):
+		yy = lerp(ylo, yhi, i / float(NR))
+		zf = lerp(zb_, zt_, i / float(NR))
+		zend = max(zf + 0.01, glass_end(yy) + 0.01)
 		row = []
-		for zz in (zf - 0.008, zf, zend, zend + 0.004):
+		# Across: the black edge along the glass, then the pillar in eight
+		# strips so it follows the corner's curve instead of cutting into it.
+		for zz in [zf - 0.008] + [lerp(zf, zend, q / float(NQ)) for q in range(NQ + 1)]:
 			c, n = on_side(zz, yy, 0.0, s)
-			row.append(bm2.verts.new(c + n * 0.005))
+			row.append(bm2.verts.new(c + n * 0.006))
 		rows.append((row, n))
 	faces_paint, faces_trim = [], []
-	for i in range(10):
-		for k in range(3):
+	for i in range(NR):
+		for k in range(NQ + 1):
 			f = bm2.faces.new((rows[i][0][k], rows[i][0][k + 1], rows[i + 1][0][k + 1], rows[i + 1][0][k]))
 			f.normal_update()
 			if f.normal.x * s < 0:
@@ -829,7 +848,9 @@ for o, part, col in parts:
 		ids = []
 		for v in f.verts:
 			ids.append(len(out["verts"]) // 3)
-			n = f.normal
+			# Painted pieces (the pillar laid on the side) shade smooth like
+			# the body under them; trim and lamps keep their crisp faces.
+			n = v.normal if part == 'paint' else f.normal
 			out["verts"] += [v.co.x, v.co.y, v.co.z]
 			out["normals"] += [n.x, n.y, n.z]
 		out["indices"] += ids
