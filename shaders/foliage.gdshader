@@ -25,8 +25,12 @@ void fragment() {
 	float near = 1.0 - smoothstep(0.03, 0.12, px);
 	// Two crossed 2D noises stand in for a 3D one.
 	float clump = d_noise(wpos.xy * 2.2 + wpos.z * 0.7) * 0.5 + d_noise(wpos.zy * 2.2 + wpos.x * 0.7 + 7.0) * 0.5;
-	float leaves = d_noise(wpos.xy * 9.0 + wpos.z * 3.0) * 0.5 + d_noise(wpos.zy * 9.0 - wpos.x * 3.0) * 0.5;
-	float m = mix(clump, clump * 0.6 + leaves * 0.4, near);
+	float m = clump;
+	// The leaves only show up close: worked out only there (W10).
+	if (near > 0.0) {
+		float leaves = d_noise(wpos.xy * 9.0 + wpos.z * 3.0) * 0.5 + d_noise(wpos.zy * 9.0 - wpos.x * 3.0) * 0.5;
+		m = mix(clump, clump * 0.6 + leaves * 0.4, near);
+	}
 	vec3 c = COLOR.rgb * (0.6 + 0.65 * m);
 	ALBEDO = c;
 	ROUGHNESS = 0.85;

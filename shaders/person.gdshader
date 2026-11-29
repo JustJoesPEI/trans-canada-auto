@@ -120,7 +120,8 @@ void fragment() {
 	}
 
 	float folds = d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4;
-	float weave = d_noise(rest.xy * 260.0 + rest.z * 140.0);
+	// The weave is High's only (gfx_detail): not worked out on Low.
+	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) : 0.0;
 	vec3 c = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
 	ALBEDO = c;
 	float matte = COLOR.a;
