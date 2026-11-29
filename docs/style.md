@@ -137,6 +137,15 @@ other series' look.
   material: the game's own screenshots in its own light (not inked or
   halftoned), laid out like the province's guide, with brochure headings
   in plate green and a caption that ends on the honest line.
+- **Keep that series' loading-screen grammar** (Joe, 2026-11-29), so the
+  riff reads at a glance: tilted, overlapping pieces on a dark ground, the
+  plate as the centrepiece, a tall poster (a rack card from the visitor
+  centre's stand), and big bold captions in boxes (ink on sticker gold,
+  Anton). The pieces are the tourist office's: glossy prints, postcards,
+  a clipping from the visitor guide, a torn-off corner of the visitor map,
+  the guide lying open. Someone who's played that series should laugh at
+  the layout, someone from the Island at the brochure. No copied art, no
+  look-alike of its typeface. All drawn by `tools/make_branding.py`.
 - **The licence plate is the logo.** "TRANS-CANADA AUTO" where the
   province goes, the edition in the middle, "PRINCE EDDIE ISLAND" along
   the bottom, the TCA sticker. Keep it everywhere the name appears.
