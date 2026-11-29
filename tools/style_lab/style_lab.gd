@@ -486,3 +486,54 @@ func _treat(car: Car) -> void:
 				mi.set_surface_override_material(si, FolkCar.material("glass"))
 			elif m == paint:
 				mi.set_surface_override_material(si, FolkCar.paint_material(car.paint))
+
+
+## Close-ups, one picture each: faces and full figures of four people, and
+## each car from the front and the back, for every option, lit from the
+## front three-quarters so the details show.
+func _closeups(out: String) -> void:
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized() # toward the sun, on the ground
+	var face_dir := toward.rotated(0.6)
+	var cam_dir := toward.rotated(0.15)
+	var yaw_for := func(f: Vector2) -> float: return atan2(-f.x, -f.y)
+	var at := Vector3(0.0, 0.0, 2.0)
+	var looks := _cast()
+	var names := {0: "jacket", 1: "flannel", 4: "officer", 5: "paramedic"}
+	for opt: String in ["now", "a", "b", "c"]:
+		FolkBody_opts(PEOPLE3.get(opt, {}))
+		for i: int in names:
+			var m := _person(looks[i], opt != "now", at, yaw_for.call(face_dir))
+			var h := float(looks[i].get("height", 1.75)) / 1.75
+			var head := (1.68 if opt == "now" else 1.64) * h
+			var cd := Vector3(cam_dir.x, 0.0, cam_dir.y)
+			_look_at(at + cd * 0.62 + Vector3(0, head + 0.02, 0), at + Vector3(0, head - 0.01, 0), 30.0)
+			await _shot("%s/person_%s_%s_face.png" % [out, opt, names[i]], 5)
+			_look_at(at + cd * 3.1 + Vector3(0, 1.05, 0), at + Vector3(0, 0.92 * h, 0), 36.0)
+			await _shot("%s/person_%s_%s_full.png" % [out, opt, names[i]], 3)
+			m.free()
+	for opt: String in ["now", "a", "b"]:
+		for pair: Array in CARS3:
+			var id: String = pair[1] if opt in ["now", "b"] else pair[0]
+			var car := _car3(id, opt, 0)
+			_stage.add_child(car)
+			car.position = at
+			car.rotation.y = yaw_for.call(face_dir)
+			if car is Car:
+				(car as Car).set_physics_process(false)
+				(car as Car)._animate(0.0)
+				if opt == "b":
+					_treat(car as Car)
+			var f3 := Vector3(face_dir.x, 0.0, face_dir.y)
+			var side := Vector3(-face_dir.y, 0.0, face_dir.x)
+			_look_at(at + f3 * 4.6 + side * 2.6 + Vector3(0, 1.35, 0), at + Vector3(0, 0.75, 0) + f3 * 0.3, 40.0)
+			await _shot("%s/car_%s_%s_front.png" % [out, opt, pair[0]], 5)
+			_look_at(at - f3 * 4.8 + side * 2.4 + Vector3(0, 1.5, 0), at + Vector3(0, 0.75, 0) - f3 * 0.3, 40.0)
+			await _shot("%s/car_%s_%s_rear.png" % [out, opt, pair[0]], 3)
+			if pair[0] == "cruiser_r":
+				_look_at(at + side * 4.2 + f3 * 0.6 + Vector3(0, 1.0, 0), at + Vector3(0, 0.75, 0) + f3 * 0.4, 38.0)
+				await _shot("%s/car_%s_%s_side.png" % [out, opt, pair[0]], 3)
+			car.free()
+			await process_frame
+	CarModels.preview_restyle = Callable()
+	CarBuilder.preview_style = {}
