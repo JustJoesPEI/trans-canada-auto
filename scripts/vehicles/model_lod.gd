@@ -101,33 +101,171 @@ const HARD_EDGE_MERGE := 91.0
 ## welded) and those LODs are used for it. They can give a box corner its
 ## neighbour's normal, UV or colour, which only shows where the renderer
 ## has already judged the shape to be under a pixel off.
+##
+## A surface on bones (a car's body with its doors, CarBuilder._split_doors)
+## is simplified a bone at a time (_bone_lods): shut, a door's edge sits
+## right on the body's, and simplified together they'd be welded, so the
+## door would drag a spike or a sheet of the body round with it as it
+## opened.
 static func _with_lods(im: ImporterMesh) -> ImporterMesh:
-	im.generate_lods(MERGE_ANGLE, 25.0, [])
-	var stuck: Array[int] = []
+	var skinned := {}
+	var plain := ImporterMesh.new()
 	for si in im.get_surface_count():
-		if im.get_surface_lod_count(si) == 0 and _importer_tris(im, si) > LOD_MIN:
+		var arrays := im.get_surface_arrays(si)
+		var groups := _bone_groups(arrays)
+		if groups.size() > 1:
+			skinned[si] = groups
+	if skinned.is_empty():
+		im.generate_lods(MERGE_ANGLE, 25.0, [])
+	else:
+		# Only the surfaces off the bones go through the simplifier whole.
+		for si in im.get_surface_count():
+			if not skinned.has(si):
+				plain.add_surface(im.get_surface_primitive_type(si), im.get_surface_arrays(si), [], {}, null, "", im.get_surface_format(si))
+		plain.generate_lods(MERGE_ANGLE, 25.0, [])
+	var stuck: Array[int] = []
+	var p := 0
+	var plain_at := {}
+	for si in im.get_surface_count():
+		if skinned.has(si):
+			continue
+		var src := im if skinned.is_empty() else plain
+		var at := si if skinned.is_empty() else p
+		plain_at[si] = at
+		p += 1
+		if src.get_surface_lod_count(at) == 0 and _importer_tris(src, at) > LOD_MIN:
 			stuck.append(si)
-	if stuck.is_empty():
+	if stuck.is_empty() and skinned.is_empty():
 		return im
 	var out := ImporterMesh.new()
 	for si in im.get_surface_count():
 		var arrays := im.get_surface_arrays(si)
-		var src := im
-		var at := si
-		if stuck.has(si):
-			var shape := []
-			shape.resize(Mesh.ARRAY_MAX)
-			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
-				shape[k] = arrays[k]
-			src = ImporterMesh.new()
-			src.add_surface(im.get_surface_primitive_type(si), shape)
-			src.generate_lods(HARD_EDGE_MERGE, 25.0, [])
-			at = 0
 		var lods := {}
-		for l in src.get_surface_lod_count(at):
-			lods[src.get_surface_lod_size(at, l)] = src.get_surface_lod_indices(at, l)
+		if skinned.has(si):
+			lods = _bone_lods(im.get_surface_primitive_type(si), arrays, skinned[si])
+		else:
+			var src := im if skinned.is_empty() else plain
+			var at: int = plain_at[si]
+			if stuck.has(si):
+				src = _shape_lods(im.get_surface_primitive_type(si), arrays)
+				at = 0
+			for l in src.get_surface_lod_count(at):
+				lods[src.get_surface_lod_size(at, l)] = src.get_surface_lod_indices(at, l)
 		out.add_surface(im.get_surface_primitive_type(si), arrays, [], lods, im.get_surface_material(si), im.get_surface_name(si), im.get_surface_format(si))
 	return out
+
+
+## The retry for a stuck surface: simplified from its shape alone, its
+## right-angled corners welded.
+static func _shape_lods(prim: int, arrays: Array) -> ImporterMesh:
+	var shape := []
+	shape.resize(Mesh.ARRAY_MAX)
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		shape[k] = arrays[k]
+	var src := ImporterMesh.new()
+	src.add_surface(prim, shape)
+	src.generate_lods(HARD_EDGE_MERGE, 25.0, [])
+	return src
+
+
+## A surface's triangles by the bone their first corner is on ({bone:
+## indices}); {} if it has no bones. (Every corner of a triangle is on the
+## same bone: CarBuilder cuts along the doors' edges.)
+static func _bone_groups(arrays: Array) -> Dictionary:
+	if arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_INDEX] == null:
+		return {}
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var per := bones.size() / maxi(1, (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	var groups := {}
+	for t in range(0, idx.size(), 3):
+		var b := bones[idx[t] * per]
+		if not groups.has(b):
+			groups[b] = PackedInt32Array()
+		var g: PackedInt32Array = groups[b]
+		g.append(idx[t])
+		g.append(idx[t + 1])
+		g.append(idx[t + 2])
+		groups[b] = g
+	return groups
+
+
+## The arrays cut down to the corners `idx` uses, reindexed, and where
+## each new corner came from: [arrays, PackedInt32Array].
+static func _only(arrays: Array, idx: PackedInt32Array) -> Array:
+	var n := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var to := PackedInt32Array()
+	to.resize(n)
+	to.fill(-1)
+	var back := PackedInt32Array()
+	var nidx := PackedInt32Array()
+	nidx.resize(idx.size())
+	for i in idx.size():
+		var v := idx[i]
+		if to[v] < 0:
+			to[v] = back.size()
+			back.append(v)
+		nidx[i] = to[v]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for k in Mesh.ARRAY_MAX:
+		var a = arrays[k]
+		if a == null or k == Mesh.ARRAY_INDEX:
+			continue
+		var per: int = a.size() / n
+		var na = a.duplicate()
+		na.resize(back.size() * per)
+		for j in back.size():
+			for c in per:
+				na[j * per + c] = a[back[j] * per + c]
+		out[k] = na
+	out[Mesh.ARRAY_INDEX] = nidx
+	return [out, back]
+
+
+## LODs for a surface on bones, each bone's triangles simplified on their
+## own (their edges where they meet another bone's held still, as any open
+## edge is) and put back together a level at a time: at each level of the
+## biggest piece (the body), each other piece at its simplest level that's
+## no further off.
+static func _bone_lods(prim: int, arrays: Array, groups: Dictionary) -> Dictionary:
+	var main := -1
+	for b: int in groups:
+		if main < 0 or (groups[b] as PackedInt32Array).size() > (groups[main] as PackedInt32Array).size():
+			main = b
+	# Each bone's levels as [[size, indices], ...], its full detail first.
+	var levels := {}
+	for b: int in groups:
+		# Only its own corners: Godot welds any two corners in the arrays
+		# that sit together, used or not.
+		var part := _only(arrays, groups[b])
+		var back: PackedInt32Array = part[1]
+		var src := ImporterMesh.new()
+		src.add_surface(prim, part[0])
+		src.generate_lods(MERGE_ANGLE, 25.0, [])
+		if src.get_surface_lod_count(0) == 0 and (groups[b] as PackedInt32Array).size() / 3 > LOD_MIN:
+			src = _shape_lods(prim, part[0])
+		var list := [[0.0, groups[b]]]
+		for l in src.get_surface_lod_count(0):
+			var li := src.get_surface_lod_indices(0, l)
+			for i in li.size():
+				li[i] = back[li[i]]
+			list.append([src.get_surface_lod_size(0, l), li])
+		levels[b] = list
+	var lods := {}
+	for m in range(1, (levels[main] as Array).size()):
+		var size: float = levels[main][m][0]
+		var idx := PackedInt32Array(levels[main][m][1])
+		for b: int in levels:
+			if b == main:
+				continue
+			var pick: Array = levels[b][0]
+			for lv: Array in levels[b]:
+				if float(lv[0]) <= size:
+					pick = lv
+			idx.append_array(pick[1])
+		lods[size] = idx
+	return lods
 
 
 static func _importer_tris(im: ImporterMesh, si: int) -> int:

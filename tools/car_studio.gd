@@ -14,6 +14,8 @@ extends SceneTree
 ##       [--dirt=0.6]  (mud on it, 0 to 1, as off the pavement)
 ##       [--sway=-3,0]  (the body's sway, Car._sway_body: lean and dip in
 ##       degrees, + right side up and nose up; -3 is a hard left corner)
+##       [--doors=1]  (both front doors open, 0 to 1, Car.set_door;
+##       --lod=4 as Low's mesh LOD threshold, 2 Medium, 1 High)
 ##       [--crane=slew,boom,reach,rope]  (a crane truck's crane out: degrees,
 ##       degrees, 0..1, metres)
 ##
@@ -166,6 +168,13 @@ func _run() -> void:
 			# nose up) on its sway (Car._sway_body), as in a corner or braking.
 			var sw := (_args["sway"] as String).split_floats(",")
 			car.pose_sway(deg_to_rad(sw[0]), deg_to_rad(sw[1] if sw.size() > 1 else 0.0))
+		if _args.has("doors"):
+			# Both front doors open this far (0..1), as getting in (Car.set_door).
+			var da := float(_args["doors"])
+			# How hard the automatic LODs bite (Graphics: 4 Low, 2 Medium, 1 High).
+			root.mesh_lod_threshold = float(_args.get("lod", "1.0"))
+			car.set_door(-1.0, da)
+			car.set_door(1.0, da)
 		if _args.has("crane") and car.tool is CraneTool:
 			# The crane working: legs down, then slew, boom (degrees), reach
 			# (0..1) and rope (m).
