@@ -44,6 +44,9 @@ var paint := MeshKit.new()
 var docks := MeshKit.new()
 var dock_faces := PackedVector3Array()
 
+## The painted signs' spots (SignSpots): the sandwich boards' come from it too.
+var _spots: SignSpots
+
 static var _hoods: Array = [] ## [centre (ground), radius, yards profile]
 static var _hoods_ready := false
 static var _hoods_lock := Mutex.new()
@@ -56,6 +59,7 @@ func _init(owner: StreetProps) -> void:
 
 
 func build() -> void:
+	_spots = SignSpots.new(self)
 	_osm_points()
 	_areas()
 	_yards()
@@ -63,6 +67,7 @@ func build() -> void:
 	_schools()
 	_store_lots()
 	_mailbox_banks()
+	_spots.build()
 	if not ChunkBuilder.server_build():
 		_lot_curbs()
 		_minor_ways()
@@ -913,7 +918,12 @@ func _sidewalk_boards() -> void:
 		if e.walk(1) <= 0.0 and e.walk(-1) <= 0.0:
 			continue
 		if props.net.clear_of_roads(p, 0.6) and not _near_building(p, 0.3):
-			_put("sandwich_board", p, -n)
+			# Most get a painted board for what they are (SignSpots.board).
+			var art := _spots.board(b, rng)
+			if art != "":
+				_sign_point("art", p, -n, {"art": art})
+			else:
+				_put("sandwich_board", p, -n)
 
 
 ## A flower bed: OSM's flower beds, and its small gardens (the beds in

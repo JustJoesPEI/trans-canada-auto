@@ -1,0 +1,2211 @@
+{
+ "_comment": "Drawn by tools/make_sign_art.py: don't edit by hand. w, h: the face in metres; base: its bottom above the ground; page: the sheet it's on (textures/signs/art/<page>.png); uv: its face there (left, top, right, bottom); white: the sheet's white square the posts are drawn from; where: the spots it goes (scripts/world/sign_spots.gd).",
+ "pothole": {
+  "name": "Pothole ahead",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road"
+  ],
+  "w": 0.75,
+  "h": 0.806,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.14062,
+   0.77035,
+   0.25781,
+   0.89535
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "foxes": {
+  "name": "Foxes",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_edge"
+  ],
+  "w": 0.75,
+  "h": 1.041,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.78906,
+   0.41424,
+   0.90625,
+   0.57558
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "roundabout": {
+  "name": "Roundabout",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "roundabout"
+  ],
+  "w": 0.75,
+  "h": 0.978,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.00781,
+   0.6032,
+   0.125,
+   0.75484
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "tractors": {
+  "name": "Tractors",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_edge",
+   "farm_road"
+  ],
+  "w": 0.75,
+  "h": 0.869,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.83594,
+   0.6032,
+   0.95312,
+   0.73789
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "roadwork": {
+  "name": "Road work ahead",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road"
+  ],
+  "w": 0.75,
+  "h": 0.869,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.70312,
+   0.6032,
+   0.82031,
+   0.73789
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "bump": {
+  "name": "Bump",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road"
+  ],
+  "w": 0.75,
+  "h": 0.869,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.4375,
+   0.6032,
+   0.55469,
+   0.73789
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "uneven": {
+  "name": "Uneven pavement",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road"
+  ],
+  "w": 0.75,
+  "h": 0.869,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.00781,
+   0.77035,
+   0.125,
+   0.90504
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "lane_closed": {
+  "name": "Lane closed",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_major"
+  ],
+  "w": 0.75,
+  "h": 0.869,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.57031,
+   0.6032,
+   0.6875,
+   0.73789
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "local_only": {
+  "name": "Local traffic only",
+  "group": "Road signs",
+  "mount": "post2",
+  "where": [
+   "road"
+  ],
+  "w": 1.1,
+  "h": 0.913,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.25,
+   0.6032,
+   0.42188,
+   0.74467
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "max50": {
+  "name": "Speed limit, work zone",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_major"
+  ],
+  "w": 0.6,
+  "h": 0.919,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.14062,
+   0.6032,
+   0.23438,
+   0.74564
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "weight": {
+  "name": "Weight restrictions",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_edge",
+   "farm_road"
+  ],
+  "w": 0.75,
+  "h": 0.616,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.73438,
+   0.77035,
+   0.85156,
+   0.86579
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "guide": {
+  "name": "Highway guide, east",
+  "group": "Road signs",
+  "mount": "post2",
+  "where": [
+   "road_major"
+  ],
+  "w": 2.4,
+  "h": 1.119,
+  "base": 2.0,
+  "page": "road",
+  "uv": [
+   0.00781,
+   0.41424,
+   0.38281,
+   0.58769
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "guide_west": {
+  "name": "Highway guide, west",
+  "group": "Road signs",
+  "mount": "post2",
+  "where": [
+   "road_major"
+  ],
+  "w": 2.4,
+  "h": 1.119,
+  "base": 2.0,
+  "page": "road",
+  "uv": [
+   0.39844,
+   0.41424,
+   0.77344,
+   0.58769
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "hospital": {
+  "name": "Hospital",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "hospital"
+  ],
+  "w": 0.75,
+  "h": 0.631,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.60156,
+   0.77035,
+   0.71875,
+   0.86822
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "services": {
+  "name": "Gas, food, lodging",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "road_major"
+  ],
+  "w": 0.9,
+  "h": 0.706,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.27344,
+   0.77035,
+   0.41406,
+   0.87984
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "parking": {
+  "name": "Two-hour parking",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown"
+  ],
+  "w": 0.45,
+  "h": 0.675,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.51562,
+   0.77035,
+   0.58594,
+   0.875
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "noparking": {
+  "name": "No parking",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown"
+  ],
+  "w": 0.45,
+  "h": 0.675,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.42969,
+   0.77035,
+   0.5,
+   0.875
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "snowroute": {
+  "name": "Snow route",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown"
+  ],
+  "w": 0.5,
+  "h": 0.534,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.86719,
+   0.77035,
+   0.94531,
+   0.8532
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "payapp": {
+  "name": "Pay by app",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown"
+  ],
+  "w": 0.45,
+  "h": 0.453,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.09375,
+   0.92054,
+   0.16406,
+   0.99079
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "loading": {
+  "name": "Loading zone",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown"
+  ],
+  "w": 0.45,
+  "h": 0.431,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.17969,
+   0.92054,
+   0.25,
+   0.9874
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "idling": {
+  "name": "No idling",
+  "group": "Road signs",
+  "mount": "post",
+  "where": [
+   "downtown",
+   "brand:Tim Hardly's"
+  ],
+  "w": 0.45,
+  "h": 0.453,
+  "base": 1.5,
+  "page": "road",
+  "uv": [
+   0.00781,
+   0.92054,
+   0.07812,
+   0.99079
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "devnotice": {
+  "name": "Development notice",
+  "group": "Notices",
+  "mount": "wood2",
+  "where": [
+   "lot"
+  ],
+  "w": 2.0,
+  "h": 1.244,
+  "base": 0.9,
+  "page": "road",
+  "uv": [
+   0.03906,
+   0.00775,
+   0.35156,
+   0.20058
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "clinicsite": {
+  "name": "Future walk-in clinic",
+  "group": "Notices",
+  "mount": "wood2",
+  "where": [
+   "lot"
+  ],
+  "w": 2.0,
+  "h": 1.156,
+  "base": 0.9,
+  "page": "road",
+  "uv": [
+   0.39844,
+   0.21609,
+   0.71094,
+   0.39535
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "funding": {
+  "name": "Infrastructure dollars at work",
+  "group": "Notices",
+  "mount": "post2",
+  "where": [
+   "road_major"
+  ],
+  "w": 3.0,
+  "h": 1.473,
+  "base": 1.2,
+  "page": "road",
+  "uv": [
+   0.00781,
+   0.21609,
+   0.38281,
+   0.39874
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "treeremoval": {
+  "name": "Tree removal",
+  "group": "Notices",
+  "mount": "wood2",
+  "where": [
+   "lot"
+  ],
+  "w": 1.6,
+  "h": 1.2,
+  "base": 0.9,
+  "page": "road",
+  "uv": [
+   0.36719,
+   0.00775,
+   0.61719,
+   0.1938
+  ],
+  "white": [
+   0.01562,
+   0.0155
+  ]
+ },
+ "consult": {
+  "name": "Have your say",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster"
+  ],
+  "w": 0.43,
+  "h": 0.58,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.25684,
+   0.89392,
+   0.32422,
+   0.98655
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "legion": {
+  "name": "Veterans' hall",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "hall"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.33594,
+   0.18127,
+   0.64844,
+   0.34192
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "rink": {
+  "name": "Community rink",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "rink"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.00781,
+   0.53007,
+   0.32031,
+   0.69072
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "firehall": {
+  "name": "Wee-Woo Brigade fire hall",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "fire_station"
+  ],
+  "w": 2.0,
+  "h": 0.997,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.00781,
+   0.70447,
+   0.32031,
+   0.84149
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "makedo": {
+  "name": "Make-Do Lodge",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "brand:Make-Do Lodge"
+  ],
+  "w": 2.0,
+  "h": 0.997,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.33594,
+   0.70447,
+   0.64844,
+   0.84149
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "takeout": {
+  "name": "Seasonal takeout",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "takeout"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.33594,
+   0.53007,
+   0.64844,
+   0.69072
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "bingo": {
+  "name": "Bingo hall",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "hall"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.03906,
+   0.00687,
+   0.35156,
+   0.16753
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "truckmonth": {
+  "name": "Dodgy truck month",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "brand:Dodgy"
+  ],
+  "w": 2.0,
+  "h": 0.997,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.00781,
+   0.85524,
+   0.32031,
+   0.99227
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "novacancy": {
+  "name": "Motel, no vacancy",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "motel"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.33594,
+   0.35567,
+   0.64844,
+   0.51632
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "carwash": {
+  "name": "Car wash",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "car_wash"
+  ],
+  "w": 2.0,
+  "h": 0.997,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.66406,
+   0.53007,
+   0.97656,
+   0.6671
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "nursing": {
+  "name": "Long-term care",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "nursing_home"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.66406,
+   0.35567,
+   0.97656,
+   0.51632
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "meeting": {
+  "name": "Community hall meeting",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "hall"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.66406,
+   0.18127,
+   0.97656,
+   0.34192
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "church": {
+  "name": "Strawberry social",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "church"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.00781,
+   0.18127,
+   0.32031,
+   0.34192
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "burnpermit": {
+  "name": "Burn permits",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "fire_station"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.36719,
+   0.00687,
+   0.67969,
+   0.16753
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "minorhockey": {
+  "name": "Minor hockey sign-up",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "rink"
+  ],
+  "w": 2.0,
+  "h": 1.169,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.00781,
+   0.35567,
+   0.32031,
+   0.51632
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "tradeins": {
+  "name": "Used car trade-ins",
+  "group": "Letter boards",
+  "mount": "cabinet",
+  "where": [
+   "dealer"
+  ],
+  "w": 2.0,
+  "h": 0.997,
+  "base": 1.0,
+  "page": "boards",
+  "uv": [
+   0.66406,
+   0.70447,
+   0.97656,
+   0.84149
+  ],
+  "white": [
+   0.01562,
+   0.01375
+  ]
+ },
+ "oysters": {
+  "name": "Oyster bar",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:restaurant"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.44531,
+   0.45369,
+   0.53906,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "barber": {
+  "name": "Barber",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:hairdresser",
+   "board:shop"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.58594,
+   0.26544,
+   0.67969,
+   0.41235
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "tires": {
+  "name": "Tire swaps",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:garage"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.55469,
+   0.45369,
+   0.64844,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "trivia": {
+  "name": "Pub trivia",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:bar"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.66406,
+   0.45369,
+   0.75781,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "chowder": {
+  "name": "Soup of the day",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:cafe",
+   "board:restaurant"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.69531,
+   0.26544,
+   0.78906,
+   0.41235
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "lobstersupper": {
+  "name": "Lobster supper",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:restaurant"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.33594,
+   0.45369,
+   0.42969,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "karaoke": {
+  "name": "Karaoke night",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:bar"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.22656,
+   0.45369,
+   0.32031,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "atm": {
+  "name": "ATM inside",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:convenience"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.47656,
+   0.26544,
+   0.57031,
+   0.41235
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "inspection": {
+  "name": "Inspection stickers",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:garage"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.11719,
+   0.45369,
+   0.21094,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "flushot": {
+  "name": "Flu shots",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:pharmacy"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.80469,
+   0.26544,
+   0.89844,
+   0.41235
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "fudge": {
+  "name": "Potato fudge",
+  "group": "Chalkboards",
+  "mount": "aframe",
+  "where": [
+   "board:shop",
+   "board:cafe"
+  ],
+  "w": 0.6,
+  "h": 0.922,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.00781,
+   0.45369,
+   0.10156,
+   0.6006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "strawberries": {
+  "name": "Strawberries",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.675,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.21094,
+   0.54776,
+   0.39844,
+   0.70896
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "potatoes": {
+  "name": "Potatoes, honour box",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.637,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.41406,
+   0.54776,
+   0.60156,
+   0.7
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "yardsale": {
+  "name": "Yard sale",
+  "group": "Hand-painted",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 1.2,
+  "h": 0.7,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.00781,
+   0.35672,
+   0.19531,
+   0.52388
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "firewood": {
+  "name": "Firewood",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.772,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.42969,
+   0.01194,
+   0.61719,
+   0.19627
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "hay": {
+  "name": "Hay for sale",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.678,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.00781,
+   0.54776,
+   0.19531,
+   0.7097
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "eggs": {
+  "name": "Fresh eggs",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.737,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.63281,
+   0.01194,
+   0.82031,
+   0.18806
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "corn": {
+  "name": "Sweet corn",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.691,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.47656,
+   0.35672,
+   0.66406,
+   0.52164
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "lobster": {
+  "name": "Lobster off the boat",
+  "group": "Hand-painted",
+  "mount": "wood2",
+  "where": [
+   "farm"
+  ],
+  "w": 1.2,
+  "h": 0.681,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.67969,
+   0.35672,
+   0.86719,
+   0.5194
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "blue": {
+  "name": "Vote Blue",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.14062,
+   0.73358,
+   0.23438,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "red": {
+  "name": "Vote Red",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.11719,
+   0.89179,
+   0.21094,
+   0.98582
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "orange": {
+  "name": "Vote Orange",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.00781,
+   0.89179,
+   0.10156,
+   0.98582
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "fixroad": {
+  "name": "Whoever fixes the road",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.25,
+   0.73358,
+   0.34375,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "kids": {
+  "name": "Drive like your kids live here",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.46875,
+   0.73358,
+   0.5625,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "nosixstorey": {
+  "name": "No to the six-storey",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.57812,
+   0.73358,
+   0.67188,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "nurses": {
+  "name": "We support our nurses",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.79688,
+   0.73358,
+   0.89062,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "grad": {
+  "name": "Graduation",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.35938,
+   0.73358,
+   0.45312,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "notforsale": {
+  "name": "Not for sale",
+  "group": "Lawn signs",
+  "mount": "lawn",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.6,
+  "h": 0.394,
+  "base": 0.25,
+  "page": "yards",
+  "uv": [
+   0.6875,
+   0.73358,
+   0.78125,
+   0.82761
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "sold": {
+  "name": "Sold, sight unseen",
+  "group": "Real estate",
+  "mount": "realty",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.75,
+  "h": 0.697,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.34375,
+   0.35672,
+   0.46094,
+   0.52313
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "forrent": {
+  "name": "For rent",
+  "group": "Real estate",
+  "mount": "realty",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.75,
+  "h": 0.562,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.75,
+   0.54776,
+   0.86719,
+   0.68209
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "openhouse": {
+  "name": "Open house",
+  "group": "Real estate",
+  "mount": "realty",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.75,
+  "h": 0.697,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.21094,
+   0.35672,
+   0.32812,
+   0.52313
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "buildinglot": {
+  "name": "Building lot",
+  "group": "Real estate",
+  "mount": "realty",
+  "where": [
+   "lot",
+   "farm"
+  ],
+  "w": 0.75,
+  "h": 0.562,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.61719,
+   0.54776,
+   0.73438,
+   0.68209
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "studio": {
+  "name": "Studio for rent",
+  "group": "Real estate",
+  "mount": "realty",
+  "where": [
+   "lawn"
+  ],
+  "w": 0.75,
+  "h": 0.562,
+  "base": 0.55,
+  "page": "yards",
+  "uv": [
+   0.00781,
+   0.73358,
+   0.125,
+   0.86791
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "condos": {
+  "name": "Coming soon, condos",
+  "group": "Real estate",
+  "mount": "post2",
+  "where": [
+   "lot"
+  ],
+  "w": 2.6,
+  "h": 1.456,
+  "base": 1.0,
+  "page": "yards",
+  "uv": [
+   0.03906,
+   0.01194,
+   0.41406,
+   0.33284
+  ],
+  "white": [
+   0.01562,
+   0.02388
+  ]
+ },
+ "gas_wants": {
+  "name": "Wants prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Wants"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.30469,
+   0.67361,
+   0.58594,
+   0.99306
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_shamrock_farm": {
+  "name": "Shamrock Farm prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Shamrock Farm"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.30469,
+   0.34028,
+   0.58594,
+   0.65972
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_ervin_s": {
+  "name": "Ervin's prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Ervin's"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.33594,
+   0.00694,
+   0.61719,
+   0.32639
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_exo": {
+  "name": "Exo prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Exo"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.63281,
+   0.00694,
+   0.91406,
+   0.32639
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_petro_north": {
+  "name": "Petro-North prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Petro-North"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.00781,
+   0.34028,
+   0.28906,
+   0.65972
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_ultrasea": {
+  "name": "Ultrasea prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Ultrasea"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.00781,
+   0.67361,
+   0.28906,
+   0.99306
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_clam": {
+  "name": "Clam prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Clam"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.03906,
+   0.00694,
+   0.32031,
+   0.32639
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "gas_square_q": {
+  "name": "Square Q prices",
+  "group": "Gas prices",
+  "mount": "pylon",
+  "where": [
+   "brand:Square Q"
+  ],
+  "w": 1.8,
+  "h": 2.3,
+  "base": 2.2,
+  "page": "gas",
+  "uv": [
+   0.60156,
+   0.34028,
+   0.88281,
+   0.65972
+  ],
+  "white": [
+   0.01562,
+   0.01389
+  ]
+ },
+ "timhardly": {
+  "name": "Tim Hardly's drive-thru",
+  "group": "Shops",
+  "mount": "pylon",
+  "where": [
+   "brand:Tim Hardly's"
+  ],
+  "w": 1.3,
+  "h": 1.516,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.03906,
+   0.00797,
+   0.24219,
+   0.2495
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "closing": {
+  "name": "Closing sale banner",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "shopfront"
+  ],
+  "w": 3.0,
+  "h": 0.906,
+  "base": 3.0,
+  "page": "street",
+  "uv": [
+   0.00781,
+   0.76245,
+   0.38281,
+   0.87799
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "newmgmt": {
+  "name": "Under new management",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "shopfront"
+  ],
+  "w": 2.6,
+  "h": 0.884,
+  "base": 3.0,
+  "page": "street",
+  "uv": [
+   0.00781,
+   0.61653,
+   0.38281,
+   0.74651
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "potholerepair": {
+  "name": "Pothole damage",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "garage_wall"
+  ],
+  "w": 2.6,
+  "h": 0.785,
+  "base": 3.0,
+  "page": "street",
+  "uv": [
+   0.39844,
+   0.76245,
+   0.77344,
+   0.87799
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "walkin": {
+  "name": "Walk-in clinic door",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "pharmacy_wall"
+  ],
+  "w": 0.95,
+  "h": 1.297,
+  "base": 0.0,
+  "page": "street",
+  "uv": [
+   0.25781,
+   0.00797,
+   0.40625,
+   0.21464
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "financing": {
+  "name": "Dodgy 0% financing",
+  "group": "Shops",
+  "mount": "banner2",
+  "where": [
+   "brand:Dodgy"
+  ],
+  "w": 3.0,
+  "h": 0.961,
+  "base": 0.9,
+  "page": "street",
+  "uv": [
+   0.39844,
+   0.61653,
+   0.77344,
+   0.73904
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "mapletire": {
+  "name": "Maple Tire flyer sale",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "brand:Maple Tire"
+  ],
+  "w": 0.9,
+  "h": 1.181,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.42188,
+   0.00797,
+   0.5625,
+   0.19622
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "timhiring": {
+  "name": "Tim Hardly's now hiring",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "brand:Tim Hardly's"
+  ],
+  "w": 0.9,
+  "h": 1.181,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.57812,
+   0.00797,
+   0.71875,
+   0.19622
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "grocerypotatoes": {
+  "name": "Local potatoes",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "grocery_wall"
+  ],
+  "w": 0.9,
+  "h": 1.081,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.16406,
+   0.26544,
+   0.30469,
+   0.43775
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "bankrates": {
+  "name": "Mortgage rates",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "bank_wall"
+  ],
+  "w": 0.9,
+  "h": 1.081,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.73438,
+   0.00797,
+   0.875,
+   0.18028
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "lotto": {
+  "name": "Lotto Most",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "convenience_wall"
+  ],
+  "w": 0.9,
+  "h": 1.081,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.32031,
+   0.26544,
+   0.46094,
+   0.43775
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "closedseason": {
+  "name": "Closed for the season",
+  "group": "Shops",
+  "mount": "wall",
+  "where": [
+   "takeout_wall"
+  ],
+  "w": 0.9,
+  "h": 1.081,
+  "base": 1.0,
+  "page": "street",
+  "uv": [
+   0.00781,
+   0.26544,
+   0.14844,
+   0.43775
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "cat": {
+  "name": "Missing cat",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster"
+  ],
+  "w": 0.43,
+  "h": 0.611,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.78906,
+   0.76245,
+   0.85645,
+   0.86006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "room": {
+  "name": "Room for rent",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster",
+   "grocery_wall"
+  ],
+  "w": 0.43,
+  "h": 0.611,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.17383,
+   0.89392,
+   0.24121,
+   0.99153
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "kitchen": {
+  "name": "Kitchen party",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster"
+  ],
+  "w": 0.43,
+  "h": 0.611,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.00781,
+   0.89392,
+   0.0752,
+   0.99153
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "ring": {
+  "name": "Lost wedding ring",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster"
+  ],
+  "w": 0.43,
+  "h": 0.611,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.09082,
+   0.89392,
+   0.1582,
+   0.99153
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ },
+ "daycare": {
+  "name": "Daycare spaces",
+  "group": "Posters",
+  "mount": "wall",
+  "where": [
+   "poster"
+  ],
+  "w": 0.43,
+  "h": 0.611,
+  "base": 1.3,
+  "page": "street",
+  "uv": [
+   0.87207,
+   0.76245,
+   0.93945,
+   0.86006
+  ],
+  "white": [
+   0.01562,
+   0.01594
+  ]
+ }
+}

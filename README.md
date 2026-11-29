@@ -393,6 +393,26 @@ gossip is faster." They're drawn by `tools/make_branding.py` (`TOURISM`
 there) and put up with `tools/place_billboards.py --tourism`
 (`TOURISM_BOARDS` there says which board goes by which place).
 
+**Painted signs** stand all over town, a hundred of them drawn by
+`tools/make_sign_art.py` (SVG through Inkscape into
+`textures/signs/art/`, listed in `data/sign_art.json`): warning signs out
+of downtown with a line on the tab plate, parking and snow-route signs at
+downtown's curbs, posters on downtown walls, letter boards outside the
+fire halls, rinks, halls, churches, motels, car washes, long-term care
+homes and dealers, each gas station's prices in its brand's colours, Tim
+Hardly's drive-thru board, posters in the windows of pharmacies, grocery
+stores, banks, corner stores and garages, chalkboards on downtown's
+sidewalks for what each place is, farm-stand signs by the fields,
+development notices on the empty lots by the main roads, and election,
+real estate and yard sale signs on a few front lawns
+(`scripts/world/sign_spots.gd` picks each spot, seeded so it's the same
+every time). Each is one mesh and one draw call, and their pictures are
+packed onto five sheets by kind, so a street of them costs a material per
+sheet (`scripts/world/sign_art.gd`).
+A `sign=art` point in the map editor puts one by hand: set "art" to its
+name in `data/sign_art.json`. `tools/sign_art_check.gd` builds the town
+and says how many of each went up and where.
+
 **Billboards take turns.** Every ad billboard changes to its next ad every
 10 seconds, neighbours out of step: a brand's board goes round all of that
 brand's billboards (every ad named like it up to `_bb_`), and a tourism

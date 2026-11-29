@@ -89,6 +89,12 @@ hundred:
         godot --rendering-driver vulkan --resolution 960x540 --fixed-fps 60 --path . \
         --script res://tools/view_budget.gd -- --graphics=low --why
 
+The painted signs round town (road signs, letter boards, chalkboards, lawn
+signs, posters) are drawn by `tools/make_sign_art.py` (needs Inkscape)
+onto five sheets in `textures/signs/art/`; `scripts/world/sign_spots.gd`
+picks their spots, and `tools/sign_art_check.gd` builds the town and says
+how many of each went up and where.
+
 After changing how streets are built, `tools/audit_shapes.gd` lists
 folded curbs, corners left sharp, stubs, divided-road forks and
 underpasses (with coordinates for `tools/shot.sh`); `tools/audit_roads.gd`

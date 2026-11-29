@@ -11,6 +11,7 @@ extends RefCounted
 ##
 ## Road signs: speed_limit, stop, yield, no_parking, one_way, do_not_enter,
 ## school_zone, pedestrian, parking, street_name, custom.
+## Painted signs: art (tag "art" names one in data/sign_art.json; see SignArt).
 ## Business signs: pylon (a tall pole sign; height1 sets its top panel,
 ## and up to 11 more hang under it with text2, colour2, text_colour2,
 ## height2, then text3...),
@@ -19,7 +20,7 @@ extends RefCounted
 
 const KINDS := ["speed_limit", "stop", "yield", "no_parking", "one_way", "do_not_enter",
 	"school_zone", "pedestrian", "parking", "street_name", "custom",
-	"pylon", "monument", "wall_sign", "billboard", "sandwich_board"]
+	"pylon", "monument", "wall_sign", "billboard", "sandwich_board", "art"]
 ## Default text for the kinds that have some.
 const DEFAULT_TEXT := {"speed_limit": "50", "stop": "STOP", "street_name": "Street Name", "custom": "SIGN",
 	"pylon": "BUSINESS", "monument": "BUSINESS", "wall_sign": "BUSINESS", "billboard": "YOUR AD HERE"}
@@ -83,6 +84,8 @@ func _sign(kind: String, p: StreetData.MapPoint) -> Node3D:
 	var w := str(t.get("width", "0")).to_float()
 	var h := str(t.get("height", "0")).to_float()
 	match kind:
+		"art":
+			SignArt.build(holder, str(t.get("art", "")))
 		"speed_limit":
 			_post(holder, 2.6, 0.04)
 			_box(holder, Vector3(0.62, 0.78, 0.02), Vector3(0, 2.2, 0.05), BLACK)
