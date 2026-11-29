@@ -1,0 +1,433 @@
+# Style lab (preview only): the Hanaka Civique hatch, placed by hand.
+#
+#   python3 -I tools/style_lab/blender/hatch_eg.py OUT.json
+#
+# After Joe's reference (a 1992-95 three-door hatch). Every number below is
+# a placed point, not a rule: the body's sections station by station,
+# where the glass goes on each (the hatch glass wraps round the back
+# corners, a thin pillar between it and the quarter window), and the
+# parts laid on it (lamps, the door strip, mirrors, handles, the plate).
+# The body is a cage with its sharp lines creased, subdivided twice; the
+# parts are bevelled blocks. Car space: x right, y up, the nose toward -z,
+# metres. Writes the format diecast_car.gd's _shell_from() reads.
+import json
+import math
+import os
+import sys
+
+sys.path.insert(0, os.environ.get('BPY_PATH', '/tmp/bpyenv/lib'))
+import bpy  # bmesh is only importable once bpy is
+import bmesh
+from mathutils import Vector, Matrix
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hatch_body.json'
+
+FRONT, REAR = -1.95, 2.12
+FA, RA, R = -1.2, 1.37, 0.29
+ARCH = R + 0.035
+ZA, ZB, ZC, ZD = -0.86, -0.16, 1.6, 2.04 # windscreen foot, top; roof end; hatch foot
+ZB_PIL = 0.47 # the B pillar
+ZQ = 1.3 # the quarter window ends; the D pillar
+ZQ2 = 1.46 # the hatch glass starts on the side
+
+GLASS = (0.11, 0.13, 0.15, 0.9)
+BLACK = (0.035, 0.035, 0.04, 1.0)
+RED = (0.78, 0.07, 0.05, 1.0)
+AMBER = (0.98, 0.55, 0.12, 1.0)
+CLEAR = (0.86, 0.88, 0.9, 1.0)
+WHITE = (1.0, 1.0, 1.0, 1.0)
+
+
+def key(pts, z):
+	"""Piecewise-linear through hand-placed (z, value) keys, eased."""
+	if z <= pts[0][0]:
+		return pts[0][1]
+	for (z0, a), (z1, b) in zip(pts, pts[1:]):
+		if z <= z1:
+			t = (z - z0) / (z1 - z0)
+			t = t * t * (3 - 2 * t)
+			return a + (b - a) * t
+	return pts[-1][1]
+
+
+# Half width of the body (the widest point of the side).
+W = [(FRONT, 0.66), (-1.88, 0.76), (-1.72, 0.82), (-1.4, 0.845), (1.5, 0.845), (1.9, 0.835), (2.04, 0.81), (REAR, 0.76)]
+# The bottom of the body: deep bumpers at the ends, the sill between.
+YB = [(FRONT, 0.3), (-1.9, 0.16), (-1.6, 0.15), (-1.52, 0.2), (1.66, 0.2), (1.72, 0.15), (2.05, 0.15), (REAR, 0.26)]
+# The shoulder: the bonnet's edge at the front, the waistline, the hatch's foot.
+YS = [(FRONT, 0.56), (-1.88, 0.62), (-1.6, 0.68), (-1.2, 0.73), (ZA, 0.77), (0.0, 0.795), (1.0, 0.815), (1.6, 0.82), (ZD, 0.81), (2.08, 0.78), (REAR, 0.7)]
+# The roofline over the cabin: up the windscreen, along, down the hatch.
+ROOF = [(ZA, 0.8), (-0.62, 0.99), (-0.38, 1.17), (ZB, 1.3), (0.4, 1.335), (1.3, 1.325), (ZC, 1.3), (1.75, 1.18), (1.92, 0.98), (ZD, 0.83)]
+# Half width of the roof's flat top.
+WT = [(ZA, 0.66), (ZB, 0.6), (1.2, 0.6), (ZC, 0.61), (ZD, 0.7)]
+# The character line on the side (where the strip runs).
+LINE_Y = 0.5
+
+
+def arch_y(z):
+	y = 0.0
+	for az in (FA, RA):
+		d = z - az
+		if abs(d) < ARCH:
+			y = max(y, R + math.sqrt(ARCH * ARCH - d * d))
+	return y
+
+
+def cabin(z):
+	"""0 outside the cabin, 1 where it's full height."""
+	if z <= ZA or z >= ZD:
+		return 0.0
+	return 1.0
+
+
+def section(z):
+	"""Twelve points from the underside's middle round the right side to
+	the roof's middle, and their names."""
+	w = key(W, z)
+	yb = max(key(YB, z), min(arch_y(z), key(YS, z) - 0.22))
+	ys = key(YS, z)
+	tuck = 0.05
+	pts = [
+		(0.0, yb + 0.01, 'under'),
+		(w - 0.09, yb, 'under'),
+		(w - tuck, yb + 0.025, 'rocker'),
+		(w - 0.012, max(yb + 0.12, min(LINE_Y - 0.12, ys - 0.2)), 'lower'),
+		(w + 0.006, max(yb + 0.15, min(LINE_Y, ys - 0.12)), 'line'),
+		(w - 0.004, ys - 0.06, 'upper'),
+		(w - 0.03, ys, 'shoulder'),
+	]
+	if cabin(z) > 0.0:
+		roof = key(ROOF, z)
+		wt = key(WT, z)
+		h = roof - ys
+		pts += [
+			(w - 0.055, ys + 0.012, 'glass_low'),
+			(wt + 0.035, roof - min(0.07, h * 0.3), 'glass_high'),
+			(wt, roof - min(0.022, h * 0.1), 'roof_edge'),
+			(wt * 0.55, roof + 0.012, 'roof'),
+			(0.0, roof + 0.016, 'roof'),
+		]
+	else:
+		# The bonnet (or the boot's top): from the shoulder across, crowned.
+		hw = w - 0.03
+		pts += [
+			(hw - 0.03, ys + 0.006, 'deck'),
+			(hw * 0.72, ys + 0.016, 'deck'),
+			(hw * 0.45, ys + 0.022, 'deck'),
+			(hw * 0.2, ys + 0.025, 'deck'),
+			(0.0, ys + 0.026, 'deck'),
+		]
+	return pts
+
+
+def glass_kind(z, seg):
+	"""What the face between point seg and seg + 1 is at z: glass, black
+	(the B pillar's trim), or paint."""
+	if cabin(z) == 0.0:
+		return 'paint'
+	if seg == 7: # the side band, from the waist to the top of the glass
+		if ZA + 0.18 < z < ZB_PIL - 0.025:
+			return 'glass'
+		if ZB_PIL - 0.025 <= z <= ZB_PIL + 0.035:
+			return 'black'
+		if ZB_PIL + 0.035 < z < ZQ:
+			return 'glass'
+		if ZQ2 < z < ZD - 0.03:
+			return 'glass' # the hatch glass, round the corner
+		return 'paint'
+	if seg in (8, 9, 10):
+		if ZA + 0.06 < z < ZB - 0.04:
+			return 'glass' # the windscreen
+		if ZC + 0.03 < z < ZD - 0.03:
+			return 'glass' # the hatch
+		return 'paint'
+	return 'paint'
+
+
+# The stations: close at the ends, the arches and every glass edge.
+zs = set()
+z = FRONT
+while z < REAR:
+	zs.add(round(z, 4))
+	z += 0.12
+for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
+		ZA, ZA + 0.06, ZA + 0.18, ZB - 0.04, ZB, ZB_PIL - 0.025, ZB_PIL + 0.035, ZQ, ZQ2, ZC, ZC + 0.03,
+		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
+	zs.add(round(v, 4))
+for az in (FA, RA):
+	for i in range(11):
+		zs.add(round(az - ARCH + 2 * ARCH * i / 10.0, 4))
+zs = sorted(v for v in zs if FRONT <= v <= REAR)
+# The cabin starts and ends on a station either side of ZA and ZD: put the
+# collapsed (deck) section just outside and the cabin one just inside.
+rings = []
+for z in zs:
+	zz = z
+	if abs(z - ZA) < 1e-6:
+		zz = ZA + 0.001
+	if abs(z - ZD) < 1e-6:
+		zz = ZD - 0.001
+	half = section(zz)
+	ring = [(x, y, z, tag) for x, y, tag in half]
+	rings.append(ring)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+bm = bmesh.new()
+part_l = bm.faces.layers.int.new('part')
+col_l = [bm.faces.layers.float.new('c%d' % k) for k in range(4)]
+PARTS = ['paint', 'glass', 'satin', 'lens', 'chrome', 'rubber']
+
+
+def set_face(f, part, col):
+	f[part_l] = PARTS.index(part)
+	for k in range(4):
+		f[col_l[k]] = col[k]
+
+
+crease_pairs = []
+grid = []
+for ring in rings:
+	row = []
+	n = len(ring)
+	# Right half, then the left half mirrored back (skipping the centre points).
+	for x, y, z, tag in ring:
+		row.append((bm.verts.new((x, y, z)), tag))
+	for i in range(n - 2, 0, -1):
+		x, y, z, tag = ring[i]
+		row.append((bm.verts.new((-x, y, z)), tag))
+	grid.append(row)
+np_ = len(grid[0])
+half_n = len(rings[0])
+SHARP = {'rocker', 'shoulder', 'glass_low', 'glass_high', 'line'}
+for r in range(len(grid) - 1):
+	za, zb = rings[r][0][2], rings[r + 1][0][2]
+	zm = (za + zb) * 0.5
+	for i in range(np_):
+		j = (i + 1) % np_
+		a, ta = grid[r][i]
+		b, tb = grid[r + 1][i]
+		c, _ = grid[r + 1][j]
+		d, _ = grid[r][j]
+		f = bm.faces.new((a, b, c, d))
+		# Which segment of the half-section this is (mirrored on the left).
+		seg = i if i < half_n - 1 else (np_ - 1 - i)
+		kind = glass_kind(zm, seg)
+		if kind == 'glass':
+			set_face(f, 'glass', GLASS)
+		elif kind == 'black':
+			set_face(f, 'satin', BLACK)
+		elif seg == 0:
+			set_face(f, 'satin', (0.06, 0.06, 0.065, 1.0))
+		else:
+			set_face(f, 'paint', WHITE)
+		if ta in SHARP and grid[r + 1][i][1] in SHARP:
+			crease_pairs.append((a, b, 0.85 if ta == 'line' else 1.0))
+# The nose and the tail: one face each.
+for r, flip in ((0, True), (len(grid) - 1, False)):
+	vs = [v for v, _ in grid[r]]
+	if flip:
+		vs = list(reversed(vs))
+	f = bm.faces.new(vs)
+	set_face(f, 'paint', WHITE)
+	for i in range(np_):
+		crease_pairs.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 0.7))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+cl = bm.edges.layers.float.new('crease_edge')
+for a, b, w in crease_pairs:
+	if a.is_valid and b.is_valid:
+		e = bm.edges.get((a, b))
+		if e is not None:
+			e[cl] = max(e[cl], w)
+for e in bm.edges:
+	if len(e.link_faces) == 2 and e.link_faces[0][part_l] != e.link_faces[1][part_l]:
+		e[cl] = 1.0
+me = bpy.data.meshes.new('body')
+bm.to_mesh(me)
+bm.free()
+body = bpy.data.objects.new('body', me)
+scene.collection.objects.link(body)
+sub = body.modifiers.new('s', 'SUBSURF')
+sub.levels = 2
+sub.render_levels = 2
+sub.use_creases = True
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.modifier_apply(modifier='s')
+
+
+# --- the parts laid on the body --------------------------------------------------------
+
+bpy.context.view_layer.update()
+_bvh_mesh = body.data
+
+
+def hit(origin, direction):
+	"""Where a ray from origin along direction meets the body's surface."""
+	ok, loc, nrm, _ = body.ray_cast(Vector(origin), Vector(direction).normalized(), distance=5.0)
+	return (loc, nrm) if ok else (Vector(origin), Vector(direction) * -1.0)
+
+
+def on_back(x, y, lift=0.0):
+	loc, n = hit((x, y, REAR + 1.0), (0, 0, -1))
+	return loc + n * lift, n
+
+
+def on_front(x, y, lift=0.0):
+	loc, n = hit((x, y, FRONT - 1.0), (0, 0, 1))
+	return loc + n * lift, n
+
+
+def on_side(z, y, lift=0.0, s=1.0):
+	loc, n = hit((s * 2.0, y, z), (-s, 0, 0))
+	return loc + n * lift, n
+
+
+def facing(n):
+	"""A rotation turning a block's +z face to look along n (upright)."""
+	n = Vector(n).normalized()
+	x = Vector((0, 1, 0)).cross(n)
+	if x.length < 1e-4:
+		x = Vector((1, 0, 0))
+	x.normalize()
+	y = n.cross(x).normalized()
+	return Matrix((x, y, n)).transposed().to_euler()
+
+def side_x(z, y):
+	"""The body's surface at (z, y) on the right."""
+	half = section(z if not abs(z - ZA) < 1e-6 else z + 0.001)
+	best = 0.0
+	for (x0, y0, _), (x1, y1, _) in zip(half[:7], half[1:7]):
+		if (y - y0) * (y - y1) <= 0 and abs(y1 - y0) > 1e-6:
+			best = max(best, x0 + (x1 - x0) * (y - y0) / (y1 - y0))
+	return best or key(W, z)
+
+
+parts = []
+
+
+def block(c, size, col, part, rot=(0, 0, 0), bevel=0.006):
+	"""A bevelled block: centre, full size, colour, part, rotation (radians, XYZ)."""
+	bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+	o = bpy.context.active_object
+	o.scale = size
+	bpy.ops.object.transform_apply(scale=True)
+	if bevel > 0:
+		m = o.modifiers.new('b', 'BEVEL')
+		m.width = bevel
+		m.segments = 2
+		bpy.ops.object.modifier_apply(modifier='b')
+	o.rotation_euler = rot
+	o.location = c
+	bpy.ops.object.transform_apply(location=True, rotation=True)
+	parts.append((o, part, col))
+	return o
+
+
+for s in (-1.0, 1.0):
+	# Headlamps: wide, low, following the corner; a clear lens on a grey
+	# reflector; an amber corner light round the side.
+	for x, wid, col in ((0.42, 0.3, CLEAR), (0.64, 0.12, AMBER)):
+		c, n = on_front(s * x, 0.6)
+		block(c + n * 0.008, (wid, 0.085, 0.03), col, 'lens', facing(n))
+		block(c - n * 0.004, (wid + 0.014, 0.096, 0.03), (0.45, 0.45, 0.47, 1.0), 'chrome', facing(n))
+	# Tail lamps: across the back under the hatch glass and round onto the
+	# sides: red, an amber band, a white reversing lamp inboard.
+	for x, wid, col, y, h in ((0.55, 0.34, RED, 0.74, 0.1), (0.6, 0.24, AMBER, 0.675, 0.028), (0.31, 0.1, CLEAR, 0.74, 0.1)):
+		c, n = on_back(s * x, y)
+		block(c + n * 0.006, (wid, h, 0.03), col, 'lens', facing(n))
+	for zz in (1.95, 2.02):
+		c, n = on_side(zz, 0.74, 0.0, s)
+		block(c + n * 0.006, (0.075, 0.1, 0.03), RED, 'lens', facing(n))
+	# The door strip, black, along the character line; the door's seams;
+	# the handle; the mirror.
+	zl0, zl1 = FA + ARCH + 0.06, RA - ARCH - 0.06
+	steps = 10
+	for i in range(steps):
+		za_ = zl0 + (zl1 - zl0) * i / steps
+		zb_ = zl0 + (zl1 - zl0) * (i + 1) / steps
+		c, n = on_side((za_ + zb_) * 0.5, LINE_Y, 0.0, s)
+		block(c + n * 0.008, (zb_ - za_ + 0.004, 0.04, 0.02), BLACK, 'satin', facing(n), 0.0)
+	for zz in (ZA - 0.02, ZB_PIL + 0.005):
+		top = key(YS, zz) - 0.02
+		bot = max(key(YB, zz), arch_y(zz)) + 0.04
+		for i in range(6):
+			y0 = bot + (top - bot) * i / 6
+			y1 = bot + (top - bot) * (i + 1) / 6
+			c, n = on_side(zz, (y0 + y1) * 0.5, 0.0, s)
+			block(c + n * 0.002, (0.007, y1 - y0 + 0.003, 0.004), BLACK, 'satin', facing(n), 0.0)
+	c, n = on_side(0.3, 0.71, 0.0, s)
+	block(c + n * 0.008, (0.11, 0.022, 0.018), BLACK, 'satin', facing(n), 0.005)
+	mz = ZA + 0.22
+	c, n = on_side(mz, key(YS, mz) + 0.02, 0.0, s)
+	block(c + Vector((s * 0.06, 0.08, 0)), (0.1, 0.085, 0.05), BLACK, 'satin', (0, 0, -s * 0.1), 0.015)
+	block(c + Vector((s * 0.015, 0.03, 0.01)), (0.05, 0.05, 0.04), BLACK, 'satin', bevel=0.008)
+	c, n = on_side(FRONT + 0.26, 0.52, 0.0, s)
+	block(c + n * 0.004, (0.07, 0.03, 0.012), AMBER, 'lens', facing(n), 0.004)
+# The grille: a slot between the lamps; the bumper's intake under it, its
+# slats; the badge.
+c, n = on_front(0.0, 0.6)
+block(c + n * 0.002, (0.46, 0.05, 0.03), BLACK, 'satin', facing(n))
+block(c + n * 0.016, (0.06, 0.034, 0.012), (0.85, 0.85, 0.83, 1.0), 'chrome', facing(n), 0.004)
+c, n = on_front(0.0, 0.34)
+block(c + n * 0.002, (0.82, 0.09, 0.03), BLACK, 'satin', facing(n))
+for i in range(3):
+	block(c + n * 0.018 + Vector((0, -0.025 + 0.025 * i, 0)), (0.8, 0.006, 0.008), (0.12, 0.12, 0.13, 1.0), 'satin', facing(n), 0.0)
+# The plate's recess on the panel between the tail lamps, the rear wiper,
+# the exhaust.
+pc, pn = on_back(0.0, 0.56)
+block(pc + pn * 0.002, (0.4, 0.14, 0.03), BLACK, 'satin', facing(pn))
+block(pc + pn * 0.018, (0.34, 0.11, 0.006), (0.92, 0.92, 0.88, 1.0), 'lens', facing(pn), 0.002)
+wc, wn = hit((0.1, 2.5, 1.9), (0, -1, 0.3))
+block(wc + wn * 0.01, (0.36, 0.016, 0.02), BLACK, 'satin', (0.85, 0, 0.3), 0.004)
+block((-0.42, 0.17, REAR - 0.1), (0.06, 0.06, 0.18), (0.25, 0.25, 0.26, 1.0), 'chrome', bevel=0.02)
+PLATE = [pc.y, pc.z + 0.022]
+
+# --- export -----------------------------------------------------------------------------
+
+out = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": [], "plate": PLATE}
+bm = bmesh.new()
+bm.from_mesh(body.data)
+bmesh.ops.triangulate(bm, faces=bm.faces)
+bm.normal_update()
+pl = bm.faces.layers.int['part']
+cls = [bm.faces.layers.float['c%d' % k] for k in range(4)]
+bm.verts.index_update()
+vmap = {}
+for f in bm.faces:
+	p = f[pl]
+	ids = []
+	for v in f.verts:
+		k = (v.index, p)
+		if k not in vmap:
+			ns = [lf.normal for lf in v.link_faces if lf[pl] == p]
+			n = Vector((0, 0, 0))
+			for x in ns:
+				n += x
+			n = n.normalized() if n.length > 0 else v.normal
+			vmap[k] = len(out["verts"]) // 3
+			out["verts"] += [v.co.x, v.co.y, v.co.z]
+			out["normals"] += [n.x, n.y, n.z]
+		ids.append(vmap[k])
+	out["indices"] += ids
+	out["parts"].append(PARTS[p])
+	out["colors"] += [f[cls[k]] for k in range(4)]
+bm.free()
+for o, part, col in parts:
+	bm = bmesh.new()
+	bm.from_mesh(o.data)
+	bmesh.ops.triangulate(bm, faces=bm.faces)
+	bm.normal_update()
+	for f in bm.faces:
+		ids = []
+		for v in f.verts:
+			ids.append(len(out["verts"]) // 3)
+			n = f.normal
+			out["verts"] += [v.co.x, v.co.y, v.co.z]
+			out["normals"] += [n.x, n.y, n.z]
+		out["indices"] += ids
+		out["parts"].append(part)
+		out["colors"] += list(col)
+	bm.free()
+json.dump(out, open(OUT, 'w'))
+print('hatch: %d triangles' % (len(out["indices"]) // 3))

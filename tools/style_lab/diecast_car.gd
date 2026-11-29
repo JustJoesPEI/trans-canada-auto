@@ -21,6 +21,18 @@ extends RefCounted
 ## wheels shared.
 
 const MODELS := {
+	# The hatch again, placed by hand in Blender (blender/hatch_eg.py): the
+	# body, its glass and every part on it come from there; the wheels, the
+	# interior and the plate's lettering from here.
+	"hatchhand": {
+		"name": "Hanaka Civique hatch", "badge": "CIVIQUE", "plate": "MUD 51", "colours": ["#c9cbcc", "#7d1f22", "#2b4a6b", "#2a2b2e"],
+		"handmade": "res://tools/style_lab/blender/hatch_eg.json",
+		"front": -1.95, "rear": 2.12, "fa": -1.2, "ra": 1.37, "R": 0.29, "tw": 0.185, "yb": 0.17,
+		"w": [[-1.95, 0.8], [-1.6, 0.84], [-1.0, 0.845], [1.0, 0.845], [1.8, 0.845], [2.12, 0.83]],
+		"deck": [[-1.95, 0.6], [-0.86, 0.77], [0.0, 0.8], [2.12, 0.86]], "line": 0.5, "corner": [0.3, 0.12],
+		"cab": {"za": -0.86, "zb": -0.16, "zc": 1.46, "zd": 2.03, "roof": 1.33, "wt": 0.6, "b": 0.47},
+		"doors": 2, "seat": [-0.37, 0.42, 0.1], "rims": "hubcap",
+	},
 	# The Hanaka Civique hatch, after the 1992-95 three-door on Joe's
 	# reference: 4.07 m long, 1.70 m wide, 1.34 m tall, a 2.57 m wheelbase.
 	# A long flat roof to a raked hatch over a wide back window, tail lamps
@@ -807,6 +819,16 @@ func _disc(kit: MeshKit, c: Vector3, n: Vector3, r: float, col: Color, segs := 2
 func _build() -> Dictionary:
 	for n: String in ["paint", "deco", "chrome", "satin", "glass", "lens", "rubber", "print"]:
 		_kit(n)
+	if spec.has("handmade"):
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(spec["handmade"]))
+		_shell_from(spec["handmade"])
+		var pl: Array = d.get("plate", [0.6, _rear()])
+		spec["_rear_plate"] = Vector2(pl[0], float(pl[1]) - 0.0165)
+		spec["front_plate"] = false
+		var pk: MeshKit = k["print"]
+		_text(pk, str(spec["plate"]), Vector3(0, float(pl[0]) - 0.006, float(pl[1]) + 0.004), Basis.IDENTITY, 0.062, Color(0.08, 0.14, 0.34))
+		_text(pk, "PRINCE EDWARD ISLAND", Vector3(0, float(pl[0]) + 0.035, float(pl[1]) + 0.004), Basis.IDENTITY, 0.014, Color(0.6, 0.12, 0.1))
+		return _finish_build()
 	_shell()
 	_arches()
 	_seams()
@@ -824,6 +846,10 @@ func _build() -> Dictionary:
 	_details()
 	_definition()
 	_lettering()
+	return _finish_build()
+
+
+func _finish_build() -> Dictionary:
 	var body := ModelLod.finish_kits([[k["paint"], paint_material(Color.WHITE)], [k["deco"], paint_material(Color.WHITE)], [k["chrome"], material("chrome")],
 		[k["satin"], material("satin")], [k["glass"], material("glass")], [k["lens"], material("lens")], [k["rubber"], material("rubber")],
 		[k["print"], material("print")]])
