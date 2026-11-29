@@ -1,0 +1,172 @@
+extends SceneTree
+## Pictures of the interface over the real town, for checking a change to
+## how it looks (HudStyle and the screens that use it): the HUD on foot and
+## with a waypoint set and the wanted level up, the phone's home screen and
+## apps, the town map, the vehicle wheel, the paint meter, the title menu
+## and its pages (Settings, Controls, Credits), the boxes it asks with, the
+## character creator, and the jail page. The town loads once (a few minutes
+## drawing in software), then each picture takes a few seconds.
+##
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
+##       godot --rendering-driver vulkan --resolution 1920x1080 --path . \
+##       --script res://tools/ui_shot.gd -- [--dir=/tmp/tca-shots] [--only=hud,phone,...]
+##
+## Saves ui_<name>.png in --dir (default TCA_SHOT_DIR, else /tmp/tca-shots).
+## In software each frame takes seconds at 1920 x 1080: `--graphics=low`
+## (Graphics) makes it a little quicker.
+## --only takes the groups: hud, phone, map, wheel, menu, creator, jail.
+
+var _dir := "/tmp/tca-shots"
+var _only: Array = []
+var _main: Node
+var _hud: Hud
+var _menu: Node
+
+
+func _initialize() -> void:
+	if OS.get_environment("TCA_SHOT_DIR") != "":
+		_dir = OS.get_environment("TCA_SHOT_DIR")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--dir="):
+			_dir = a.trim_prefix("--dir=")
+		elif a.begins_with("--only="):
+			_only = Array(a.trim_prefix("--only=").split(","))
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_run.call_deferred()
+
+
+func _want(group: String) -> bool:
+	return _only.is_empty() or _only.has(group)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(name: String, frames := 4) -> void:
+	await _frames(frames)
+	var path := _dir.path_join("ui_%s.png" % name)
+	root.get_texture().get_image().save_png(path)
+	print("UI shot %s" % path)
+
+
+func _run() -> void:
+	_menu = root.get_node_or_null("TitleMenu")
+	if _menu != null:
+		_menu.set("_open", false)
+		_menu.set("_started", true)
+		(_menu.get("_layer") as CanvasLayer).visible = false
+		(_menu.get("_loading") as Control).visible = false
+	var notes := root.get_node_or_null("FieldNotes")
+	if notes != null:
+		notes.process_mode = Node.PROCESS_MODE_DISABLED
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	current_scene = _main
+	await process_frame
+	var world := _main.get_node("World")
+	if not world.is_built:
+		await world.built
+	await _frames(30)
+	var player := _main.get_node("Player") as Node3D
+	# Held still, so the game doesn't set the HUD back each frame.
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	_hud = get_first_node_in_group("hud") as Hud
+
+	if _want("hud"):
+		_hud.set_prompt("E", "Get in")
+		_hud.show_title("You've arrived", "Victoria Row")
+		await _shot("hud_foot", 6)
+		var gps := Gps.find(self)
+		if gps != null:
+			gps.set_waypoint(player.global_position + Vector3(260, 0, -380), "Confederation Centre")
+		_hud.set_speed(48.0, "3")
+		_hud.set_prompt("", "")
+		root.get_node("Wanted").call("debug_set_level", 2)
+		await _shot("hud_wanted", 10)
+		_hud.set_crosshair(1.0)
+		_hud.set_weapon("The Islander", 12, 200)
+		_hud.set_paint(12, 200, -1.0, 2, false)
+		_hud.set_armour(2)
+		if _hud.combat != null:
+			_hud.combat.call("_on_hit", _main.get_node_or_null("Player"), 1)
+		await _shot("hud_combat", 6)
+		_hud.set_crosshair(0.0)
+		_hud.set_weapon("", 0, 0)
+		_hud.set_speed(-1.0)
+		root.get_node("Wanted").call("debug_set_level", 0)
+		await _frames(4)
+
+	var phone := Phone.find(self)
+	if _want("phone") and phone != null:
+		phone.open()
+		await _shot("phone_home")
+		for app in ["jobs", "spuddash", "garage", "kinbook"]:
+			phone.show_app(app)
+			await _shot("phone_" + app)
+		phone.close()
+		await _frames(2)
+
+	var map := WorldMap.find(self)
+	if _want("map") and map != null:
+		map.open()
+		await _shot("map", 8)
+		map.close()
+		await _frames(2)
+
+	var wheel: VehicleWheel = _main.get("vehicle_wheel")
+	if _want("wheel") and wheel != null:
+		wheel.entries = func() -> Array:
+			return [
+				{"id": "wipers", "title": "Wipers", "sub": "Off", "enabled": true},
+				{"id": "lights", "title": "Police lights", "sub": "", "enabled": true},
+				{"id": "hitch", "title": "Hitch the trailer", "sub": "Nothing behind", "enabled": false},
+				{"id": "seat", "title": "Switch seats", "sub": "", "enabled": true},
+				{"id": "phone", "title": "Phone", "sub": "", "enabled": true},
+				{"id": "map", "title": "Map", "sub": "", "enabled": true},
+			]
+		wheel.open()
+		wheel.pointed = 1
+		wheel.queue_redraw()
+		await _shot("wheel")
+		wheel.close(false)
+		await _frames(2)
+
+	if _want("menu") and _menu != null:
+		_menu.set("_started", true)
+		_menu.call("_show", false)
+		await _shot("menu")
+		for page in ["settings", "controls", "credits"]:
+			_menu.call("_settings_page", page)
+			await _shot("menu_" + page)
+		_menu.call("_settings_page", "")
+		var layer: CanvasLayer = _menu.get("_layer")
+		var box := ConfirmBox.ask(layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay", func() -> void: pass)
+		await _shot("menu_quit")
+		box.queue_free()
+		box = ConfirmBox.ask(layer, "Welcome to Sand Bar", "\n".join(_menu.get("WELCOME")), "Let's go", "Controls",
+			func() -> void: pass, Callable(), true)
+		await _shot("menu_welcome")
+		box.queue_free()
+		await _frames(2)
+
+	if _want("creator") and _menu != null:
+		_menu.call("_show", false)
+		_menu.call("_open_creator")
+		await _shot("creator", 8)
+		var creator: Control = _menu.get("_creator")
+		if creator != null:
+			creator.call("_close", false)
+		await _frames(2)
+
+	if _want("jail"):
+		if _menu != null:
+			_menu.call("_resume")
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+		root.get_node("Wanted").call("debug_set_level", 3)
+		await _frames(5)
+		root.get_node("Wanted").call("caught")
+		await _shot("jail_1", 4)
+		await _shot("jail_2", 6)
+	quit(0)

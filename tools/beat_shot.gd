@@ -25,13 +25,15 @@ const BEATS := [
 		"sub": "Eight pallets of shingles to the Maritime Megastore", "body": "On time. Nobody's writing home about it.", "stamp": "Signed for"}],
 ]
 
+## Where the pictures go (TCA_SHOT_DIR, else /tmp/tca-shots).
+var _dir := OS.get_environment("TCA_SHOT_DIR") if OS.get_environment("TCA_SHOT_DIR") != "" else "/tmp/tca-shots"
 var _card: BeatCard
 var _frame := 0
 var _i := 0
 
 
 func _initialize() -> void:
-	DirAccess.make_dir_recursive_absolute("/tmp/tca-shots")
+	DirAccess.make_dir_recursive_absolute(_dir)
 	var sky := ColorRect.new()
 	sky.color = Color(0.55, 0.7, 0.86)
 	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -73,7 +75,7 @@ func _process(_delta: float) -> bool:
 		_card._begin(b, false)
 	elif f == 36:
 		var img := root.get_texture().get_image()
-		var path := "/tmp/tca-shots/%s.png" % BEATS[_i][0]
+		var path := _dir.path_join("%s.png" % BEATS[_i][0])
 		img.save_png(path)
 		print("saved ", path)
 		_i += 1
