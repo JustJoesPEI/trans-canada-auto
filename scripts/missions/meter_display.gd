@@ -58,13 +58,13 @@ func _draw() -> void:
 	if seconds < 20.0:
 		colour = Color(1.0, 0.6, 0.2)
 	if seconds < 10.0:
-		colour = Color(1.0, 0.25, 0.2).lerp(Color(1, 0.75, 0.7), 0.5 + 0.5 * sin(_t * 12.0))
+		colour = HudStyle.WARN.lerp(HudStyle.PAPER, 0.5 + 0.5 * sin(_t * 12.0))
 	var s := maxi(0, ceili(seconds))
 	var text := "%d:%02d" % [s / 60, s % 60]
 	draw_string(font, Vector2(0, H - 24), text, HORIZONTAL_ALIGNMENT_CENTER, W, 70, colour)
 	if seconds <= 0.0:
 		# The red flag.
 		var flag := Rect2(24, 40, W - 48, 44)
-		draw_rect(flag, Color(0.85, 0.1, 0.08))
-		draw_string(font, Vector2(flag.position.x, flag.position.y + 36), "EXPIRED", HORIZONTAL_ALIGNMENT_CENTER, flag.size.x, 40, Color.WHITE)
+		draw_rect(flag, HudStyle.CLAY)
+		draw_string(font, Vector2(flag.position.x, flag.position.y + 36), "EXPIRED", HORIZONTAL_ALIGNMENT_CENTER, flag.size.x, 40, HudStyle.PAPER)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

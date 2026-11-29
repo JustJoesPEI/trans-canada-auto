@@ -32,8 +32,9 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel = PanelContainer.new()
-	var sb := HudStyle.panel(HudStyle.ACCENT)
-	sb.bg_color = Color(0.06, 0.07, 0.08, 0.86)
+	# An ink panel over the world, the brand's green down the side.
+	var sb := HudStyle.panel(HudStyle.PLATE)
+	sb.border_width_left = 5
 	sb.content_margin_left = 22
 	sb.content_margin_right = 22
 	sb.content_margin_top = 10
@@ -48,12 +49,12 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	_name = HudStyle.label(24, true, HudStyle.ACCENT, false)
+	_name = HudStyle.label(25, true, HudStyle.BUTTER, false)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_name)
 	_hint = HudStyle.label(15, false, HudStyle.DIM, false)
 	head.add_child(_hint)
-	_text = HudStyle.label(28, false, Color.WHITE)
+	_text = HudStyle.label(28, false, HudStyle.TEXT)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_text)
 	visible = false

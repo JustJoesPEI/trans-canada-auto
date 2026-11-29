@@ -126,11 +126,14 @@ func _run() -> void:
 				{"id": "phone", "title": "Phone", "sub": "", "enabled": true},
 				{"id": "map", "title": "Map", "sub": "", "enabled": true},
 			]
+		# Held open (it closes itself when the key isn't held).
+		wheel.process_mode = Node.PROCESS_MODE_DISABLED
 		wheel.open()
 		wheel.pointed = 1
 		wheel.queue_redraw()
 		await _shot("wheel")
 		wheel.close(false)
+		wheel.process_mode = Node.PROCESS_MODE_INHERIT
 		await _frames(2)
 
 	if _want("menu") and _menu != null:

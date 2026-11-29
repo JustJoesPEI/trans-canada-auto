@@ -12,12 +12,14 @@ signal again
 signal closed
 
 const W := 560.0 ## at 1080 px tall
-const PAPER := Color(0.96, 0.95, 0.9)
-const PRINT := Color(0.18, 0.2, 0.24)
-const FORM_BLUE := Color(0.2, 0.35, 0.6)
+## The palette (HudStyle): the province's form in harbour blue on paper,
+## printed in ink; a pass in field green, a fail in red clay.
+const PAPER := HudStyle.PAPER
+const PRINT := HudStyle.INK
+const FORM_BLUE := HudStyle.HARBOUR
 const INK := Notepad.INK
-const GREEN := Color(0.12, 0.55, 0.22)
-const RED := Color(0.8, 0.1, 0.08)
+const GREEN := HudStyle.FIELD
+const RED := HudStyle.CLAY
 
 var _d := {}
 var _t := -1.0

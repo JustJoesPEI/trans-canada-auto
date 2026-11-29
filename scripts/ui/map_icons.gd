@@ -1,19 +1,21 @@
 class_name MapIcons
 extends RefCounted
-## The little pictures for places on the map (WorldMap): a coloured disc
-## with a white glyph, drawn from a few shapes (no textures), plus the
+## The little pictures for places on the map (WorldMap): a disc in the
+## kind's colour with a paper rim and a paper glyph (ink on the light ones,
+## butter and gold), drawn from a few shapes (no textures), plus the
 ## waypoint pin and your arrow, which the minimap and the HUD's screen marker
 ## share. `k` scales everything (1 at 1600 x 900).
 
-const DARK := Color(0, 0, 0, 0.75)
+const DARK := Color(HudStyle.INK, 0.75)
 
 
 static func draw(ci: CanvasItem, kind: String, at: Vector2, k: float, font: Font) -> void:
 	var c := WorldMap.kind_colour(kind)
 	var r := 8.0 * k
-	ci.draw_circle(at, r + 1.6 * k, DARK)
+	ci.draw_circle(at, r + 2.4 * k, Color(HudStyle.INK, 0.35))
+	ci.draw_circle(at, r + 1.6 * k, HudStyle.PAPER)
 	ci.draw_circle(at, r, c)
-	var w := Color(1, 1, 1, 0.95)
+	var w := HudStyle.INK if c.get_luminance() > 0.6 else HudStyle.PAPER
 	var s := k
 	match kind:
 		"park":
@@ -111,9 +113,9 @@ static func pin(ci: CanvasItem, at: Vector2, k: float) -> void:
 		body.append(head + Vector2(cos(a), sin(a)) * 8.0 * k)
 	var outline := body.duplicate()
 	outline.append(body[0])
-	ci.draw_polyline(outline, Color(0, 0, 0, 0.85), 3.5 * k, true)
+	ci.draw_polyline(outline, HudStyle.WAYPOINT_EDGE, 3.5 * k, true)
 	ci.draw_colored_polygon(body, HudStyle.WAYPOINT)
-	ci.draw_circle(head, 3.0 * k, Color.WHITE)
+	ci.draw_circle(head, 3.0 * k, HudStyle.PAPER)
 
 
 ## You: an arrow at `at`, pointing `angle` (0 up).
@@ -124,7 +126,7 @@ static func arrow(ci: CanvasItem, at: Vector2, angle: float, k: float) -> void:
 		pts.append(at + q.rotated(angle) * k)
 	var outline := pts.duplicate()
 	outline.append(pts[0])
-	ci.draw_polyline(outline, Color(0, 0, 0, 0.85), 3.5 * k, true)
+	ci.draw_polyline(outline, HudStyle.INK, 3.5 * k, true)
 	ci.draw_colored_polygon(pts, HudStyle.ACCENT)
 
 

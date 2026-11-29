@@ -71,7 +71,7 @@ func setup(economy: Economy) -> void:
 	start(economy.jobs, economy.addresses, economy.world, economy.player, economy.hud)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("spuddash", "SpudDash", Color(0.85, 0.3, 0.3), _build_tab)
+		phone.add_app("spuddash", "SpudDash", HudStyle.BARN, _build_tab)
 
 
 ## The parts it needs, without the town (tools/spuddash_check.gd).

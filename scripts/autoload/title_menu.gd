@@ -75,6 +75,8 @@ var _version_taps := 0
 ## Holds the settings pages beside the buttons, scrolling when they're taller
 ## than the room left under the title art.
 var _settings: ScrollContainer
+## The paper card the pages are on.
+var _page_card: PanelContainer
 var _menu: Control
 var _character: Button
 var _creator: CharacterCreator
@@ -261,7 +263,7 @@ func _player() -> Node:
 ## Which page is up beside the buttons: "settings", "controls", "keys",
 ## "credits" or "" (none).
 func _settings_page(page: String) -> void:
-	_settings.visible = page != ""
+	_page_card.visible = page != ""
 	_game_settings.visible = page == "settings"
 	_controls_page.visible = page == "controls"
 	_keys.visible = page == "keys"
@@ -282,34 +284,32 @@ func _settings_page(page: String) -> void:
 ## A page's button: opens it, or closes it if it's the one up.
 func _toggle_page(page: String, shown: Control) -> void:
 	_info.text = ""
-	_settings_page("" if _settings.visible and shown.visible else page)
+	_settings_page("" if _page_card.visible and shown.visible else page)
 
 
 func _build_credits() -> VBoxContainer:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 6)
 	var lines := [
-		["Trans-Canada Auto", 22, true],
+		["Trans-Canada Auto", 34, true],
 		["%s. Made on Prince Edward Island." % ("Version " + BuildInfo.label() if BuildInfo.label()[0].is_valid_int() else BuildInfo.label().capitalize()), 19, false],
-		["Map", 22, true],
+		["Map", 28, true],
 		["Map data © OpenStreetMap contributors, under the Open Database License.", 19, false],
 		["Elevation, building heights and trees: Natural Resources Canada, HRDEM. Contains information licensed under the Open Government Licence – Canada.", 19, false],
-		["Sound and pictures", 22, true],
+		["Sound and pictures", 28, true],
 		["Engine recordings: Bryan Gold and Dramatic Cat, from the Sonniss #GameAudioGDC bundle.", 19, false],
 		["Bark texture: Poly Haven (polyhaven.com), CC0.", 19, false],
 		["Made with the Godot Engine (godotengine.org).", 19, false],
-		["The fine print", 22, true],
+		["The fine print", 28, true],
 		["Every business in the game is made up. Any likeness to a real one is a joke, and they know what they did.", 19, false],
 	]
 	for l: Array in lines:
-		var label := Label.new()
-		label.text = str(l[0])
+		var label := HudStyle.menu_heading(str(l[0]), int(l[1])) if bool(l[2]) else HudStyle.menu_label(str(l[0]), int(l[1]))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size = Vector2(560, 0)
-		label.add_theme_font_size_override("font_size", int(l[1]))
-		label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.0) if bool(l[2]) else Color(0.95, 0.92, 0.85))
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-		label.add_theme_constant_override("outline_size", 4)
+		if bool(l[2]) and page.get_child_count() > 0:
+			label.custom_minimum_size.y = 44
+			label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		page.add_child(label)
 	return page
 
@@ -448,7 +448,8 @@ func _build() -> void:
 	_layer.layer = 80
 	add_child(_layer)
 	_shade = ColorRect.new()
-	_shade.color = Color(0.04, 0.03, 0.055, 0.55)
+	# The town shows through, a little dimmed (the menu is over it).
+	_shade.color = Color(HudStyle.INK, 0.42)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(_shade)
@@ -456,6 +457,8 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 64)
+	# Paper cards and road-sign buttons (HudStyle).
+	margin.theme = HudStyle.menu_theme()
 	_layer.add_child(margin)
 	_menu = margin
 	var column := VBoxContainer.new()
@@ -479,13 +482,19 @@ func _build() -> void:
 	row.add_child(_panel)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# The pages are on a paper card (the brochure), beside the signs.
+	_page_card = PanelContainer.new()
+	_page_card.add_theme_stylebox_override("panel", HudStyle.paper_card(28))
+	_page_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_card.visible = false
+	row.add_child(_page_card)
 	_settings = ScrollContainer.new()
 	_settings.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings.follow_focus = true
-	_settings.visible = false
-	row.add_child(_settings)
-	var pages := VBoxContainer.new()
+	_page_card.add_child(_settings)
+	var pages := MarginContainer.new()
+	pages.add_theme_constant_override("margin_right", 14) # room for the scroll bar
 	_settings.add_child(pages)
 	_game_settings = GameSettingsPanel.new()
 	_game_settings.visible = false
@@ -519,19 +528,18 @@ func _build() -> void:
 		_button("Quit", func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",
 				get_tree().quit))
-	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 18)
-	_info.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	_info.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_info.add_theme_constant_override("outline_size", 4)
+	_info = HudStyle.label(18)
 	column.add_child(_info)
-	# Which build this is, small in the bottom-right corner.
-	var version := Label.new()
+	# Which build this is, small in the bottom-right corner: the plate's
+	# renewal sticker.
+	var version := HudStyle.label(17, true, HudStyle.INK, false)
 	version.text = BuildInfo.label()
-	version.add_theme_font_size_override("font_size", 16)
-	version.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85, 0.75))
-	version.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	version.add_theme_constant_override("outline_size", 4)
+	var sticker := HudStyle.keycap()
+	sticker.content_margin_left = 10
+	sticker.content_margin_right = 10
+	sticker.content_margin_top = 2
+	sticker.content_margin_bottom = 1
+	version.add_theme_stylebox_override("normal", sticker)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -544,18 +552,8 @@ func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(320, 52)
-	b.add_theme_font_size_override("font_size", 24)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.03, 0.03, 0.03, 0.92) # the wordmark's black box
-	normal.border_color = Color(0.98, 0.98, 0.96)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(6)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.84, 0.17, 0.12, 0.95) # maple leaf red
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
-	b.add_theme_stylebox_override("pressed", hover)
+	# A road sign: plate green, paper border, gold edge when picked.
+	HudStyle.sign_button(b, 24)
 	b.pressed.connect(action)
 	_panel.add_child(b)
 	return b
