@@ -672,3 +672,239 @@ func _blender(out: String) -> void:
 		await _shot("%s/bl_officer_walk_%s.png" % [out, opt], 1)
 		m.free()
 		await process_frame
+
+
+# --- the prototype round: a person, a car, a prop; now vs new --------------------------------
+#
+#   1. --what=protodump --out=DIR   writes DIR/in_*.json (the new models' meshes)
+#   2. python3 -I tools/style_lab/blender/bake_ao.py DIR/in_X.json DIR/ao_X.json [distance]
+#   3. --what=proto --out=DIR       renders now / new / new with the bake
+
+func _islander() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var look := HumanoidModel.random_appearance(rng)
+	look["height"] = 1.75
+	look["hair_style"] = 0
+	look["outfit"] = {"hat": {"kind": "cap", "color": Color(0.13, 0.22, 0.36), "print": ""},
+		"top": {"kind": "jacket", "color": Color(0.52, 0.17, 0.12)},
+		"bottom": {"kind": "jeans", "color": Color(0.2, 0.27, 0.4)},
+		"shoes": {"kind": "sneakers", "color": Color(0.88, 0.88, 0.86)}}
+	return look
+
+
+func _officer() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("city")
+	var look := Officer.uniform("city", rng)
+	look["height"] = 1.75
+	return look
+
+
+## Every mesh surface under `root`, in a fixed order: [MeshInstance3D, surface].
+static func _surfaces(root: Node) -> Array:
+	var out := []
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.visibility_range_begin > 0.0:
+			continue
+		for si in mi.mesh.get_surface_count():
+			out.append([mi, si])
+	return out
+
+
+func _dump(root: Node3D, path: String) -> void:
+	var meshes := []
+	for e: Array in _surfaces(root):
+		var mi: MeshInstance3D = e[0]
+		var arr := mi.mesh.surface_get_arrays(e[1])
+		var xf := root.global_transform.affine_inverse() * mi.global_transform
+		var v := []
+		for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+			var q := xf * p
+			v.append_array([q.x, q.y, q.z])
+		meshes.append({"verts": v, "indices": Array(arr[Mesh.ARRAY_INDEX])})
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"meshes": meshes}))
+	f.close()
+	print("LAB dumped ", path, " (", meshes.size(), " surfaces)")
+
+
+## Multiplies a bake's occlusion into the vertex colours of every surface
+## under `root` (each mesh rebuilt once, its surfaces and materials kept).
+func _apply_ao(root: Node3D, path: String) -> void:
+	var ao: Array = (JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary)["ao"]
+	var list := _surfaces(root)
+	var done := {}
+	for i in list.size():
+		var mi: MeshInstance3D = list[i][0]
+		if done.has(mi):
+			continue
+		done[mi] = true
+		var old: Mesh = mi.mesh
+		var nm := ArrayMesh.new()
+		for si in old.get_surface_count():
+			var k := list.find([mi, si])
+			var arr := old.surface_get_arrays(si)
+			var vals: Array = ao[k] if k >= 0 else []
+			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+			if cols.is_empty():
+				cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+				cols.fill(Color.WHITE)
+			for j in mini(cols.size(), vals.size()):
+				var m := 0.45 + 0.55 * float(vals[j])
+				cols[j] = Color(cols[j].r * m, cols[j].g * m, cols[j].b * m, cols[j].a)
+			arr[Mesh.ARRAY_COLOR] = cols
+			var fmt: int = (old as ArrayMesh).surface_get_format(si)
+			var flags := 0
+			for sh: int in [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT]:
+				flags |= fmt & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << sh)
+			flags |= fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			nm.add_surface_from_arrays(old.surface_get_primitive_type(si), arr, [], {}, flags)
+			nm.surface_set_material(si, old.surface_get_material(si))
+		mi.mesh = nm
+
+
+func _proto_person(which: String, version: String) -> HumanoidModel:
+	var look := _officer() if which == "officer" else _islander()
+	var m: HumanoidModel
+	if version == "now":
+		m = HumanoidModel.new()
+	else:
+		FolkBody_opts(PEOPLE4)
+		m = FolkPerson.new()
+	m.set_appearance(look)
+	_stage.add_child(m)
+	return m
+
+
+func _protodump(out: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out)
+	for which: String in ["officer", "islander"]:
+		var m := _proto_person(which, "new")
+		await process_frame
+		_dump(m, "%s/in_%s.json" % [out, which])
+		m.free()
+	var car := Diecast.make("sedan", Color.html("#6e1e23"))
+	_stage.add_child(car)
+	await process_frame
+	_dump(car, "%s/in_sedan.json" % out)
+	car.free()
+
+
+func _hydrant(version: String) -> Node3D:
+	var mi := MeshInstance3D.new()
+	if version == "now":
+		mi.mesh = StreetClutter._make_hydrant()
+	else:
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/style_lab/blender/hydrant.json"))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var c := PackedColorArray()
+		var fv: Array = d["verts"]
+		var fn: Array = d["normals"]
+		var fc: Array = d["colors"]
+		for i in fv.size() / 3:
+			v.append(Vector3(fv[i * 3], fv[i * 3 + 1], fv[i * 3 + 2]))
+			n.append(Vector3(fn[i * 3], fn[i * 3 + 1], fn[i * 3 + 2]))
+			# Picked in sRGB: to linear, as docs/style.md asks.
+			c.append(Color(fc[i * 3], fc[i * 3 + 1], fc[i * 3 + 2]).srgb_to_linear())
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = n
+		arrays[Mesh.ARRAY_COLOR] = c
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(d["indices"])
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mi.mesh = ModelLod.finish(am)
+		mi.material_override = Materials.get_shared().vertex_colour(0.5)
+	return mi
+
+
+func _proto(out: String) -> void:
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
+	var face_dir := toward.rotated(0.75)
+	var cam_dir := face_dir.rotated(-0.3)
+	var yaw := atan2(-face_dir.x, -face_dir.y)
+	var at := Vector3(0.0, 0.0, 2.0)
+	var f3 := Vector3(face_dir.x, 0.0, face_dir.y)
+	var cd := Vector3(cam_dir.x, 0.0, cam_dir.y)
+	var side := Vector3(-cam_dir.y, 0.0, cam_dir.x)
+	# People.
+	for which: String in ["officer", "islander"]:
+		for version: String in ["now", "new", "baked"]:
+			var m := _proto_person(which, version)
+			m.position = at
+			m.rotation.y = yaw
+			await process_frame
+			if version == "baked":
+				_apply_ao(m, "%s/ao_%s.json" % [out, which])
+			print("LAB proto %s %s: %d triangles, %d surface(s)" % [which, version, _tris(m.mesh_instance.mesh), m.mesh_instance.mesh.get_surface_count()])
+			_look_at(at + cd * 0.7 + Vector3(0, 1.64, 0), at + Vector3(0, 1.6, 0), 30.0)
+			await _shot("%s/p_%s_face_%s.png" % [out, which, version], 5)
+			_look_at(at + cd * 3.0 + Vector3(0, 1.1, 0), at + Vector3(0, 0.92, 0), 36.0)
+			await _shot("%s/p_%s_full_%s.png" % [out, which, version], 3)
+			_look_at(at - cd * 2.6 + side * 1.2 + Vector3(0, 1.35, 0), at + Vector3(0, 1.0, 0), 36.0)
+			await _shot("%s/p_%s_back_%s.png" % [out, which, version], 3)
+			# Play distance: the chase camera's view of someone on the sidewalk.
+			_look_at(at + cd * 11.0 + side * 3.0 + Vector3(0, 2.6, 0), at + Vector3(0, 0.9, 0), 60.0)
+			await _shot("%s/p_%s_play_%s.png" % [out, which, version], 3)
+			m.set_motion(1.5)
+			for i in 24:
+				m._process(1.0 / 30.0)
+				await process_frame
+			_look_at(at + side * 3.2 + cd * 0.8 + Vector3(0, 1.1, 0), at + Vector3(0, 0.9, 0), 36.0)
+			await _shot("%s/p_%s_walk_%s.png" % [out, which, version], 1)
+			m.free()
+			await process_frame
+	# The car.
+	for version: String in ["now", "new", "baked"]:
+		var car: Node3D
+		if version == "now":
+			car = _car3("civique", "now", 0)
+			(car as Car).paint = Color.html("#6e1e23")
+		else:
+			car = Diecast.make("sedan", Color.html("#6e1e23"))
+		_stage.add_child(car)
+		car.position = at
+		car.rotation.y = yaw
+		if car is Car:
+			(car as Car).set_physics_process(false)
+			(car as Car)._animate(0.0)
+		await process_frame
+		if version == "baked":
+			_apply_ao(car, "%s/ao_sedan.json" % out)
+		var tris := 0
+		var calls := 0
+		for e: Array in _surfaces(car):
+			calls += 1
+			var arr := (e[0] as MeshInstance3D).mesh.surface_get_arrays(e[1])
+			tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if arr[Mesh.ARRAY_INDEX] != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		print("LAB proto car %s: %d triangles up close, %d draw calls" % [version, tris, calls])
+		var sd := Vector3(-face_dir.y, 0.0, face_dir.x)
+		_look_at(at + f3 * 4.4 + sd * 2.8 + Vector3(0, 1.0, 0), at + Vector3(0, 0.65, 0) + f3 * 0.2, 42.0)
+		await _shot("%s/c_front_%s.png" % [out, version], 5)
+		_look_at(at - f3 * 4.8 + sd * 2.4 + Vector3(0, 1.4, 0), at + Vector3(0, 0.7, 0) - f3 * 0.3, 40.0)
+		await _shot("%s/c_rear_%s.png" % [out, version], 3)
+		_look_at(at + f3 * 2.4 + sd * 1.5 + Vector3(0, 0.8, 0), at + Vector3(0, 0.55, 0) + f3 * 1.7 + sd * 0.5, 34.0)
+		await _shot("%s/c_close_%s.png" % [out, version], 3)
+		# Play distance: from behind and above, as the chase camera follows.
+		_look_at(at - f3 * 7.5 + Vector3(0, 2.7, 0), at + Vector3(0, 0.8, 0) + f3 * 2.0, 65.0)
+		await _shot("%s/c_play_%s.png" % [out, version], 3)
+		car.free()
+		await process_frame
+	# The prop.
+	for version: String in ["now", "new"]:
+		var h := _hydrant(version)
+		_stage.add_child(h)
+		h.position = Vector3(0.0, 0.14, -3.3)
+		h.rotation.y = yaw + PI
+		await process_frame
+		print("LAB proto hydrant %s: %d triangles" % [version, _tris(h.mesh)])
+		var hp := h.position
+		_look_at(hp + cd * 1.3 + Vector3(0, 0.8, 0), hp + Vector3(0, 0.45, 0), 40.0)
+		await _shot("%s/h_close_%s.png" % [out, version], 4)
+		_look_at(hp + cd * 9.0 + side * 2.0 + Vector3(0, 2.4, 0), hp + Vector3(0, 0.5, 0), 55.0)
+		await _shot("%s/h_play_%s.png" % [out, version], 3)
+		h.free()
