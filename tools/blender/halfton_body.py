@@ -30,12 +30,13 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/halfton_body.json'
 PARKED = '--parked' in sys.argv
 LAMPS = []
 
-FRONT, REAR = -2.27, 2.72
+# Measured off Joe's side-on photo, scaled by the 2.96 m wheelbase.
+FRONT, REAR = -2.21, 2.88
 FA, RA, R = -1.42, 1.54, 0.39 # a 2.96 m wheelbase
 ARCH = R + 0.075
-ZA, ZB, ZC, ZD = -0.55, -0.16, 0.5, 0.62 # windscreen foot, top; roof end; the cab's back
-ZB_PIL = 0.38 # the door's back edge
-BED0 = 0.68 # the box's front (a gap behind the cab)
+ZA, ZB, ZC, ZD = -0.73, -0.29, 0.48, 0.6 # windscreen foot, top; roof end; the cab's back
+ZB_PIL = 0.5 # the door's back edge
+BED0 = 0.64 # the box's front (a narrow gap behind the cab)
 GATE = 0.06 # the tailgate's thickness
 FLOOR = 0.8 # the box's floor
 
@@ -68,14 +69,17 @@ def lerp(a, b, t):
 
 
 # Half width of the body: square, barely narrower at the nose and tail.
-W = [(FRONT, 0.94), (-2.2, 0.975), (-2.0, 0.985), (2.3, 0.985), (REAR, 0.965)]
+W = [(FRONT, 0.94), (-2.14, 0.975), (-1.95, 0.985), (2.75, 0.985), (REAR, 0.965)]
 # The bottom of the body: high, a 4x4's.
-YB = [(FRONT, 0.62), (-2.15, 0.57), (-1.95, 0.55), (2.2, 0.55), (REAR, 0.6)]
+YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (2.4, 0.5), (REAR, 0.58)]
 # The shoulder: the bonnet's edge, then the belt along the cab and the box.
-YS = [(FRONT, 1.03), (-1.6, 1.08), (ZA, 1.13), (2.0, 1.14), (REAR, 1.14)]
+# The top of the side: the fender rising from the nose to the cowl, the
+# cab's belt (high: the door's glass starts at 1.3 m), down to the box's
+# rail behind the cab.
+YS = [(FRONT, 1.1), (-1.4, 1.16), (ZA, 1.22), (ZA + 0.07, 1.3), (ZD, 1.3), (BED0, 1.13), (REAR, 1.13)] # a near-flat bonnet; the door's belt steps up above it
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
-ROOF = [(ZA, 1.15), (ZB, 1.78), (-0.1, 1.805), (0.3, 1.81), (ZC, 1.805), (0.535, 1.74), (0.6, 1.3), (ZD, 1.16)]
+ROOF = [(ZA, 1.24), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
 WT = [(ZA, 0.88), (ZB, 0.88), (ZC, 0.87), (ZD, 0.9)]
 LINE_Y = 0.78
 
@@ -155,9 +159,9 @@ def face_kind(z, seg):
 			return 'black' # the windscreen's surround, dark (Joe's call)
 		return 'glass'
 	if seg in (8, 9, 10, 11):
-		if 0.535 < z < 0.6:
+		if 0.515 < z < 0.585:
 			# The back window, nearly upright, in a black surround.
-			return 'black' if seg == 8 or z < 0.545 or z > 0.59 else 'glass'
+			return 'black' if seg == 8 or z < 0.525 or z > 0.575 else 'glass'
 		return 'paint'
 	return 'paint'
 
@@ -169,7 +173,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.2
 for v in (FRONT, FRONT + 0.025, FRONT + 0.07, FRONT + 0.15, REAR - 0.15, REAR - 0.07, REAR - 0.025, REAR,
-		ZA, ZA + 0.06, ZA + 0.1, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, 0.535, 0.545, 0.59, 0.6,
+		ZA, ZA + 0.06, ZA + 0.1, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, 0.515, 0.525, 0.575, 0.585,
 		ZD - 0.03, ZD, -0.32, BED0, REAR - GATE):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -291,7 +295,7 @@ for v in body.data.vertices:
 dec = body.modifiers.new('d', 'DECIMATE')
 dec.delimit = {'MATERIAL'}
 dec.decimate_type = 'DISSOLVE'
-dec.angle_limit = math.radians(6.0 if PARKED else 2.5)
+dec.angle_limit = math.radians(8.0 if PARKED else 2.5)
 dec.use_dissolve_boundaries = False
 bpy.ops.object.modifier_apply(modifier='d')
 
@@ -395,9 +399,9 @@ def words(text, c, rot, size, col, part):
 # The bumpers: chrome, deep, square-ended, a black rubber pad along the top
 # and a black valance under the front one.
 fb = FRONT - 0.05
-block((0, 0.59, fb), (1.98, 0.2, 0.15), CHROME, 'chrome', bevel=0.025)
-block((0, 0.675, fb - 0.004), (1.9, 0.035, 0.13), BLACK, 'satin', bevel=0.006)
-block((0, 0.47, FRONT + 0.06), (1.7, 0.08, 0.12), BLACK, 'satin', bevel=0.01)
+block((0, 0.62, fb), (1.98, 0.2, 0.15), CHROME, 'chrome', bevel=0.025)
+block((0, 0.705, fb - 0.004), (1.9, 0.035, 0.13), BLACK, 'satin', bevel=0.006)
+block((0, 0.5, FRONT + 0.06), (1.7, 0.08, 0.12), BLACK, 'satin', bevel=0.01)
 rb = REAR + 0.08
 # The step bumper: chrome, a black rubber step along its top, black pads
 # on its ends, the plate in a recess in the middle.
@@ -408,7 +412,7 @@ for sx in (-1, 1):
 block((0, 0.6, rb + 0.1), (0.34, 0.17, 0.012), BLACK, 'satin', bevel=0.004)
 # The grille: a chrome frame, a black insert, three bars across and three
 # down, the maker's blue oval in the middle.
-gc, gn = on_front(0.0, 0.86)
+gc, gn = on_front(0.0, 0.94)
 block(gc + gn * 0.012, (0.84, 0.3, 0.025), CHROME, 'chrome', facing(gn), 0.008)
 block(gc + gn * 0.022, (0.78, 0.25, 0.01), BLACK, 'satin', facing(gn), 0.0)
 for yy in (-0.07, 0.0, 0.07):
@@ -420,32 +424,32 @@ block(gc + gn * 0.042, (0.15, 0.068, 0.008), (0.1, 0.22, 0.55, 1.0), 'lens', fac
 for s in (-1.0, 1.0):
 	# Square headlamps in chrome bezels, the amber corner lamp outboard,
 	# wrapping round the corner.
-	hc, hn = on_front(s * 0.565, 0.865)
+	hc, hn = on_front(s * 0.565, 0.95)
 	block(hc + hn * 0.012, (0.25, 0.17, 0.025), CHROME, 'chrome', facing(hn), 0.008)
 	block(hc + hn * 0.024, (0.225, 0.145, 0.008), (0.8, 0.84, 0.88, 1.0), 'lens', facing(hn), 0.004)
 	block(hc + hn * 0.029, (0.18, 0.1, 0.004), (0.6, 0.62, 0.64, 1.0), 'chrome', facing(hn), 0.0)
-	ac, an = on_front(s * 0.81, 0.865)
+	ac, an = on_front(s * 0.81, 0.95)
 	block(ac + an * 0.012, (0.15, 0.16, 0.025), AMBER, 'lens', facing(an), 0.008)
-	sc, sn = on_side(FRONT + 0.07, 0.865, 0.0, s)
+	sc, sn = on_side(FRONT + 0.07, 0.95, 0.0, s)
 	block(sc + sn * 0.008, (0.1, 0.16, 0.02), AMBER, 'lens', facing(sn), 0.006)
 	# Tail lamps: tall, on the back corners, red over a white reversing
 	# lamp, wrapping onto the sides.
-	tc, tn = on_back(s * 0.86, 1.03)
-	block(tc + tn * 0.012, (0.15, 0.3, 0.025), RED, 'lens', facing(tn), 0.006)
-	LAMPS.append(['brake', list(tc + tn * 0.026), 0.15, 0.3, list(tn)])
-	rc, rn = on_back(s * 0.86, 0.82)
+	tc, tn = on_back(s * 0.86, 0.97)
+	block(tc + tn * 0.012, (0.15, 0.27, 0.025), RED, 'lens', facing(tn), 0.006)
+	LAMPS.append(['brake', list(tc + tn * 0.026), 0.15, 0.27, list(tn)])
+	rc, rn = on_back(s * 0.86, 0.79)
 	block(rc + rn * 0.012, (0.15, 0.1, 0.025), CLEAR, 'lens', facing(rn), 0.006)
 	LAMPS.append(['reverse', list(rc + rn * 0.026), 0.15, 0.1, list(rn)])
-	wc, wn = on_side(REAR - 0.04, 0.98, 0.0, s)
-	block(wc + wn * 0.008, (0.07, 0.4, 0.02), RED, 'lens', facing(wn), 0.006)
+	wc, wn = on_side(REAR - 0.04, 0.93, 0.0, s)
+	block(wc + wn * 0.008, (0.07, 0.34, 0.02), RED, 'lens', facing(wn), 0.006) # under the rail, never above it
 	# The mouldings low on the sides: a black band with a chrome line along
 	# its top, between the arches (broken at the door and the box) and
 	# behind the rear one.
-	for z0, z1 in ((FA + ARCH + 0.05, ZA - 0.045), (ZA - 0.015, ZB_PIL - 0.015), (ZB_PIL + 0.015, BED0 - 0.04),
+	for z0, z1 in ((FA + ARCH + 0.05, ZA - 0.045), (ZA - 0.015, ZB_PIL - 0.015), (ZB_PIL + 0.015, BED0 - 0.015),
 			(BED0 + 0.02, RA - ARCH - 0.05), (RA + ARCH + 0.05, REAR - 0.12)):
-		pts = [on_side(lerp(z0, z1, i / 8.0), 0.74, 0.0, s) for i in range(9)]
+		pts = [on_side(lerp(z0, z1, i / 8.0), 0.67, 0.0, s) for i in range(9)]
 		ribbon(pts, 0.02, 0.004, BLACK, 'satin')
-		pts = [on_side(lerp(z0, z1, i / 8.0), 0.762, 0.0, s) for i in range(9)]
+		pts = [on_side(lerp(z0, z1, i / 8.0), 0.692, 0.0, s) for i in range(9)]
 		ribbon(pts, 0.004, 0.006, CHROME, 'chrome')
 	for az in (FA, RA):
 		pts = []
@@ -464,14 +468,14 @@ for s in (-1.0, 1.0):
 	# The stripe: two light lines nose to tail at the bonnet's height, just
 	# under the fender's top, never up onto the bonnet, stopping short of
 	# the tail lamps.
-	for dy, hh in ((0.0, 0.007), (-0.022, 0.003)):
+	for dy, hh in ((0.0, 0.007),) if PARKED else ((0.0, 0.007), (-0.022, 0.003)): # one line when parked
 		pts = []
 		for i in range(31):
 			zz = lerp(FRONT + 0.12, REAR - 0.2, i / 30.0)
-			pts.append(on_side(zz, min(0.98, key(YS, zz) - 0.07) + dy, 0.0, s))
+			pts.append(on_side(zz, 1.085 + dy, 0.0, s)) # straight, just under the box's rail
 		ribbon(pts, hh, 0.002, (0.9, 0.89, 0.86, 1.0), 'lens')
 	# The gap between the cab and the box.
-	pts = [on_side(BED0 - 0.03, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
+	pts = [on_side(BED0 - 0.02, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
 	ribbon(pts, 0.006, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
 	# The door's gaps, its chrome handle, the big chrome mirror on its arm.
 	for zz in (ZA - 0.03, ZB_PIL):
@@ -479,25 +483,25 @@ for s in (-1.0, 1.0):
 		bot = max(key(YB, zz), arch_y(zz)) + 0.03
 		pts = [on_side(zz, lerp(bot, top, i / 10.0), 0.0, s) for i in range(11)]
 		ribbon(pts, 0.0032, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
-	hc2, hn2 = on_side(ZB_PIL - 0.12, 1.08, 0.0, s)
+	hc2, hn2 = on_side(ZB_PIL - 0.14, 1.21, 0.0, s)
 	block(hc2 + hn2 * 0.01, (0.16, 0.035, 0.02), CHROME, 'chrome', facing(hn2), 0.006)
-	mz = ZA + 0.16
-	mc, mn = on_side(mz, 1.16, 0.0, s) # on the door's top corner; the head up at the glass
-	block(mc + Vector((s * 0.13, 0.0, 0.0)), (0.2, 0.012, 0.012), CHROME, 'chrome', bevel=0.004)
-	block(mc + Vector((s * 0.21, 0.08, 0.0)), (0.012, 0.22, 0.012), CHROME, 'chrome', (0, 0, -s * 0.55), 0.004)
-	# The head: tall and square, its back to the wind, the glass looking
-	# back down the side.
-	block(mc + Vector((s * 0.3, 0.24, 0.0)), (0.17, 0.21, 0.04), CHROME, 'chrome', (0, -s * 0.12, 0), 0.012)
-	block(mc + Vector((s * 0.3, 0.24, 0.021)), (0.15, 0.19, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.12, 0), 0.0)
+	# The mirror: a chrome arm from the middle of the door up past the
+	# belt, the tall square head on it, its glass looking back.
+	mz = ZA + 0.45
+	mc, mn = on_side(mz, 1.02, 0.0, s)
+	block(mc + Vector((s * 0.035, 0.02, 0)), (0.05, 0.08, 0.05), CHROME, 'chrome', bevel=0.01)
+	block(mc + Vector((s * 0.08, 0.2, 0)), (0.016, 0.36, 0.02), CHROME, 'chrome', (0, 0, -s * 0.18), 0.005)
+	block(mc + Vector((s * 0.14, 0.4, 0.0)), (0.05, 0.2, 0.15), CHROME, 'chrome', (0, -s * 0.1, 0), 0.012)
+	block(mc + Vector((s * 0.14, 0.4, 0.027)), (0.04, 0.18, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.1, 0), 0.0)
 	# The badges: the model's name on the front fender, behind the arch.
-	bc, bn = on_side(ZA - 0.22, 0.95, 0.0, s)
-	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.05, CHROME, 'chrome')
+	bc, bn = on_side(FA + ARCH + 0.2, 0.97, 0.0, s)
+	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
 	# 4X4 on the box's side, behind the rear wheel.
-	dc, dn = on_side(RA + 0.62, 0.95, 0.0, s)
-	words('4X4', dc + dn * 0.002, facing(dn), 0.13, (0.9, 0.89, 0.86, 1.0), 'lens')
-	if s > 0:
-		# The fuel filler door, on the box ahead of the decal.
-		fc_, fn_ = on_side(RA + 0.3, 0.86, 0.0, s)
+	dc, dn = on_side(RA + 0.96, 0.98, 0.0, s)
+	words('4X4', dc + dn * 0.002, facing(dn), 0.15, (0.9, 0.89, 0.86, 1.0), 'lens')
+	if s < 0:
+		# The fuel filler door, on the driver's side of the box.
+		fc_, fn_ = on_side(RA + 0.72, 0.85, 0.0, s)
 		block(fc_ + fn_ * 0.002, (0.16, 0.14, 0.006), WHITE, 'paint', facing(fn_), 0.02)
 # The windscreen wipers; the mast aerial on the left fender; the plate on
 # the tailgate, the exhaust.
@@ -512,16 +516,16 @@ block((0.62, 0.48, REAR - 0.25), (0.07, 0.07, 0.3), (0.25, 0.25, 0.26, 1.0), 'ch
 PLATE = [0.6, rb + 0.108] # on the bumper
 # The tailgate: a brushed band across it, a darker band under that with
 # the maker's name, a chrome cap along its top, the handle.
-tg, tn_ = on_back(0.0, 0.97)
+tg, tn_ = on_back(0.0, 0.93)
 block(tg + tn_ * 0.004, (1.56, 0.12, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.004) # brushed: bright, not a mirror
 block(tg + tn_ * 0.004 + Vector((0, -0.105, 0)), (1.56, 0.075, 0.008), (0.32, 0.04, 0.04, 1.0), 'lens', facing(tn_), 0.004)
 block(tg + tn_ * 0.004 + Vector((0, -0.165, 0)), (1.56, 0.02, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.002)
 words('FJORD', tg + tn_ * 0.01 + Vector((0.5, -0.105, 0)), facing(tn_), 0.06, CHROME, 'chrome')
 block((0, key(YS, REAR) + 0.004, REAR - GATE * 0.5), (1.74, 0.008, GATE + 0.01), CHROME, 'chrome', bevel=0.003)
-hc3, hn3 = on_back(0.0, 1.08)
+hc3, hn3 = on_back(0.0, 1.07)
 block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
 # The third brake lamp on the cab's back, over the window.
-ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.78, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)
+ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.83, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)
 if ok:
 	block(bc3 + bn3 * 0.01, (0.22, 0.04, 0.02), RED, 'lens', facing(bn3), 0.006)
 # Inside the box: the floor with its ribs, the walls, the wheel wells.
@@ -539,10 +543,10 @@ def quad(pts, n, col):
 	o2 = bpy.data.objects.new('box', me2)
 	scene.collection.objects.link(o2)
 	parts.append((o2, 'paint', col))
-xi = key(W, 1.5) - 0.06
+xi = key(W, 1.8) - 0.06
 quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, FLOOR, zf1), (-xi, FLOOR, zf1)], (0, 1, 0), (0.7, 0.7, 0.7, 1.0))
 for sx in (-1, 1):
-	quad([(sx * xi, FLOOR, zf0), (sx * xi, key(YS, 1.5) + 0.002, zf0), (sx * xi, key(YS, 1.5) + 0.002, zf1), (sx * xi, FLOOR, zf1)], (-sx, 0, 0), BOX)
+	quad([(sx * xi, FLOOR, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf1), (sx * xi, FLOOR, zf1)], (-sx, 0, 0), BOX)
 quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, key(YS, BED0) + 0.002, zf0), (-xi, key(YS, BED0) + 0.002, zf0)], (0, 0, 1), BOX)
 quad([(-xi, FLOOR, zf1), (xi, FLOOR, zf1), (xi, key(YS, REAR) + 0.002, zf1), (-xi, key(YS, REAR) + 0.002, zf1)], (0, 0, -1), BOX)
 for k in range(0 if PARKED else 7): # a parked truck's box floor is plain

@@ -229,6 +229,9 @@ AI) doing the pass to look for on the tour.
 | Cars: mirrors big enough, on a black sail that fills the door glass's front corner | Civique: "they need to take up more room in the corner" | the studios (window view) |
 | Cars: proportions from the reference photo side-on (wheelbase, overhangs, the panel behind the door) | Civique: "if the car was shortened a bit, the rear end brought in" | the studios (side) beside Joe's photo |
 | Cars: nothing inside pokes out of the body (after a reshape, the shape's cabin numbers moved to match: the interior is placed from them) | A square slab stuck out of the Civique's tail after it was shortened |  the studios (side, rear) |
+| Cars: measured off Joe's side-on photo, scaled by the real wheelbase (belt line, bonnet, windscreen, door, overhangs, ride height) | Halfton: "it needs to be thicker" (the belt was 17 cm low, the box 26 cm short) | the studios (side) beside Joe's photo |
+| Cars: badges and decals clear of stripes and trim; lamps never above the body's edge | Halfton: the badge and 4X4 sat on the stripe, the tail lamp stuck up past the box | the studios (side, rear) |
+| Cars: mirrors where the real car has them (a truck's on an arm from the middle of the door) | Halfton's mirror hung off the windscreen's corner | the studios (window view) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
