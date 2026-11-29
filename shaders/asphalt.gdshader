@@ -141,10 +141,10 @@ void fragment() {
 		// Wheel paths: smoother and a touch darker where the tyres run.
 		float wp = exp(-pow((dc - (lane - 0.82)) / 0.32, 2.0)) + exp(-pow((dc - (lane + 0.82)) / 0.32, 2.0));
 		c *= 1.0 - 0.1 * wp;
-		rough -= 0.16 * wp;
+		rough -= 0.05 * wp; // Painted Island: a hint, not a glare into the sun
 		// Oil drips down the middle of the lane.
 		float drip = exp(-pow((dc - lane) / 0.35, 2.0)) * smoothstep(0.45, 0.85, gn(p * 0.9 + 11.0).g);
-		rough -= 0.25 * drip;
+		rough -= 0.0 * drip;
 		// Gutter: grit and dust along the curb, with a seam at the curb itself.
 		float gutter = 1.0 - smoothstep(0.05, 0.55, dc);
 		c = mix(c, c * 0.88, gutter * 0.6);
@@ -158,9 +158,9 @@ void fragment() {
 
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = 0.4;
+	SPECULAR = 0.3;
 	if (gfx_detail > 0.5 && fine_ok > 0.0) {
-		float grain_h = (grain - 0.5) * 0.25 * fine_ok;
+		float grain_h = (grain - 0.5) * 0.08 * fine_ok; // no glitter on the tarmac
 		NORMAL = d_bump(NORMAL, VERTEX, h * 0.01 + grain_h * 0.004, 1.0);
 	}
 }

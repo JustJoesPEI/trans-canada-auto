@@ -634,7 +634,9 @@ static func _in_any(p: Vector2, rings: Array[PackedVector2Array]) -> bool:
 # --- street name signs ------------------------------------------------------------------
 
 static func short_name(street: String) -> String:
-	return street.replace(" Street", " St").replace(" Avenue", " Ave").replace(" Road", " Rd")
+	return (street.replace(" Street", " St").replace(" Avenue", " Ave").replace(" Road", " Rd")
+		.replace(" Crescent", " Cres").replace(" Drive", " Dr").replace(" Court", " Crt")
+		.replace(" Boulevard", " Blvd").replace(" Lane", " Ln").replace(" Place", " Pl"))
 
 
 func _street_name_signs(root: Node3D) -> void:
@@ -704,8 +706,11 @@ func _name_blade(post: Node3D, street: String, dir: Vector2, y: float) -> void:
 	for side: float in [1.0, -1.0]:
 		var label := Label3D.new()
 		label.text = short_name(street)
+		label.font = PlacedSigns.SIGN_FONT
 		label.font_size = 64
-		label.pixel_size = 0.004
+		# Fit the blade (1.5 m, a margin each end): long names come down a
+		# size rather than run off the end.
+		label.pixel_size = minf(0.004, 1.32 / (maxf(1.0, label.text.length()) * 64.0 * 0.6))
 		label.outline_size = 0
 		label.modulate = Color(0.95, 0.97, 0.95)
 		label.double_sided = false
