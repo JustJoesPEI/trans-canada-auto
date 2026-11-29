@@ -508,6 +508,14 @@ for s in (-1.0, 1.0):
 		ribbon(pts, 0.035, 0.004, WHITE, 'paint', lambda i: across)
 		pts2 = [(c + across * 0.037, n) for c, n in pts]
 		ribbon(pts2, 0.004, 0.005, BLACK, 'rubber', lambda i: across)
+		# The vent window's post: black, upright in the door glass a hand
+		# behind the A pillar's foot, up to meet the pillar (as on Joe's
+		# close-up), so the glass's front corner is its own little window.
+		zp = ZA + 0.27
+		tp = (zp - 0.035 - z0) / (z1 - z0) # where the pillar passes over zp
+		yp = lerp(y0, y1, max(0.0, min(1.0, tp)))
+		pts3 = [on_side(zp, lerp(y0 - 0.01, yp, i / 6.0), 0.0, s) for i in range(7)]
+		ribbon(pts3, 0.012, 0.005, BLACK, 'rubber', lambda i: Vector((0, 0, 1)))
 	# The badges: the model's name on the front fender, behind the arch.
 	bc, bn = on_side(FA + ARCH + 0.2, 0.93, 0.0, s)
 	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
