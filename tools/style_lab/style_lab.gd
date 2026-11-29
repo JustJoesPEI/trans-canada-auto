@@ -11,6 +11,7 @@ extends SceneTree
 
 const FolkPerson := preload("res://tools/style_lab/folk_person.gd")
 const FolkCar := preload("res://tools/style_lab/folk_car.gd")
+const Diecast := preload("res://tools/style_lab/diecast_car.gd")
 
 var _args := {}
 var _stage: Node3D
@@ -537,3 +538,89 @@ func _closeups(out: String) -> void:
 			await process_frame
 	CarModels.preview_restyle = Callable()
 	CarBuilder.preview_style = {}
+
+
+
+# --- round four: cars like a good diecast model -----------------------------------------
+
+## People, round four: B's straight face and posture, a real head, a
+## thinner neck, lighter hair, fingers.
+const PEOPLE4 := {"head": 0.8, "hands": 0.72, "shoes": 0.82, "torso": 0.93, "limbs": 0.86, "face": "level", "braced": true,
+	"real_head": true, "neck": 0.82, "light_hair": true, "fingers": true}
+
+const DIECAST := [["sedan", "civique"], ["coupe", "pony_gt"], ["pickup", "halfton"], ["wagon", "jaunt"], ["cruiser", "crown_vista"]]
+
+
+func _diecast(out: String) -> void:
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
+	var face_dir := toward.rotated(0.6)
+	var yaw := atan2(-face_dir.x, -face_dir.y)
+	var at := Vector3(0.0, 0.0, 2.0)
+	var only := str(_args.get("cars", ""))
+	for pair: Array in DIECAST:
+		if only != "" and not (pair[0] in only.split(",")):
+			continue
+		for opt: String in ["new", "now"]:
+			if opt == "now" and _args.has("nonow"):
+				continue
+			var car: Node3D
+			if opt == "new":
+				var spec: Dictionary = Diecast.MODELS[pair[0]]
+				car = Diecast.make(pair[0], Color.html(spec["colours"][0]))
+			else:
+				car = _car3(pair[1], "now", 0)
+			_stage.add_child(car)
+			car.position = at
+			car.rotation.y = yaw
+			if car is Car:
+				(car as Car).set_physics_process(false)
+				(car as Car)._animate(0.0)
+			else:
+				print("LAB diecast %s: %s" % [pair[0], Diecast.stats(car)])
+			var f3 := Vector3(face_dir.x, 0.0, face_dir.y)
+			var side := Vector3(-face_dir.y, 0.0, face_dir.x)
+			var views := {
+				"hero": [f3 * 4.2 + side * 2.6 + Vector3(0, 0.62, 0), Vector3(0, 0.62, 0) + f3 * 0.2, 42.0],
+				"rear": [-f3 * 4.6 + side * 2.4 + Vector3(0, 1.1, 0), Vector3(0, 0.7, 0) - f3 * 0.3, 40.0],
+				"side": [side * 6.2 + Vector3(0, 0.75, 0), Vector3(0, 0.72, 0), 42.0],
+				"detail": [f3 * 2.6 + side * 1.6 + Vector3(0, 0.75, 0), Vector3(0, 0.55, 0) + f3 * 1.9 + side * 0.55, 34.0],
+				"top": [f3 * 3.2 + side * 3.2 + Vector3(0, 3.2, 0), Vector3(0, 0.6, 0), 40.0],
+			}
+			for v: String in views:
+				var spec_v: Array = views[v]
+				_look_at(at + (spec_v[0] as Vector3), at + (spec_v[1] as Vector3), spec_v[2])
+				await _shot("%s/dc_%s_%s_%s.png" % [out, pair[0], v, opt], 4)
+			car.free()
+			await process_frame
+
+
+
+func _people4(out: String) -> void:
+	var sun_dir := -_sun.global_transform.basis.z
+	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
+	# Turned away from the sun, so it rakes across the face and shows its shape.
+	var face_dir := toward.rotated(1.05)
+	var cam_dir := face_dir.rotated(-0.4)
+	var yaw := atan2(-face_dir.x, -face_dir.y)
+	var at := Vector3(0.0, 0.0, 2.0)
+	var looks := _cast()
+	var names := {0: "jacket", 1: "flannel", 2: "hoodie", 3: "tshirt", 4: "officer", 5: "paramedic", 6: "firefighter"}
+	for opt: String in ["b", "new"]:
+		FolkBody_opts(PEOPLE3["b"] if opt == "b" else PEOPLE4)
+		for i: int in names:
+			var m := _person(looks[i], true, at, yaw)
+			var h := float(looks[i].get("height", 1.75)) / 1.75
+			var head := 1.64 * h
+			var cd := Vector3(cam_dir.x, 0.0, cam_dir.y)
+			if i == 0:
+				print("LAB people4 %s: %d triangles" % [opt, _tris(m.mesh_instance.mesh)])
+			_look_at(at + cd * 0.62 + Vector3(0, head + 0.02, 0), at + Vector3(0, head - 0.01, 0), 30.0)
+			await _shot("%s/p4_%s_%s_face.png" % [out, opt, names[i]], 5)
+			_look_at(at + cd * 3.1 + Vector3(0, 1.05, 0), at + Vector3(0, 0.92 * h, 0), 36.0)
+			await _shot("%s/p4_%s_%s_full.png" % [out, opt, names[i]], 3)
+			if i == 0:
+				var side := Vector3(-cam_dir.y, 0.0, cam_dir.x)
+				_look_at(at + side * 0.55 + cd * 0.25 + Vector3(0, 0.95 * h, 0), at + Vector3(0, 0.9 * h, 0) + side * 0.2, 32.0)
+				await _shot("%s/p4_%s_%s_hand.png" % [out, opt, names[i]], 3)
+			m.free()

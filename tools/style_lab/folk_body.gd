@@ -143,6 +143,7 @@ func _torso() -> void:
 	# Heavier builds carry it in front: a belly, from nothing at 0.95 to
 	# 4 cm at the heaviest.
 	var belly := clampf((b - 0.97) / 0.15, 0.0, 1.0) * 0.04
+	var nk := float(_o("neck", 1.0))
 	# A solid, soft-cornered trunk: hips as wide as the chest, a little
 	# belly, a deep chest, shoulders that round over into the arms. Same
 	# heights as BodyBuilder (the joints are the same).
@@ -160,9 +161,9 @@ func _torso() -> void:
 		[1.42, 0.184 * b, 0.112, -0.004, CHEST, CHEST, 0.0],
 		[1.455, 0.162 * b, 0.096, 0.002, CHEST, CHEST, 0.0],
 		[1.475, 0.12 * b, 0.08, 0.008, CHEST, CHEST, 0.0],
-		[1.488, 0.088, 0.072, 0.01, CHEST, NECK, 0.3],
-		[1.5, 0.074, 0.07, 0.012, CHEST, NECK, 0.6],
-		[1.54, 0.068, 0.068, 0.014, NECK, HEAD, 0.5],
+		[1.488, 0.088 * nk, 0.072 * nk, 0.01, CHEST, NECK, 0.3],
+		[1.5, 0.074 * nk, 0.07 * nk, 0.012, CHEST, NECK, 0.6],
+		[1.54, 0.068 * nk, 0.068 * nk, 0.014, NECK, HEAD, 0.5],
 	]
 	var rows := []
 	var tg := float(_o("torso", 1.0))
@@ -426,6 +427,11 @@ func _hand(side: float, wrist: Vector3, axis: Vector3, bone: int, skin: Color) -
 		[0.18, 0.014, 0.038, 0.03, 0.0],
 		[0.197, 0.009, 0.026, 0.04, 0.001],
 	]
+	var fingers := bool(_o("fingers", false))
+	if fingers:
+		# A palm to the knuckles, then four fingers.
+		rows = rows.slice(0, 4)
+		rows.append([0.118, 0.016, 0.05, 0.01, -0.003])
 	var rings := []
 	for r: Array in rows:
 		var hs := float(_o("hands", 1.0))
@@ -437,6 +443,21 @@ func _hand(side: float, wrist: Vector3, axis: Vector3, bone: int, skin: Color) -
 		rings.append(ring)
 	_loft(rings, 12, true, true)
 	var hs2 := float(_o("hands", 1.0))
+	if fingers:
+		var u0 := Vector3.BACK.cross(axis).normalized()
+		var v0 := axis.cross(u0).normalized()
+		var hk := hs2 * 1.12 * k
+		for f: Array in [[-0.034, 0.066, 0.0085], [-0.012, 0.078, 0.0095], [0.011, 0.075, 0.0093], [0.032, 0.06, 0.008]]:
+			var frings := []
+			for j in 5:
+				var t := float(j) / 4.0
+				var along := 0.1 + float(f[1]) * 0.85 * t
+				var curl := 0.008 + 0.03 * t * t
+				var p := wrist + axis * along * 1.08 * hk / 1.12 + inward * curl * hk + v0 * float(f[0]) * hk
+				var r := float(f[2]) * 1.3 * lerpf(1.0, 0.8, t) * hk
+				var ring := _ring(p, u0, v0, r, r, bone, bone, 0.0, skin)
+				frings.append(ring)
+			_loft(frings, 7, false, true)
 	var base := wrist + (axis * 0.03 + Vector3(0.0, 0.0, -0.032) + inward * 0.006) * hs2 * k
 	var tip := base + (axis * 0.068 + Vector3(0.0, 0.0, -0.018) + inward * 0.014) * hs2 * k
 	var tax := (tip - base).normalized()
@@ -475,6 +496,24 @@ func _head() -> void:
 		[1.8, 0.07, 0.08, 0.012],
 		[1.813, 0.036, 0.042, 0.012],
 	]
+	if bool(_o("real_head", false)):
+		# A real head: longer than it's wide, a jaw and a chin that come
+		# forward, cheekbones, a brow, the skull fuller at the back.
+		rows = [
+			[1.5, 0.05, 0.056, 0.03],
+			[1.512, 0.058, 0.078, 0.004],
+			[1.528, 0.064, 0.1, -0.024], # chin
+			[1.556, 0.08, 0.108, -0.022], # jaw
+			[1.596, 0.092, 0.114, -0.016], # cheekbones
+			[1.636, 0.097, 0.12, -0.01],
+			[1.676, 0.099, 0.124, -0.008], # the brow
+			[1.714, 0.101, 0.122, 0.002],
+			[1.752, 0.098, 0.116, 0.01],
+			[1.786, 0.084, 0.1, 0.014],
+			[1.808, 0.058, 0.07, 0.014],
+			[1.818, 0.03, 0.036, 0.014],
+		]
+	var sculpt := bool(_o("real_head", false))
 	var rings := []
 	for i in rows.size():
 		var r: Array = rows[i]
@@ -484,10 +523,15 @@ func _head() -> void:
 		rings.append(ring)
 		if i >= 1 and i < rows.size() - 1:
 			var n: Array = rows[i + 1]
-			var mid := _ring(Vector3(0.0, lerpf(r[0], n[0], 0.5), lerpf(r[3], n[3], 0.5)) * k, Vector3.RIGHT, Vector3.BACK,
-				lerpf(r[1], n[1], 0.5) * 1.01 * k, lerpf(r[2], n[2], 0.5) * 1.01 * k, HEAD, HEAD, 0.0, skin)
-			mid["sq"] = 2.35
-			rings.append(mid)
+			var subs := [0.5]
+			if sculpt and float(r[0]) < 1.72:
+				subs = [0.25, 0.5, 0.75]
+			for m: float in subs:
+				var bulge := 1.0 + 0.04 * m * (1.0 - m)
+				var mid := _ring(Vector3(0.0, lerpf(r[0], n[0], m), lerpf(r[3], n[3], m)) * k, Vector3.RIGHT, Vector3.BACK,
+					lerpf(r[1], n[1], m) * bulge * k, lerpf(r[2], n[2], m) * bulge * k, HEAD, HEAD, 0.0, skin)
+				mid["sq"] = 2.35
+				rings.append(mid)
 	var kk := k
 	var face_z := func(x: float, y: float) -> float:
 		for i in rows.size() - 1:
@@ -541,9 +585,32 @@ func _head() -> void:
 			return c.lerp(blush, 1.0 - smoothstep(0.012, 0.036, ch))
 		return c
 	var centre := Vector3(0.0, 1.66, 0.004) * k
+	# The face carved into the head: a brow ridge, eye sockets under it, the
+	# nose (bridge to tip, and its wings), cheekbones, the muzzle round the
+	# mouth, a chin. Metres outward, at (x, y) on the front of the face.
+	var g2 := func(dx: float, dy: float, sx: float, sy: float) -> float:
+		return exp(-(dx * dx) / (sx * sx) - (dy * dy) / (sy * sy))
+	var relief := func(x: float, y: float) -> float:
+		if not sculpt:
+			return 0.0
+		var ax := absf(x)
+		var r := 0.0
+		r += 0.008 * float(g2.call(ax - 0.04, y - 1.697, 0.035, 0.009)) # brow
+		r -= 0.009 * float(g2.call(ax - 0.044, y - 1.671, 0.02, 0.013)) # sockets
+		var ridge := smoothstep(1.69, 1.63, y) * (1.0 - smoothstep(1.622, 1.612, y))
+		r += 0.004 * ridge * float(g2.call(x, 0.0, 0.016, 1.0)) # under the nose
+		r += 0.008 * float(g2.call(ax - 0.015, y - 1.622, 0.009, 0.007)) # its wings
+		r += 0.007 * float(g2.call(ax - 0.062, y - 1.632, 0.02, 0.017)) # cheekbones
+		r -= 0.003 * float(g2.call(ax - 0.066, y - 1.588, 0.016, 0.016)) # under them
+		r += 0.004 * float(g2.call(x, y - 1.592, 0.03, 0.02)) # the muzzle
+		r += 0.008 * float(g2.call(x, y - 1.54, 0.026, 0.014)) # chin
+		return r
 	var shape := func(p: Vector3) -> Vector3:
 		var y := p.y / kk
 		var hl: float = hat_line.call(p)
+		if sculpt and p.z < 0.0 and y < 1.74:
+			var front := smoothstep(0.35, 0.85, -p.z / kk / 0.12)
+			p.z -= float(relief.call(p.x / kk, y)) * front * kk
 		if y > hl:
 			var d := 0.016 if hat_kind == "toque" else 0.01
 			if hat_kind == "toque" and y < hl + 0.03:
@@ -557,19 +624,37 @@ func _head() -> void:
 		var tile := Outfit.print_tile(hat["print"])
 		if tile >= 0:
 			_spots = [{"tile": tile, "plane": "front", "c": Vector3(0.0, 1.775 if hat_kind == "cap" else 1.765, 0.0), "w": 0.11, "h": 0.08}]
-	_loft(rings, 24, false, true, paint, shape)
+	_loft(rings, 44 if sculpt else 24, false, true, paint, shape)
 	_style = Callable()
 	_spots = []
 	_hair_shell(rows, hairline, hat_line, hair, style, hat_kind)
 	# The face.
 	var on := func(x: float, y: float, sink: float) -> Vector3:
-		return Vector3(x, y, float(face_z.call(x, y)) + sink)
+		return Vector3(x, y, float(face_z.call(x, y)) + sink - float(relief.call(x, y)))
 	var lash := hair.darkened(0.55).lerp(Color(0.05, 0.04, 0.04), 0.5)
 	var iris: Color = look.get("eyes", Color(0.3, 0.2, 0.12))
 	var lip := skin.lerp(Color(0.62, 0.3, 0.3), 0.32).darkened(0.06)
-	# Nose: a short soft wedge that catches the sun.
-	_blob(on.call(0.0, 1.645, 0.006), Vector3(0.0095, 0.022, 0.011), HEAD, skin, 2.0, {}, 10, 4)
-	_blob(on.call(0.0, 1.626, 0.002), Vector3(0.0125, 0.0105, 0.0125), HEAD, skin.lerp(blush, 0.35), 2.0, {}, 10, 4)
+	# Nose: a short soft wedge that catches the sun (carved, on a sculpted
+	# head, with just the tip added).
+	if sculpt:
+		# A wedge from the bridge to the tip: narrow and shallow between the
+		# eyes, wider and standing out at the end, with flat sides that take
+		# the light differently.
+		var nose := []
+		for r: Array in [[1.694, 0.0055, 0.003], [1.672, 0.0075, 0.007], [1.65, 0.0095, 0.012], [1.632, 0.0115, 0.016], [1.62, 0.0125, 0.016], [1.611, 0.009, 0.009]]:
+			var y: float = r[0]
+			var c: Vector3 = on.call(0.0, y, 0.0)
+			c.z -= float(r[2]) * 0.45
+			var ring := _ring(c * k, Vector3.RIGHT, Vector3.BACK, float(r[1]) * k, float(r[2]) * k, HEAD, HEAD, 0.0, skin.lerp(blush, smoothstep(1.66, 1.615, y) * 0.3))
+			ring["sq"] = 1.4
+			nose.append(ring)
+		_loft(nose, 8, true, true)
+		for sd: float in [-1.0, 1.0]:
+			_blob(on.call(0.0125 * sd, 1.619, 0.002), Vector3(0.0075, 0.0065, 0.008), HEAD, skin.lerp(blush, 0.3), 2.0, {}, 8, 3)
+			_blob(on.call(0.0065 * sd, 1.6115, -0.004), Vector3(0.003, 0.0018, 0.003), HEAD, skin.darkened(0.45), 2.0, {}, 6, 3)
+	else:
+		_blob(on.call(0.0, 1.645, 0.006), Vector3(0.0095, 0.022, 0.011), HEAD, skin, 2.0, {}, 10, 4)
+		_blob(on.call(0.0, 1.626, 0.002), Vector3(0.0125, 0.0105, 0.0125), HEAD, skin.lerp(blush, 0.35), 2.0, {}, 10, 4)
 	var face := str(_o("face", "warm"))
 	if face == "warm":
 		_face_warm(on, lash, iris, lip, skin, hair)
@@ -661,6 +746,9 @@ func _hair_shell(rows: Array, hairline: Callable, hat_line: Callable, hair: Colo
 			if style == 0 and not hatted:
 				# The fringe: lower over one brow, swept up over the other.
 				line -= 0.018 * smoothstep(0.4, 0.95, front) * (0.6 + 0.4 * sin(th + 0.6))
+				if bool(_o("light_hair", false)):
+					# Cut in pieces, not a helmet's edge.
+					line -= 0.006 * smoothstep(0.2, 0.9, front) * (0.5 + 0.5 * sin(th * 9.0))
 			var top := 1.815
 			if hatted:
 				top = minf(top, float(hat_line.call(probe * k)) - 0.012)
@@ -672,6 +760,15 @@ func _hair_shell(rows: Array, hairline: Callable, hat_line: Callable, hair: Colo
 			var mass := 0.006 if style == 2 else 0.017
 			if style == 0:
 				mass += 0.01 * smoothstep(1.72, 1.8, y) + 0.012 * smoothstep(0.5, 1.0, front) * smoothstep(1.7, 1.76, y)
+			if bool(_o("light_hair", false)):
+				# Close to the head at the sides and back, fuller on top and
+				# on one side of a parting.
+				mass *= 0.55
+				var side := sin(th) # + right, - left
+				mass += 0.006 * smoothstep(1.7, 1.8, y) * (1.0 + 0.6 * side)
+				var part := absf(side - 0.35)
+				if style == 0 and part < 0.05 and front > 0.0 and y > 1.74:
+					mass -= 0.004
 			if style == 1:
 				mass += 0.005
 			if hatted:
@@ -679,7 +776,7 @@ func _hair_shell(rows: Array, hairline: Callable, hat_line: Callable, hair: Colo
 			var lip := smoothstep(0.0, 0.18, sj)
 			var groove := 0.0
 			if style != 2:
-				groove = (0.5 + 0.5 * sin(th * 15.0 + y * 40.0)) * 0.0028 * lip
+				groove = (0.5 + 0.5 * sin(th * 15.0 + y * 40.0)) * (0.0045 if bool(_o("light_hair", false)) else 0.0028) * lip
 			var d := (0.0015 + mass * lerpf(0.45, 1.0, lip)) - groove
 			if j == 0:
 				d = 0.0008
