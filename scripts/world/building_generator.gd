@@ -68,7 +68,9 @@ const SHOP_TYPES := ["commercial", "retail", "kiosk", "supermarket"]
 const CIVIC_TYPES := ["public", "civic", "government", "school", "college", "university", "train_station", "hall"]
 const CHURCH_TYPES := ["church", "cathedral", "chapel"]
 
-const BRICK := [Color(0.55, 0.25, 0.18), Color(0.6, 0.31, 0.21), Color(0.47, 0.22, 0.17), Color(0.63, 0.37, 0.26), Color(0.52, 0.31, 0.25), Color(0.42, 0.24, 0.2)]
+## Island brick: red-brown and plum more than orange (under the warm light
+## and grade the old reds came out terracotta), one buff and one dark.
+const BRICK := [Color(0.52, 0.26, 0.2), Color(0.56, 0.31, 0.24), Color(0.45, 0.23, 0.2), Color(0.6, 0.38, 0.29), Color(0.49, 0.3, 0.26), Color(0.39, 0.23, 0.21)]
 const PAINTED := [Color(0.93, 0.86, 0.68), Color(0.95, 0.8, 0.45), Color(0.55, 0.72, 0.6), Color(0.45, 0.58, 0.72), Color(0.5, 0.21, 0.18), Color(0.93, 0.92, 0.88), Color(0.8, 0.62, 0.52), Color(0.27, 0.48, 0.45)]
 ## Island heritage colours: cream, butter yellow, sea-glass green, slate blue,
 ## barn red, sage, robin's egg, salmon, harbour teal, white.
@@ -483,6 +485,10 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	var spec := _spec(b, btype, area, rng)
 	if not landmark.is_empty():
 		_apply_landmark(spec, landmark, area)
+	if not spec["gable"] and area > 1500.0 and not landmark.has("roof_colour") and not b.tags.has("roof:colour"):
+		# Any big flat roof (a mall, a school, a store with its own entry)
+		# is a light grey membrane, as the big boxes' are (see _spec).
+		spec["roof_color"] = [Color(0.7, 0.7, 0.68), Color(0.62, 0.62, 0.6), Color(0.55, 0.55, 0.54)][absi(hash(b.id)) % 3]
 	var wall_h: float = spec["wall_h"]
 	var style: int = spec["style"]
 	var shop: bool = spec["shop"]
@@ -496,10 +502,18 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	var floors := 0.0
 	if wall_h > ground_floor:
 		floors = 1.0 + floorf((wall_h - 0.4 - ground_floor) / FLOOR_H)
+	if floors < 1.0 and wall_h >= 2.35 and not spec.get("small", false):
+		# A one-storey building (a bungalow, a strip of shops, a house the
+		# survey measured at 3.2-3.6 m to the eaves) still has its windows
+		# and door: without them its walls were blank boards, the plainest
+		# thing in the suburbs.
+		floors = 1.0
 	if style == Style.CHURCH:
 		floors = floorf(wall_h / FLOOR_H)
 	if not landmark.get("windows", true):
 		floors = 0.0
+	if spec.get("big_box", false) and landmark.is_empty() and btype in ["industrial", "warehouse"]:
+		floors = 0.0 # a plant or a warehouse: blank cladding, no office windows
 	var wall_color: Color = spec["wall_color"]
 	if facade_relief:
 		# Island colour: the paint nearly as it is (a touch calmer, so the
@@ -673,6 +687,8 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	else:
 		roof.uv2 = Vector2.ZERO
 		_flat_roof(roof, ring, wall_h + 0.02)
+		if not mansard and not lod and area > 600.0 and landmark.get("roof_units", true):
+			_roof_units(walls, ring, spec["obb"], area, wall_h + 0.02, b.id)
 		if mansard:
 			_mansard_roof(walls, roof, ring, spec)
 
@@ -853,7 +869,11 @@ func _spec(b: StreetData.Building, btype: String, area: float, rng: RandomNumber
 		style = Style.CHURCH
 		levels = 4.0
 	elif big_box:
-		style = Style.MODERN if rng.randf() < 0.25 else Style.PAINTED
+		# Plain modern boxes: metal, stucco panels or block, with ribbon
+		# windows (not Victorian sashes, which made a plant look like a
+		# row of houses). The draw is kept so the town's other picks stay.
+		rng.randf()
+		style = Style.MODERN
 		levels = float(rng.randi_range(1, 3))
 		trim = Trim.WHITE
 	elif is_civic:
@@ -945,7 +965,7 @@ func _spec(b: StreetData.Building, btype: String, area: float, rng: RandomNumber
 				var u2: Vector2 = obb["u"]
 				obb["u"] = obb["v"]
 				obb["v"] = u2
-			wall_h = maxf(2.4, eave)
+			wall_h = maxf(2.4 if is_small else 2.75, eave) # room for a storey of windows under the eaves
 			pitch = clampf(rad_to_deg(atan2(maxf(top - eave, 0.5), maxf(float(obb["half_v"]), 1.0))), 15.0, 55.0)
 		elif not is_church:
 			gable = false
@@ -967,6 +987,10 @@ func _spec(b: StreetData.Building, btype: String, area: float, rng: RandomNumber
 	wall_color = Color.from_string(str(tags.get("building:colour", "")), wall_color)
 	var roof_palette: Array = PITCHED_ROOF if gable else FLAT_ROOF
 	var roof_color: Color = roof_palette[rng.randi() % roof_palette.size()]
+	if big_box and not gable:
+		# A big store's or plant's roof is a light grey membrane (white
+		# when new), not tar: from a hill the big boxes read pale.
+		roof_color = [Color(0.7, 0.7, 0.68), Color(0.62, 0.62, 0.6), Color(0.55, 0.55, 0.54)][absi(hash(b.id)) % 3]
 	roof_color = Color.from_string(str(tags.get("roof:colour", "")), roof_color)
 	if (is_house or is_small or btype == "apartments") and not _landmarks.has(b.id) and not downtown:
 		var hood := _hood_at(centre)
@@ -1004,6 +1028,7 @@ func _spec(b: StreetData.Building, btype: String, area: float, rng: RandomNumber
 		"gable": gable, "hip": hip, "pitch": pitch,
 		"obb": obb, "wall_color": wall_color, "roof_color": roof_color, "awning": awning,
 		"cornice": not gable and not big_box and style in [Style.BRICK, Style.SANDSTONE, Style.PAINTED],
+		"small": is_small, "big_box": big_box,
 	}
 
 
@@ -1186,8 +1211,12 @@ func _facade_relief(kit: MeshKit, p0: Vector2, p1: Vector2, out: Vector2, seg: f
 	# under a shopfront), or a skirt board on wooden houses.
 	var plinth := 0.15 if tall_ground else (0.55 if masonry else 0.3)
 	# Fieldstone under everything; on wooden houses a skirt board sits on it.
-	kit.uv2 = Vector2(STONE_STYLE, 0.0)
-	kit.color = _vertex_color(Color(0.92, 0.9, 0.88), 0.0)
+	if style == Style.MODERN:
+		# A modern box stands on a plain poured-concrete base.
+		kit.color = _vertex_color(Color(0.62, 0.61, 0.58), 0.0)
+	else:
+		kit.uv2 = Vector2(STONE_STYLE, 0.0)
+		kit.color = _vertex_color(Color(0.92, 0.9, 0.88), 0.0)
 	_slab(kit, p0, t, out, -0.04, seg + 0.04, _base, plinth if masonry else 0.12, 0.05)
 	kit.uv2 = Vector2(Style.PLAIN, 0.0)
 	if not masonry:
@@ -1559,11 +1588,14 @@ func _porch(walls: MeshKit, roof: MeshKit, p0: Vector2, p1: Vector2, out: Vector
 		for y: float in [deck + 0.12, deck + 0.9]:
 			var ca := p0 + t * ((x0 + x1) * 0.5) + out * (depth - 0.12)
 			_box(walls, ca, t, out, (x1 - x0) * 0.5, 0.03, y, y + 0.06)
-		# Balusters.
+		# Balusters: one flat face each, toward the street (a box apiece
+		# was 12 triangles for a stick 4 cm wide; docs/models.md rule 7).
 		var n := int((x1 - x0) / 0.14)
+		var o3b := Vector3(out.x, 0.0, out.y)
 		for k in range(1, n):
-			var cb := p0 + t * (x0 + k * (x1 - x0) / n) + out * (depth - 0.12)
-			_box(walls, cb, t, out, 0.018, 0.018, deck + 0.18, deck + 0.9)
+			var cb := p0 + t * (x0 + k * (x1 - x0) / n) + out * (depth - 0.12 + 0.018)
+			walls.quad(MeshKit.v3(cb - t * 0.018, deck + 0.18), MeshKit.v3(cb + t * 0.018, deck + 0.18),
+				MeshKit.v3(cb + t * 0.018, deck + 0.9), MeshKit.v3(cb - t * 0.018, deck + 0.9), o3b)
 	# Beam along the front.
 	_slab(walls, p0, t, out, a, b, eave - 0.2, eave, depth)
 	# Shingled roof, sloping down from the wall.
@@ -1949,6 +1981,50 @@ func _flat_roof(kit: MeshKit, ring: PackedVector2Array, h: float) -> void:
 		return
 	for i in range(0, idx.size(), 3):
 		kit.ground_tri(MeshKit.v3(ring[idx[i]], h), MeshKit.v3(ring[idx[i + 1]], h), MeshKit.v3(ring[idx[i + 2]], h))
+
+
+## What stands on a big flat roof: a few rooftop units (heat pumps and
+## air handlers, light grey metal boxes), one per 1,500 m² or so, two to
+## eight, kept 3 m inside the edge. Boxes of plain colour in the walls'
+## surface: no new material, 10 triangles each (no bottom), and from the
+## street they sit behind the parapet; from a parkade or a hill they're
+## what tells a store's roof from a car park.
+func _roof_units(walls: MeshKit, ring: PackedVector2Array, obb: Dictionary, area: float, y: float, seed_id: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(seed_id) + 911
+	var c: Vector2 = obb["center"]
+	var u: Vector2 = obb["u"]
+	var v: Vector2 = obb["v"]
+	var hu := float(obb["half_u"]) - 3.0
+	var hv := float(obb["half_v"]) - 3.0
+	if hu < 2.0 or hv < 2.0:
+		return
+	var save_c := walls.color
+	var save_uv := walls.uv2
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	var want := clampi(int(area / 1500.0), 2, 8)
+	var made := 0
+	for k in want * 8:
+		if made >= want:
+			break
+		var at := c + u * rng.randf_range(-hu, hu) + v * rng.randf_range(-hv, hv)
+		var a := rng.randf_range(0.8, 1.6)
+		var bb := rng.randf_range(0.6, 1.1)
+		var h := rng.randf_range(0.9, 1.5)
+		# Inside the footprint with its corners (an L or a notch).
+		var inside := true
+		for q: Vector2 in [at + u * (a + 1.0) + v * (bb + 1.0), at - u * (a + 1.0) + v * (bb + 1.0), at - u * (a + 1.0) - v * (bb + 1.0), at + u * (a + 1.0) - v * (bb + 1.0)]:
+			if not Geometry2D.is_point_in_polygon(q, ring):
+				inside = false
+				break
+		if not inside:
+			continue
+		var grey := rng.randf_range(0.58, 0.72)
+		walls.color = _vertex_color(Color(grey, grey, grey * 0.97), 0.0)
+		_box(walls, at, u, v, a, bb, y, y + h)
+		made += 1
+	walls.color = save_c
+	walls.uv2 = save_uv
 
 
 ## Gable roof over the footprint's oriented bounding box, ridge along the long side.

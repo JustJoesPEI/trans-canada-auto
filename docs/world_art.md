@@ -255,7 +255,10 @@ height (`d_tex_bump`, smooth up close, where a screen-space bump of a
 texture breaks into 2x2 blocks). The style picks the layer
 (`wall_layer()`), and a per-building hash picks a variant (half the
 clapboard houses are vinyl, a third of painted buildings painted brick, a
-quarter of pitched roofs metal). *To add a material:* write a function in
+quarter of pitched roofs metal; plain modern boxes are a third ribbed
+metal cladding, drawn in the shader with one `fract`, a third stucco
+panels with their reveals, a third block, with ribbon windows instead of
+sashes). *To add a material:* write a function in
 the tool returning shade, joint and height that tile, append it to
 `LAYERS`, add its constant and a row to every table in
 `shaders/include/building_materials.gdshaderinc` (size, joint, relief,
@@ -274,16 +277,22 @@ ceiling show the right parallax. The room is added as light of its own
 centimetres a pixel), one read, with its mip level worked out from the
 distance: a mipmapped read inside the window branches, with the GPU's own
 derivatives, gave noise. Layers 0-3 offices, 4-10 flats and houses (10 a
-dark empty room), 11-15 shops. *To add a room:* a function returning a
+dark empty room), 11-15 shops. The shops' stock is a few real
+packaging and clothing colours, faded, and softened a pixel more than the
+other rooms: a rainbow of packets and spines behind every pane read as
+stickers and shimmered from across the street. *To add a room:* a function returning a
 `Room` with its boxes (a shop with `size=SHOP`), into `ROOMS` in its
 group, then the ranges in the shader's picks and `slices/vertical`.
 
 **Street marks** (`tools/make_street_decals.py`). Each layer is one mark
 centred in its square, RGB a multiplier (0.5 no change), A its coverage.
-No nodes and no Decals: storm drains and manholes follow the street, along
-and across it (the way the across coordinate, UV2.x, grows over the
-ground gives the street's direction), drains at the gutter and manholes
-down a lane, and the odd manhole in a junction. One read a pixel at most,
+No nodes and no Decals: manholes follow the street, along and across it
+(the way the across coordinate, UV2.x, grows over the ground gives the
+street's direction), down a lane, and the odd manhole in a junction. (The
+storm drain in the gutter is off: placed along a direction worked out
+from pixel derivatives, times a position hundreds of metres out, it came
+out as a speckled smear down the curb. Its layer is still in the array;
+a drain wants to be a curb prop.) One read a pixel at most,
 near only (`mark_ok`), with `textureGrad` and derivatives worked out
 before the branches. The scattered marks (cracks, sealed cracks, patches,
 oil, tyre marks, ravelling) went with the calmer style (`docs/style.md`);

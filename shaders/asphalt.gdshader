@@ -96,7 +96,9 @@ void fragment() {
 				float lane = clamp(hw - 1.9, 1.7, 4.4);
 				vec2 dq = vec2(dot(dpx, t), far_side ? -dax : dax);
 				vec2 dqy2 = vec2(dot(dpy, t), far_side ? -day : day);
-				if (dc < 1.2) {
+				// The gutter drain is off (docs/world_art.md, street marks): its
+				// place came out as a speckled smear down the curb.
+				if (false && dc < 1.2) {
 					// A storm drain in the gutter every 25 m or so, on one side.
 					float k = floor(along / 25.0);
 					float hh = d_hash(vec2(k, floor(hw * 4.0)) + 41.0);
