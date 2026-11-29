@@ -214,6 +214,14 @@ AI) doing the pass to look for on the tour.
 | Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
 | People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
 | Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
+| Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique) | the studios (cars) |
+| Cars: windscreens are one smooth pane (no S-bends) set in a dark surround; a boxy truck's is flat, upright and square | "Wavy" A pillar on the Civique; the Bucko's looked like the Civic's; chrome surround too bright | the studios (cars) |
+| Cars: wheel arches are round to their full circle, the fender flaring out round them, never sucked in or stepped | Civique arches looked pushed in, then flat-topped; the Bucko's "nice and round" | the studios (cars) |
+| Cars: lamps lie on the body in one layer under a clear lens; nothing pokes through the bonnet or flickers | Headlamps clipped the hood and flickered | the studios (cars) |
+| Cars: side trims and pinstripes stay on the side, below the fender's top, never onto the bonnet | The Bucko's pinstripe climbed onto the hood | the studios (cars) |
+| Cars: mirrors face back down the side, glass to the rear | The Bucko's mirrors looked pointed in | the studios (cars) |
+| Wheels: solid tyres (every face turned out, no see-through tread), real tread and sidewall, a rim with depth; lettering reads the right way on both sides | "I can see through the tire treads"; "make the wheels and tires look good" | the studios (wheel view) |
+| Cars: true to the reference's proportions (roof height, windscreen rake) | The Bucko's roof a touch high | the studios beside Joe's photo |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
@@ -232,4 +240,6 @@ AI) doing the pass to look for on the tour.
 | A whole-screen inked outline / comic filter | Didn't look good; the look has to come from the things themselves |
 | Blurring the existing photo-style textures | Paving didn't change, leaves broke up: restyle at the source |
 | Gingerbread trim, chunky-friendly shapes, "Greetings from" postcards | Twee: doesn't fit the voice |
+| The first Bucko windscreen: raked and rounded like the Civique's | A truck's glass is flat, upright and square: each car its own shape |
+| A chrome windscreen surround on the Bucko | Too bright; dark trim round the glass |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
