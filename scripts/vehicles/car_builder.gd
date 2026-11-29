@@ -50,8 +50,11 @@ const PLATE_FONT := {
 ## Radius of the rim as a share of the whole wheel, by style.
 ## Wheels modelled in Blender: near file, far file, the radius and width
 ## they were made at.
-const HANDMADE_WHEELS := {"eg7": ["res://data/vehicles/civique_wheel.json", "res://data/vehicles/civique_wheel_far.json", 0.3, 0.195]}
-const RIM_FRAC := {"eg7": 0.59, "mag5": 0.64, "alloy10": 0.68, "steel6": 0.6, "black5": 0.68, "gold10": 0.7, "lace": 0.64, "hubcap": 0.62, "aero": 0.7}
+const HANDMADE_WHEELS := {
+	"eg7": ["res://data/vehicles/civique_wheel.json", "res://data/vehicles/civique_wheel_far.json", 0.3, 0.195],
+	"bucko": ["res://data/vehicles/bucko_wheel.json", "res://data/vehicles/bucko_wheel_far.json", 0.39, 0.26],
+}
+const RIM_FRAC := {"eg7": 0.59, "bucko": 0.49, "mag5": 0.64, "alloy10": 0.68, "steel6": 0.6, "black5": 0.68, "gold10": 0.7, "lace": 0.64, "hubcap": 0.62, "aero": 0.7}
 ## The wheel styles beyond the first three: the spoke pattern each one uses
 ## (see _rim_solid) and its colours [face, lip, centre cap].
 ##   black5  five spokes in gloss gunmetal (a modern sport sedan's)

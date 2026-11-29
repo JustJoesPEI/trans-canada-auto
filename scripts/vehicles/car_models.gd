@@ -546,26 +546,31 @@ const MODELS := {
 		},
 	},
 	"bucko": {
-		# Our Ford Bronco (2021 on): a boxy two-door 4x4 with round lamps and a spare on the back.
+		# Our Ford Bronco, the full-size one (1987-91, after Joe's reference):
+		# a slab-sided two-door 4x4 under a removable hardtop, chrome
+		# bumpers and grille, the XLT two-tone. Modelled in Blender
+		# (tools/blender/bucko_body.py, bucko_wheel.py).
 		"brand": "Fjord",
 		"model": "Bucko",
 		"kind": "Two-door off-roader, four-wheel drive",
 		"price": 48000,
-		"blurb": "A box on big tyres with round eyes and a spare on its back. Slow to turn and tall in the wind, and it doesn't care what's under it.",
-		"colours": ["#2d6b78", "#d9a21b", "#e8e6df", "#3b4a3a", "#1a1a1c"],
+		"blurb": "A box on big tyres with a chrome grin. Slow to turn and tall in the wind, and it doesn't care what's under it.",
+		"colours": ["#9a9da2", "#7d1f22", "#2b4a6b", "#e8e6df", "#3b4a3a"],
 		"shape": {
-			"length": 4.41, "width": 1.93, "height": 1.85, "wheel_radius": 0.41, "wheel_width": 0.3,
-			"track_half": 0.84, "front_axle": -1.27, "rear_axle": 1.23,
+			"handmade": "res://data/vehicles/bucko_body.json",
+			"handmade_parked": "res://data/vehicles/bucko_body_parked.json",
+			"length": 4.85, "width": 1.97, "height": 1.88, "wheel_radius": 0.39, "wheel_width": 0.26,
+			"track_half": 0.84, "front_axle": -1.42, "rear_axle": 1.23,
 			"stations": [
-				[-2.205, 0.9, 0.55, 1.02], [-2.17, 0.95, 0.5, 1.12], [-1.95, 0.96, 0.5, 1.14],
-				[-1.2, 0.965, 0.5, 1.15], [-0.6, 0.965, 0.5, 1.16], [0.8, 0.965, 0.5, 1.16], [1.5, 0.965, 0.51, 1.16],
-				[1.95, 0.96, 0.52, 1.16], [2.06, 0.95, 0.54, 1.15], [2.1, 0.92, 0.58, 1.12],
+				[-2.27, 0.94, 0.62, 1.03], [-2.2, 0.975, 0.589, 1.032], [-2.0, 0.985, 0.553, 1.048], [-1.6, 0.985, 0.55, 1.08],
+				[-0.55, 0.985, 0.55, 1.13], [0.5, 0.985, 0.55, 1.134], [1.5, 0.985, 0.55, 1.139], [2.2, 0.985, 0.55, 1.14],
+				[2.35, 0.977, 0.588, 1.14], [2.42, 0.965, 0.6, 1.14],
 			],
-			"cabin": {"belt": 1.15, "roof": 1.85, "wb": 0.92, "wr": 0.86, "za": -0.72, "zb": -0.48, "zc": 1.92, "zd": 2.02, "doors": 2, "c_pillar": 0.3},
-			"seat": [-0.42, 0.88, -0.05], "lights_y": 0.92, "tail_y": 1.0, "spare": true, "flares": true,
-			"wheel_style": "steel6", "caliper": "#1c1c1c", "bumper": "black", "lamps": "round", "tails": "tall",
-			"handles": "black", "exhaust": "single", "antenna": "mast", "drive": "awd", "winch": true, "plate": "BKO 021",
-			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
+			"cabin": {"belt": 1.13, "roof": 1.8, "wb": 0.94, "wr": 0.86, "za": -0.55, "zb": -0.05, "zc": 2.28, "zd": 2.4, "doors": 2},
+			"door_z": [-0.58, 0.55],
+			"seat": [-0.42, 0.9, 0.3], "lights_y": 0.865, "tail_y": 1.03,
+			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "awd", "plate": "BKO 021",
+			"interior": {"seat": "#4a4f57", "insert": "#5d636c", "dash": "#2a2d32", "lower": "#34373d", "carpet": "#2a2c30", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		"drive": {

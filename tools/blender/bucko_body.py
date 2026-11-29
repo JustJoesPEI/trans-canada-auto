@@ -1,0 +1,577 @@
+# The Fjord Bucko, the game's full-size two-door 4x4 (after Joe's reference:
+# a 1987-91 Bronco XLT), modelled in Blender and placed by hand.
+#
+#   python3 -I tools/blender/bucko_body.py data/vehicles/bucko_body.json
+#   python3 -I tools/blender/bucko_body.py data/vehicles/bucko_body_parked.json --parked
+#
+# Needs Blender's Python module (pip install --target DIR bpy; DIR in
+# BPY_PATH, or /tmp/bpyenv/lib). Writes what CarBuilder._handmade reads, as
+# civique_body.py does (see its header): triangles with normals, colours,
+# parts and near-only marks, the plate's place, the tail lamps.
+#
+# A slab-sided box: a flat bonnet, an upright windscreen in a bright
+# surround, a chrome bumper and grille with square headlamps and amber
+# corners, big round arches edged in chrome. The XLT two-tone is built in:
+# the hardtop and the lower body in charcoal whatever the paint, a red
+# pinstripe at the belt. Car space: x right, y up, the nose toward -z,
+# metres.
+import json
+import math
+import os
+import sys
+
+sys.path.insert(0, os.environ.get('BPY_PATH', '/tmp/bpyenv/lib'))
+import bpy  # bmesh is only importable once bpy is
+import bmesh
+from mathutils import Vector, Matrix
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/bucko_body.json'
+PARKED = '--parked' in sys.argv
+LAMPS = []
+
+FRONT, REAR = -2.27, 2.42
+FA, RA, R = -1.42, 1.23, 0.39
+ARCH = R + 0.075
+ZA, ZB, ZC, ZD = -0.55, -0.05, 2.28, 2.4 # windscreen foot, top; roof end; back glass foot
+ZB_PIL = 0.55 # the B pillar (the door's back edge)
+ZW = 0.72 # the hardtop's side window starts
+ZQ = 2.2 # and ends
+
+GLASS = (0.025, 0.03, 0.035, 0.96)
+BLACK = (0.035, 0.035, 0.04, 1.0)
+CHARCOAL = (0.12, 0.125, 0.135, 1.0)
+CHROME = (0.86, 0.87, 0.88, 1.0)
+RED = (0.78, 0.07, 0.05, 1.0)
+AMBER = (0.98, 0.55, 0.12, 1.0)
+CLEAR = (0.86, 0.88, 0.9, 1.0)
+WHITE = (1.0, 1.0, 1.0, 1.0)
+
+
+def key(pts, z):
+	"""Piecewise-linear through hand-placed (z, value) keys, eased."""
+	if z <= pts[0][0]:
+		return pts[0][1]
+	for (z0, a), (z1, b) in zip(pts, pts[1:]):
+		if z <= z1:
+			t = (z - z0) / (z1 - z0)
+			t = t * t * (3 - 2 * t)
+			return a + (b - a) * t
+	return pts[-1][1]
+
+
+def lerp(a, b, t):
+	return a + (b - a) * t
+
+
+# Half width of the body: square, barely narrower at the nose and tail.
+W = [(FRONT, 0.94), (-2.2, 0.975), (-2.0, 0.985), (2.3, 0.985), (REAR, 0.965)]
+# The bottom of the body: high, a 4x4's.
+YB = [(FRONT, 0.62), (-2.15, 0.57), (-1.95, 0.55), (2.2, 0.55), (REAR, 0.6)]
+# The shoulder: the bonnet's edge, then the belt along the cab and the box.
+YS = [(FRONT, 1.03), (-1.6, 1.08), (ZA, 1.13), (2.0, 1.14), (REAR, 1.14)]
+# The roof: up a fairly upright windscreen, flat, then a short drop to the
+# back glass's foot.
+ROOF = [(ZA, 1.15), (-0.32, 1.52), (ZB, 1.84), (0.3, 1.87), (2.1, 1.87), (ZC, 1.85), (2.35, 1.55), (ZD, 1.16)]
+WT = [(ZA, 0.9), (ZB, 0.86), (ZC, 0.86), (ZD, 0.9)]
+LINE_Y = 0.78 # the top of the charcoal lower body, and its chrome strip
+
+
+def smoothstep01(t):
+	t = max(0.0, min(1.0, t))
+	return t * t * (3 - 2 * t)
+
+
+def arch_y(z):
+	y = 0.0
+	for az in (FA, RA):
+		d = z - az
+		if abs(d) < ARCH:
+			y = max(y, R + math.sqrt(ARCH * ARCH - d * d))
+	return y
+
+
+def cabin(z):
+	return 0.0 if z <= ZA or z >= ZD else 1.0
+
+
+def section(z):
+	"""Thirteen points from the underside's middle round the right side to
+	the roof's middle (or the bonnet's), and their names."""
+	w = key(W, z)
+	yb = max(key(YB, z), min(arch_y(z), key(YS, z) - 0.25))
+	ys = key(YS, z)
+	pts = [
+		(0.0, yb + 0.01, 'under'),
+		(w - 0.08, yb, 'under'),
+		(w - 0.018, yb + 0.012, 'rocker'),
+		(w, max(yb + 0.08, min(LINE_Y - 0.1, ys - 0.3)), 'lower'),
+		(w + 0.004, max(yb + 0.1, min(LINE_Y, ys - 0.25)), 'line'),
+		(w, ys - 0.04, 'upper'),
+		(w - 0.016, ys, 'shoulder'),
+	]
+	if cabin(z) > 0.0:
+		roof = key(ROOF, z)
+		wt = key(WT, z)
+		h = roof - ys
+		ap = smoothstep01((z - ZA) / 0.08) * (1.0 - smoothstep01((z - ZB) / 0.06))
+		pts += [
+			(w - 0.045, ys + 0.012, 'glass_low'),
+			(wt + 0.03, roof - min(0.06, h * 0.3), 'glass_high'),
+			(wt - 0.06 * ap, roof - min(0.02, h * 0.1) - 0.01 * ap, 'roof_edge'),
+			(lerp(wt - 0.06 * ap, wt * 0.55, 0.12), roof - min(0.02, h * 0.1) * 0.5 - 0.006 * ap, 'frame'),
+			(wt * 0.55, roof + 0.006, 'roof'),
+			(0.0, roof + 0.008, 'roof'),
+		]
+	else:
+		# The bonnet: flat, a low power dome down the middle.
+		hw = w - 0.016
+		pts += [
+			(hw - 0.03, ys + 0.004, 'deck'),
+			(hw * 0.86, ys + 0.008, 'deck'),
+			(hw * 0.6, ys + 0.012, 'deck'),
+			(hw * 0.42, ys + 0.014, 'deck'),
+			(hw * 0.3, ys + 0.03, 'deck'),
+			(0.0, ys + 0.032, 'deck'),
+		]
+	return pts
+
+
+def face_kind(z, seg):
+	"""What the face between point seg and seg + 1 is at z: glass, black,
+	chrome (the windscreen's surround), charcoal (the hardtop and the lower
+	body) or paint."""
+	if seg in (2, 3):
+		return 'charcoal' # the lower body, rocker to the chrome strip
+	if cabin(z) == 0.0:
+		return 'paint'
+	if seg == 7: # the side band, from the belt to the top of the glass
+		if ZA + 0.1 < z < ZB_PIL - 0.06:
+			return 'glass' # the door's window
+		if ZB_PIL - 0.06 <= z <= ZB_PIL + 0.03:
+			return 'black' # the seal where the door meets the hardtop
+		if ZW < z < ZQ:
+			return 'glass' # the hardtop's long side window
+		return 'charcoal' if z > ZB_PIL else 'paint'
+	if seg in (9, 10, 11) and ZA + 0.06 < z < ZB - 0.04:
+		if seg == 9 or z < ZA + 0.1 or z > ZB - 0.075:
+			return 'chrome'
+		return 'glass'
+	if seg in (8, 9, 10, 11):
+		if ZC + 0.03 < z < ZD - 0.03:
+			return 'glass' # the back glass
+		return 'charcoal' if z > ZB - 0.04 else 'paint'
+	return 'paint'
+
+
+# The stations: close at the ends, round the arches and at every edge.
+zs = set()
+z = FRONT
+while z < REAR:
+	zs.add(round(z, 4))
+	z += 0.2
+for v in (FRONT, FRONT + 0.025, FRONT + 0.07, FRONT + 0.15, REAR - 0.15, REAR - 0.07, REAR - 0.025, REAR,
+		ZA, ZA + 0.06, ZA + 0.1, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZW, ZQ, ZC, ZC + 0.03,
+		ZD - 0.03, ZD, -0.32):
+	zs.add(round(v, 4))
+for az in (FA, RA):
+	for i in range(15):
+		zs.add(round(az - ARCH + 2 * ARCH * i / 14.0, 4))
+zs = sorted(v for v in zs if FRONT <= v <= REAR)
+rings = []
+for z in zs:
+	zz = z
+	if abs(z - ZA) < 1e-6:
+		zz = ZA + 0.001
+	if abs(z - ZD) < 1e-6:
+		zz = ZD - 0.001
+	rings.append([(x, y, z, tag) for x, y, tag in section(zz)])
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+bm = bmesh.new()
+part_l = bm.faces.layers.int.new('part')
+col_l = [bm.faces.layers.float.new('c%d' % k) for k in range(4)]
+PARTS = ['paint', 'glass', 'satin', 'lens', 'chrome', 'rubber']
+
+
+def set_face(f, part, col):
+	f[part_l] = PARTS.index(part)
+	for k in range(4):
+		f[col_l[k]] = col[k]
+
+
+crease_pairs = []
+grid = []
+for ring in rings:
+	row = []
+	n = len(ring)
+	for x, y, z, tag in ring:
+		row.append((bm.verts.new((x, y, z)), tag))
+	for i in range(n - 2, 0, -1):
+		x, y, z, tag = ring[i]
+		row.append((bm.verts.new((-x, y, z)), tag))
+	grid.append(row)
+np_ = len(grid[0])
+half_n = len(rings[0])
+SHARP = {'rocker', 'shoulder', 'glass_low', 'glass_high', 'line', 'roof_edge'}
+for r in range(len(grid) - 1):
+	zm = (rings[r][0][2] + rings[r + 1][0][2]) * 0.5
+	for i in range(np_):
+		j = (i + 1) % np_
+		a, ta = grid[r][i]
+		b, tb = grid[r + 1][i]
+		c, _ = grid[r + 1][j]
+		d, _ = grid[r][j]
+		f = bm.faces.new((a, b, c, d))
+		seg = i if i < half_n - 1 else (np_ - 1 - i)
+		kind = face_kind(zm, seg)
+		if seg == 0:
+			set_face(f, 'satin', (0.05, 0.05, 0.055, 1.0))
+		elif kind == 'glass':
+			set_face(f, 'glass', GLASS)
+		elif kind == 'black':
+			set_face(f, 'satin', BLACK)
+		elif kind == 'chrome':
+			set_face(f, 'chrome', CHROME)
+		elif kind == 'charcoal':
+			set_face(f, 'lens', CHARCOAL)
+		else:
+			set_face(f, 'paint', WHITE)
+		if ta in SHARP and grid[r + 1][i][1] in SHARP:
+			crease_pairs.append((a, b, 1.0))
+for r, flip in ((0, True), (len(grid) - 1, False)):
+	vs = [v for v, _ in grid[r]]
+	if flip:
+		vs = list(reversed(vs))
+	f = bm.faces.new(vs)
+	set_face(f, 'paint', WHITE)
+	for i in range(np_):
+		crease_pairs.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 0.95))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+cl = bm.edges.layers.float.new('crease_edge')
+for a, b, w in crease_pairs:
+	if a.is_valid and b.is_valid:
+		e = bm.edges.get((a, b))
+		if e is not None:
+			e[cl] = max(e[cl], w)
+for e in bm.edges:
+	if len(e.link_faces) == 2 and e.link_faces[0][part_l] != e.link_faces[1][part_l]:
+		e[cl] = 1.0
+me = bpy.data.meshes.new('body')
+bm.to_mesh(me)
+bm.free()
+body = bpy.data.objects.new('body', me)
+scene.collection.objects.link(body)
+sub = body.modifiers.new('s', 'SUBSURF')
+sub.levels = 1 if PARKED else 2
+sub.render_levels = sub.levels
+sub.use_creases = True
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.modifier_apply(modifier='s')
+for pn in PARTS:
+	body.data.materials.append(bpy.data.materials.get(pn) or bpy.data.materials.new(pn))
+pa = body.data.attributes['part'].data
+for i, poly in enumerate(body.data.polygons):
+	poly.material_index = pa[i].value
+PRE_N = {}
+for v in body.data.vertices:
+	PRE_N[(round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))] = v.normal.copy()
+dec = body.modifiers.new('d', 'DECIMATE')
+dec.delimit = {'MATERIAL'}
+dec.decimate_type = 'DISSOLVE'
+dec.angle_limit = math.radians(4.0 if PARKED else 2.5)
+dec.use_dissolve_boundaries = False
+bpy.ops.object.modifier_apply(modifier='d')
+
+# --- the parts laid on the body --------------------------------------------------------
+
+bpy.context.view_layer.update()
+
+
+def hit(origin, direction):
+	ok, loc, nrm, _ = body.ray_cast(Vector(origin), Vector(direction).normalized(), distance=6.0)
+	return (loc, nrm) if ok else (Vector(origin), Vector(direction) * -1.0)
+
+
+def on_back(x, y, lift=0.0):
+	loc, n = hit((x, y, REAR + 1.0), (0, 0, -1))
+	return loc + n * lift, n
+
+
+def on_front(x, y, lift=0.0):
+	loc, n = hit((x, y, FRONT - 1.0), (0, 0, 1))
+	return loc + n * lift, n
+
+
+def on_side(z, y, lift=0.0, s=1.0):
+	loc, n = hit((s * 2.0, y, z), (-s, 0, 0))
+	return loc + n * lift, n
+
+
+def facing(n):
+	n = Vector(n).normalized()
+	x = Vector((0, 1, 0)).cross(n)
+	if x.length < 1e-4:
+		x = Vector((1, 0, 0))
+	x.normalize()
+	y = n.cross(x).normalized()
+	return Matrix((x, y, n)).transposed().to_euler()
+
+
+parts = []
+
+
+def block(c, size, col, part, rot=(0, 0, 0), bevel=0.006):
+	bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+	o = bpy.context.active_object
+	o.scale = size
+	bpy.ops.object.transform_apply(scale=True)
+	if bevel > 0:
+		m = o.modifiers.new('b', 'BEVEL')
+		m.width = bevel
+		m.segments = 2
+		bpy.ops.object.modifier_apply(modifier='b')
+	o.rotation_euler = rot
+	o.location = c
+	bpy.ops.object.transform_apply(location=True, rotation=True)
+	parts.append((o, part, col))
+	return o
+
+
+def ribbon(points, half_h, lift, col, part, up_fn=None):
+	"""A thin band laid along [(centre, normal), ...] on the body: `half_h`
+	either side of the line, across `up_fn(i)` (default up), `lift` out."""
+	bm2 = bmesh.new()
+	rows = []
+	for i, (c, n) in enumerate(points):
+		up = up_fn(i) if up_fn else Vector((0, 1, 0))
+		p = c + n * lift
+		rows.append((bm2.verts.new(p + up * half_h), bm2.verts.new(p - up * half_h), n))
+	for i in range(len(rows) - 1):
+		f = bm2.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]))
+		f.normal_update()
+		if f.normal.dot(rows[i][2]) < 0:
+			f.normal_flip()
+	me2 = bpy.data.meshes.new('ribbon')
+	bm2.to_mesh(me2)
+	bm2.free()
+	o2 = bpy.data.objects.new('ribbon', me2)
+	scene.collection.objects.link(o2)
+	parts.append((o2, part, col))
+	return o2
+
+
+def words(text, c, rot, size, col, part):
+	"""Raised lettering (a badge), facing along the rotation's +z."""
+	bpy.ops.object.text_add(location=(0, 0, 0))
+	t = bpy.context.active_object
+	t.data.body = text
+	t.data.size = size
+	t.data.extrude = 0.0015
+	t.data.align_x = 'CENTER'
+	t.data.align_y = 'CENTER'
+	t.data.resolution_u = 2
+	bpy.ops.object.convert(target='MESH')
+	o = bpy.context.active_object
+	o.rotation_euler = rot
+	o.location = c
+	bpy.ops.object.transform_apply(location=True, rotation=True)
+	parts.append((o, part, col))
+	return o
+
+
+# The bumpers: chrome, deep, square-ended, a black rubber pad along the top
+# and a black valance under the front one.
+fb = FRONT - 0.05
+block((0, 0.59, fb), (1.98, 0.2, 0.15), CHROME, 'chrome', bevel=0.025)
+block((0, 0.675, fb - 0.004), (1.9, 0.035, 0.13), BLACK, 'satin', bevel=0.006)
+block((0, 0.47, FRONT + 0.06), (1.7, 0.08, 0.12), BLACK, 'satin', bevel=0.01)
+rb = REAR + 0.05
+block((0, 0.62, rb), (1.94, 0.18, 0.15), CHROME, 'chrome', bevel=0.025)
+block((0, 0.7, rb + 0.004), (0.9, 0.03, 0.13), BLACK, 'satin', bevel=0.006)
+# The grille: a chrome frame, a black insert, three bars across and three
+# down, the maker's blue oval in the middle.
+gc, gn = on_front(0.0, 0.86)
+block(gc + gn * 0.012, (0.84, 0.3, 0.025), CHROME, 'chrome', facing(gn), 0.008)
+block(gc + gn * 0.022, (0.78, 0.25, 0.01), BLACK, 'satin', facing(gn), 0.0)
+for yy in (-0.07, 0.0, 0.07):
+	block(gc + gn * 0.03 + Vector((0, yy, 0)), (0.78, 0.016, 0.01), CHROME, 'chrome', facing(gn), 0.003)
+for xx in (-0.26, 0.26):
+	block(gc + gn * 0.03 + Vector((xx, 0, 0)), (0.016, 0.25, 0.01), CHROME, 'chrome', facing(gn), 0.003)
+block(gc + gn * 0.036, (0.17, 0.085, 0.01), CHROME, 'chrome', facing(gn), 0.03)
+block(gc + gn * 0.042, (0.15, 0.068, 0.008), (0.1, 0.22, 0.55, 1.0), 'lens', facing(gn), 0.028)
+for s in (-1.0, 1.0):
+	# Square headlamps in chrome bezels, the amber corner lamp outboard,
+	# wrapping round the corner.
+	hc, hn = on_front(s * 0.565, 0.865)
+	block(hc + hn * 0.012, (0.25, 0.17, 0.025), CHROME, 'chrome', facing(hn), 0.008)
+	block(hc + hn * 0.024, (0.225, 0.145, 0.008), (0.8, 0.84, 0.88, 1.0), 'lens', facing(hn), 0.004)
+	block(hc + hn * 0.029, (0.18, 0.1, 0.004), (0.6, 0.62, 0.64, 1.0), 'chrome', facing(hn), 0.0)
+	ac, an = on_front(s * 0.81, 0.865)
+	block(ac + an * 0.012, (0.15, 0.16, 0.025), AMBER, 'lens', facing(an), 0.008)
+	sc, sn = on_side(FRONT + 0.07, 0.865, 0.0, s)
+	block(sc + sn * 0.008, (0.1, 0.16, 0.02), AMBER, 'lens', facing(sn), 0.006)
+	# Tail lamps: tall, on the back corners, red over a white reversing
+	# lamp, wrapping onto the sides.
+	tc, tn = on_back(s * 0.86, 1.03)
+	block(tc + tn * 0.012, (0.15, 0.3, 0.025), RED, 'lens', facing(tn), 0.006)
+	LAMPS.append(['brake', list(tc + tn * 0.026), 0.15, 0.3, list(tn)])
+	rc, rn = on_back(s * 0.86, 0.82)
+	block(rc + rn * 0.012, (0.15, 0.1, 0.025), CLEAR, 'lens', facing(rn), 0.006)
+	LAMPS.append(['reverse', list(rc + rn * 0.026), 0.15, 0.1, list(rn)])
+	wc, wn = on_side(REAR - 0.04, 0.98, 0.0, s)
+	block(wc + wn * 0.008, (0.07, 0.4, 0.02), RED, 'lens', facing(wn), 0.006)
+	# The chrome strip along the top of the charcoal, between the arches
+	# and either end; the wheel-lip mouldings round the arches.
+	for z0, z1 in ((FRONT + 0.04, FA - ARCH - 0.01), (FA + ARCH + 0.01, RA - ARCH - 0.01), (RA + ARCH + 0.01, REAR - 0.04)):
+		pts = [on_side(lerp(z0, z1, i / 12.0), LINE_Y, 0.0, s) for i in range(13)]
+		ribbon(pts, 0.011, 0.004, CHROME, 'chrome')
+	for az in (FA, RA):
+		pts = []
+		ups = []
+		for i in range(31):
+			a = math.pi * (i / 30.0)
+			ar = ARCH + 0.014
+			zz = az - math.cos(a) * ar
+			yy = R + math.sin(a) * ar
+			if yy < key(YB, zz) + 0.02:
+				continue
+			c, n = on_side(zz, yy, 0.0, s)
+			pts.append((c, n))
+			ups.append(Vector((0, math.sin(a), -math.cos(a))))
+		ribbon(pts, 0.016, 0.006, CHROME, 'chrome', lambda i, ups=ups: ups[i])
+	# The red pinstripe at the belt, nose to tail.
+	pts = [on_side(lerp(FRONT + 0.1, REAR - 0.1, i / 30.0), 1.06, 0.0, s) for i in range(31)]
+	ribbon(pts, 0.004, 0.002, RED, 'lens')
+	# The door's gaps, its chrome handle, the big chrome mirror on its arm.
+	for zz in (ZA - 0.03, ZB_PIL):
+		top = key(YS, zz) - 0.015
+		bot = max(key(YB, zz), arch_y(zz)) + 0.03
+		pts = [on_side(zz, lerp(bot, top, i / 10.0), 0.0, s) for i in range(11)]
+		ribbon(pts, 0.0032, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
+	hc2, hn2 = on_side(ZB_PIL - 0.12, 1.08, 0.0, s)
+	block(hc2 + hn2 * 0.01, (0.16, 0.035, 0.02), CHROME, 'chrome', facing(hn2), 0.006)
+	mz = ZA + 0.16
+	mc, mn = on_side(mz, 1.16, 0.0, s) # on the door's top corner; the head up at the glass
+	block(mc + Vector((s * 0.13, 0.0, 0.0)), (0.2, 0.012, 0.012), CHROME, 'chrome', bevel=0.004)
+	block(mc + Vector((s * 0.2, 0.1, 0.0)), (0.012, 0.2, 0.012), CHROME, 'chrome', (0, 0, -s * 0.5), 0.004)
+	block(mc + Vector((s * 0.26, 0.24, 0.0)), (0.03, 0.15, 0.2), CHROME, 'chrome', bevel=0.012)
+	block(mc + Vector((s * 0.26 - s * 0.017, 0.24, 0.0)), (0.004, 0.13, 0.18), (0.55, 0.58, 0.62, 1.0), 'lens', bevel=0.0)
+	# The badges: the model's name on the front fender, behind the arch.
+	bc, bn = on_side(ZA - 0.22, 0.95, 0.0, s)
+	words('BUCKO', bc + bn * 0.003, facing(bn), 0.07, CHROME, 'chrome')
+	words('XLT', bc + bn * 0.003 + Vector((0, -0.06, 0)), facing(bn), 0.035, (0.1, 0.1, 0.11, 1.0), 'satin')
+# The windscreen wipers; the mast aerial on the left fender; the plate on
+# the tailgate, the exhaust.
+for xx in (-0.35, 0.25):
+	wc, wn = hit((xx, 2.5, ZA + 0.05), (0, -1, 0.05))
+	block(wc + wn * 0.012 + Vector((0, 0, 0.03)), (0.5, 0.012, 0.016), BLACK, 'satin', (0.5, 0, -0.08), 0.003)
+ac2, an2 = on_side(ZA - 0.15, key(YS, ZA - 0.15), 0.0, -1.0)
+block(ac2 + Vector((0.0, 0.42, 0.0)), (0.006, 0.84, 0.006), CHROME, 'chrome', bevel=0.0)
+pc, pn = on_back(0.0, 0.86)
+block(pc + pn * 0.002, (0.38, 0.19, 0.02), BLACK, 'satin', facing(pn))
+block((0.62, 0.48, REAR - 0.25), (0.07, 0.07, 0.3), (0.25, 0.25, 0.26, 1.0), 'chrome', bevel=0.02)
+PLATE = [pc.y, pc.z + 0.012]
+# The wheel wells: black liners, a touch bigger than the openings.
+for az in (FA, RA):
+	for s in (-1.0, 1.0):
+		bm2 = bmesh.new()
+		n = 20
+		x_out = s * (key(W, az) - 0.03)
+		x_in = s * (key(W, az) - 0.36)
+		ring_o = []
+		ring_i = []
+		for i in range(n + 1):
+			a = math.pi * i / n
+			y = R + math.sin(a) * (ARCH + 0.012)
+			zz = az - math.cos(a) * (ARCH + 0.012)
+			ring_o.append(bm2.verts.new((x_out, y, zz)))
+			ring_i.append(bm2.verts.new((x_in, y, zz)))
+		for i in range(n):
+			bm2.faces.new((ring_o[i], ring_o[i + 1], ring_i[i + 1], ring_i[i]))
+		bm2.faces.new(ring_i[::-1] if s > 0 else ring_i)
+		bm2.normal_update()
+		for f in bm2.faces:
+			if f.normal.dot(Vector((0, R, az)) - f.calc_center_median()) < 0:
+				f.normal_flip()
+		me2 = bpy.data.meshes.new('liner')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('liner', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, 'satin', (0.02, 0.02, 0.022, 1.0)))
+
+# --- export -----------------------------------------------------------------------------
+
+out = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": [], "near": [], "plate": PLATE}
+bm = bmesh.new()
+bm.from_mesh(body.data)
+bmesh.ops.triangulate(bm, faces=bm.faces)
+bm.normal_update()
+pl = bm.faces.layers.int['part']
+cls = [bm.faces.layers.float['c%d' % k] for k in range(4)]
+bm.verts.index_update()
+vmap = {}
+for f in bm.faces:
+	p = f[pl]
+	ids = []
+	for v in f.verts:
+		k = (v.index, p)
+		if k not in vmap:
+			ns = [lf.normal for lf in v.link_faces if lf[pl] == p]
+			n = Vector((0, 0, 0))
+			for x in ns:
+				n += x
+			n = n.normalized() if n.length > 0 else v.normal
+			pre = PRE_N.get((round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5)))
+			if pre is not None and len(ns) == len(v.link_faces) and pre.dot(n) > 0.8:
+				n = pre
+			vmap[k] = len(out["verts"]) // 3
+			out["verts"] += [v.co.x, v.co.y, v.co.z]
+			out["normals"] += [n.x, n.y, n.z]
+		ids.append(vmap[k])
+	out["indices"] += ids
+	out["near"].append(0)
+	out["parts"].append(PARTS[p])
+	out["colors"] += [f[cls[k]] for k in range(4)]
+	# The pillars and the roof seen from inside, in dark trim (near only).
+	fc = f.calc_center_median()
+	if not PARKED and PARTS[p] != 'glass' and fc.y > 1.12 and ZA - 0.05 < fc.z < ZD + 0.05:
+		inner = []
+		for v in reversed(f.verts):
+			inner.append(len(out["verts"]) // 3)
+			nn = -f.normal
+			out["verts"] += [v.co.x, v.co.y, v.co.z]
+			out["normals"] += [nn.x, nn.y, nn.z]
+		out["indices"] += inner
+		out["near"].append(1)
+		out["parts"].append('satin')
+		out["colors"] += [0.16, 0.16, 0.17, 1.0]
+bm.free()
+for o, part, col in parts:
+	dims = o.dimensions
+	small = 1 if part in ('satin', 'chrome', 'rubber') and max(dims) < 0.3 else 0
+	if PARKED and small:
+		continue
+	bm = bmesh.new()
+	bm.from_mesh(o.data)
+	bmesh.ops.triangulate(bm, faces=bm.faces)
+	bm.normal_update()
+	for f in bm.faces:
+		ids = []
+		for v in f.verts:
+			ids.append(len(out["verts"]) // 3)
+			n = f.normal
+			out["verts"] += [v.co.x, v.co.y, v.co.z]
+			out["normals"] += [n.x, n.y, n.z]
+		out["indices"] += ids
+		out["near"].append(small)
+		out["parts"].append(part)
+		out["colors"] += list(col)
+	bm.free()
+out["lamps"] = LAMPS
+for key_, places in (("verts", 4), ("normals", 3), ("colors", 3)):
+	out[key_] = [round(v, places) for v in out[key_]]
+json.dump(out, open(OUT, 'w'), separators=(',', ':'))
+print('bucko: %d triangles, %d of them near-only' % (len(out["indices"]) // 3, sum(out["near"])))
