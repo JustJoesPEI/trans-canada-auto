@@ -141,6 +141,19 @@ moves to a table above.
 - **The tourism board doesn't do toilet jokes.** The pollution plant
   board ("Smells like shit... blame your girlfriend") is now "It's
   controlling it as fast as it can."
+- **Suburoo leans in (Joe's idea, 2026-11-29).** The real make noticed
+  its lesbian buyers in the nineties and leaned in itself; the joke is
+  well known and the community tells it. So it fits rule 4 *only* aimed
+  this way: the brand and the dealer are smug about it, an oblivious
+  husband is baffled by it, and the customers are the competent ones
+  (back the trailer on the first try, two dogs, a kayak). Never a line
+  that laughs at a customer for who she is. In: the pylon ("IT'S NOT A
+  PHASE. / IT'S ALL-WHEEL DRIVE."), a Pride flag on the showroom glass,
+  the lot's Hinterlands with a kayak and a dog crate ("KAYAK NOT
+  INCLUDED": you can't buy the kayak), three boards on Mount Edward Road
+  (second Hinterland financing, "ASK FOR DANA", the roof racks), people
+  walking past (`PedestrianLines.PLACES`), a Kinbook hiring post where
+  everyone's with Dana, and two radio ads in `docs/radio.md`'s Pending.
 - **A serious moment gets a straight line.** The police radio no longer
   jokes about a mass casualty ("same car as Tuesday"); "This is not a
   paint call."

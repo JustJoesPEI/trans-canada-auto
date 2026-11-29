@@ -2284,6 +2284,17 @@ func _showroom(walls: MeshKit, roof: MeshKit, ring: PackedVector2Array, p0: Vect
 	if text != "" and not lod:
 		signs.append({"text": text, "pos": MeshKit.v3(pc + out * 0.73, (h - 1.0 + top) * 0.5), "yaw": StreetProps.yaw_facing(out),
 			"pixel": clampf((pw - 1.0) / maxf(1.0, text.length() * 64.0 * 0.55), 0.004, 0.016), "colour": letters})
+	# A Pride flag cling on the showroom glass beside the door, the size a
+	# dealer actually puts up ("window_flag"): six stripes, flat quads.
+	if lm.get("window_flag", false) and not lod:
+		var fa := c3 + t * (minf(pw * 0.5 + 1.5, w * 0.5) + pw * 0.5 + 0.9) + out * 0.04
+		var stripes := [Color(0.89, 0.01, 0.01), Color(1.0, 0.55, 0.0), Color(1.0, 0.93, 0.0),
+			Color(0.0, 0.5, 0.15), Color(0.0, 0.3, 1.0), Color(0.46, 0.03, 0.53)]
+		var sh := 0.1
+		for k in stripes.size():
+			var y1 := 2.3 - sh * float(k)
+			walls.color = _vertex_color(stripes[k], 0.0)
+			walls.quad(MeshKit.v3(fa, y1 - sh), MeshKit.v3(fa + t * 0.9, y1 - sh), MeshKit.v3(fa + t * 0.9, y1), MeshKit.v3(fa, y1), o3)
 	# Service bay doors down the rest of the front, under a SERVICE board.
 	var left := (p0 + p1) * 0.5 + t * front_len * 0.5 # p1's end
 	var from := c1 + t * 2.0
@@ -2320,7 +2331,7 @@ func _showroom(walls: MeshKit, roof: MeshKit, ring: PackedVector2Array, p0: Vect
 	walls.uv2 = save_uv
 	walls.color = save_c
 	dealers.append({"ring": ring, "showroom": PackedVector2Array([c0, c1, c2, c3]), "front": [p0, p1],
-		"stock": lm.get("stock", ["civique", "halfton", "pony_gt"]), "used": lm.get("used_lot", {})})
+		"stock": lm.get("stock", ["civique", "halfton", "pony_gt"]), "used": lm.get("used_lot", {}), "dressing": lm.get("lot_dressing", "")})
 	return faces
 
 

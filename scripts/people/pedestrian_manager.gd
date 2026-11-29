@@ -132,6 +132,7 @@ var _bump_t := 0.0
 var _pair_chat_t := 20.0
 ## Calls being made: [person, due (s), where].
 var _calls: Array = []
+var _places: Array = [] ## [name, Vector2] for PedestrianLines.PLACES (see _place_near)
 var _clock := 0.0
 ## Where everyone is, by GRID squares (near()): Vector2i -> Array[Pedestrian].
 var _grid := {}
@@ -639,6 +640,9 @@ func _social(delta: float, fp: Vector3) -> void:
 	if showing < THOUGHTS_AT_ONCE and not ready.is_empty() and rng.randf() < 0.6:
 		var p: Pedestrian = ready[rng.randi() % ready.size()]
 		var line := PedestrianLines.thought(p.rng, p.kind)
+		var here := _place_near(p.global_position)
+		if here != "" and rng.randf() < PedestrianLines.PLACE_SHARE:
+			line = PedestrianLines.pick(p.rng, PedestrianLines.PLACES[here])
 		if wanted_level() >= 2 and rng.randf() < 0.5:
 			line = PedestrianLines.pick(p.rng, PedestrianLines.SIRENS)
 		p.think(line)
@@ -662,6 +666,21 @@ func _social(delta: float, fp: Vector3) -> void:
 	_pairs(eye)
 	_notice(eye)
 	_witnesses(eye)
+
+
+## The PedestrianLines.PLACES place within PLACE_RANGE of `at`, or "". Where
+## they are is read from locations.json the first time it's asked.
+func _place_near(at: Vector3) -> String:
+	if _places.is_empty():
+		_places.append(["", Vector2.INF])
+		for place_name: String in PedestrianLines.PLACES:
+			for q: Vector2 in Stores._seeds(world, place_name):
+				_places.append([place_name, q])
+	var p := Vector2(at.x, at.z)
+	for e: Array in _places:
+		if (e[1] as Vector2).distance_to(p) < PedestrianLines.PLACE_RANGE:
+			return str(e[0])
+	return ""
 
 
 ## Two walking together say something to each other, once in a while.

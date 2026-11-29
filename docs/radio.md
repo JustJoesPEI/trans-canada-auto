@@ -142,3 +142,34 @@ Your power comes from New Brunswick, through a cable under the Strait. To speak 
 They don't want to talk to you either.
 If you live in Summerside, you have your own power. Please hang up and check on your solar farm.
 **ANNOUNCER:** Island Electric. Choose us, or don't. Same bill.
+
+---
+
+## Pending Joe
+
+Written, not yet approved. When Joe says yes, they move up under Approved.
+
+### Suburoo (the brand film)
+*(Warm, slow, an acoustic guitar. Wind in the dune grass. The narrator is very pleased with herself and is trying not to show it)*
+**NARRATOR:** She knows what she wants.
+A roof rack. A dog crate. Room for a second dog crate.
+A partner who can back a boat trailer down the ramp at Brudenell on the first try, while three men in a Halfton watch.
+Hiking boots by the door. A kayak that's been on the roof since July. It lives there now.
+**ANNOUNCER:** The Suburoo Hinterland. All-wheel drive, standard. Second dog, sold separately.
+**NARRATOR:** At Suburoo, we didn't choose our customers. They chose us, in 1994, and we've been very careful not to mess it up since.
+
+### Suburoo (the phone line)
+*(An automated phone line, warm and knowing, the same pleasant voice as Island Electric's after a better day)*
+**VOICE:** Thank you for calling Suburoo on Mount Edward Road.
+For sales, press 1.
+For service, press 2.
+If you're moving in after the second date, press 3.
+*(Beep.)*
+Congratulations. We can have the Hinterland ready by Thursday. The moving trucks are next door.
+If you're trading in your ex's Hinterland, press 4.
+*(Beep.)*
+We know. We sold it to her. And to her ex. Please hold for Dana.
+If you're a man who just wants a reliable wagon, press 5.
+*(Beep.)*
+That's fine. That's completely fine. Someone will be with you shortly.
+**ANNOUNCER:** Suburoo. It's not a phase. It's all-wheel drive.
