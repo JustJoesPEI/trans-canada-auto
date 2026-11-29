@@ -62,9 +62,9 @@ const SCATTER := [
 	"Not again!",
 	"Into the Tim Hardly's!",
 	"Get behind the mailbox!",
-	"Sidewalk, buddy! SIDEWALK!",
+	"Up the steps! He can't do steps!",
 	"Everybody inside!",
-	"Not the good shoes!",
+	"Behind the cones! They've been there since July!",
 	"Is he coming back around?",
 ]
 
@@ -80,7 +80,7 @@ const CALLING := [
 ## Nobody came: up on their own.
 const GAVE_UP := [
 	"Fine. I'll walk it off.",
-	"Twelve minutes. Same as the clinic.",
+	"Twelve minutes. Still faster than the walk-in.",
 	"I'll drive myself. I'll get a ride. I'll walk.",
 ]
 
