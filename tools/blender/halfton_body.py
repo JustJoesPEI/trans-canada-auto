@@ -76,10 +76,10 @@ YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (2.4, 0.5), (REAR, 0.58)]
 # The top of the side: the fender rising from the nose to the cowl, the
 # cab's belt (high: the door's glass starts at 1.3 m), down to the box's
 # rail behind the cab.
-YS = [(FRONT, 1.1), (-1.4, 1.16), (ZA, 1.22), (ZA + 0.07, 1.3), (ZD, 1.3), (BED0, 1.13), (REAR, 1.13)] # a near-flat bonnet; the door's belt steps up above it
+YS = [(FRONT, 1.19), (-1.4, 1.23), (ZA, 1.26), (ZA + 0.07, 1.3), (ZD, 1.3), (BED0, 1.27), (REAR, 1.27)] # Joe's line: a tall nose, the bonnet near flat, the box's rail level with the door's belt
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
-ROOF = [(ZA, 1.24), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
+ROOF = [(ZA, 1.28), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
 WT = [(ZA, 0.88), (ZB, 0.88), (ZC, 0.87), (ZD, 0.9)]
 LINE_Y = 0.78
 
@@ -472,7 +472,7 @@ for s in (-1.0, 1.0):
 		pts = []
 		for i in range(31):
 			zz = lerp(FRONT + 0.12, REAR - 0.2, i / 30.0)
-			pts.append(on_side(zz, 1.085 + dy, 0.0, s)) # straight, just under the box's rail
+			pts.append(on_side(zz, 1.06 + dy, 0.0, s)) # straight, a hand's width under the top
 		ribbon(pts, hh, 0.002, (0.9, 0.89, 0.86, 1.0), 'lens')
 	# The gap between the cab and the box.
 	pts = [on_side(BED0 - 0.02, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
@@ -483,7 +483,7 @@ for s in (-1.0, 1.0):
 		bot = max(key(YB, zz), arch_y(zz)) + 0.03
 		pts = [on_side(zz, lerp(bot, top, i / 10.0), 0.0, s) for i in range(11)]
 		ribbon(pts, 0.0032, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
-	hc2, hn2 = on_side(ZB_PIL - 0.14, 1.21, 0.0, s)
+	hc2, hn2 = on_side(ZB_PIL - 0.14, 1.2, 0.0, s)
 	block(hc2 + hn2 * 0.01, (0.16, 0.035, 0.02), CHROME, 'chrome', facing(hn2), 0.006)
 	# The mirror: a chrome arm from the middle of the door up past the
 	# belt, the tall square head on it, its glass looking back.
@@ -494,10 +494,10 @@ for s in (-1.0, 1.0):
 	block(mc + Vector((s * 0.14, 0.4, 0.0)), (0.05, 0.2, 0.15), CHROME, 'chrome', (0, -s * 0.1, 0), 0.012)
 	block(mc + Vector((s * 0.14, 0.4, 0.027)), (0.04, 0.18, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.1, 0), 0.0)
 	# The badges: the model's name on the front fender, behind the arch.
-	bc, bn = on_side(FA + ARCH + 0.2, 0.97, 0.0, s)
+	bc, bn = on_side(FA + ARCH + 0.2, 0.93, 0.0, s)
 	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
 	# 4X4 on the box's side, behind the rear wheel.
-	dc, dn = on_side(RA + 0.96, 0.98, 0.0, s)
+	dc, dn = on_side(RA + 0.96, 0.95, 0.0, s)
 	words('4X4', dc + dn * 0.002, facing(dn), 0.15, (0.9, 0.89, 0.86, 1.0), 'lens')
 	if s < 0:
 		# The fuel filler door, on the driver's side of the box.
@@ -516,13 +516,13 @@ block((0.62, 0.48, REAR - 0.25), (0.07, 0.07, 0.3), (0.25, 0.25, 0.26, 1.0), 'ch
 PLATE = [0.6, rb + 0.108] # on the bumper
 # The tailgate: a brushed band across it, a darker band under that with
 # the maker's name, a chrome cap along its top, the handle.
-tg, tn_ = on_back(0.0, 0.93)
+tg, tn_ = on_back(0.0, 1.0)
 block(tg + tn_ * 0.004, (1.56, 0.12, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.004) # brushed: bright, not a mirror
 block(tg + tn_ * 0.004 + Vector((0, -0.105, 0)), (1.56, 0.075, 0.008), (0.32, 0.04, 0.04, 1.0), 'lens', facing(tn_), 0.004)
 block(tg + tn_ * 0.004 + Vector((0, -0.165, 0)), (1.56, 0.02, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.002)
 words('FJORD', tg + tn_ * 0.01 + Vector((0.5, -0.105, 0)), facing(tn_), 0.06, CHROME, 'chrome')
 block((0, key(YS, REAR) + 0.004, REAR - GATE * 0.5), (1.74, 0.008, GATE + 0.01), CHROME, 'chrome', bevel=0.003)
-hc3, hn3 = on_back(0.0, 1.07)
+hc3, hn3 = on_back(0.0, 1.2)
 block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
 # The third brake lamp on the cab's back, over the window.
 ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.83, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)
