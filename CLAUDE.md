@@ -105,6 +105,11 @@ hundred:
         godot --rendering-driver vulkan --resolution 960x540 --fixed-fps 60 --path . \
         --script res://tools/view_budget.gd -- --graphics=low --why
 
+After changing the town map (`scripts/ui/world_map.gd`),
+`tools/map_frames.gd` (with the real renderer, as above) times its frames
+still, panning, zooming and zoomed out, against the same scene with it shut;
+`tools/map_check.gd` checks what it does.
+
 After changing how streets are built, `tools/audit_shapes.gd` lists
 folded curbs, corners left sharp, stubs, divided-road forks and
 underpasses (with coordinates for `tools/shot.sh`); `tools/audit_roads.gd`
