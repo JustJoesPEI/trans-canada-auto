@@ -75,14 +75,14 @@ void fragment() {
 			tex_grad = vec2(hx - m.b, hy - m.b) / (e * MAT_TILE[layer]) * MAT_RELIEF[layer] * fine_ok;
 		}
 		vec3 jc = MAT_JOINT_K[layer] > 0.0 ? c * MAT_JOINT_K[layer] : MAT_JOINT[layer];
-		c = mix(c, jc, m.g) * m.r * 2.0;
+		c = mix(c, jc, m.g * 0.6) * mix(1.0, m.r * 2.0, 0.45);
 		rough = MAT_ROUGH[layer];
 	}
 	if (layer == MAT_ASPHALT_SHINGLE) {
 		// Streaks running down the slope, and moss low on the roof.
-		c *= 0.9 + 0.14 * d_noise(vec2(UV.x * 1.5, UV.y * 0.15));
+		c *= 0.97 + 0.05 * d_noise(vec2(UV.x * 1.5, UV.y * 0.15));
 		float moss = smoothstep(0.62, 0.85, d_fbm(UV * 0.8)) * (1.0 - smoothstep(0.5, 3.0, UV.y));
-		c = mix(c, d_lin(vec3(0.3, 0.33, 0.2)) * 0.6, moss * 0.5);
+		c *= 1.0;
 	} else if (layer == MAT_STANDING_SEAM) {
 		// Painted metal fades in broad patches; copper weathers toward green.
 		c *= 0.88 + 0.2 * d_fbm(UV * 0.4 + pick * 9.0);

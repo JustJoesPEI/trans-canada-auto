@@ -163,8 +163,10 @@ void fragment() {
 			sh = mix(1.0, sh, 0.35);
 			wall = COLOR.rgb * sh * mix(1.0, 0.82, m.g);
 		} else {
+			// Island colour: the material gives light and shade (its relief,
+			// below) and soft joints, not speckle; the paint colour leads.
 			vec3 jc = MAT_JOINT_K[layer] > 0.0 ? COLOR.rgb * MAT_JOINT_K[layer] : MAT_JOINT[layer];
-			wall = mix(COLOR.rgb, jc, m.g) * sh;
+			wall = mix(COLOR.rgb, jc, m.g * 0.7) * mix(1.0, sh, 0.45);
 		}
 		rough = MAT_ROUGH[layer] + 0.12 * m.g;
 	}
