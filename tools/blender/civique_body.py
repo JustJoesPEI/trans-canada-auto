@@ -109,8 +109,12 @@ def section(z):
 	"""Twelve points from the underside's middle round the right side to
 	the roof's middle, and their names."""
 	w = key(W, z)
-	yb = max(key(YB, z), min(arch_y(z), key(YS, z) - 0.22))
+	# The arch opening goes up to its full circle (it was cut flat 10 cm
+	# short of it); where it leaves only a thin strip of side above it,
+	# the side's creases close up into that strip.
+	yb = max(key(YB, z), min(arch_y(z), key(YS, z) - 0.1))
 	ys = key(YS, z)
+	h = ys - yb
 	tuck = 0.05
 	# The bumpers: ahead of the front arch and behind the rear one the body
 	# below the bumper's top edge stands proud of the panel above it, with
@@ -129,20 +133,25 @@ def section(z):
 	pts = [
 		(0.0, yb + 0.01, 'under'),
 		(w - 0.09 - 0.02 * b, yb, 'under'),
-		(w - tuck * (1.0 - 0.8 * fl) + flare * 0.7, yb + 0.025 + 0.02 * b, 'rocker'),
-		(w - 0.012 + flare + 0.016 * b, max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), 'lower'),
-		(w + 0.006 + flare * 0.7 + 0.016 * b, max(yb + 0.15, min(line_y, ys - 0.12)), 'line'),
-		(w - 0.004 + flare * 0.2 - 0.004 * b, max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), 'upper'),
+		(w - tuck * (1.0 - 0.8 * fl) + flare * 0.7, yb + min(0.025 + 0.02 * b, h * 0.12), 'rocker'),
+		(w - 0.012 + flare + 0.016 * b, min(max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), yb + h * 0.35), 'lower'),
+		(w + 0.006 + flare * 0.7 + 0.016 * b, min(max(yb + 0.15, min(line_y, ys - 0.12)), yb + h * 0.55), 'line'),
+		(w - 0.004 + flare * 0.2 - 0.004 * b, min(max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), yb + h * 0.8), 'upper'),
 		(w - 0.03, ys, 'shoulder'),
 	]
 	if cabin(z) > 0.0:
 		roof = key(ROOF, z)
+		if ZA <= z <= ZB:
+			# The windscreen: one smooth curve from its foot to the header
+			# (eased between keys, it had small S-bends that read as waves).
+			t = (z - ZA) / (ZB - ZA)
+			roof = key(ROOF, ZA) + (key(ROOF, ZB) - key(ROOF, ZA)) * t * (1.1 - 0.1 * t)
 		wt = key(WT, z)
 		h = roof - ys
 		# The A pillars: along each side of the windscreen the roof's edge
 		# comes in, so a band of paint frames the glass from the scuttle to
 		# the roof.
-		ap = smoothstep01((z - ZA) / 0.08) * (1.0 - smoothstep01((z - ZB) / 0.06))
+		ap = smoothstep01((z - ZA) / 0.025) * (1.0 - smoothstep01((z - ZB) / 0.02)) # the pillar the same width all the way up
 		pts += [
 			(w - 0.055, ys + 0.012, 'glass_low'),
 			(wt + 0.035, roof - min(0.07, h * 0.3), 'glass_high'),
@@ -276,7 +285,13 @@ for r in range(len(grid) - 1):
 		else:
 			set_face(f, 'paint', WHITE)
 		if ta in SHARP and grid[r + 1][i][1] in SHARP:
-			crease_pairs.append((a, b, 0.85 if ta == 'line' else 1.0))
+			over_arch = min(abs(zm - FA), abs(zm - RA)) < ARCH + 0.03
+			if over_arch and ta in ('line', 'lower'):
+				pass # over the arch the side's lines close up: left soft, no ripple
+			elif over_arch and ta == 'rocker':
+				crease_pairs.append((a, b, 0.7)) # the arch's edge: one clean, rounded lip
+			else:
+				crease_pairs.append((a, b, 0.85 if ta == 'line' else 1.0))
 # The nose and the tail: one face each.
 for r, flip in ((0, True), (len(grid) - 1, False)):
 	vs = [v for v, _ in grid[r]]
