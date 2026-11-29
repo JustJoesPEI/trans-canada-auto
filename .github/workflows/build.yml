@@ -97,6 +97,9 @@ jobs:
       - name: Check the models' drawing cost (docs/models.md)
         run: ./godot --headless --path . --script res://tools/model_budget.gd
 
+      - name: Check no car's LODs join a door to the body (tools/door_check.gd)
+        run: ./godot --headless --path . --script res://tools/door_check.gd
+
       - name: Check the town's drawing cost (docs/world_art.md)
         run: ./godot --headless --path . --script res://tools/world_budget.gd
 
