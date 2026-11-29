@@ -66,8 +66,8 @@ void fragment() {
 		vec2 e = min(q - lo, hi - q) * 7.0;
 		float inside = step(0.0, min(e.x, e.y));
 		float seam = inside * (1.0 - smoothstep(0.0, 0.06, min(e.x, e.y)));
-		c = mix(c, c * 0.8, inside);
-		c *= 1.0 - seam * 0.5;
+		c = mix(c, c * 0.94, inside); // Painted Island: a patch, not a hole
+		c *= 1.0 - seam * 0.25;
 		h -= seam * 0.6;
 	}
 

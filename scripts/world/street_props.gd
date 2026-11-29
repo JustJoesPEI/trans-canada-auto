@@ -1690,10 +1690,12 @@ static func _card_spruce(variant: int, needle: Color, mat: Material, bark: Mater
 							if kit.verts[m] == corners[q]:
 								kit.colors[m] = cols[q]
 	# The leader at the very top: two crossed upright cards.
-	var top := Vector3(0, height - 0.9, 0)
+	# Short and slim, its foot inside the top whorl, so it reads as the
+	# tree's tip and not a card stuck on top.
+	var top := Vector3(0, height - 1.4, 0)
 	for c in 2:
-		var wv := (Vector3.RIGHT if c == 0 else Vector3.BACK) * 0.35
-		var tipv := top + Vector3.UP * 1.3
+		var wv := (Vector3.RIGHT if c == 0 else Vector3.BACK) * 0.22
+		var tipv := top + Vector3.UP * 1.0
 		kit.color = tint.srgb_to_linear()
 		kit.quad(top - wv, top + wv, tipv + wv, tipv - wv, Vector3.BACK if c == 0 else Vector3.RIGHT,
 			Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
