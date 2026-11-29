@@ -51,9 +51,9 @@ def key(pts, z):
 
 
 # Half width of the body (the widest point of the side).
-W = [(FRONT, 0.66), (-1.88, 0.76), (-1.72, 0.82), (-1.4, 0.845), (1.5, 0.845), (1.9, 0.835), (2.04, 0.81), (REAR, 0.76)]
+W = [(FRONT, 0.7), (-1.88, 0.78), (-1.72, 0.82), (-1.4, 0.845), (1.5, 0.845), (1.9, 0.835), (2.04, 0.81), (REAR, 0.76)]
 # The bottom of the body: deep bumpers at the ends, the sill between.
-YB = [(FRONT, 0.3), (-1.9, 0.16), (-1.6, 0.15), (-1.52, 0.2), (1.66, 0.2), (1.72, 0.15), (2.05, 0.15), (REAR, 0.26)]
+YB = [(FRONT, 0.27), (-1.9, 0.215), (-1.78, 0.185), (-1.6, 0.155), (-1.52, 0.2), (1.66, 0.2), (1.72, 0.15), (2.05, 0.15), (REAR, 0.26)]
 # The shoulder: the bonnet's edge at the front, the waistline, the hatch's foot.
 YS = [(FRONT, 0.56), (-1.88, 0.62), (-1.6, 0.68), (-1.2, 0.73), (ZA, 0.77), (0.0, 0.795), (1.0, 0.815), (1.6, 0.82), (ZD, 0.81), (2.08, 0.78), (REAR, 0.7)]
 # The roofline over the cabin: up the windscreen, along, down the hatch.
@@ -103,8 +103,8 @@ def section(z):
 	# The bumpers: ahead of the front arch and behind the rear one the body
 	# below the bumper's top edge stands proud of the panel above it, with
 	# a crisp edge and a lip tucked under.
-	bf = smoothstep01((FA - ARCH - 0.01 - z) / 0.05)
-	br = smoothstep01((z - (RA + ARCH + 0.01)) / 0.05)
+	bf = smoothstep01((FA - ARCH - 0.01 - z) / 0.12)
+	br = smoothstep01((z - (RA + ARCH + 0.01)) / 0.12)
 	b = max(bf, br)
 	bt = BUMP_F if bf >= br else BUMP_R
 	# The wheel arches: the panel flares out a little round each one.
@@ -273,7 +273,7 @@ for r, flip in ((0, True), (len(grid) - 1, False)):
 	f = bm.faces.new(vs)
 	set_face(f, 'paint', WHITE)
 	for i in range(np_):
-		crease_pairs.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 0.7))
+		crease_pairs.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 0.9))
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 cl = bm.edges.layers.float.new('crease_edge')
@@ -537,8 +537,8 @@ for front in (True, False):
 	cz = FRONT + 0.75 if front else REAR - 0.75
 	stop = FA - ARCH - 0.04 if front else RA + ARCH + 0.04
 	pts = []
-	for i in range(49):
-		a = math.radians(-110 + 220 * i / 48.0)
+	for i in range(97):
+		a = math.radians(-110 + 220 * i / 96.0)
 		d = Vector((math.sin(a), 0.0, (-1.0 if front else 1.0) * math.cos(a)))
 		ok, c, n, _ = body.ray_cast(Vector((0.0, y, cz)) + d * 3.0, -d, distance=5.0)
 		if not ok:
@@ -546,11 +546,22 @@ for front in (True, False):
 		if (front and c.z > stop) or (not front and c.z < stop):
 			continue
 		pts.append((c, n))
+	# Smoothed along its length (two passes of a three-point average), so
+	# it runs as one even band round the corners.
+	for _ in range(2):
+		pts = [pts[0]] + [((pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]).normalized())
+			for i in range(1, len(pts) - 1)] + [pts[-1]]
+	# Then pressed back onto the body (the average cuts the corners).
+	laid = []
+	for c, n in pts:
+		ok, c2, n2, _ = body.ray_cast(c + n * 0.3, -n, distance=0.6)
+		laid.append((c2, n2) if ok else (c, n))
+	pts = laid
 	bm2 = bmesh.new()
 	rows = []
 	for c, n in pts:
 		up = Vector((0, 1, 0))
-		rows.append([bm2.verts.new(c + n * k + up * h) for k, h in ((0.0, 0.03), (0.007, 0.026), (0.007, -0.026), (0.0, -0.03))])
+		rows.append([bm2.verts.new(c + n * k + up * h) for k, h in ((0.002, 0.03), (0.01, 0.026), (0.01, -0.026), (0.002, -0.03))])
 	for r in range(len(rows) - 1):
 		for k in range(3):
 			bm2.faces.new((rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]))
@@ -576,8 +587,8 @@ for az in (FA, RA):
 		ring_i = []
 		for i in range(n + 1):
 			a = math.pi * i / n
-			y = R + math.sin(a) * (ARCH - 0.004)
-			zz = az - math.cos(a) * (ARCH - 0.004)
+			y = R + math.sin(a) * (ARCH + 0.012) # a touch bigger than the opening, its edge hidden behind it
+			zz = az - math.cos(a) * (ARCH + 0.012)
 			ring_o.append(bm2.verts.new((x_out, y, zz)))
 			ring_i.append(bm2.verts.new((x_in, y, zz)))
 		for i in range(n):
