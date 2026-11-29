@@ -508,19 +508,20 @@ for s in (-1.0, 1.0):
 		y1 = key(ROOF, ZB) - 0.02
 		bm2 = bmesh.new()
 		rows = []
-		for i in range(13):
-			t = i / 12.0
+		PR, PQ = (6, 2) if PARKED else (12, 4) # rows up it, strips across it
+		for i in range(PR + 1):
+			t = i / float(PR)
 			row = []
-			for k in range(5):
-				off = (k / 4.0 - 0.5) * 0.07 # across the pillar
+			for k in range(PQ + 1):
+				off = (k / float(PQ) - 0.5) * 0.07 # across the pillar
 				zz = lerp(z0, z1, t) + 0.035 + across.z * off
 				yy = lerp(y0, y1, t) + across.y * off
 				top = section(zz)[8][1] + 0.012 # the side glass's top: the roof's paint starts there
 				c, n = on_side(zz, min(yy, top), 0.0, s)
 				row.append(bm2.verts.new(c + n * 0.002))
 			rows.append(row)
-		for i in range(12):
-			for k in range(4):
+		for i in range(PR):
+			for k in range(PQ):
 				f = bm2.faces.new((rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]))
 				f.normal_update()
 				if f.normal.x * s < 0:
