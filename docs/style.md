@@ -234,6 +234,7 @@ AI) doing the pass to look for on the tour.
 | Cars: mirrors where the real car has them (a truck's on an arm from the middle of the door) | Halfton's mirror hung off the windscreen's corner | the studios (window view) |
 | Cars: stripes and trim laid with enough points to stay on the paint over every curve (no breaks); the windscreen meets the bonnet | Halfton: the stripe broke over the fender; the windscreen sat up off the bonnet | the studios (close side view) |
 | Models: no triangles where they can't be seen (flat lettering, one-sided hidden sheets, plain hidden surfaces; docs/models.md rule 10) | Joe: "do this for all vehicles and make it a rule when building new" | `style_lint.py` (flat-text, one-sided) |
+| Cars at real size against each other (compare them side-on, one camera, before calling a car done) | "The Civic maybe too small" beside the Bucko and the Halfton: scaled up 5% | the studios (the three side by side) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 

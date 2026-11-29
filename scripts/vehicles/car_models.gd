@@ -106,20 +106,22 @@ const MODELS := {
 			# body, civique_wheel.py the seven-spoke wheels). The numbers
 			# here place the interior, the doors, the wheels and the
 			# collision, and match the file.
+			# Drawn 5% bigger than first modelled (Joe, 2026-11-29): every number
+			# here and the body file are scaled to match.
 			"handmade": "res://data/vehicles/civique_body.json",
 			"handmade_parked": "res://data/vehicles/civique_body_parked.json",
-			"length": 3.92, "width": 1.69, "height": 1.34,
-			"wheel_radius": 0.3, "wheel_width": 0.195, "track_half": 0.73,
-			"front_axle": -1.2, "rear_axle": 1.22,
+			"length": 4.116, "width": 1.774, "height": 1.407,
+			"wheel_radius": 0.315, "wheel_width": 0.205, "track_half": 0.766,
+			"front_axle": -1.26, "rear_axle": 1.281,
 			"stations": [
-				[-1.95, 0.7, 0.27, 0.56], [-1.88, 0.78, 0.21, 0.62], [-1.72, 0.82, 0.175, 0.654], [-1.4, 0.845, 0.2, 0.705],
-				[-0.86, 0.845, 0.2, 0.77], [0.0, 0.845, 0.2, 0.795], [0.85, 0.845, 0.2, 0.815], [1.35, 0.845, 0.2, 0.819],
-				[1.75, 0.835, 0.15, 0.813], [1.89, 0.81, 0.15, 0.81], [1.97, 0.76, 0.26, 0.7],
+				[-2.047, 0.735, 0.284, 0.588], [-1.974, 0.819, 0.221, 0.651], [-1.806, 0.861, 0.184, 0.687], [-1.47, 0.887, 0.21, 0.74],
+				[-0.903, 0.887, 0.21, 0.809], [0, 0.887, 0.21, 0.835], [0.892, 0.887, 0.21, 0.856], [1.418, 0.887, 0.21, 0.86],
+				[1.838, 0.877, 0.158, 0.854], [1.984, 0.851, 0.158, 0.851], [2.069, 0.798, 0.273, 0.735],
 			],
-			"cabin": {"belt": 0.795, "roof": 1.28, "wb": 0.79, "wr": 0.6, "za": -0.86, "zb": -0.16, "zc": 1.31, "zd": 1.74,
+			"cabin": {"belt": 0.835, "roof": 1.344, "wb": 0.83, "wr": 0.63, "za": -0.903, "zb": -0.168, "zc": 1.376, "zd": 1.827,
 				"doors": 2},
-			"door_z": [-0.88, 0.475],
-			"seat": [-0.37, 0.42, 0.12], "lights_y": 0.6, "tail_y": 0.73,
+			"door_z": [-0.924, 0.499],
+			"seat": [-0.389, 0.441, 0.126], "lights_y": 0.63, "tail_y": 0.766,
 			"wheel_style": "eg7", "caliper": "#8c8e92",
 			"drive": "fwd", "plate": "RCL 902",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
