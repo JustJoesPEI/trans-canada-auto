@@ -21,7 +21,7 @@ const float MARK_CELL = 6.0;
 // 0.25: darker than the sidewalks and walls, so the bottom half of the
 // screen is the calm part of the picture, as streets are (0.3 read as a
 // light grey sheet in the sun).
-uniform vec3 base_color : source_color = vec3(0.262, 0.262, 0.26);
+uniform vec3 base_color : source_color = vec3(0.25, 0.258, 0.266);
 
 varying vec3 wpos;
 
