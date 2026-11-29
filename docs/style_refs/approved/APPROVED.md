@@ -1,5 +1,14 @@
 # Approved style pictures
 
-The starting set: the game as released in 0.1.154 (Joe okayed it for main), taken by `tools/style_tour.sh` on 2026-11-29 at commit 77ff54b.
-Every style pass is compared against these; replace them only when Joe
-approves a pass (`tools/style_tour.sh --approve`).
+What Joe has approved, taken by `tools/style_tour.sh`. Every style pass is
+compared against these; replace them only when Joe approves a pass
+(`tools/style_tour.sh --approve`, or by hand for one item as below).
+
+- **Cars: only the Civique hatch and the Fjord Bucko** (`s_car_civique_*`,
+  `s_car_bucko_*`, front, side and rear), approved by Joe on 2026-11-29
+  as in 0.1.155: "I approve the civic and the bronco, those are the only
+  cars I approved". No other car is approved; the rest are brought to
+  these two.
+- **Town spots, props and uniforms** (`t*`, `s_props_*`, `s_uniform_*`):
+  the starting set, the game as released in 0.1.154 (Joe okayed it for
+  main, not approved piece by piece). Taken at commit 77ff54b.

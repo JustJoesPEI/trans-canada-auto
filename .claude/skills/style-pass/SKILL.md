@@ -56,7 +56,10 @@ writing) and say which in one line.
   - rejected: a row in "Didn't land" with the lesson;
   - a correction ("too red", "looks like Kenya"): a row in **"Fix once"**,
     and a rule in `tools/style_lint.py` if a script could catch it.
-- When he approves the pass: `tools/style_tour.sh --approve`, and commit
+- Approve only what he names. "I approve the Civique and the Bucko" means
+  `tools/style_tour.sh --approve=s_car_civique,s_car_bucko`, never the
+  whole tour; note what and when in `docs/style_refs/approved/APPROVED.md`.
+- When he approves the whole pass: `tools/style_tour.sh --approve`, and commit
   `docs/style_refs/approved/` with the work, so the next pass is judged
   against what he liked.
 

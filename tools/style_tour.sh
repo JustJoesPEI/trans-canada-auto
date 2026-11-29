@@ -6,8 +6,11 @@
 #   tools/style_tour.sh --town          just the town spots
 #   tools/style_tour.sh --studios       just the props, uniforms and cars
 #   tools/style_tour.sh --low           the town on the Low setting too
-#   tools/style_tour.sh --approve       Joe liked it: make these the new
-#                                       approved pictures (docs/style_refs/)
+#   tools/style_tour.sh --approve       Joe liked all of it: make these the
+#                                       new approved pictures (docs/style_refs/)
+#   tools/style_tour.sh --approve=s_car_civique,s_car_bucko
+#                                       Joe approved only these (name prefixes):
+#                                       approve only what he names
 #
 # The cars: the Civique and the Bucko are the reference cars (docs/style.md),
 # shown beside the rest so they're brought to the same level.
@@ -31,18 +34,20 @@ TOWN=1
 STUDIOS=1
 LOW=""
 APPROVE=""
+ONLY=""
 for a in "$@"; do
 	case "$a" in
 		--town) STUDIOS="" ;;
 		--studios) TOWN="" ;;
 		--low) LOW=1 ;;
 		--approve) APPROVE=1 ;;
+		--approve=*) APPROVE=1; ONLY="${a#--approve=}" ;;
 		*) echo "style_tour.sh: unknown option $a" >&2; exit 2 ;;
 	esac
 done
 
 if [ -n "$APPROVE" ]; then
-	python3 tools/style_sheet.py --approve "$NOW" "$REFS" || exit 1
+	python3 tools/style_sheet.py --approve "$NOW" "$REFS" ${ONLY//,/ } || exit 1
 	echo "Approved: $REFS (commit the folder with what Joe approved)"
 	exit 0
 fi
