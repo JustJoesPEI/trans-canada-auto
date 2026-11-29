@@ -40,6 +40,14 @@ shot it, full of what the brochure leaves out; real, not cute; colour and
 light, not photo noise; lettering is the hero. Read it before making or
 restyling anything, and add to its "tried with Joe" tables.
 
+Joe doesn't repeat himself: every correction he makes goes in
+`docs/style.md`'s **"Fix once"** table (and in `tools/style_lint.py` when a
+script can catch it), and is never undone. A style pass follows "How a
+style pass works" there, or `/style-pass` (`.claude/skills/style-pass/`):
+`python3 tools/style_lint.py` (errors fail the build), then
+`tools/style_tour.sh` for the same town spots and studios every time,
+compared with what Joe last approved (`docs/style_refs/approved/`).
+
 ## Models
 
 Every model is built in code, and every new model or added detail must
