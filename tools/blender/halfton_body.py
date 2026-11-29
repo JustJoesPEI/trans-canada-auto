@@ -79,7 +79,7 @@ YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (2.4, 0.5), (REAR, 0.58)]
 YS = [(FRONT, 1.19), (-1.4, 1.22), (ZA, 1.24), (ZD, 1.24), (BED0, 1.25), (REAR, 1.25)] # Joe's line: a tall nose, the bonnet near flat, the box's rail level with the door's belt
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
-ROOF = [(ZA, 1.28), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
+ROOF = [(ZA, 1.255), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
 WT = [(ZA, 0.88), (ZB, 0.88), (ZC, 0.87), (ZD, 0.9)]
 LINE_Y = 0.78
 
@@ -154,8 +154,9 @@ def face_kind(z, seg):
 		if ZA + 0.1 < z < ZB_PIL - 0.06:
 			return 'glass' # the door's window
 		return 'paint' # the cab's wide back corner
-	if seg in (9, 10, 11) and ZA + 0.06 < z < ZB - 0.04:
-		if seg == 9 or z < ZA + 0.1 or z > ZB - 0.075:
+	if seg in (9, 10, 11) and ZA + 0.01 < z < ZB - 0.04:
+		# The windscreen right down to the bonnet, a thin black surround.
+		if seg == 9 or z < ZA + 0.03 or z > ZB - 0.075:
 			return 'black' # the windscreen's surround, dark (Joe's call)
 		return 'glass'
 	if seg in (8, 9, 10, 11):
@@ -173,7 +174,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.2
 for v in (FRONT, FRONT + 0.025, FRONT + 0.07, FRONT + 0.15, REAR - 0.15, REAR - 0.07, REAR - 0.025, REAR,
-		ZA, ZA + 0.06, ZA + 0.1, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, 0.515, 0.525, 0.575, 0.585,
+		ZA, ZA + 0.01, ZA + 0.03, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, 0.515, 0.525, 0.575, 0.585,
 		ZD - 0.03, ZD, -0.32, BED0, REAR - GATE):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -470,10 +471,10 @@ for s in (-1.0, 1.0):
 	# the tail lamps.
 	for dy, hh in ((0.0, 0.007),) if PARKED else ((0.0, 0.007), (-0.022, 0.003)): # one line when parked
 		pts = []
-		for i in range(31):
-			zz = lerp(FRONT + 0.12, REAR - 0.2, i / 30.0)
+		for i in range(81):
+			zz = lerp(FRONT + 0.12, REAR - 0.2, i / 80.0)
 			pts.append(on_side(zz, 1.06 + dy, 0.0, s)) # straight, a hand's width under the top
-		ribbon(pts, hh, 0.002, (0.9, 0.89, 0.86, 1.0), 'lens')
+		ribbon(pts, hh, 0.004, (0.9, 0.89, 0.86, 1.0), 'lens')
 	# The gap between the cab and the box.
 	pts = [on_side(BED0 - 0.02, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
 	ribbon(pts, 0.006, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
@@ -514,7 +515,7 @@ for s in (-1.0, 1.0):
 		zp = ZA + 0.27
 		tp = (zp - 0.035 - z0) / (z1 - z0) # where the pillar passes over zp
 		yp = lerp(y0, y1, max(0.0, min(1.0, tp)))
-		pts3 = [on_side(zp, lerp(y0 - 0.01, yp, i / 6.0), 0.0, s) for i in range(7)]
+		pts3 = [on_side(zp, lerp(y0 - 0.01, yp - 0.05, i / 6.0), 0.0, s) for i in range(7)] # stops at the pillar's back edge
 		ribbon(pts3, 0.012, 0.005, BLACK, 'rubber', lambda i: Vector((0, 0, 1)))
 	# The badges: the model's name on the front fender, behind the arch.
 	bc, bn = on_side(FA + ARCH + 0.2, 0.93, 0.0, s)
