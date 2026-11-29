@@ -42,12 +42,14 @@ ZB_PIL = 0.47 # the B pillar
 ZQ = 1.3 # the quarter window ends; the D pillar
 ZQ2 = 1.46 # the hatch glass starts on the side
 # The side windows: the door's, the quarter's, the hatch's round the corner.
-SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
+SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, 1.5)]
 # The pillar between the quarter window and the hatch glass: a band laid
 # across the side glass, sloping forward up it, parallel to the hatch (on
 # the real car the hatch's slope runs on into the window's back edge).
-# Its front edge: z at the belt, z at the top of the glass; its width.
-D_PILLAR = (1.7, 1.32, 0.16)
+# Its front edge: z at the belt, z at the top of the glass; where it ends
+# (the side glass ends under it: behind it the pillar is body to the
+# hatch, as on Joe's photos of the real car).
+D_PILLAR = (1.4, 1.15, 1.51)
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -234,7 +236,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
-		ZA + 0.21, ZB_PIL - 0.075, ZB_PIL + 0.075, ZQ - 0.03, ZQ2 + 0.03, ZD - 0.06, ZC + 0.07, ZD - 0.08, ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
+		1.47, 1.5, ZA + 0.21, ZB_PIL - 0.075, ZB_PIL + 0.075, ZQ - 0.03, ZQ2 + 0.03, ZD - 0.06, ZC + 0.07, ZD - 0.08, ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -665,7 +667,7 @@ for front in (True, False):
 # The D pillar laid across the side glass (see D_PILLAR), in the paint,
 # edged in the same black trim.
 for s in (-1.0, 1.0):
-	zb_, zt_, wd = D_PILLAR
+	zb_, zt_, zend = D_PILLAR
 	ylo, yhi = 0.83, 1.27
 	rows = []
 	bm2 = bmesh.new()
@@ -673,7 +675,7 @@ for s in (-1.0, 1.0):
 		yy = lerp(ylo, yhi, i / 10.0)
 		zf = lerp(zb_, zt_, i / 10.0)
 		row = []
-		for zz in (zf - 0.008, zf, zf + wd, zf + wd + 0.008):
+		for zz in (zf - 0.008, zf, zend, zend + 0.004):
 			c, n = on_side(zz, yy, 0.0, s)
 			row.append(bm2.verts.new(c + n * 0.005))
 		rows.append((row, n))
@@ -684,7 +686,7 @@ for s in (-1.0, 1.0):
 			f.normal_update()
 			if f.normal.x * s < 0:
 				f.normal_flip()
-			(faces_paint if k == 1 else faces_trim).append(f)
+			(faces_trim if k == 0 else faces_paint).append(f) # black only along the glass
 	# Split into two objects: the paint, the trim either side.
 	for keep, part, col in ((faces_paint, 'paint', WHITE), (faces_trim, 'rubber', (0.035, 0.035, 0.04, 1.0))):
 		bm3 = bm2.copy()
