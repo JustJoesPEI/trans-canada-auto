@@ -41,8 +41,13 @@ shot it; full of what the brochure leaves out.
    are the sharpest thing on screen.
 7. **Brandable people and cars.** A TCA person and a TCA car are
    recognizable in silhouette, by one consistent way of simplifying the
-   real thing, never by cartoon proportions (worked out in the people and
-   vehicles rework; record what Joe picks below).
+   real thing, never by cartoon proportions. **Joe's pick (2026-11-29):
+   faceted, flat-shaded low poly at real adult proportions**: hard planes
+   that catch the light, flat colour blocks for clothes with crisp edges,
+   faceted hair, hats and beards, a deadpan face drawn the same way on
+   everyone (the brand), about 1,200-2,000 triangles a person. Built in
+   our own code for everyone (women, older people, teens, every uniform),
+   never a bought pack. Cars in the same crisp, planed language.
 8. **Photos borrow the formats.** A shot can come out as a tourism ad, a
    real-estate listing or a Kinbook post: the format is the straight face,
    the caption the honest line (and the caption follows `docs/voice.md`).
@@ -157,6 +162,7 @@ other series' look.
 |---|---|
 | The warm afternoon light and colour grade | The straight face; it made the town feel like a place |
 | Calmer, cleaner textures (the "Painted Island" pass: no grain or grime, lit edges, broad colour drift) | One standard for the town, the cars and the people |
+| Faceted, flat-shaded people at real proportions (reference: a stock ultra-low-poly pack) | Sharp, grown-up, not cartoonish; cheap for crowds. Built ourselves, everyone included |
 
 | Didn't land | Lesson |
 |---|---|
@@ -164,3 +170,4 @@ other series' look.
 | A whole-screen inked outline / comic filter | Didn't look good; the look has to come from the things themselves |
 | Blurring the existing photo-style textures | Paving didn't change, leaves broke up: restyle at the source |
 | Gingerbread trim, chunky-friendly shapes, "Greetings from" postcards | Twee: doesn't fit the voice |
+| Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
