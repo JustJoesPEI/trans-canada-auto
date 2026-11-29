@@ -548,7 +548,7 @@ func _closeups(out: String) -> void:
 const PEOPLE4 := {"head": 0.8, "hands": 0.72, "shoes": 0.82, "torso": 0.93, "limbs": 0.86, "face": "level", "braced": true,
 	"real_head": true, "neck": 0.82, "light_hair": true, "fingers": true}
 
-const DIECAST := [["sedan", "civique"], ["coupe", "pony_gt"], ["pickup", "halfton"], ["wagon", "jaunt"], ["cruiser", "crown_vista"]]
+const DIECAST := [["civique", "civique"], ["sedan", "civique"], ["coupe", "pony_gt"], ["pickup", "halfton"], ["wagon", "jaunt"], ["cruiser", "crown_vista"]]
 
 
 func _diecast(out: String) -> void:
@@ -597,6 +597,9 @@ func _diecast(out: String) -> void:
 				"detail": [f3 * 2.6 + side * 1.6 + Vector3(0, 0.75, 0), Vector3(0, 0.55, 0) + f3 * 1.9 + side * 0.55, 34.0],
 				"top": [f3 * 3.2 + side * 3.2 + Vector3(0, 3.2, 0), Vector3(0, 0.6, 0), 40.0],
 				"play": [-f3 * 7.5 + side * 1.5 + Vector3(0, 2.7, 0), Vector3(0, 0.8, 0) + f3 * 2.0, 65.0],
+				# As Joe's reference photo of the real car: front three-quarters,
+				# its left side, from about chest height.
+				"ref": [f3 * 5.4 - side * 6.6 + Vector3(0, 1.45, 0), Vector3(0, 0.66, 0) + f3 * 0.2, 24.0],
 			}
 			for v: String in views:
 				var spec_v: Array = views[v]
