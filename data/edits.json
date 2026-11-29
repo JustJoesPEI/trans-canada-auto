@@ -18206,6 +18206,48 @@
         "direction": "190",
         "note": "Lobster traps stacked on Peake's Wharf for the look (a guess: the research found no photo)."
       }
+    },
+    {
+      "id": "edit:suburoo_board1",
+      "kind": "point",
+      "pos": [
+        -63.1245181,
+        46.2472373
+      ],
+      "tags": {
+        "type": "sign=sandwich_board",
+        "text": "PRIDE WEEK|0% FINANCING|ON THE SECOND|HINTERLAND",
+        "direction": "65.3",
+        "note": "Suburoo's boards on the Mount Edward Road verge, facing the traffic (the game's own words; docs/voice.md, the make that leaned in). Placed from the map, not a photo: Joe's photo should correct where they stand."
+      }
+    },
+    {
+      "id": "edit:suburoo_board2",
+      "kind": "point",
+      "pos": [
+        -63.1245714,
+        46.2473176
+      ],
+      "tags": {
+        "type": "sign=sandwich_board",
+        "text": "YOUR EX BOUGHT|HERS HERE.|SO DID HER EX.|ASK FOR DANA.",
+        "direction": "65.3",
+        "note": "Suburoo's boards on the Mount Edward Road verge, facing the traffic (the game's own words; docs/voice.md, the make that leaned in). Placed from the map, not a photo: Joe's photo should correct where they stand."
+      }
+    },
+    {
+      "id": "edit:suburoo_board3",
+      "kind": "point",
+      "pos": [
+        -63.1246247,
+        46.2473979
+      ],
+      "tags": {
+        "type": "sign=sandwich_board",
+        "text": "ROOF RACKS INSTALLED|WHILE YOU WAIT|KAYAK NOT INCLUDED|YOU HAVE ONE",
+        "direction": "65.3",
+        "note": "Suburoo's boards on the Mount Edward Road verge, facing the traffic (the game's own words; docs/voice.md, the make that leaned in). Placed from the map, not a photo: Joe's photo should correct where they stand."
+      }
     }
   ],
   "removed_trees": [

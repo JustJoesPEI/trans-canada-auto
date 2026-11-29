@@ -155,6 +155,13 @@ const POSTS := [
 		"comments": [["Doug R.", "That's Tenner"], ["Heather D.", "Who is Tenner", true], ["Doug R.", "Nobody knows. He's always been there.", true],
 			["Gord W.", "He made me do a reverse one-eighty in 2004. I'm still in there in my dreams."],
 			["Kayleigh J.", "Pretty sure I dated him"], ["Heather D.", "Kayleigh he's sixty", true], ["Kayleigh J.", "It was a long summer", true]]},
+	# Suburoo, the make that leaned in (map_config.json's brand entry): Dana's
+	# on the board out front too.
+	{"group": "rants", "likes": 274, "text": "RAVE: Suburoo on Mount Edward is hiring! Posting for a friend who works there. Sales, full time, benefits. Must love dogs. You know who you are.",
+		"comments": [["Trudy K.", "Is this the one Kelly works at"], ["Siobhan L.", "Kelly's at the tire place now", true],
+			["Heather D.", "Kelly's with Dana now", true], ["Siobhan L.", "Everyone's with Dana", true],
+			["Dana C.", "Not everyone", true], ["Lorne P.", "whats wrong with a regular car"],
+			["Heather D.", "Nothing Lorne. Nobody said anything Lorne.", true]]},
 ]
 
 ## ChipIn fundraisers: {by, title, raised, goal, text, comments}.
