@@ -319,6 +319,9 @@ surface as the street mesh lies (curb height to crown). Tiled MultiMesh in
 server; drawn to `WorldLod.distance_for(0.9)` (90 m on High, about 50 on
 Low). On every setting, unlike the hydrants (their meshes come with the
 facade relief): 1 to 4 calls and up to 1,850 triangles a sample chunk.
+On Low the busiest views draw 1 or 2 calls of them (`view_budget.gd`
+when they came in: downtown 470, Grafton 534, mall lot 301, Buymart 286,
+UPEI 316, farmers' market 249, all under 900).
 
 **Half-size on Low** (`tools/make_low_textures.py`). A picture Low never
 shows bigger than half its size gets a copy at half size in a `low/`
