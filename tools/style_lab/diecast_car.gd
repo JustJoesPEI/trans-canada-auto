@@ -27,7 +27,7 @@ const MODELS := {
 	"hatchhand": {
 		"name": "Hanaka Civique hatch", "badge": "CIVIQUE", "plate": "MUD 51", "colours": ["#c9cbcc", "#7d1f22", "#2b4a6b", "#2a2b2e"],
 		"handmade": "res://tools/style_lab/blender/hatch_eg.json",
-		"front": -1.95, "rear": 2.12, "fa": -1.2, "ra": 1.37, "R": 0.29, "tw": 0.185, "yb": 0.17,
+		"front": -1.95, "rear": 2.12, "fa": -1.2, "ra": 1.37, "R": 0.3, "tw": 0.195, "yb": 0.17,
 		"w": [[-1.95, 0.8], [-1.6, 0.84], [-1.0, 0.845], [1.0, 0.845], [1.8, 0.845], [2.12, 0.83]],
 		"deck": [[-1.95, 0.6], [-0.86, 0.77], [0.0, 0.8], [2.12, 0.86]], "line": 0.5, "corner": [0.3, 0.12],
 		"cab": {"za": -0.86, "zb": -0.16, "zc": 1.46, "zd": 2.03, "roof": 1.33, "wt": 0.6, "b": 0.47},
@@ -218,7 +218,7 @@ static func material(kind: String) -> Material:
 		"glass":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.02
-			m.metallic_specular = 1.0
+			m.metallic_specular = 0.6
 			m.metallic = 0.15
 		"lens":
 			m.roughness = 0.05

@@ -30,7 +30,7 @@ ZB_PIL = 0.47 # the B pillar
 ZQ = 1.3 # the quarter window ends; the D pillar
 ZQ2 = 1.46 # the hatch glass starts on the side
 
-GLASS = (0.11, 0.13, 0.15, 0.9)
+GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
 RED = (0.78, 0.07, 0.05, 1.0)
 AMBER = (0.98, 0.55, 0.12, 1.0)
@@ -64,6 +64,15 @@ WT = [(ZA, 0.66), (ZB, 0.6), (1.2, 0.6), (ZC, 0.61), (ZD, 0.7)]
 LINE_Y = 0.5
 
 
+BUMP_F = 0.46 # the bumpers' top edges
+BUMP_R = 0.5
+
+
+def smoothstep01(t):
+	t = max(0.0, min(1.0, t))
+	return t * t * (3 - 2 * t)
+
+
 def arch_y(z):
 	y = 0.0
 	for az in (FA, RA):
@@ -87,13 +96,27 @@ def section(z):
 	yb = max(key(YB, z), min(arch_y(z), key(YS, z) - 0.22))
 	ys = key(YS, z)
 	tuck = 0.05
+	# The bumpers: ahead of the front arch and behind the rear one the body
+	# below the bumper's top edge stands proud of the panel above it, with
+	# a crisp edge and a lip tucked under.
+	bf = smoothstep01((FA - ARCH - 0.01 - z) / 0.05)
+	br = smoothstep01((z - (RA + ARCH + 0.01)) / 0.05)
+	b = max(bf, br)
+	bt = BUMP_F if bf >= br else BUMP_R
+	# The wheel arches: the panel flares out a little round each one.
+	fl = 0.0
+	for az in (FA, RA):
+		d = abs(z - az)
+		fl = max(fl, 1.0 - smoothstep01((d - ARCH + 0.05) / 0.25))
+	flare = 0.01 * fl * (1.0 - b)
+	line_y = LINE_Y * (1.0 - b) + bt * b
 	pts = [
 		(0.0, yb + 0.01, 'under'),
-		(w - 0.09, yb, 'under'),
-		(w - tuck, yb + 0.025, 'rocker'),
-		(w - 0.012, max(yb + 0.12, min(LINE_Y - 0.12, ys - 0.2)), 'lower'),
-		(w + 0.006, max(yb + 0.15, min(LINE_Y, ys - 0.12)), 'line'),
-		(w - 0.004, ys - 0.06, 'upper'),
+		(w - 0.09 - 0.02 * b, yb, 'under'),
+		(w - tuck + flare * 0.5, yb + 0.025 + 0.02 * b, 'rocker'),
+		(w - 0.012 + flare + 0.016 * b, max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), 'lower'),
+		(w + 0.006 + flare * 0.7 + 0.016 * b, max(yb + 0.15, min(line_y, ys - 0.12)), 'line'),
+		(w - 0.004 + flare * 0.3 - 0.004 * b, max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), 'upper'),
 		(w - 0.03, ys, 'shoulder'),
 	]
 	if cabin(z) > 0.0:
@@ -149,7 +172,7 @@ zs = set()
 z = FRONT
 while z < REAR:
 	zs.add(round(z, 4))
-	z += 0.12
+	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
 		ZA, ZA + 0.06, ZA + 0.18, ZB - 0.04, ZB, ZB_PIL - 0.025, ZB_PIL + 0.035, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
@@ -254,6 +277,13 @@ sub.render_levels = 2
 sub.use_creases = True
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.modifier_apply(modifier='s')
+# Merge the nearly flat stretches (roof, doors, bonnet) the subdivision
+# filled with small squares; the curves and creases keep theirs.
+dec = body.modifiers.new('d', 'DECIMATE')
+dec.decimate_type = 'DISSOLVE'
+dec.angle_limit = math.radians(1.2)
+dec.use_dissolve_boundaries = False
+bpy.ops.object.modifier_apply(modifier='d')
 
 
 # --- the parts laid on the body --------------------------------------------------------
@@ -333,7 +363,7 @@ for s in (-1.0, 1.0):
 		block(c - n * 0.004, (wid + 0.014, 0.096, 0.03), (0.45, 0.45, 0.47, 1.0), 'chrome', facing(n))
 	# Tail lamps: across the back under the hatch glass and round onto the
 	# sides: red, an amber band, a white reversing lamp inboard.
-	for x, wid, col, y, h in ((0.55, 0.34, RED, 0.74, 0.1), (0.6, 0.24, AMBER, 0.675, 0.028), (0.31, 0.1, CLEAR, 0.74, 0.1)):
+	for x, wid, col, y, h in ((0.51, 0.42, RED, 0.73, 0.125), (0.55, 0.32, AMBER, 0.65, 0.03), (0.22, 0.12, CLEAR, 0.73, 0.125)):
 		c, n = on_back(s * x, y)
 		block(c + n * 0.006, (wid, h, 0.03), col, 'lens', facing(n))
 	for zz in (1.95, 2.02):
@@ -382,6 +412,75 @@ wc, wn = hit((0.1, 2.5, 1.9), (0, -1, 0.3))
 block(wc + wn * 0.01, (0.36, 0.016, 0.02), BLACK, 'satin', (0.85, 0, 0.3), 0.004)
 block((-0.42, 0.17, REAR - 0.1), (0.06, 0.06, 0.18), (0.25, 0.25, 0.26, 1.0), 'chrome', bevel=0.02)
 PLATE = [pc.y, pc.z + 0.022]
+# The bumpers' rub strips: a black rubber band round each bumper just
+# under its top edge, from wheel arch to wheel arch, laid on the surface
+# by rays cast outward from inside the car.
+for front in (True, False):
+	y = (BUMP_F if front else BUMP_R) - 0.035
+	cz = FRONT + 0.75 if front else REAR - 0.75
+	stop = FA - ARCH - 0.04 if front else RA + ARCH + 0.04
+	pts = []
+	for i in range(49):
+		a = math.radians(-110 + 220 * i / 48.0)
+		d = Vector((math.sin(a), 0.0, (-1.0 if front else 1.0) * math.cos(a)))
+		ok, c, n, _ = body.ray_cast(Vector((0.0, y, cz)) + d * 3.0, -d, distance=5.0)
+		if not ok:
+			continue
+		if (front and c.z > stop) or (not front and c.z < stop):
+			continue
+		pts.append((c, n))
+	bm2 = bmesh.new()
+	rows = []
+	for c, n in pts:
+		up = Vector((0, 1, 0))
+		rows.append([bm2.verts.new(c + n * k + up * h) for k, h in ((0.0, 0.03), (0.007, 0.026), (0.007, -0.026), (0.0, -0.03))])
+	for r in range(len(rows) - 1):
+		for k in range(3):
+			bm2.faces.new((rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]))
+	bm2.normal_update()
+	for f in bm2.faces:
+		if f.normal.dot(f.calc_center_median() - Vector((0.0, y, cz))) < 0:
+			f.normal_flip()
+	me2 = bpy.data.meshes.new('rub')
+	bm2.to_mesh(me2)
+	bm2.free()
+	o2 = bpy.data.objects.new('rub', me2)
+	scene.collection.objects.link(o2)
+	parts.append((o2, 'rubber', (0.035, 0.035, 0.04, 1.0)))
+# The wheel wells: a black liner, a half drum inside each arch, so the
+# openings look deep instead of showing the underside.
+for az in (FA, RA):
+	for s in (-1.0, 1.0):
+		bm2 = bmesh.new()
+		n = 20
+		x_out = s * (key(W, az) + 0.01)
+		x_in = s * (key(W, az) - 0.3)
+		ring_o = []
+		ring_i = []
+		for i in range(n + 1):
+			a = math.pi * i / n
+			y = R + math.sin(a) * (ARCH - 0.004)
+			zz = az - math.cos(a) * (ARCH - 0.004)
+			ring_o.append(bm2.verts.new((x_out, y, zz)))
+			ring_i.append(bm2.verts.new((x_in, y, zz)))
+		for i in range(n):
+			bm2.faces.new((ring_o[i], ring_o[i + 1], ring_i[i + 1], ring_i[i]))
+		# Its inner wall, facing out through the opening.
+		bm2.faces.new(ring_i[::-1] if s > 0 else ring_i)
+		me2 = bpy.data.meshes.new('liner')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('liner', me2)
+		scene.collection.objects.link(o2)
+		# Face the drum inward (toward the wheel).
+		bm3 = bmesh.new()
+		bm3.from_mesh(me2)
+		for f in bm3.faces:
+			if f.normal.dot(Vector((0, R, az)) - f.calc_center_median()) < 0:
+				f.normal_flip()
+		bm3.to_mesh(me2)
+		bm3.free()
+		parts.append((o2, 'satin', (0.02, 0.02, 0.022, 1.0)))
 
 # --- export -----------------------------------------------------------------------------
 
