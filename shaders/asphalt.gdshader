@@ -108,7 +108,7 @@ void fragment() {
 						fixture = street_mark(q, dq / 0.5, dqy2 / 0.5, MARK_DRAIN);
 						fixture_layer = MARK_DRAIN;
 					}
-				} else if (abs(dc - lane) < 0.6) {
+				} else if (abs(dc - lane) < 0.6 && px < 0.03) { // near only: further out its place shimmers into stray bright pixels
 					// A manhole cover in the middle of a lane every 35 m or so.
 					float k = floor(along / 35.0);
 					float hh = d_hash(vec2(k, floor(hw * 4.0)) + 57.0);
