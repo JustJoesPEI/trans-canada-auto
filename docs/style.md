@@ -227,6 +227,7 @@ AI) doing the pass to look for on the tour.
 | Nothing floats: every part laid on the body by a ray that can't miss, or left out | Wipers hung in the sky over the cars | the studios (look at the sky round the car) |
 | Cars: the side glass follows the body's lines (a hatch's slope runs on into the quarter window's back edge: a slanted pillar, not a square one) | Civique: "the back of the rear window is too square"; then "back side windows are not close enough" (smaller, set forward, a wide sloping pillar behind) | the studios (side) beside Joe's photo |
 | Cars: mirrors big enough, on a black sail that fills the door glass's front corner | Civique: "they need to take up more room in the corner" | the studios (window view) |
+| Cars: proportions from the reference photo side-on (wheelbase, overhangs, the panel behind the door) | Civique: "if the car was shortened a bit, the rear end brought in" | the studios (side) beside Joe's photo |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 

@@ -838,6 +838,33 @@ for o, part, col in parts:
 		out["colors"] += list(col)
 	bm.free()
 out["lamps"] = LAMPS
+# The back end brought in (Joe: "the rear door area isn't quite as big"):
+# the panel between the door and the rear wheel 15 cm shorter, the rear
+# wheel, its arch, the hatch and the tail moved forward by as much (moved,
+# not squeezed, so the arch stays round). The front and the door don't move.
+SHORT_FROM, SHORT_TO, SHORTEN = 0.5, 1.0, 0.15
+SQUEEZE = (SHORT_TO - SHORT_FROM - SHORTEN) / (SHORT_TO - SHORT_FROM)
+
+
+def zmap(z):
+	if z <= SHORT_FROM:
+		return z
+	if z <= SHORT_TO:
+		return SHORT_FROM + (z - SHORT_FROM) * SQUEEZE
+	return z - SHORTEN
+
+
+for i in range(0, len(out["verts"]), 3):
+	z = out["verts"][i + 2]
+	if SHORT_FROM < z <= SHORT_TO:
+		# Squeezed along z there: its normals lean the other way.
+		nx, ny, nz = out["normals"][i], out["normals"][i + 1], out["normals"][i + 2] / SQUEEZE
+		ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+		out["normals"][i], out["normals"][i + 1], out["normals"][i + 2] = nx / ln, ny / ln, nz / ln
+	out["verts"][i + 2] = zmap(z)
+out["plate"] = [PLATE[0], zmap(PLATE[1])]
+for l in LAMPS:
+	l[1][2] = zmap(l[1][2])
 # Rounded to a tenth of a millimetre (and normals and colours to four
 # places): a third the size, the same car.
 for key, places in (("verts", 4), ("normals", 3), ("colors", 3)):
