@@ -112,15 +112,15 @@ def section(z):
 	for az in (FA, RA):
 		d = abs(z - az)
 		fl = max(fl, 1.0 - smoothstep01((d - ARCH + 0.05) / 0.25))
-	flare = 0.006 * fl * (1.0 - b)
+	flare = 0.02 * fl * (1.0 - b) # the arches flared out, a blister round each wheel
 	line_y = LINE_Y * (1.0 - b) + bt * b
 	pts = [
 		(0.0, yb + 0.01, 'under'),
 		(w - 0.09 - 0.02 * b, yb, 'under'),
-		(w - tuck + flare * 0.5, yb + 0.025 + 0.02 * b, 'rocker'),
+		(w - tuck * (1.0 - 0.8 * fl) + flare * 0.7, yb + 0.025 + 0.02 * b, 'rocker'),
 		(w - 0.012 + flare + 0.016 * b, max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), 'lower'),
 		(w + 0.006 + flare * 0.7 + 0.016 * b, max(yb + 0.15, min(line_y, ys - 0.12)), 'line'),
-		(w - 0.004 + flare * 0.3 - 0.004 * b, max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), 'upper'),
+		(w - 0.004 + flare * 0.2 - 0.004 * b, max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), 'upper'),
 		(w - 0.03, ys, 'shoulder'),
 	]
 	if cabin(z) > 0.0:
@@ -193,8 +193,12 @@ for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
-	for i in range(11):
-		zs.add(round(az - ARCH + 2 * ARCH * i / 10.0, 4))
+	for i in range(13):
+		zs.add(round(az - ARCH + 2 * ARCH * i / 12.0, 4))
+	# And either side of the arch, where the flare eases into the panel.
+	for d in (0.07, 0.16):
+		zs.add(round(az - ARCH - d, 4))
+		zs.add(round(az + ARCH + d, 4))
 zs = sorted(v for v in zs if FRONT <= v <= REAR)
 # The cabin starts and ends on a station either side of ZA and ZD: put the
 # collapsed (deck) section just outside and the cabin one just inside.
@@ -301,10 +305,15 @@ for pn in PARTS:
 pa = body.data.attributes['part'].data
 for i, poly in enumerate(body.data.polygons):
 	poly.material_index = pa[i].value
+# The smooth surface's normals, kept for shading after the merge (long
+# thin merged triangles would shade in lumps otherwise).
+PRE_N = {}
+for v in body.data.vertices:
+	PRE_N[(round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))] = v.normal.copy()
 dec = body.modifiers.new('d', 'DECIMATE')
 dec.delimit = {'MATERIAL'}
 dec.decimate_type = 'DISSOLVE'
-dec.angle_limit = math.radians(1.2)
+dec.angle_limit = math.radians(1.5)
 dec.use_dissolve_boundaries = False
 bpy.ops.object.modifier_apply(modifier='d')
 
@@ -390,7 +399,11 @@ for s in (-1.0, 1.0):
 				x = s * lerp(x0, x1, i / nx)
 				y = lerp(y0, y1, j / ny)
 				c, n = on_front(x, y)
-				row.append(bm2.verts.new(c + n * lift))
+				# Toward its edges each layer comes down to just over the
+				# housing, so nothing stands proud of the bonnet's edge.
+				edge = min(i, nx - i, j, ny - j)
+				k = 1.0 if edge > 0 else 0.45
+				row.append(bm2.verts.new(c + n * (0.0015 + (lift - 0.0015) * k)))
 			rows.append(row)
 		for j in range(ny):
 			for i in range(nx):
@@ -405,15 +418,52 @@ for s in (-1.0, 1.0):
 		o2 = bpy.data.objects.new('lamp', me2)
 		scene.collection.objects.link(o2)
 		parts.append((o2, part, col))
-	# Every layer sampled every 2.5 cm across, so their facets follow the
-	# nose alike, each a clear step out from the one under it.
-	def cols(x0, x1):
-		return max(2, int(round((x1 - x0) / 0.025)))
-	lamp_patch(0.2, 0.745, 0.548, 0.652, 0.003, (0.03, 0.03, 0.035, 1.0), 'satin', cols(0.2, 0.745), 3) # housing
-	lamp_patch(0.23, 0.6, 0.562, 0.638, 0.011, (0.55, 0.56, 0.58, 1.0), 'chrome', cols(0.23, 0.6), 2) # reflector
-	lamp_patch(0.36, 0.47, 0.575, 0.625, 0.016, (0.95, 0.95, 0.9, 1.0), 'lens', cols(0.36, 0.47), 1) # the lamp
-	lamp_patch(0.615, 0.735, 0.562, 0.638, 0.011, AMBER, 'lens', cols(0.615, 0.735), 2) # amber corner
-	lamp_patch(0.22, 0.74, 0.556, 0.644, 0.024, (0.8, 0.86, 0.92, 0.22), 'glass', cols(0.22, 0.74), 3) # clear lens
+	# One layer of tiles laid on the nose (the housing round the edge, the
+	# reflector, the lamp, the amber corner), none over another, and one
+	# clear lens over them a clear step out.
+	X0, X1, Y0, Y1, NX, NY = 0.2, 0.745, 0.548, 0.645, 16, 4
+	grid2 = [[on_front(s * lerp(X0, X1, i / NX), lerp(Y0, Y1, j / NY)) for i in range(NX + 1)] for j in range(NY + 1)]
+	tiles = {}
+	for j in range(NY):
+		for i in range(NX):
+			xc = lerp(X0, X1, (i + 0.5) / NX)
+			if i == 0 or i == NX - 1 or j == 0 or j == NY - 1:
+				key2 = 'housing'
+			elif xc > 0.615:
+				key2 = 'amber'
+			elif 0.37 < xc < 0.47 and 0 < j < NY - 1:
+				key2 = 'bulb'
+			elif xc > 0.59:
+				key2 = 'housing' # the bar between the lamp and the corner
+			else:
+				key2 = 'reflector'
+			tiles.setdefault(key2, []).append((i, j))
+	looks = {'housing': ('satin', (0.03, 0.03, 0.035, 1.0)), 'reflector': ('chrome', (0.6, 0.61, 0.63, 1.0)),
+		'bulb': ('lens', (0.95, 0.95, 0.9, 1.0)), 'amber': ('lens', AMBER)}
+
+	def tile_mesh(cells, lift, part, col):
+		bm2 = bmesh.new()
+		vs = {}
+		def vert(i, j):
+			if (i, j) not in vs:
+				c, n = grid2[j][i]
+				vs[(i, j)] = bm2.verts.new(c + n * lift)
+			return vs[(i, j)]
+		for i, j in cells:
+			bm2.faces.new((vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)))
+		bm2.normal_update()
+		for f in bm2.faces:
+			if f.normal.z > 0:
+				f.normal_flip()
+		me2 = bpy.data.meshes.new('lamp')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('lamp', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, part, col))
+	for key2, cells in tiles.items():
+		tile_mesh(cells, 0.004, looks[key2][0], looks[key2][1])
+	tile_mesh([(i, j) for j in range(NY) for i in range(NX)], 0.011, 'glass', (0.8, 0.86, 0.92, 0.2))
 	# Tail lamps: across the back under the hatch glass and round onto the
 	# sides: red, an amber band, a white reversing lamp inboard.
 	for x, wid, col, y, h in ((0.51, 0.42, RED, 0.73, 0.125), (0.55, 0.32, AMBER, 0.65, 0.03), (0.22, 0.12, CLEAR, 0.73, 0.125)):
@@ -434,11 +484,25 @@ for s in (-1.0, 1.0):
 	for zz in (ZA - 0.02, ZB_PIL + 0.005):
 		top = key(YS, zz) - 0.02
 		bot = max(key(YB, zz), arch_y(zz)) + 0.04
-		for i in range(6):
-			y0 = bot + (top - bot) * i / 6
-			y1 = bot + (top - bot) * (i + 1) / 6
-			c, n = on_side(zz, (y0 + y1) * 0.5, 0.0, s)
-			block(c + n * 0.002, (0.007, y1 - y0 + 0.003, 0.004), BLACK, 'satin', facing(n), 0.0)
+		# One continuous thin line laid on the curve of the side, not a
+		# stack of blocks (which stepped).
+		bm2 = bmesh.new()
+		rows = []
+		for i in range(15):
+			c, n = on_side(zz, bot + (top - bot) * i / 14, 0.0, s)
+			c = c + n * 0.0015
+			rows.append((bm2.verts.new(c + Vector((0, 0, -0.0032))), bm2.verts.new(c + Vector((0, 0, 0.0032))), n))
+		for i in range(14):
+			f = bm2.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]))
+			f.normal_update()
+			if f.normal.dot(rows[i][2]) < 0:
+				f.normal_flip()
+		me2 = bpy.data.meshes.new('seam')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('seam', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, 'satin', BLACK))
 	c, n = on_side(0.3, 0.71, 0.0, s)
 	block(c + n * 0.008, (0.11, 0.022, 0.018), BLACK, 'satin', facing(n), 0.005)
 	mz = ZA + 0.22
@@ -557,6 +621,9 @@ for f in bm.faces:
 			for x in ns:
 				n += x
 			n = n.normalized() if n.length > 0 else v.normal
+			pre = PRE_N.get((round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5)))
+			if pre is not None and len(ns) == len(v.link_faces) and pre.dot(n) > 0.8:
+				n = pre # inside one part: the smooth surface's own normal
 			vmap[k] = len(out["verts"]) // 3
 			out["verts"] += [v.co.x, v.co.y, v.co.z]
 			out["normals"] += [n.x, n.y, n.z]
