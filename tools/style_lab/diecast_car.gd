@@ -24,9 +24,9 @@ const MODELS := {
 	"sedan": {
 		"name": "Hanaka Civique", "badge": "CIVIQUE", "plate": "RCL 902", "colours": ["#6e1e23", "#24435f", "#c8c6c0", "#1d3b35"],
 		"front": -2.32, "rear": 2.32, "fa": -1.37, "ra": 1.35, "R": 0.318, "tw": 0.215, "yb": 0.19,
-		"w": [[-2.32, 0.86], [-1.6, 0.885], [0.0, 0.895], [1.6, 0.885], [2.32, 0.86]],
-		"deck": [[-2.32, 0.72], [-1.6, 0.8], [-0.95, 0.88], [0.0, 0.92], [1.5, 0.95], [2.32, 0.94]],
-		"line": 0.68, "corner": [0.26, 0.22],
+		"w": [[-2.32, 0.88], [-1.6, 0.895], [0.0, 0.9], [1.6, 0.895], [2.32, 0.885]],
+		"deck": [[-2.32, 0.8], [-1.9, 0.83], [-0.95, 0.88], [0.0, 0.93], [1.5, 0.96], [2.32, 0.96]],
+		"line": 0.74, "corner": [0.11, 0.09],
 		"cab": {"za": -0.94, "zb": -0.18, "zc": 0.8, "zd": 1.5, "roof": 1.42, "wt": 0.68, "b": 0.34},
 		"seat": [-0.38, 0.46, 0.2], "lamps": "rect", "grille": "bars", "bumper": "chrome_rubber", "rims": "mag", "sunroof": true,
 	},
@@ -82,6 +82,9 @@ const AMBER := Color(0.98, 0.55, 0.1)
 
 static var _mats := {}
 static var _cache := {}
+## Where Blender's subdivided bodies are (subd_body.py); a car whose body
+## is there uses it instead of the loft.
+static var body_dir := ""
 
 var spec: Dictionary
 var cab: Dictionary
@@ -91,7 +94,8 @@ var grips: Array = []
 
 static func make(id: String, colour: Color) -> Node3D:
 	var b := new()
-	b.spec = MODELS[id]
+	b.spec = MODELS[id].duplicate()
+	b.spec["_id"] = id
 	b.cab = b.spec["cab"]
 	if not _cache.has(id):
 		_cache[id] = b._build()
@@ -399,7 +403,126 @@ func _part(zm: float, lower: String, upper: String, hf: float) -> String:
 	return "paint"
 
 
+## The body as a coarse cage for Blender to subdivide (subd_body.py): the
+## same sections, at the stations where the shape changes, each quad
+## tagged with its part and colour, crease flags on the section points.
+func cage(id: String) -> Dictionary:
+	var zs := []
+	var z0 := _front()
+	var z1 := _rear()
+	for v: float in [z0, z0 + 0.05, z0 + 0.14, z0 + 0.3, z1 - 0.3, z1 - 0.14, z1 - 0.05, z1, cab["za"], cab["zb"], cab["zc"], cab["zd"],
+			float(cab["za"]) - 0.25, (float(cab["zb"]) + float(cab["zc"])) * 0.5] + _glass_edges():
+		zs.append(v)
+	for az: float in [float(spec["fa"]), float(spec["ra"])]:
+		var ra := float(spec["R"]) + 0.055
+		for i in 9:
+			zs.append(az - ra * 1.02 + 2.04 * ra * float(i) / 8.0)
+	var z := z0
+	while z < z1:
+		zs.append(z)
+		z += 0.35
+	zs.sort()
+	var keep := []
+	for v: float in zs:
+		if v >= z0 and v <= z1 and (keep.is_empty() or v - float(keep[-1]) > 0.025):
+			keep.append(v)
+	if float(keep[-1]) < z1:
+		keep[-1] = z1
+	var verts := []
+	var rings := []
+	var tagss := []
+	var cre := []
+	var hfs := []
+	for zz: float in keep:
+		var sec := _section(zz)
+		var half: Array = sec[0]
+		var ring := []
+		var rt := []
+		var rc := []
+		for i in half.size():
+			ring.append(Vector3((half[i] as Vector2).x, (half[i] as Vector2).y, zz))
+			rt.append(sec[1][i])
+			rc.append(sec[2][i])
+		for i in range(half.size() - 2, 0, -1):
+			ring.append(Vector3(-(half[i] as Vector2).x, (half[i] as Vector2).y, zz))
+			rt.append(sec[1][i])
+			rc.append(sec[2][i])
+		rings.append(ring)
+		tagss.append(rt)
+		cre.append(rc)
+		hfs.append(sec[3])
+	var np: int = (rings[0] as Array).size()
+	for ring: Array in rings:
+		for p: Vector3 in ring:
+			verts.append_array([p.x, p.y, p.z])
+	var faces := []
+	var parts := []
+	var colours := []
+	var creases := []
+	for r in rings.size() - 1:
+		for i in np:
+			var j := (i + 1) % np
+			var a: Vector3 = rings[r][i]
+			var b: Vector3 = rings[r + 1][i]
+			var c: Vector3 = rings[r + 1][j]
+			var d: Vector3 = rings[r][j]
+			var ta: String = tagss[r][i]
+			var tb: String = tagss[r][j]
+			var lower := ta
+			var upper := tb
+			if a.y > d.y + 0.0001 or (absf(a.y - d.y) < 0.0001 and absf(a.x) < absf(d.x)):
+				lower = tb
+				upper = ta
+			var hf := minf(float(hfs[r]), float(hfs[r + 1]))
+			var part := _part((a.z + b.z) * 0.5, lower, upper, hf)
+			var col := _paint_col(part, (a + b + c + d) * 0.25, lower)
+			if part == "paint" and col != Color.WHITE:
+				part = "deco"
+			faces.append([r * np + i, (r + 1) * np + i, (r + 1) * np + j, r * np + j])
+			parts.append(part)
+			colours.append([col.r, col.g, col.b, col.a])
+			if cre[r][i] and cre[r + 1][i]:
+				creases.append([r * np + i, (r + 1) * np + i, 1.0])
+	# The nose and tail faces, as one n-gon each, their rims half creased.
+	var last := rings.size() - 1
+	for e: Array in [[0, false], [last, true]]:
+		var ids := []
+		for i in np:
+			ids.append(int(e[0]) * np + i)
+		if not e[1]:
+			ids.reverse()
+		faces.append(ids)
+		parts.append("paint")
+		colours.append([1.0, 1.0, 1.0, 1.0])
+		for i in np:
+			creases.append([int(e[0]) * np + i, int(e[0]) * np + (i + 1) % np, 0.75])
+	return {"id": id, "verts": verts, "faces": faces, "parts": parts, "colours": colours, "creases": creases}
+
+
+func _shell_from(path: String) -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var v: Array = d["verts"]
+	var n: Array = d["normals"]
+	var c: Array = d["colors"]
+	var parts: Array = d["parts"]
+	var ix: Array = d["indices"]
+	var z := Vector2.ZERO
+	for t in ix.size() / 3:
+		var kit := _kit(str(parts[t]))
+		var p := []
+		var nn := []
+		for q in 3:
+			var vi: int = ix[t * 3 + q]
+			p.append(Vector3(v[vi * 3], v[vi * 3 + 1], v[vi * 3 + 2]))
+			nn.append(Vector3(n[vi * 3], n[vi * 3 + 1], n[vi * 3 + 2]))
+		kit.color = Color(c[t * 4], c[t * 4 + 1], c[t * 4 + 2], c[t * 4 + 3])
+		kit.tri_full(p[0], p[1], p[2], nn[0] + nn[1] + nn[2], nn[0], nn[1], nn[2], z, z, z, z, z, z)
+
+
 func _shell() -> void:
+	if body_dir != "" and FileAccess.file_exists("%s/body_%s.json" % [body_dir, spec.get("_id", "")]):
+		_shell_from("%s/body_%s.json" % [body_dir, spec["_id"]])
+		return
 	var zs := _zs()
 	var grid := []
 	var tagss := []

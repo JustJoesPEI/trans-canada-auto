@@ -39,6 +39,6 @@ void fragment() {
 	vec3 env = mix(ground, sky, smoothstep(-0.015, 0.015, r.y));
 	// The horizon: a crisp bright line, just above level.
 	env += vec3(1.1, 1.0, 0.88) * (smoothstep(0.0, 0.012, r.y) - smoothstep(0.03, 0.06, r.y)) * 0.9;
-	EMISSION = env * fres * 0.55 * (0.4 + 0.6 * dot(base, vec3(0.3, 0.59, 0.11)) + 0.3);
+	EMISSION = env * fres * 0.35;
 	RIM = 0.1;
 }

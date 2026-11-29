@@ -552,6 +552,8 @@ const DIECAST := [["sedan", "civique"], ["coupe", "pony_gt"], ["pickup", "halfto
 
 
 func _diecast(out: String) -> void:
+	if _args.has("bodies"):
+		Diecast.body_dir = str(_args["bodies"])
 	var sun_dir := -_sun.global_transform.basis.z
 	var toward := Vector2(-sun_dir.x, -sun_dir.z).normalized()
 	var face_dir := toward.rotated(0.6)
@@ -1034,3 +1036,17 @@ func _sheet(out: String) -> void:
 	for p: HumanoidModel in cast:
 		p.mesh_instance.material_override = null
 	await _shot("%s/sheet_cast.png" % out, 4)
+
+
+## Dumps each diecast car's body cage for subd_body.py.
+func _cagedump(out: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out)
+	for id: String in Diecast.MODELS:
+		var b = Diecast.new()
+		b.spec = Diecast.MODELS[id].duplicate()
+		b.spec["_id"] = id
+		b.cab = b.spec["cab"]
+		var f := FileAccess.open("%s/cage_%s.json" % [out, id], FileAccess.WRITE)
+		f.store_string(JSON.stringify(b.cage(id)))
+		f.close()
+		print("LAB cage ", id)
