@@ -9,7 +9,7 @@
 # civique_body.py does (see its header): triangles with normals, colours,
 # parts and near-only marks, the plate's place, the tail lamps.
 #
-# A slab-sided box: a flat bonnet, an upright windscreen in a bright
+# A slab-sided box: a flat bonnet, an upright windscreen in a black
 # surround, a chrome bumper and grille with square headlamps and amber
 # corners, big round arches edged in chrome. The XLT two-tone is built in:
 # the hardtop and the lower body in charcoal whatever the paint, a red
@@ -140,7 +140,7 @@ def section(z):
 
 def face_kind(z, seg):
 	"""What the face between point seg and seg + 1 is at z: glass, black,
-	chrome (the windscreen's surround), charcoal (the hardtop and the lower
+	black (the door seal, the windscreen's surround), charcoal (the hardtop and the lower
 	body) or paint."""
 	if seg in (2, 3):
 		return 'charcoal' # the lower body, rocker to the chrome strip
@@ -156,7 +156,7 @@ def face_kind(z, seg):
 		return 'charcoal' if z > ZB_PIL else 'paint'
 	if seg in (9, 10, 11) and ZA + 0.06 < z < ZB - 0.04:
 		if seg == 9 or z < ZA + 0.1 or z > ZB - 0.075:
-			return 'chrome'
+			return 'black' # the windscreen's surround, dark (Joe's call)
 		return 'glass'
 	if seg in (8, 9, 10, 11):
 		if ZC + 0.03 < z < ZD - 0.03:
