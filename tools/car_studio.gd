@@ -12,6 +12,8 @@ extends SceneTree
 ##       light bar lit, both colours at once)
 ##       [--eye=x,y,z --at=x,y,z --fov=50]  (for the "custom" view)
 ##       [--dirt=0.6]  (mud on it, 0 to 1, as off the pavement)
+##       [--sway=-3,0]  (the body's sway, Car._sway_body: lean and dip in
+##       degrees, + right side up and nose up; -3 is a hard left corner)
 ##       [--crane=slew,boom,reach,rope]  (a crane truck's crane out: degrees,
 ##       degrees, 0..1, metres)
 ##
@@ -159,6 +161,11 @@ func _run() -> void:
 			driver.visible = false
 		car.set_physics_process(false)
 		car._animate(0.0)
+		if _args.has("sway"):
+			# The body leaning (degrees, + the right side up) and dipping (+ the
+			# nose up) on its sway (Car._sway_body), as in a corner or braking.
+			var sw := (_args["sway"] as String).split_floats(",")
+			car.pose_sway(deg_to_rad(sw[0]), deg_to_rad(sw[1] if sw.size() > 1 else 0.0))
 		if _args.has("crane") and car.tool is CraneTool:
 			# The crane working: legs down, then slew, boom (degrees), reach
 			# (0..1) and rope (m).

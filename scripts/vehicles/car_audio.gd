@@ -38,6 +38,12 @@ const BUMP_DB := -5.0
 const POP_DB := -2.0
 const HORN_DB := -4.0
 
+## The road's roar under load (cornering or braking hard): from LOAD_FROM g,
+## all of it LOAD_SPAN g later, up to (1 + LOAD_SWELL) times as loud.
+const LOAD_FROM := 0.25
+const LOAD_SPAN := 0.55
+const LOAD_SWELL := 0.9
+
 ## How keen each engine is to pop and crackle on the overrun (0 never); a
 ## model can set its own with "pops" in CarModels.
 const POPS := {"pony_gt": 1.0, "halfton": 0.25}
@@ -68,6 +74,7 @@ var _rpm := 0.0
 var _load := 0.0
 var _prev_throttle := 0.0
 var _skid := 0.0
+var _tyre_load := 0.0
 var _squeal_gain := 0.0
 ## Where this node sits on the car (the exhaust), kept while it follows the
 ## car's drawn (interpolated) place each frame.
@@ -327,7 +334,13 @@ func _update_motion(delta: float) -> void:
 		spin = maxf(spin, w)
 	var churn := clampf(v / 6.0 + spin / 4.0, 0.0, 1.2) * smoothstep(0.4, 0.9, car.ground_soft) * off
 	_churn = lerpf(_churn, churn, 1.0 - exp(-delta / 0.12))
-	_drive_loop(_road, pow(sp, 1.2) * (1.0 - _soft), 0.7 + 0.6 * sp, ROAD_DB)
+	# The tyres working: cornering hard or braking hard, the road's roar
+	# swells and drops a little (loaded rubber), well before any squeal. How
+	# hard the car is pushed along the ground, in g, smoothed.
+	var push := Vector2(car._sway_accel.x, car._sway_accel.z).length() / 9.81 if on_road else 0.0
+	_tyre_load = lerpf(_tyre_load, clampf((push - LOAD_FROM) / LOAD_SPAN, 0.0, 1.0), 1.0 - exp(-delta / 0.15))
+	var loaded := _tyre_load * smoothstep(3.0, 10.0, v)
+	_drive_loop(_road, pow(sp, 1.2) * (1.0 - _soft) * (1.0 + LOAD_SWELL * loaded), 0.7 + 0.6 * sp - 0.08 * loaded, ROAD_DB)
 	var osp := clampf(v / 20.0, 0.0, 1.0)
 	_drive_loop(_offroad, pow(osp, 1.1) * _soft, 0.75 + 0.5 * osp, OFFROAD_DB)
 	_drive_loop(_mud, _churn, 0.85 + 0.3 * clampf(spin / 4.0, 0.0, 1.0), MUD_DB)

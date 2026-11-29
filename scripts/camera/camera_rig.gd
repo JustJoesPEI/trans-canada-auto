@@ -101,6 +101,19 @@ var follow_rate := 2.5
 @export var drive_fov := 60.0 ## a touch wider than on foot; much wider stretches the road ahead and makes it look longer
 @export var drive_fov_boost := 6.0 ## extra degrees at highway speed
 @export var drive_shake := 0.03 ## metres of shake at full speed
+## Speeding up, the car pulls away from the view before it catches up;
+## braking, the view closes in on it: metres per g of speeding up or
+## slowing down (from the car's smoothed speed, so it doesn't twitch).
+@export var drive_surge := 0.7
+@export var drive_surge_time := 0.25 ## seconds the view takes to feel it
+## In a corner the view looks a little into it, to the inside: metres per g
+## of cornering (the camera still lags behind, so the car's turn shows).
+@export var drive_corner_look := 0.9
+@export var drive_corner_time := 0.3
+## How hard the car's cornering (m/s^2, + to the left), set each frame by
+## whoever drives the camera (main.gd).
+var drive_turn := 0.0
+var _corner := 0.0
 
 @export_group("Driver's seat")
 @export var cockpit_fov := 62.0
@@ -110,6 +123,8 @@ var follow_rate := 2.5
 
 ## A knock felt through the car (a crash, a hard landing), 0..1, dying away.
 var _jolt := 0.0
+var _surge := 0.0 ## smoothed g of speeding up (+) or slowing down (-), driving
+var _surge_speed := -1.0
 var _jolt_seed := 0.0
 var _kick := Vector2.ZERO ## radians the view is kicked up (x) and sideways (y), springing back
 
@@ -184,6 +199,9 @@ func snap_to_target() -> void:
 	_focus_vel = Vector3.ZERO
 	_last_target_pos = target.global_position
 	_target_vel = Vector3.ZERO
+	_surge = 0.0
+	_surge_speed = -1.0
+	_corner = 0.0
 	_ahead = Vector3.ZERO
 	_ahead_vel = Vector3.ZERO
 	_distance = _user_distance
@@ -437,6 +455,7 @@ func _process(delta: float) -> void:
 	if moved.length() > 25.0 or vel.length() > 120.0:
 		vel = Vector3.ZERO
 		rise = 0.0
+		_surge_speed = -1.0 # (not a stop)
 	# Driving, the grade underfoot (held while crawling, where it can't be read).
 	if auto_follow_yaw and vel.length() > 2.0:
 		var g := clampf(rise / vel.length(), -0.3, 0.3)
@@ -465,6 +484,17 @@ func _process(delta: float) -> void:
 	var riding := _target_riding()
 	var aim_d := passenger_aim_distance if riding else aim_distance
 	var want_distance := lerpf(lerpf(_user_distance + run_pull_back * run_t, aim_d, _aim_t), scope_distance, scope_amount)
+	if auto_follow_yaw:
+		# The car's speeding up or slowing down (m/s each s), along where it
+		# goes, from the smoothed speed above.
+		var sp := _target_vel.length()
+		var g := clampf((sp - _surge_speed) / delta / 9.81, -1.2, 1.2) if _surge_speed >= 0.0 else 0.0
+		_surge_speed = sp
+		_surge = lerpf(_surge, g, 1.0 - exp(-delta / drive_surge_time))
+		want_distance += _surge * drive_surge
+	else:
+		_surge = 0.0
+		_surge_speed = -1.0
 	var d := _spring(_distance, _distance_vel, want_distance, lerpf(0.35, 0.1, _aim_t), delta)
 	_distance = d[0]
 	_distance_vel = d[1]
@@ -503,8 +533,15 @@ func _process(delta: float) -> void:
 	_ahead = a[0]
 	_ahead_vel = a[1]
 
+	# Driving round a corner: look a little to the inside of it.
+	var inside := Vector3.ZERO
+	if auto_follow_yaw:
+		_corner = lerpf(_corner, clampf(drive_turn / 9.81, -1.2, 1.2), 1.0 - exp(-delta / drive_corner_time))
+		inside = -Vector3(cos(yaw), 0.0, -sin(yaw)) * _corner * drive_corner_look
+	else:
+		_corner = 0.0
 	# Follow: tight sideways, softer up and down.
-	var goal := pos + Vector3.UP * look_height + _ahead
+	var goal := pos + Vector3.UP * look_height + _ahead + inside
 	var fx := _spring3(Vector3(_focus.x, 0.0, _focus.z), Vector3(_focus_vel.x, 0.0, _focus_vel.z), Vector3(goal.x, 0.0, goal.z), follow_time * lerpf(1.0, 0.5, _aim_t), delta)
 	var fy := _spring(_focus.y, _focus_vel.y, goal.y, follow_time_vertical, delta)
 	var fp: Vector3 = fx[0]

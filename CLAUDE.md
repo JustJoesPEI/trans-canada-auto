@@ -140,12 +140,15 @@ said by `Jobs`; a new company or mission gets a style in
 code (`--chase` with `--fixed-fps 40` hears it as the game does at a
 lower frame rate). After changing the controller's rumble
 (`DriveRumble`, `Rumble`) or what it reads off the car (tyre slide,
-springs, ground kinds, revs), `tools/rumble_drive.gd` drives a test strip
+springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
 (kerbs, a swerve, gravel, grass, a handbrake turn, a wall) and says what
 each motor got and how often it went out to the controller, with no
 controller needed (`--physics=30` as Low; `--car=` for a bus or a
 truck). A pad's steering (`Car._stick_steer`) is on a lap in
-`tools/hot_lap.gd -- --pad` (`--old-stick` compares).
+`tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
+diving and squatting you see (`Car._sway_body`: drawn only, over the
+springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
+`tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
 
 ## Server budget
 

@@ -62,6 +62,12 @@ func _spawn(id: String, parts: Array[String], at: Vector3) -> Car:
 	root.add_child(car)
 	car.global_transform = Transform3D(Basis.IDENTITY, at)
 	car.driver = _driver
+	# A camera riding along, so the car draws its body's sway (Car._sway_body,
+	# near the camera only): "seen" is the springs' tilt and the sway together.
+	var cam := Camera3D.new()
+	car.add_child(cam)
+	cam.position = Vector3(0, 2.0, 6.0)
+	cam.current = true
 	return car
 
 
@@ -95,6 +101,7 @@ func _test(id: String, parts: Array[String]) -> void:
 	var t100 := -1.0
 	var top := 0.0
 	var max_pitch := 0.0
+	var seen_pitch := 0.0
 	while t < 45.0:
 		await physics_frame
 		t += 1.0 / Engine.physics_ticks_per_second
@@ -103,7 +110,8 @@ func _test(id: String, parts: Array[String]) -> void:
 		if t100 < 0.0 and kmh >= 100.0:
 			t100 = t
 		max_pitch = maxf(max_pitch, absf(car.global_basis.get_euler().x))
-	print("CARTEST %s 0-100 km/h: %.1f s, top speed %.0f km/h (gear %d, %.0f rpm), most squat %.1f deg" % [name, t100, top, car.gear, car.rpm, rad_to_deg(max_pitch)])
+		seen_pitch = maxf(seen_pitch, absf(car.global_basis.get_euler().x + car.body_sway().y))
+	print("CARTEST %s 0-100 km/h: %.1f s, top speed %.0f km/h (gear %d, %.0f rpm), most squat %.1f deg (seen %.1f)" % [name, t100, top, car.gear, car.rpm, rad_to_deg(max_pitch), rad_to_deg(seen_pitch)])
 
 	# --- braking from 100 ------------------------------------------------------------
 	_release_all()
@@ -112,10 +120,28 @@ func _test(id: String, parts: Array[String]) -> void:
 		await physics_frame
 	var start := car.global_position
 	var dive := 0.0
-	while car.speed > 0.3:
+	var seen_dive := 0.0
+	var stopped_at := -1
+	var after := 0.0
+	var i_brake := 0
+	var stop_dist := 0.0
+	while car.speed > 0.3 or (stopped_at >= 0 and i_brake - stopped_at < 90):
 		await physics_frame
-		dive = maxf(dive, absf(car.global_basis.get_euler().x))
-	print("CARTEST %s braking 100-0: %.1f m, most dive %.1f deg" % [name, start.distance_to(car.global_position), rad_to_deg(dive)])
+		i_brake += 1
+		var e := car.global_basis.get_euler().x
+		if car.speed > 0.3:
+			dive = maxf(dive, absf(e))
+			seen_dive = maxf(seen_dive, absf(e + car.body_sway().y))
+		else:
+			if stopped_at < 0:
+				stopped_at = i_brake
+				stop_dist = start.distance_to(car.global_position)
+				# Held still on the handbrake (the brake held at a stop reverses).
+				_hold("brake_reverse", false)
+				_hold("handbrake", true)
+			# The rock back once it's stopped (nose up past level).
+			after = maxf(after, e + car.body_sway().y)
+	print("CARTEST %s braking 100-0: %.1f m, most dive %.1f deg (seen %.1f, rocks back %.1f once stopped)" % [name, stop_dist, rad_to_deg(dive), rad_to_deg(seen_dive), rad_to_deg(after)])
 	_release_all()
 	car.queue_free()
 	await physics_frame
@@ -129,6 +155,7 @@ func _test(id: String, parts: Array[String]) -> void:
 		await physics_frame
 	var peak_lat := 0.0
 	var roll := 0.0
+	var seen_roll := 0.0
 	_hold("steer_left", true)
 	for i in 180:
 		await physics_frame
@@ -137,7 +164,8 @@ func _test(id: String, parts: Array[String]) -> void:
 		var lat := absf(car.speed * car.angular_velocity.y) / 9.81
 		peak_lat = maxf(peak_lat, lat)
 		roll = maxf(roll, absf(car.global_basis.get_euler().z))
-	print("CARTEST %s cornering at 60 km/h: %.2f g, most lean %.1f deg" % [name, peak_lat, rad_to_deg(roll)])
+		seen_roll = maxf(seen_roll, absf(car.global_basis.get_euler().z + car.body_sway().x))
+	print("CARTEST %s cornering at 60 km/h: %.2f g, most lean %.1f deg (seen %.1f)" % [name, peak_lat, rad_to_deg(roll), rad_to_deg(seen_roll)])
 
 	# --- handbrake turn from 50 ---------------------------------------------------------
 	_release_all()
