@@ -378,7 +378,7 @@ def words(text, c, rot, size, col, part):
 	t = bpy.context.active_object
 	t.data.body = text
 	t.data.size = size
-	t.data.extrude = 0.0015
+	t.data.extrude = 0.0 # flat letters just off the paint (docs/models.md, rule 10)
 	t.data.align_x = 'CENTER'
 	t.data.align_y = 'CENTER'
 	t.data.resolution_u = 2
