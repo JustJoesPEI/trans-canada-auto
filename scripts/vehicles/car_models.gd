@@ -143,27 +143,32 @@ const MODELS := {
 		"kind": "Pickup truck, rear-wheel drive",
 		"price": 46000,
 		"blurb": "A full-size pickup with a big engine and a light back end. Soft, tall and heavy: it leans in the corners and the box can step out on a wet day.",
-		"colours": ["#3b4a3a", "#c9c3b4", "#7a1d1a", "#1d2b44", "#4a4a4c"],
+		"colours": ["#8e1c1c", "#c9c3b4", "#3b4a3a", "#1d2b44", "#4a4a4c"],
 		"shape": {
-			"length": 5.55, "width": 2.02, "height": 1.92,
-			"wheel_radius": 0.4, "wheel_width": 0.27, "track_half": 0.88,
-			"front_axle": -1.78, "rear_axle": 1.7,
+			# Our Ford F-150, 1987-91 (after Joe's photos): a regular cab and
+			# a short box on a 4x4's ride height, sharing the Bucko's front.
+			# Modelled in Blender (tools/blender/halfton_body.py); these
+			# numbers place the interior, the doors, the wheels, the
+			# collision and what's carried in the box, and match the file.
+			"handmade": "res://data/vehicles/halfton_body.json",
+			"handmade_parked": "res://data/vehicles/halfton_body_parked.json",
+			"length": 5.07, "width": 1.97, "height": 1.82,
+			"wheel_radius": 0.39, "wheel_width": 0.26, "track_half": 0.84,
+			"front_axle": -1.42, "rear_axle": 1.54,
 			"stations": [
-				[-2.78, 0.94, 0.48, 0.92], [-2.72, 0.99, 0.42, 1.08], [-2.4, 1.0, 0.42, 1.18],
-				[-1.3, 1.0, 0.44, 1.24], [-0.6, 1.0, 0.44, 1.27], [0.45, 1.0, 0.44, 1.28],
+				[-2.27, 0.94, 0.62, 1.03], [-2.2, 0.975, 0.589, 1.032], [-2.0, 0.985, 0.553, 1.048], [-1.6, 0.985, 0.55, 1.08],
+				[-0.55, 0.985, 0.55, 1.13], [0.62, 0.985, 0.55, 1.134],
 				# Behind the cab the body drops to the floor of the box.
-				[0.5, 1.0, 0.44, 0.98], [2.6, 1.0, 0.45, 0.98], [2.74, 0.98, 0.48, 0.98], [2.78, 0.95, 0.52, 0.96],
+				[0.68, 0.985, 0.55, 0.8], [2.5, 0.985, 0.55, 0.8], [2.66, 0.975, 0.58, 0.8], [2.72, 0.965, 0.6, 0.8],
 			],
-			"cabin": {"belt": 1.27, "roof": 1.92, "wb": 0.96, "wr": 0.86, "za": -0.62, "zb": -0.18, "zc": 0.42, "zd": 0.46,
+			"cabin": {"belt": 1.13, "roof": 1.74, "wb": 0.94, "wr": 0.86, "za": -0.55, "zb": -0.16, "zc": 0.5, "zd": 0.56,
 				"doors": 2, "c_pillar": 0.06},
-			"bed": {"z0": 0.5, "z1": 2.76, "floor": 0.98, "top": 1.28, "thick": 0.07},
-			"seat": [-0.42, 0.95, 0.03], "lights_y": 0.98, "tail_y": 1.05,
-			# Six-hole steel wheels on chunky all-terrains, chrome bumpers and
-			# grille, black arch flares and towing mirrors.
-			"wheel_style": "steel6", "caliper": "#1c1c1c", "flares": true,
-			"bumper": "chrome", "lamps": "square", "tails": "tall", "handles": "black", "exhaust": "side",
-			"antenna": "mast", "drive": "rwd", "fuel_z": 0.85, "plate": "HAY 150",
-			"interior": {"seat": "#7d6a4e", "insert": "#a8926e", "dash": "#3b342b", "lower": "#6e5f48", "carpet": "#3d352b", "trim": "wood"}, "wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
+			"door_z": [-0.58, 0.38],
+			"bed": {"z0": 0.68, "z1": 2.66, "floor": 0.8, "top": 1.14, "thick": 0.06},
+			"seat": [-0.42, 0.86, 0.12], "lights_y": 0.865, "tail_y": 1.03,
+			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "rwd", "fuel_z": 1.84, "plate": "HAY 150",
+			"interior": {"seat": "#7d7466", "insert": "#8f8676", "dash": "#3b342b", "lower": "#4a4339", "carpet": "#3d3b33", "trim": "wood"},
+			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
 		"drive": {
 			# Heavy, tall and soft, with a big lazy V8 and a light back end.
