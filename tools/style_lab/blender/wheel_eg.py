@@ -103,22 +103,21 @@ def bevel(o, width, segs=1, angle=40):
 
 # --- the tyre --------------------------------------------------------------------------------
 # Outside wall (x > 0) to inside wall, round the shoulder and over the tread.
-side = [(0.083, RIM + 0.004), (0.093, RIM + 0.018), (0.1, 0.215), (0.103, 0.24), (0.1, 0.265),
-	(0.094, 0.283), (0.084, 0.294), (0.072, 0.3)]
-tread = [(0.072, R), (0.052, R), (0.052, R - 0.009), (0.044, R - 0.009), (0.044, R), (0.006, R),
-	(0.006, R - 0.009), (-0.006, R - 0.009), (-0.006, R), (-0.044, R), (-0.044, R - 0.009),
-	(-0.052, R - 0.009), (-0.052, R), (-0.072, R)]
+side = [(0.083, RIM + 0.004), (0.096, RIM + 0.022), (0.103, 0.24), (0.097, 0.272),
+	(0.084, 0.294), (0.072, 0.3)]
+tread = [(0.072, R), (0.032, R), (0.032, R - 0.009), (0.02, R - 0.009), (0.02, R), (-0.02, R),
+	(-0.02, R - 0.009), (-0.032, R - 0.009), (-0.032, R), (-0.072, R)]
 prof = side + tread[1:-1] + [(x * -1.0, r) for x, r in reversed(side)]
-SEGS = 72
+SEGS = 40
 shoulder_rows = set()
 for i, (x, r) in enumerate(prof):
-	if abs(x) > 0.052 and r > 0.29:
+	if abs(x) > 0.032 and r > 0.29:
 		shoulder_rows.add(i)
 
 
 def blocks(i, j, r):
-	# A groove across each shoulder every fourth step round: the blocks.
-	if i in shoulder_rows and j % 4 == 0:
+	# A groove across each shoulder every other step round: the blocks.
+	if i in shoulder_rows and j % 2 == 0:
 		return r - 0.007
 	return r
 
@@ -136,8 +135,8 @@ rim = [(-0.085, RIM + 0.012), (-0.08, RIM), (-0.07, RIM - 0.012), (0.05, RIM - 0
 	(0.066, RIM - 0.004), (0.074, RIM + 0.006), (0.084, RIM + 0.012), (0.088, RIM + 0.006),
 	(0.086, RIM - 0.004), (0.078, RIM - 0.012), (0.066, RIM - 0.02)]
 bm = lathe(rim, SEGS)
-outward(bm, lambda c: Vector((0.0, 0.0, 0.0)))
-two_sided(bm)
+# One-sided, facing the way it's seen: out of the wheel and in toward the axle.
+outward(bm, lambda c: c * 2.0 - Vector((0.5, 0.0, 0.0)))
 o = add(bm, 'rim', 'chrome', ALLOY)
 # Inside the barrel and the inside flange: dark, as in the shadow of a real one.
 RIM_DARK = set(f.index for f in o.data.polygons if f.center.x < 0.05)
@@ -163,7 +162,7 @@ for n in range(7):
 
 # The hub: a raised boss, the four lug nuts, the centre cap with its badge ring.
 hub = [(0.03, 0.0), (0.03, 0.06), (0.07, 0.06), (0.076, 0.052), (0.078, 0.032), (0.084, 0.03), (0.088, 0.024), (0.09, 0.0)]
-bm = lathe([(x, max(r, 0.0005)) for x, r in hub], 36)
+bm = lathe([(x, max(r, 0.0005)) for x, r in hub], 24)
 outward(bm, lambda c: Vector((0.0, 0.0, 0.0)))
 o = add(bm, 'hub', 'chrome', ALLOY)
 HUB_RING = set(f.index for f in o.data.polygons if 0.083 < f.center.x < 0.089)
@@ -186,12 +185,12 @@ add(bm, 'valve', 'satin', DARK, smooth=False)
 
 # --- behind the spokes: the hub face, the brake disc, the caliper -------------------------
 back = [(-0.04, 0.0005), (-0.04, RIM - 0.012)]
-bm = lathe(back, 36)
+bm = lathe(back, 24)
 outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
 two_sided(bm)
 add(bm, 'backplate', 'satin', DARK)
 disc = [(-0.02, 0.07), (-0.02, 0.128), (0.0, 0.128), (0.0, 0.07)]
-bm = lathe(disc, 36)
+bm = lathe(disc, 24)
 outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
 two_sided(bm)
 add(bm, 'disc', 'satin', DISC)
@@ -245,3 +244,48 @@ for o, part, col in parts:
 			out["colors"] += c
 json.dump(out, open(OUT, 'w'))
 print('wheel: %d triangles' % (len(out["indices"]) // 3))
+
+# --- the far wheel: seen from 30 m on, a few hundred triangles ---------------------------
+far = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": []}
+
+
+def tri(a, b, c, part, col):
+	n = (Vector(b) - Vector(a)).cross(Vector(c) - Vector(a)).normalized()
+	first = len(far["verts"]) // 3
+	for p in (a, b, c):
+		far["verts"] += list(p)
+		far["normals"] += list(n)
+	far["indices"] += [first, first + 1, first + 2]
+	far["parts"].append(part)
+	far["colors"] += list(col)
+
+
+def ring(x, r, a):
+	return (x, math.cos(a) * r, math.sin(a) * r)
+
+
+FS = 16
+fprof = [(0.08, RIM), (0.1, 0.235), (0.075, R), (-0.075, R), (-0.1, 0.235), (-0.08, RIM)]
+for i in range(len(fprof) - 1):
+	for j in range(FS):
+		a0 = 2 * math.pi * j / FS
+		a1 = 2 * math.pi * (j + 1) / FS
+		(x0, r0), (x1, r1) = fprof[i], fprof[i + 1]
+		col = WALL if abs(x0) > 0.09 or abs(x1) > 0.09 else RUBBER
+		tri(ring(x0, r0, a0), ring(x1, r1, a0), ring(x1, r1, a1), 'rubber', col)
+		tri(ring(x0, r0, a0), ring(x1, r1, a1), ring(x0, r0, a1), 'rubber', col)
+# The face: the lip, then seven spokes and the gaps between them, the hub.
+for j in range(FS):
+	a0 = 2 * math.pi * j / FS
+	a1 = 2 * math.pi * (j + 1) / FS
+	tri(ring(0.08, RIM, a0), ring(0.08, RIM - 0.02, a0), ring(0.08, RIM - 0.02, a1), 'chrome', ALLOY)
+	tri(ring(0.08, RIM, a0), ring(0.08, RIM - 0.02, a1), ring(0.08, RIM, a1), 'chrome', ALLOY)
+for j in range(14):
+	a0 = 2 * math.pi * j / 14
+	a1 = 2 * math.pi * (j + 1) / 14
+	col = ALLOY if j % 2 == 1 else (0.1, 0.1, 0.11, 1.0)
+	tri(ring(0.06, 0.05, a0), ring(0.06, RIM - 0.02, a0), ring(0.06, RIM - 0.02, a1), 'chrome', col)
+	tri(ring(0.06, 0.05, a0), ring(0.06, RIM - 0.02, a1), ring(0.06, 0.05, a1), 'chrome', col)
+	tri((0.075, 0.0, 0.0), ring(0.07, 0.05, a0), ring(0.07, 0.05, a1), 'chrome', ALLOY)
+json.dump(far, open(OUT.replace('.json', '_far.json'), 'w'))
+print('far wheel: %d triangles' % (len(far["indices"]) // 3))

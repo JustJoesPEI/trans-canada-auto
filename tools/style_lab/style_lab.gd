@@ -1137,3 +1137,36 @@ func _facet(out: String) -> void:
 				await _shot("%s/facet_%s_%s_face%d.png" % [out, which, row, i], 3)
 			for m: HumanoidModel in people:
 				m.free()
+
+
+# --- what a lab car costs, measured as tools/model_budget.gd does ---------------------------
+
+const ModelBudget := preload("res://tools/model_budget.gd")
+
+
+func _budget(_out: String) -> void:
+	for id: String in str(_args.get("cars", "hatchhand")).split(","):
+		var car := Diecast.make(id, Color(0.8, 0.8, 0.8))
+		_stage.add_child(car)
+		await process_frame
+		var near := 0
+		var far := 0
+		var low := 0
+		var calls := 0
+		var shadow := 0
+		for mi: MeshInstance3D in car.find_children("*", "MeshInstance3D", true, false):
+			var t := _tris(mi.mesh)
+			var lt := ModelBudget._lowest_lod_tris(mi.mesh)
+			var end := mi.visibility_range_end
+			var begin := mi.visibility_range_begin
+			print("LAB budget %s %-8s tris %6d  simplest LOD %6d  shown %s-%s m" % [id, mi.name, t, lt, begin, end if end > 0.0 else INF])
+			if begin <= 0.0:
+				near += t
+				calls += mi.mesh.get_surface_count()
+				if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					shadow += t
+			if end <= 0.0 or end > 200.0:
+				far += t
+				low += lt if lt >= 0 else t
+		print("LAB budget %s: calls %d  tris %d  far %d (simplest LODs %d)  shadow %d   (car budget: 40 calls, 70000, far 20000, shadow 45000)" % [id, calls, near, far, low, shadow])
+		car.free()

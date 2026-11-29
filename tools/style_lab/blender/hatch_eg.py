@@ -496,7 +496,7 @@ for az in (FA, RA):
 
 # --- export -----------------------------------------------------------------------------
 
-out = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": [], "plate": PLATE}
+out = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": [], "near": [], "plate": PLATE}
 bm = bmesh.new()
 bm.from_mesh(body.data)
 bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -521,10 +521,15 @@ for f in bm.faces:
 			out["normals"] += [n.x, n.y, n.z]
 		ids.append(vmap[k])
 	out["indices"] += ids
+	out["near"].append(0)
 	out["parts"].append(PARTS[p])
 	out["colors"] += [f[cls[k]] for k in range(4)]
 bm.free()
 for o, part, col in parts:
+	# Small trim (handles, seams, the badge, the wiper, slats, the exhaust)
+	# goes in the near-only detail mesh: past 35 m it's a few pixels.
+	dims = o.dimensions
+	small = 1 if part in ('satin', 'chrome', 'rubber') and max(dims) < 0.35 else 0
 	bm = bmesh.new()
 	bm.from_mesh(o.data)
 	bmesh.ops.triangulate(bm, faces=bm.faces)
@@ -537,8 +542,9 @@ for o, part, col in parts:
 			out["verts"] += [v.co.x, v.co.y, v.co.z]
 			out["normals"] += [n.x, n.y, n.z]
 		out["indices"] += ids
+		out["near"].append(small)
 		out["parts"].append(part)
 		out["colors"] += list(col)
 	bm.free()
 json.dump(out, open(OUT, 'w'))
-print('hatch: %d triangles' % (len(out["indices"]) // 3))
+print('hatch: %d triangles, %d of them near-only' % (len(out["indices"]) // 3, sum(out["near"])))

@@ -135,6 +135,10 @@ var spec: Dictionary
 var cab: Dictionary
 var k := {}
 var grips: Array = []
+## A handmade body's near-only triangles, put in the detail mesh by
+## _finish_build (a second pass over the same file).
+var _near_tris: Array = []
+var _detail_pass := false
 
 
 static func make(id: String, colour: Color) -> Node3D:
@@ -164,6 +168,14 @@ static func make(id: String, colour: Color) -> Node3D:
 		wi.mesh = wheel_mesh[w[1]]
 		wi.transform = w[0]
 		root.add_child(wi)
+		if wheel_mesh.has(str(w[1]) + "_far"):
+			# Near and far wheels (docs/models.md): full detail within 30 m.
+			wi.visibility_range_end = 30.0
+			var wf := MeshInstance3D.new()
+			wf.mesh = wheel_mesh[str(w[1]) + "_far"]
+			wf.transform = w[0]
+			wf.visibility_range_begin = 30.0
+			root.add_child(wf)
 	var seat := Node3D.new()
 	seat.name = "Seat"
 	var sp: Array = b.spec["seat"]
@@ -562,7 +574,13 @@ func _shell_from(path: String) -> void:
 	var parts: Array = d["parts"]
 	var ix: Array = d["indices"]
 	var z := Vector2.ZERO
+	var near: Array = d.get("near", [])
 	for t in ix.size() / 3:
+		if not near.is_empty() and int(near[t]) == 1 and not _detail_pass:
+			_near_tris.append(t)
+			continue
+		if _detail_pass and (near.is_empty() or int(near[t]) == 0):
+			continue
 		var kit := _kit(str(parts[t]))
 		var p := []
 		var nn := []
@@ -825,9 +843,7 @@ func _build() -> Dictionary:
 		var pl: Array = d.get("plate", [0.6, _rear()])
 		spec["_rear_plate"] = Vector2(pl[0], float(pl[1]) - 0.0165)
 		spec["front_plate"] = false
-		var pk: MeshKit = k["print"]
-		_text(pk, str(spec["plate"]), Vector3(0, float(pl[0]) - 0.006, float(pl[1]) + 0.004), Basis.IDENTITY, 0.062, Color(0.08, 0.14, 0.34))
-		_text(pk, "PRINCE EDWARD ISLAND", Vector3(0, float(pl[0]) + 0.035, float(pl[1]) + 0.004), Basis.IDENTITY, 0.014, Color(0.6, 0.12, 0.1))
+		spec["_plate_at"] = pl
 		return _finish_build()
 	_shell()
 	_arches()
@@ -855,7 +871,18 @@ func _finish_build() -> Dictionary:
 		[k["print"], material("print")]])
 	k = {}
 	_interior()
-	var detail := ModelLod.finish_kits([[_kit("inner"), material("inner")], [_kit("chrome"), material("chrome")], [_kit("satin"), material("satin")]])
+	var dk := [[_kit("inner"), material("inner")], [_kit("chrome"), material("chrome")], [_kit("satin"), material("satin")]]
+	if spec.has("handmade"):
+		# The small trim and the plate's lettering, near only.
+		_detail_pass = true
+		_shell_from(spec["handmade"])
+		_detail_pass = false
+		var pl: Array = spec["_plate_at"]
+		var pk := _kit("print")
+		_text(pk, str(spec["plate"]), Vector3(0, float(pl[0]) - 0.006, float(pl[1]) + 0.004), Basis.IDENTITY, 0.062, Color(0.08, 0.14, 0.34))
+		_text(pk, "PRINCE EDWARD ISLAND", Vector3(0, float(pl[0]) + 0.035, float(pl[1]) + 0.004), Basis.IDENTITY, 0.014, Color(0.6, 0.12, 0.1))
+		dk += [[pk, material("print")], [_kit("rubber"), material("rubber")], [_kit("lens"), material("lens")]]
+	var detail := ModelLod.finish_kits(dk)
 	var wheels := {}
 	var xs := []
 	for rear: bool in [false, true]:
@@ -868,6 +895,10 @@ func _finish_build() -> Dictionary:
 			_shell_from(spec["wheel_json"])
 			_tyre_text(_kit("rubber"), float(spec["R"]), 0.178, 0.1035, 0.238)
 			wheels[key] = ModelLod.finish_kits([[_kit("rubber"), material("rubber")], [_kit("chrome"), material("chrome")], [_kit("satin"), material("satin")]])
+			# And the far one, from WHEEL_RANGE on.
+			k = {}
+			_shell_from(str(spec["wheel_json"]).replace(".json", "_far.json"))
+			wheels[key + "_far"] = ModelLod.finish_kits([[_kit("rubber"), material("rubber")], [_kit("chrome"), material("chrome")]])
 		if not wheels.has(key):
 			k = {}
 			_wheel(tw)
@@ -1415,8 +1446,8 @@ func _wheel(tw: float) -> void:
 ## Raised lettering round the outside wall, as on a real tyre and the best
 ## model tyres: the maker and the size, one letter at a time.
 func _tyre_text(tyre: MeshKit, R: float, rim_r: float, wx: float, wall_r: float) -> void:
-	var words := "ISLAND ROADMASTER    185/60R14"
-	var step := 0.42 * TAU / words.length()
+	var words := "ROADMASTER"
+	var step := 0.2 * TAU / words.length()
 	for i in words.length():
 		var ch := words.substr(i, 1)
 		if ch == " ":
