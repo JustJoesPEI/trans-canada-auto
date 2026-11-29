@@ -481,7 +481,9 @@ for s in (-1.0, 1.0):
 # The windscreen wipers; the mast aerial on the left fender; the plate on
 # the tailgate, the exhaust.
 for xx in (-0.35, 0.25):
-	wc, wn = hit((xx, 2.5, ZA + 0.05), (0, -1, 0.05))
+	ok, wc, wn, _ = body.ray_cast(Vector((xx, 2.5, ZA + 0.05)), Vector((0, -1, 0.05)).normalized(), distance=3.0)
+	if not ok:
+		continue # never left hanging in the air
 	block(wc + wn * 0.012 + Vector((0, 0, 0.03)), (0.5, 0.012, 0.016), BLACK, 'satin', (0.5, 0, -0.08), 0.003)
 ac2, an2 = on_side(ZA - 0.15, key(YS, ZA - 0.15), 0.0, -1.0)
 block(ac2 + Vector((0.0, 0.42, 0.0)), (0.006, 0.84, 0.006), CHROME, 'chrome', bevel=0.0)

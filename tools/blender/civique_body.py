@@ -51,14 +51,24 @@ WHITE = (1.0, 1.0, 1.0, 1.0)
 
 
 def key(pts, z):
-	"""Piecewise-linear through hand-placed (z, value) keys, eased."""
+	"""A smooth curve through hand-placed (z, value) keys (monotone cubic:
+	it never overshoots a key, and it doesn't come to a stop at each one,
+	which rippled the panels between them)."""
 	if z <= pts[0][0]:
 		return pts[0][1]
-	for (z0, a), (z1, b) in zip(pts, pts[1:]):
+	if z >= pts[-1][0]:
+		return pts[-1][1]
+	n = len(pts)
+	d = [(pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]) for i in range(n - 1)]
+	m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2.0 / (1.0 / d[i - 1] + 1.0 / d[i]) for i in range(1, n - 1)] + [d[-1]]
+	for i in range(n - 1):
+		z0, a = pts[i]
+		z1, b = pts[i + 1]
 		if z <= z1:
-			t = (z - z0) / (z1 - z0)
-			t = t * t * (3 - 2 * t)
-			return a + (b - a) * t
+			hh = z1 - z0
+			t = (z - z0) / hh
+			return ((2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * hh * m[i]
+				+ (-2 * t ** 3 + 3 * t ** 2) * b + (t ** 3 - t ** 2) * hh * m[i + 1])
 	return pts[-1][1]
 
 
@@ -130,13 +140,17 @@ def section(z):
 		fl = max(fl, 1.0 - smoothstep01((d - ARCH + 0.05) / 0.25))
 	flare = 0.02 * fl * (1.0 - b) # the arches flared out, a blister round each wheel
 	line_y = LINE_Y * (1.0 - b) + bt * b
+	# Over the arches, where little side is left above the opening, its
+	# lines fade into one smooth surface (squeezed together they wobbled).
+	k = smoothstep01((h - 0.12) / 0.14)
+	side = lambda x: lerp(w - 0.004 + flare * 0.6, x, k)
 	pts = [
 		(0.0, yb + 0.01, 'under'),
 		(w - 0.09 - 0.02 * b, yb, 'under'),
 		(w - tuck * (1.0 - 0.8 * fl) + flare * 0.7, yb + min(0.025 + 0.02 * b, h * 0.12), 'rocker'),
-		(w - 0.012 + flare + 0.016 * b, min(max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), yb + h * 0.35), 'lower'),
-		(w + 0.006 + flare * 0.7 + 0.016 * b, min(max(yb + 0.15, min(line_y, ys - 0.12)), yb + h * 0.55), 'line'),
-		(w - 0.004 + flare * 0.2 - 0.004 * b, min(max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), yb + h * 0.8), 'upper'),
+		(side(w - 0.012 + flare + 0.016 * b), min(max(yb + 0.12, min(line_y - 0.12 * (1 - b) - 0.1 * b, ys - 0.2)), yb + h * 0.35), 'lower'),
+		(side(w + 0.006 + flare * 0.7 + 0.016 * b), min(max(yb + 0.15, min(line_y, ys - 0.12)), yb + h * 0.55), 'line'),
+		(side(w - 0.004 + flare * 0.2 - 0.004 * b), min(max(ys - 0.06, min(line_y + 0.03 * b, ys - 0.02)), yb + h * 0.8), 'upper'),
 		(w - 0.03, ys, 'shoulder'),
 	]
 	if cabin(z) > 0.0:
@@ -198,6 +212,10 @@ def glass_kind(z, seg):
 		return 'glass'
 	if seg in (8, 9, 10, 11):
 		if ZC + 0.03 < z < ZD - 0.03:
+			# The hatch glass in a black surround (its sides, top and foot),
+			# set into the body instead of floating on it.
+			if seg == 8 or z < ZC + 0.07 or z > ZD - 0.08:
+				return 'black'
 			return 'glass' # the hatch
 		return 'paint'
 	return 'paint'
@@ -210,7 +228,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
-		ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
+		ZC + 0.07, ZD - 0.08, ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -496,6 +514,12 @@ for s in (-1.0, 1.0):
 	for x, wid, col, y, h in ((0.51, 0.42, RED, 0.73, 0.125), (0.55, 0.32, AMBER, 0.65, 0.03), (0.22, 0.12, CLEAR, 0.73, 0.125)):
 		c, n = on_back(s * x, y)
 		block(c + n * 0.006, (wid, h, 0.03), col, 'lens', facing(n))
+		if col == RED:
+			# A black housing round it, ribs across the red, a clear cover.
+			block(c + n * 0.003, (wid + 0.02, h + 0.02, 0.03), BLACK, 'satin', facing(n), 0.004)
+			for k2 in (-1, 1):
+				block(c + n * 0.0215 + Vector((0, k2 * h * 0.18, 0)), (wid - 0.02, 0.005, 0.002), (0.5, 0.03, 0.02, 1.0), 'lens', facing(n), 0.0)
+			block(c + n * 0.026, (wid - 0.004, h - 0.004, 0.003), (0.95, 0.9, 0.9, 0.18), 'glass', facing(n), 0.0)
 		if col in (RED, CLEAR):
 			LAMPS.append(['brake' if col == RED else 'reverse', list(c + n * 0.022), wid, h, list(n)])
 	for zz in (1.95, 2.02):
@@ -554,8 +578,11 @@ for i in range(3):
 pc, pn = on_back(0.0, 0.56)
 block(pc + pn * 0.002, (0.4, 0.14, 0.03), BLACK, 'satin', facing(pn))
 block(pc + pn * 0.018, (0.34, 0.11, 0.006), (0.92, 0.92, 0.88, 1.0), 'lens', facing(pn), 0.002)
-wc, wn = hit((0.1, 2.5, 1.9), (0, -1, 0.3))
-block(wc + wn * 0.01, (0.36, 0.016, 0.02), BLACK, 'satin', (0.85, 0, 0.3), 0.004)
+ok, wc, wn, _ = body.ray_cast(Vector((0.05, 0.95, REAR + 1.0)), Vector((0, 0, -1)), distance=3.0)
+if ok:
+	# On the hatch glass, near its foot: cast from behind, so it can't
+	# miss and hang in the air.
+	block(wc + wn * 0.01 + Vector((0.12, 0.04, 0)), (0.34, 0.016, 0.02), BLACK, 'satin', facing(wn), 0.004)
 block((-0.42, 0.17, REAR - 0.1), (0.06, 0.06, 0.18), (0.25, 0.25, 0.26, 1.0), 'chrome', bevel=0.02)
 PLATE = [pc.y, pc.z + 0.022]
 # The bumpers' rub strips: a black rubber band round each bumper just
