@@ -41,6 +41,8 @@ ZA, ZB, ZC, ZD = -0.86, -0.16, 1.6, 2.04 # windscreen foot, top; roof end; hatch
 ZB_PIL = 0.47 # the B pillar
 ZQ = 1.3 # the quarter window ends; the D pillar
 ZQ2 = 1.46 # the hatch glass starts on the side
+# The side windows: the door's, the quarter's, the hatch's round the corner.
+SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZQ), (ZQ2, ZD - 0.03)]
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -195,14 +197,13 @@ def glass_kind(z, seg):
 	if cabin(z) == 0.0:
 		return 'paint'
 	if seg == 7: # the side band, from the waist to the top of the glass
-		if ZA + 0.18 < z < ZB_PIL - 0.045:
-			return 'glass'
 		if ZB_PIL - 0.045 <= z <= ZB_PIL + 0.045:
 			return 'paint' # the B pillar, body colour and wide enough to read
-		if ZB_PIL + 0.045 < z < ZQ:
-			return 'glass'
-		if ZQ2 < z < ZD - 0.03:
-			return 'glass' # the hatch glass, round the corner
+		for z0, z1 in SIDE_PANES:
+			if z0 < z < z1:
+				# Each pane's front and back edge in black trim (its top and
+				# foot are strips laid along it).
+				return 'black' if z < z0 + 0.03 or z > z1 - 0.03 else 'glass'
 		return 'paint'
 	if seg in (9, 10, 11) and ZA + 0.06 < z < ZB - 0.04:
 		# The windscreen, inside its A pillars, set in a black rubber
@@ -228,7 +229,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.16
 for v in (FRONT, FRONT + 0.03, FRONT + 0.08, FRONT + 0.16, REAR - 0.16, REAR - 0.08, REAR - 0.03, REAR,
-		ZC + 0.07, ZD - 0.08, ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
+		ZA + 0.21, ZB_PIL - 0.075, ZB_PIL + 0.075, ZQ - 0.03, ZQ2 + 0.03, ZD - 0.06, ZC + 0.07, ZD - 0.08, ZA, ZA + 0.06, ZA + 0.1, ZA + 0.18, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.045, ZB_PIL + 0.045, ZQ, ZQ2, ZC, ZC + 0.03,
 		ZD - 0.03, ZD, -0.62, -0.38, 1.68, 1.88):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -631,6 +632,37 @@ for front in (True, False):
 	o2 = bpy.data.objects.new('rub', me2)
 	scene.collection.objects.link(o2)
 	parts.append((o2, 'rubber', (0.035, 0.035, 0.04, 1.0)))
+# The side windows' top and foot: a black strip along each (the belt
+# moulding at the foot), laid on the body along the glass's edges.
+for s in (-1.0, 1.0):
+	for z0, z1 in SIDE_PANES:
+		for which in ('foot', 'top'):
+			pts = []
+			for i in range(13):
+				zz = lerp(z0 + 0.005, z1 - 0.005, i / 12.0)
+				sec = section(zz)
+				gl, gh = sec[7], sec[8]
+				yy = gl[1] + 0.006 if which == 'foot' else gh[1] - 0.008
+				pts.append(on_side(zz, yy, 0.0, s))
+			bm2 = bmesh.new()
+			rows = []
+			for c, n in pts:
+				# Across the glass's slope, not straight up.
+				up = Vector((0, 1, 0)) - n * n.y
+				up.normalize()
+				p = c + n * 0.003
+				rows.append((bm2.verts.new(p + up * 0.011), bm2.verts.new(p - up * 0.011), n))
+			for i in range(len(rows) - 1):
+				f = bm2.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]))
+				f.normal_update()
+				if f.normal.dot(rows[i][2]) < 0:
+					f.normal_flip()
+			me2 = bpy.data.meshes.new('trim')
+			bm2.to_mesh(me2)
+			bm2.free()
+			o2 = bpy.data.objects.new('trim', me2)
+			scene.collection.objects.link(o2)
+			parts.append((o2, 'rubber', (0.035, 0.035, 0.04, 1.0)))
 # The wheel wells: a black liner, a half drum inside each arch, so the
 # openings look deep instead of showing the underside.
 for az in (FA, RA):

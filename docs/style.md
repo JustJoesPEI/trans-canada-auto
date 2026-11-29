@@ -223,7 +223,7 @@ AI) doing the pass to look for on the tour.
 | Wheels: solid tyres (every face turned out, no see-through tread), real tread and sidewall, a rim with depth; lettering reads the right way on both sides | "I can see through the tire treads"; "make the wheels and tires look good" | the studios (wheel view) |
 | Cars: true to the reference's proportions (roof height, windscreen rake) | The Bucko's roof a touch high | the studios beside Joe's photo |
 | Cars: smooth panels, no dents or ripples (shapes are smooth curves through their points, not eased to a stop at each) | "The body work looks banged up" (Civique front) | the studios (front three-quarter, low) |
-| Cars: every pane of glass sits in a dark surround, set into the body | The Civique's hatch glass "looks floaty" | the studios (rear) |
+| Cars: every pane of glass sits in a dark surround, set into the body (side windows too: belt moulding, top strip, black ends) | The Civique's hatch glass "looks floaty"; "the side windows need a piece of trim too" | the studios (rear) |
 | Nothing floats: every part laid on the body by a ray that can't miss, or left out | Wipers hung in the sky over the cars | the studios (look at the sky round the car) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
