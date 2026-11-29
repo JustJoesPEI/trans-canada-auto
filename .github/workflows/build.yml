@@ -91,6 +91,9 @@ jobs:
       - name: Import the project
         run: ./godot --headless --path . --import
 
+      - name: Check the style rules Joe has set once (docs/style.md, Fix once)
+        run: python3 tools/style_lint.py
+
       - name: Check the models' drawing cost (docs/models.md)
         run: ./godot --headless --path . --script res://tools/model_budget.gd
 

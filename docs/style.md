@@ -161,6 +161,61 @@ other series' look.
   the bottom, the TCA sticker. Keep it everywhere the name appears.
 - Under the game's own blue sky, never a synthwave sunset.
 
+## How a style pass works
+
+Joe doesn't repeat himself: every correction he makes becomes a rule
+here, and a check in a script where one can catch it. A pass is run by
+typing `/style-pass` in Claude Code (`.claude/skills/style-pass/SKILL.md`),
+or by hand:
+
+1. **Read** this file, `docs/voice.md`, and the "Fix once" table below.
+2. **Check**: `python3 tools/style_lint.py` (errors fail the build; look
+   at the warnings).
+3. **Look**: `tools/style_tour.sh`. The same twelve town spots (two with a
+   parked car and people) and the studios (every prop, the uniforms, four
+   cars), then `/tmp/tca-style/compare.jpg`: what Joe last approved
+   (`docs/style_refs/approved/`) on the left, now on the right.
+4. **Fix the worst thing first**, against these rules and the drawing
+   budgets (`model_budget`, `world_budget`, and `memory_budget` /
+   `view_budget` for anything drawn by the hundred).
+5. **Show Joe** the compare sheet. His verdict goes in "Tried with Joe";
+   anything he corrects goes in "Fix once" (and into `style_lint.py` if a
+   script can spot it). When he approves, `tools/style_tour.sh --approve`
+   makes these the pictures the next pass is judged against.
+
+One pass, one theme (people, cars, a neighbourhood, the interface), small
+enough for Joe to judge in one look. Passes only add to this file; they
+never quietly undo a rule.
+
+## Fix once
+
+Everything Joe has corrected, so nobody has to be told twice. "Checked
+by" names what catches it automatically; the rest is for the person (or
+AI) doing the pass to look for on the tour.
+
+| Rule | Why (Joe's correction) | Checked by |
+|---|---|---|
+| Vertex colours converted with `srgb_to_linear()`, or on a material that reads sRGB (the car materials) | Signs and props came out washed out, dark green read as sage | `style_lint.py` (srgb) |
+| No real business, brand or product in front of a player; stand-ins only | voice.md rule 6; the voice pass found Facebook, Pepsi, Burger Baron... | `style_lint.py` (real-name) |
+| The town is Charlatown on signs and in the world | One name for the place, as on every sign | `style_lint.py` (charlatown) |
+| One sign face (`PlacedSigns.SIGN_FONT`), one heading face (`HudStyle.heading_font()`) | Signs looked like placeholder text | `style_lint.py` (font, warning) |
+| Shared materials in the world, never `StandardMaterial3D.new()` in a prop | Draw calls and memory (world_art W2) | `style_lint.py` (material, warning) |
+| Never a synthwave sunset | It's the other series' look | `style_lint.py` (sunset, warning) |
+| Real, not cute: no toy figures, chunky-friendly shapes, gingerbread | Rejected twice; doesn't fit the voice | the tour (people, props) |
+| No whole-screen filters (inked outlines, comic) | Didn't look good; the look comes from the things | the tour |
+| No grime, grain, stains or photo noise; wear only where it tells something | Mixed realism read as placeholder | the tour |
+| Island trees: round, full crowns that hang low; no flat umbrellas on bare poles | Read as an African savanna | the tour (farm edge, Belvedere) |
+| Potato fields read green over red from the road | Bare red read as desert | the tour (farm edge) |
+| Paint a step deep and calm (barn red, not tomato); grade saturation 1.12 | Reds read loud under the warm grade | the tour (Fitzroy) |
+| Roads a neutral grey, matte; no glare or glitter into the sun | Read purple, then brown, then sparkled | the tour (Belvedere, University) |
+| Every house has windows and a door | Bungalows and strips had blank walls | the tour (Allen, Belvedere) |
+| Street-name signs fit their names | "Jordan Crescent" ran off the blade | the tour (Allen) |
+| Lettering is the hero: signs made by a sign shop (frame, posts, real colours) | Boards looked like plain panels | the tour, the studios |
+| Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
+| People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
+| Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
+| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
+
 ## Tried with Joe
 
 | Landed | Why |

@@ -18,6 +18,11 @@ extends SceneTree
 ## With --no-hud every canvas layer (the HUD, the minimap, prompts) is hidden
 ## for each picture: just the town, for the branding's screenshots.
 ##
+## A shot whose name ends in "+cast" (downtown+cast:0,0,0,-6) gets a parked
+## car and a few people on foot in front of the camera, the same every time,
+## so the style tour (tools/style_tour.sh) shows the cars and people in the
+## town, not just the town.
+##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
 ## scenes or map_config.json need a fresh start, which shot.sh does by itself.
@@ -107,10 +112,13 @@ func _shot(spec: String) -> String:
 	_cam.global_position = _world.terrain.at(pos, lift)
 	_cam.rotation = Vector3(deg_to_rad(v[3]), deg_to_rad(v[2]), 0.0)
 	_cam.make_current()
+	_clear_cast()
 	# Stream the town in round the camera without drawing it.
 	RenderingServer.render_loop_enabled = false
 	await _settle()
 	var settled := Time.get_ticks_msec() - t
+	if nm.ends_with("+cast"):
+		await _cast()
 	if _no_hud:
 		_hide_canvas(root)
 	RenderingServer.render_loop_enabled = true
@@ -177,3 +185,48 @@ func _write(file: String, text: String) -> void:
 	var f := FileAccess.open(_dir.path_join(file), FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
+
+
+var _cast_nodes: Array = []
+
+
+func _clear_cast() -> void:
+	for n: Node in _cast_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_cast_nodes.clear()
+
+
+## Two parked cars and four people on foot in front of the camera, placed
+## and dressed the same way every time (seeded).
+func _cast() -> void:
+	var fwd := -_cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var right := fwd.cross(Vector3.UP)
+	var at := func(f: float, r: float) -> Vector3:
+		var p: Vector3 = _cam.global_position + fwd * f + right * r
+		return _world.terrain.at(Vector2(p.x, p.z), 0.0)
+	for c: Array in [["civique", 9.0, 3.6, 0.0], ["pony_gt", 15.0, 6.0, PI]]:
+		var m := CarModels.get_model(c[0])
+		var car := Car.new()
+		car.model_id = c[0]
+		car.paint = Color.html(m["colours"][0])
+		root.add_child(car)
+		car.freeze = true
+		car.global_position = at.call(c[1], c[2]) + Vector3.UP * 0.05
+		car.look_at(car.global_position + fwd.rotated(Vector3.UP, c[3]), Vector3.UP)
+		car.set_physics_process(false)
+		car._animate(0.0)
+		_cast_nodes.append(car)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 4:
+		var h := HumanoidModel.new()
+		h.set_appearance(HumanoidModel.random_appearance(rng))
+		root.add_child(h)
+		h.global_position = at.call(5.5 + i * 1.3, -1.6 + float(i % 2) * 1.4)
+		h.look_at(h.global_position - fwd.rotated(Vector3.UP, 0.6 - i * 0.4), Vector3.UP)
+		_cast_nodes.append(h)
+	for i in 2:
+		await process_frame

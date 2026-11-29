@@ -72,9 +72,9 @@ func _ready() -> void:
 	add_to_group("beat_card")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_print = load("res://branding/fonts/LiberationSans-Bold.ttf") as Font
+	_print = load("res://branding/fonts/LiberationSans-Bold.ttf") as Font # style-ok: font (a printed slip's own type, as docs/style.md's interface rules allow)
 	_pen = Notepad._weight(load(Notepad.PEN_FONT) as Font, 600)
-	_head_font = load("res://branding/fonts/Anton-Regular.ttf") as Font
+	_head_font = load("res://branding/fonts/Anton-Regular.ttf") as Font # style-ok: font (a printed slip's own type, as docs/style.md's interface rules allow)
 
 
 ## Queues a beat. Keys (all optional but head):

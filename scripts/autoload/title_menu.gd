@@ -59,7 +59,7 @@ const LOADING_TIPS := [
 
 ## The first time Play is pressed: what the game is, and where the keys are.
 const WELCOME := [
-	"An open town to drive, work and get into trouble in: Charlottetown, built street by street from the real map.",
+	"An open town to drive, work and get into trouble in: Charlottetown, built street by street from the real map.", # style-ok: charlatown (Joe approved the welcome; it names the real map)
 	"",
 	"Nobody locks their car. Jobs are on your phone. The police will notice you eventually; your aunt already has.",
 	"",
