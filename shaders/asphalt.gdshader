@@ -21,7 +21,7 @@ const float MARK_CELL = 6.0;
 // 0.25: darker than the sidewalks and walls, so the bottom half of the
 // screen is the calm part of the picture, as streets are (0.3 read as a
 // light grey sheet in the sun).
-uniform vec3 base_color : source_color = vec3(0.25, 0.25, 0.26);
+uniform vec3 base_color : source_color = vec3(0.26, 0.255, 0.28);
 
 varying vec3 wpos;
 
@@ -36,7 +36,7 @@ void fragment() {
 
 	// Big soft blotches of older and newer surface.
 	float big = d_fbm(p * 0.07);
-	vec3 c = base_color * (0.8 + 0.35 * big);
+	vec3 c = base_color * (0.92 + 0.14 * big); // Painted Island: soft patches, no grain
 	float rough = 0.93;
 	float h = 0.0;
 	// Aggregate (light and dark stones in the binder) and hairline cracks:
@@ -45,10 +45,10 @@ void fragment() {
 	float grain = 0.5;
 	if (fine_ok > 0.0) {
 		grain = d_noise(p * 45.0);
-		c *= mix(1.0, 0.86 + 0.28 * grain, fine_ok * 0.7);
+		c *= mix(1.0, 0.97 + 0.06 * grain, fine_ok * 0.7);
 		// Cracks: thin ridges of a noise field, only in some areas.
 		float crack_area = smoothstep(0.55, 0.75, d_noise(p * 0.11 + 40.0));
-		if (crack_area > 0.0) {
+		if (crack_area > 2.0) {
 			float cn = abs(d_noise(p * 0.9) - 0.5) + abs(d_noise(p * 2.1 + 9.0) - 0.5) * 0.35;
 			float crack = crack_area * (1.0 - smoothstep(0.0, 0.012 + px * 0.6, cn)) * fine_ok;
 			c *= 1.0 - crack * 0.4;
@@ -88,7 +88,7 @@ void fragment() {
 		float mark_layer = 0.0;
 		vec2 cell = floor(p / MARK_CELL);
 		float r0 = d_hash(cell + 17.3);
-		if (r0 < 0.42) {
+		if (r0 < 0.0) {
 			float r1 = d_hash(cell + 5.1);
 			float r2 = d_hash(cell + 8.7);
 			float size;
@@ -170,12 +170,12 @@ void fragment() {
 		rough -= 0.16 * wp;
 		// Oil drips down the middle of the lane.
 		float drip = exp(-pow((dc - lane) / 0.35, 2.0)) * smoothstep(0.45, 0.85, d_fbm(p * vec2(0.9, 0.9) + 11.0));
-		c *= 1.0 - 0.22 * drip;
+		c *= 1.0 - 0.0 * drip;
 		rough -= 0.25 * drip;
 		// Gutter: grit and dust along the curb, with a seam at the curb itself.
 		float gutter = 1.0 - smoothstep(0.05, 0.55, dc);
 		float grit = d_fbm(p * 1.3 + 3.0);
-		c = mix(c, d_lin(vec3(0.42, 0.39, 0.34)) * (0.7 + 0.5 * grit), gutter * 0.55);
+		c = mix(c, c * vec3(0.86, 0.88, 0.95), gutter * 0.6);
 		c *= 1.0 - (1.0 - smoothstep(0.0, 0.06, dc)) * 0.35;
 	} else if (across < 0.0) {
 		// Junction box: turning traffic polishes it unevenly.

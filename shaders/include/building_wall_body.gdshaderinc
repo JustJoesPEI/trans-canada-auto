@@ -191,13 +191,12 @@ void fragment() {
 		// mostly grey fieldstone, darker than the stone colour it's given.
 		wall *= 0.55;
 	}
-	// Weathering: broad mottling, and grime splashed up the bottom of the wall.
-	float mottle = d_fbm(vec2(mx, p.y) * 0.35 + COLOR.rg * 40.0);
-	wall *= 0.9 + 0.16 * mottle;
-	// Rain running down from the roof leaves faint vertical streaks.
-	wall *= 1.0 - 0.1 * smoothstep(0.55, 0.9, d_noise(vec2(mx * 2.5, p.y * 0.06 + COLOR.b * 30.0)));
-	float base_grime = 1.0 - smoothstep(-0.2, 0.9, p.y);
-	wall = mix(wall, wall * vec3(0.55, 0.52, 0.48), base_grime * (0.55 + 0.3 * d_noise(vec2(mx * 3.0, 0.0))));
+	// Painted Island: colour drifts in broad soft patches, a cool painted
+	// shade near the ground and a gentle lift toward the top; no grime.
+	float mottle = d_fbm(vec2(mx, p.y) * 0.12 + COLOR.rg * 40.0);
+	wall *= 0.95 + 0.1 * mottle;
+	wall *= mix(vec3(0.8, 0.84, 0.92), vec3(1.0), smoothstep(-0.2, 1.4, p.y));
+	wall *= mix(0.97, 1.05, smoothstep(2.0, 14.0, p.y));
 
 	vec3 albedo = wall;
 	float metal = 0.0;

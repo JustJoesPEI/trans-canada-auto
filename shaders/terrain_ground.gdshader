@@ -127,13 +127,14 @@ void fragment() {
 		// flat colour: greener damp hollows, straw-coloured dry stretches.
 		float macro = gn(wpos.xz * 0.025 + 3.0).r;
 		float mid = gn(wpos.xz * 0.11 + 9.0).b;
-		vec3 grass = lin(mix(vec3(0.24, 0.33, 0.15), vec3(0.4, 0.45, 0.24), macro));
+		vec3 grass = lin(mix(vec3(0.27, 0.41, 0.17), vec3(0.42, 0.52, 0.22), macro));
 		grass = mix(grass, lin(vec3(0.2, 0.3, 0.14)), smoothstep(0.55, 0.8, mid) * 0.5);
-		grass = mix(grass, lin(vec3(0.5, 0.47, 0.3)), dry * 0.65);
+		grass = mix(grass, lin(vec3(0.55, 0.52, 0.28)), dry * 0.25);
 		// Worn, browner grass along the edge of paths and pavement.
 		float worn = (1.0 - smoothstep(0.55, 0.95, raw.r)) * step(0.3, raw.r);
-		grass = mix(grass, lin(vec3(0.42, 0.38, 0.27)), worn * (0.5 + 0.5 * fine));
-		grass *= (0.9 + 0.15 * fine) * mix(1.0, 0.75 + 0.45 * blades, near);
+		grass = mix(grass, lin(vec3(0.46, 0.44, 0.26)), worn * 0.2);
+		// Painted Island: soft mown stripes instead of blade noise.
+		grass *= (0.97 + 0.06 * fine) * mix(1.0, 0.95 + 0.1 * blades, near) * (0.96 + 0.06 * smoothstep(-0.3, 0.3, sin((wpos.x + wpos.z) * 0.9)));
 		c = mix(c, grass, w.r);
 	}
 	if (soft.x > 0.0) {

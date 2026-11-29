@@ -50,22 +50,25 @@ void fragment() {
 			float sa = (along) / slab;
 			float sb = (inn - curb_width) / slab;
 			vec2 cell = floor(vec2(sa, sb));
-			c = base_color * (0.9 + 0.13 * d_hash(cell)) * (0.88 + 0.2 * n);
+			c = base_color * (0.95 + 0.07 * d_hash(cell)) * (0.95 + 0.08 * n);
 			vec2 f = abs(fract(vec2(sa, sb) + 0.5) - 0.5) * slab; // metres to the nearest joint
 			float jw = 0.01 + px * 0.5;
 			float joint = 1.0 - smoothstep(0.0, jw, min(f.x, f.y));
 			c *= 1.0 - 0.45 * joint;
+			// Painted bevel: each slab lit along one edge, shaded on the other.
+			vec2 fr = fract(vec2(sa, sb)) * slab;
+			c *= 1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.06, fr.y)) - 0.06 * (1.0 - smoothstep(0.0, 0.06, slab - fr.y));
 			h -= joint;
 			// Grime collects in the joints and toward the building line.
-			c *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.1, min(f.x, f.y)));
+			c *= 1.0;
 			// Old chewing gum: little dark dots.
 			vec2 g = floor(p * 5.0);
 			float gum = step(0.985, d_hash(g + 13.0)) * (1.0 - smoothstep(0.03, 0.07, length(fract(p * 5.0) - 0.5) / 5.0));
-			c *= 1.0 - gum * 0.45 * fine_ok;
+			c *= 1.0;
 			// A cracked slab here and there, and the odd stain (the
 			// street marks' cracks and oil, one read, near only).
 			float sh = d_hash(cell + 71.0);
-			if (fine_ok > 0.0 && sh < 0.08) {
+			if (fine_ok > 0.0 && sh < 0.0) {
 				float layer = sh < 0.055 ? 1.0 : 5.0;
 				float k = layer > 2.0 ? 2.5 : 1.0;
 				vec2 q = (fract(vec2(sa, sb)) - 0.5) * 2.0 * k;
@@ -78,14 +81,14 @@ void fragment() {
 			}
 		}
 		// Wet-weather staining in blotches.
-		c *= 0.92 + 0.1 * d_fbm(p * 0.09 + 4.0);
+		c *= 0.96 + 0.06 * d_fbm(p * 0.05 + 4.0);
 	} else {
 		// Curb face or back edge: grimy toward the bottom.
 		float up = clamp(UV.y / 0.12, 0.0, 1.0);
 		c = curb_color * (0.85 + 0.15 * n);
 		if (UV2.y > -1.5) {
 			c *= mix(0.55, 1.0, smoothstep(0.0, 0.9, up));
-			c = mix(c, d_lin(vec3(0.36, 0.33, 0.29)), (1.0 - up) * 0.35);
+			c *= mix(vec3(0.85, 0.88, 0.95), vec3(1.0), up);
 		} else {
 			c *= 0.8;
 		}

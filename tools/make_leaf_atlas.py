@@ -53,24 +53,23 @@ def clump(img, ox, oy, rnd):
         a = rnd.uniform(0, math.tau)
         r = edge(a) * 0.85
         d.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], fill=(72, 58, 44, 255), width=3)
-    n = 620
+    # Painted Island: fewer, bigger, rounder leaves in three tones, lit from
+    # the top of the clump and shaded underneath; no ribs or speckle.
+    n = 170
+    tones = [(46, 74, 40), (78, 112, 50), (128, 156, 70)]
     for i in range(n):
         a = rnd.uniform(0, math.tau)
         r = edge(a) * math.sqrt(rnd.random())
         x, y = c[0] + math.cos(a) * r, c[1] + math.sin(a) * r
         depth = i / n
-        under = rnd.random() < 0.08
-        g = rnd.uniform(0.82, 1.18)
-        base = (52 + 46 * depth, 74 + 50 * depth, 38 + 18 * depth)
-        if under:
-            base = (base[0] * 1.25, base[1] * 1.2, base[2] * 1.3)
-        yellow = rnd.random() < 0.05
-        col = (int(min(255, base[0] * g * (1.2 if yellow else 1.0))), int(min(255, base[1] * g)), int(min(255, base[2] * g * (0.8 if yellow else 1.0))), 255)
-        rib = (int(min(255, col[0] * 1.15)), int(min(255, col[1] * 1.1)), int(min(255, col[2] * 1.05)), 255)
-        ln = rnd.uniform(20, 32)
-        # Leaves hang outward from the middle, give or take.
-        ang = a + rnd.uniform(-0.9, 0.9)
-        leaf(d, x, y, ln, ln * rnd.uniform(0.3, 0.42), ang, col, rib)
+        up = 0.5 - (y - c[1]) / (CELL * 0.9) # 1 at the top, 0 at the foot
+        k = min(2, max(0, int(depth * 1.4 + up * 1.6)))
+        col = tones[k] + (255,)
+        if rnd.random() < 0.05:
+            col = (150, 150, 64, 255)
+        ln = rnd.uniform(36, 52)
+        ang = a + rnd.uniform(-0.7, 0.7)
+        leaf(d, x, y, ln, ln * rnd.uniform(0.45, 0.55), ang, col, col)
 
 
 def main():
