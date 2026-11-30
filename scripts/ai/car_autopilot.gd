@@ -371,6 +371,17 @@ func _physics_process(delta: float) -> void:
 	if car.rail:
 		_rail_drive(delta)
 		return
+	if car.stalled:
+		# The engine's dead (painted): nothing to drive with, so brake to a
+		# stop where it is, as anyone would, rather than coast on down the
+		# street on the throttle that does nothing (68 m in
+		# tools/traffic_check.gd "tow", out of reach of the tow).
+		steer = move_toward(steer, 0.0, 0.05)
+		throttle = 0.0
+		brake = 0.6 if car.speed > 0.5 else 0.0
+		handbrake = absf(car.speed) <= 0.5
+		state = "stalled"
+		return
 	_phase_time += delta
 	_recover_t += delta
 	_bias_time -= delta
