@@ -13,6 +13,10 @@ extends CanvasLayer
 ##
 ## The game is paused while it's out, like the map.
 
+## The key names (InputSetup's, by its script: the autoload's name isn't
+## known yet when the tools compile this).
+const _Keys := preload("res://scripts/autoload/input_setup.gd")
+
 const LAYER := 71 ## over the map (70), under the pause menu (80)
 const SIZE := Vector2(380, 720) ## px at 1600 x 900
 const MARGIN := 28.0
@@ -403,7 +407,7 @@ func _update_hint() -> void:
 	if pad:
 		_hint.text = "D-pad and A to pick  ·  B back" if _app != "" else "D-pad and A to pick  ·  B put away"
 	else:
-		_hint.text = "P or Esc to put away"
+		_hint.text = "%s or Esc to put away" % _Keys.key_text("phone")
 
 
 static func _round(colour: Color, radius: int) -> StyleBoxFlat:

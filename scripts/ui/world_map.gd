@@ -29,6 +29,10 @@ extends CanvasLayer
 ## they keep a width you can see), the water is the minimap's mask
 ## texture; each frame only the icons and labels in view are drawn.
 
+## The key names (InputSetup's, by its script: the autoload's name isn't
+## known yet when the tools compile this).
+const _Keys := preload("res://scripts/autoload/input_setup.gd")
+
 const LAYER := 70 ## over the HUD, under the pause menu (80)
 const TILE := 500.0
 const SIDE_WIDTH := 360.0 ## the list on the right (px at 1600 x 900)
@@ -1200,5 +1204,5 @@ func _update_hint() -> void:
 	if pad:
 		_hint.text = "Left stick move  ·  LT / RT zoom  ·  A set waypoint  ·  X clear  ·  LB / RB next place  ·  B close"
 	else:
-		_hint.text = "Drag move  ·  Wheel zoom  ·  Click set waypoint  ·  Right click clear  ·  C centre on you  ·  M / Esc close"
+		_hint.text = "Drag move  ·  Wheel zoom  ·  Click set waypoint  ·  Right click clear  ·  C centre on you  ·  %s / Esc close" % _Keys.key_text("map")
 	_update_waypoint_panel()

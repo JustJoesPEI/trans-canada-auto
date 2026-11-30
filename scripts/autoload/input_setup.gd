@@ -171,6 +171,20 @@ func binding_text(id: String) -> String:
 	return text_for(binding(id))
 
 
+## The first keyboard key (or mouse button) of `action` as it's set now,
+## in words ("" if it has none): for a key named in a line of text.
+static func key_text(action: String) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			return text_for({"key": k.physical_keycode}) if k.physical_keycode != KEY_NONE else OS.get_keycode_string(k.keycode)
+		if ev is InputEventMouseButton:
+			return text_for({"mouse": (ev as InputEventMouseButton).button_index})
+	return ""
+
+
 static func text_for(b: Dictionary) -> String:
 	if b.has("key"):
 		# The key's name on this keyboard's layout (an AZERTY Z for W's spot).

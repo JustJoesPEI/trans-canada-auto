@@ -46,16 +46,26 @@ const LOADING_HEAD_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
 const LOADING_BODY_FONT := "res://branding/fonts/LiberationSans-Bold.ttf"
 ## Tips along the bottom of the loading screen, one per picture.
 const LOADING_TIPS := [
-	"Nobody on the Island locks their car. Walk up to a driver's door and press E to find out.",
-	"Space is the handbrake. The roundabouts were built for it, probably.",
-	"Your phone (P) has jobs, SpudDash and the garage. Rent's due either way.",
+	"Nobody on the Island locks their car. Walk up to a driver's door and press {interact} to find out.",
+	"{handbrake} is the handbrake. The roundabouts were built for it, probably.",
+	"Your phone ({phone}) has jobs, SpudDash and the garage. Rent's due either way.",
 	"Level one is someone calling your mother. Level four is the federal government. Same news, bigger car.",
 	"The red on the roads isn't paint. It's the dirt. It gets on everything.",
 	"Graphics are in Settings: Low, Medium or High. Low is for laptops. It's still the Island.",
 	"Tim Hardly's is open. Tim Hardly's is always open. Nobody knows who Tim is.",
-	"Wanted level one: someone called your mother. Lose the cruiser, or sit in a car wash till she calms down.",
+	"Wanted? Lose the cruiser, or sit in a car wash until it blows over. Get the undercoat. It takes a while.",
 	"Windows fogged up in Victoria Park? The police knock twice. They already know your father.",
 ]
+
+## Loading tip `i`, with the keys as they're set now ({interact} and so
+## on: the first keyboard key of that action, on this keyboard's layout).
+func _tip(i: int) -> String:
+	var tip := str(LOADING_TIPS[i % LOADING_TIPS.size()])
+	for action: String in ["interact", "handbrake", "phone"]:
+		var shown := InputSetup.key_text(action)
+		tip = tip.replace("{%s}" % action, shown if shown != "" else action)
+	return tip
+
 
 ## The first time Play is pressed: what the game is, and where the keys are.
 const WELCOME := [
@@ -86,6 +96,8 @@ var _version_taps := 0
 var _settings: ScrollContainer
 ## The paper card the pages are on.
 var _page_card: PanelContainer
+## The menu buttons that open a page: page -> Button (focus goes back to it).
+var _page_buttons := {}
 var _menu: Control
 var _character: Button
 var _creator: CharacterCreator
@@ -136,6 +148,10 @@ func _process(_delta: float) -> void:
 			# which counts on chips with a small slice of it).
 			for art in _loading_art:
 				art.texture = null
+		elif built:
+			# Built, the shaders still warming (up to WARMUP_WAIT_MS): not
+			# "Ready", which reads as stuck for ten seconds.
+			_loading_label.text = "WARMING IT UP\u2026"
 		elif world != null:
 			_loading_label.text = "%s\u2026" % str(world.get("loading_step")).to_upper()
 	# Keep the player still while the menu is up (the scene may have only
@@ -154,6 +170,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return # Esc closes the note box first
 	if _creator != null and _creator.visible:
 		return # the creator handles its own Esc
+	# A page up (Settings, Controls, Credits): Esc or B goes back to the
+	# menu's buttons, not straight into the game.
+	if _open and _page_card.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		var back: Button = _page_buttons.get(_page_shown(), _play)
+		if _keys.visible:
+			_settings_page("controls") # the keyboard page is under Controls
+			_controls.first().grab_focus.call_deferred()
+		else:
+			_settings_page("")
+			back.grab_focus.call_deferred()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause") and _started:
 		if _open:
 			_resume()
@@ -172,6 +200,12 @@ func _show(first: bool) -> void:
 	_settings_page("")
 	_set_hud(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Paused, in the game (not under the title, where the town is the
+	# backdrop): the arrows and the stick that move round the menu are the
+	# car's throttle and steering too, and the police, the meter and the
+	# traffic would carry on without you.
+	if not first:
+		get_tree().paused = true
 	_play.grab_focus.call_deferred()
 
 
@@ -180,6 +214,7 @@ func _resume() -> void:
 	_started = true
 	_layer.visible = false
 	_set_hud(true)
+	get_tree().paused = false
 	var p := _player()
 	if p != null and p.get("vehicle") == null:
 		p.set("input_enabled", true)
@@ -288,6 +323,25 @@ func _settings_page(page: String) -> void:
 		_keys.refresh()
 		_keys.first().grab_focus.call_deferred()
 	_settings.scroll_vertical = 0
+	# And again once the focus is in (the scroll follows it there: on
+	# Controls, past the list of what everything does).
+	_top_of_page.call_deferred()
+
+
+func _top_of_page() -> void:
+	await get_tree().process_frame
+	_settings.scroll_vertical = 0
+
+
+## The page up now ("" for none).
+func _page_shown() -> String:
+	if _game_settings.visible:
+		return "settings"
+	if _controls_page.visible or _keys.visible:
+		return "controls"
+	if _credits.visible:
+		return "credits"
+	return ""
 
 
 ## A page's button: opens it, or closes it if it's the one up.
@@ -301,7 +355,7 @@ func _build_credits() -> VBoxContainer:
 	page.add_theme_constant_override("separation", 6)
 	var lines := [
 		["Trans-Canada Auto", 34, true],
-		["%s. Made on Prince Edward Island." % ("Version " + BuildInfo.label() if BuildInfo.label()[0].is_valid_int() else BuildInfo.label().capitalize()), 19, false],
+		["%s. Made on Prince Edward Island." % ("Dev build" if BuildInfo.VERSION == "dev" else "Version " + BuildInfo.VERSION), 19, false],
 		["Map", 28, true],
 		["Map data © OpenStreetMap contributors, under the Open Database License.", 19, false],
 		["Elevation, building heights and trees: Natural Resources Canada, HRDEM. Contains information licensed under the Open Government Licence – Canada.", 19, false],
@@ -386,7 +440,7 @@ func _build_loading() -> void:
 	_loading_tip.offset_right = -420
 	_loading_tip.offset_top = -LOADING_BAND + 6
 	_loading_tip.offset_bottom = -6
-	_loading_tip.text = "TIP: " + str(LOADING_TIPS[_loading_tip_start])
+	_loading_tip.text = "TIP: " + _tip(_loading_tip_start)
 	_loading.add_child(_loading_tip)
 	# What's being built, and a spinner, bottom right.
 	_loading_label = _loading_text(30, LOADING_GOLD, LOADING_HEAD_FONT)
@@ -446,7 +500,7 @@ func _animate_loading() -> void:
 		bottom.texture = top.texture if top.modulate.a > 0.5 else bottom.texture
 		top.texture = load(LOADING_ART[_loading_order[(slot - 1) % _loading_order.size()]]) as Texture2D
 		top.modulate.a = 0.0
-		_loading_tip.text = "TIP: " + str(LOADING_TIPS[(_loading_tip_start + slot) % LOADING_TIPS.size()])
+		_loading_tip.text = "TIP: " + _tip(_loading_tip_start + slot)
 	if slot > 0:
 		top.modulate.a = clampf(into / LOADING_FADE, 0.0, 1.0)
 
@@ -529,9 +583,9 @@ func _build() -> void:
 	_map = _button("Map", _open_map)
 	_phone = _button("Phone", _open_phone)
 	_character = _button("Character", _open_creator)
-	_button("Settings", func() -> void: _toggle_page("settings", _game_settings))
-	_button("Controls", func() -> void: _toggle_page("controls", _controls_page))
-	_button("Credits", func() -> void: _toggle_page("credits", _credits))
+	_page_buttons["settings"] = _button("Settings", func() -> void: _toggle_page("settings", _game_settings))
+	_page_buttons["controls"] = _button("Controls", func() -> void: _toggle_page("controls", _controls_page))
+	_page_buttons["credits"] = _button("Credits", func() -> void: _toggle_page("credits", _credits))
 	if not OS.has_feature("web"):
 		_button("Quit", func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",

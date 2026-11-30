@@ -26,6 +26,7 @@ var _toast: Label
 var _toast_time := 0.0
 var _pending: Dictionary = {}
 var _was_captured := false
+var _was_paused := false
 var _pins: Node3D
 var _pins_placed := false
 
@@ -77,6 +78,7 @@ func _open() -> void:
 	_where.text = _describe_place(_pending)
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_edit.text = ""
 	_panel.visible = true
@@ -86,7 +88,7 @@ func _open() -> void:
 func _close() -> void:
 	_panel.visible = false
 	_edit.release_focus()
-	get_tree().paused = false
+	get_tree().paused = _was_paused # (the pause menu may be up under it)
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

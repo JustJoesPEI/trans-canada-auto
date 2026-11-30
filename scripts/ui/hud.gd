@@ -22,7 +22,12 @@ extends CanvasLayer
 ##   * the town map, full screen, on M (WorldMap), where the waypoint is set,
 ##   * the OpenStreetMap credit the map data requires (bottom right).
 
+## The key names (InputSetup's, by its script: the autoload's name isn't
+## known yet when the tools compile this).
+const _Keys := preload("res://scripts/autoload/input_setup.gd")
+
 ## s the key hints stay up, and fades over.
+
 const HELP_TIME := 10.0
 ## After the first two times on foot or in a car, the keys are a reminder,
 ## not a lesson: a short look, then gone (they come back on every get in
@@ -337,7 +342,11 @@ func key_for(action: String) -> String:
 				var m := ev as InputEventJoypadMotion
 				return PAD_AXES.get(m.axis, "Stick")
 		elif ev is InputEventKey:
-			return OS.get_keycode_string((ev as InputEventKey).physical_keycode)
+			# On this keyboard's layout, as the keyboard page says it.
+			var k := ev as InputEventKey
+			if k.physical_keycode == KEY_NONE:
+				return OS.get_keycode_string(k.keycode)
+			return _Keys.text_for({"key": k.physical_keycode})
 		elif ev is InputEventMouseButton:
 			return MOUSE_BUTTONS.get((ev as InputEventMouseButton).button_index, "Wheel")
 	return "?"
@@ -530,8 +539,8 @@ func _fill_help() -> void:
 		if names.has("?"):
 			continue # nothing on this device (on a controller: the vehicle wheel)
 		var text := "".join(names) if names.size() == 4 and not pad else " / ".join(names)
-		if pad and names.size() == 4:
-			text = "L-stick"
+		if pad and r[0].size() == 4:
+			text = "L-stick" # (the four directions are one "Stick" on a pad)
 		hints.append(_hint(text, str(r[1])))
 	_help.text = _hint_lines(hints, HELP_PER_LINE)
 

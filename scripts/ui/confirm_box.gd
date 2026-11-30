@@ -12,6 +12,11 @@ extends Control
 var _yes_action: Callable
 var _no_action: Callable
 var _no: Button
+## What had the focus before the box came up: it gets it back when the box
+## goes, or a controller has nothing to move from.
+var _was_focused: Control
+## A box that's news rather than a question (focus_yes): Esc just closes it.
+var _news := false
 
 
 ## Puts a box over `parent` (a full-screen Control or a CanvasLayer) and
@@ -21,6 +26,8 @@ var _no: Button
 static func ask(parent: Node, title: String, line: String, yes_text: String, no_text: String, on_yes: Callable,
 		on_no := Callable(), focus_yes := false) -> ConfirmBox:
 	var box := ConfirmBox.new()
+	box._was_focused = parent.get_viewport().gui_get_focus_owner()
+	box._news = focus_yes
 	box._yes_action = on_yes
 	box._no_action = on_no
 	parent.add_child(box)
@@ -69,23 +76,46 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 	row.alignment = BoxContainer.ALIGNMENT_END
 	column.add_child(row)
 	var yes := _button(yes_text, func() -> void:
-		queue_free()
+		_close()
 		_yes_action.call())
 	row.add_child(yes)
-	_no = _button(no_text, func() -> void:
-		queue_free()
-		if _no_action.is_valid():
-			_no_action.call())
+	_no = _button(no_text, _answer_no)
 	HudStyle.sign_button(_no, 21, true)
 	row.add_child(_no)
+	# The focus stays in the box: left and right between the two, and
+	# nowhere up or down (the menu's buttons are behind it).
+	for b: Button in [yes, _no]:
+		b.focus_neighbor_left = b.get_path_to(yes)
+		b.focus_neighbor_right = b.get_path_to(_no)
+		b.focus_neighbor_top = b.get_path_to(b)
+		b.focus_neighbor_bottom = b.get_path_to(b)
+		b.focus_next = b.get_path_to(_no if b == yes else yes)
+		b.focus_previous = b.focus_next
 	(yes if focus_yes else _no).grab_focus.call_deferred()
+
+
+func _answer_no() -> void:
+	_close()
+	if _no_action.is_valid():
+		_no_action.call()
+
+
+## Gone, and the focus back where it was (an answer may move it on after).
+func _close() -> void:
+	queue_free()
+	var back := _was_focused
+	if is_instance_valid(back) and back.is_visible_in_tree():
+		back.grab_focus.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
 	# Over everything else while it's up: Esc closes the box, not the menu.
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
-		queue_free()
 		get_viewport().set_input_as_handled()
+		if _news:
+			_close()
+		else:
+			_answer_no()
 
 
 func _button(text: String, action: Callable) -> Button:

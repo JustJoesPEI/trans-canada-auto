@@ -31,7 +31,7 @@ func _ready() -> void:
 	_slider("mouse_sensitivity", "Mouse sensitivity", AimSettings.MOUSE_MIN, AimSettings.MOUSE_MAX, 0.05)
 	_invert = _button(_toggle_invert)
 	_keys = _button(func() -> void: keys_requested.emit())
-	_keys.text = "Change keys..."
+	_keys.text = "Change keys\u2026"
 	var driving := HudStyle.menu_heading("Driving")
 	add_child(driving)
 	_steer_help = _button(func() -> void:
@@ -96,7 +96,7 @@ func _next_curve() -> void:
 
 func _reset() -> void:
 	ConfirmBox.ask(ConfirmBox.host(self), "Reset the mouse and controller?",
-		"Sensitivity, aim assist, the curve and the deadzones go back to how they came. Your keys stay as they are.",
+		"Sensitivity, aim assist, the curve, the deadzones, inverted look and vibration go back to how they came. Your keys stay as they are.",
 		"Reset", "Keep mine", _do_reset)
 
 

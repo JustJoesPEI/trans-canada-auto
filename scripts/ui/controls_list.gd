@@ -5,8 +5,13 @@ extends VBoxContainer
 ## (InputSetup), so a key changed on the keyboard page shows here as it is.
 ## The developer keys are listed only in developer mode (DevMode).
 
+## The key names (InputSetup's, by its script: the autoload's name isn't
+## known yet when the tools compile this).
+const _Keys := preload("res://scripts/autoload/input_setup.gd")
+
 ## On the menu's paper card (HudStyle): ink, the section headings in
 ## plate green Bebas, the column heads a step back.
+
 const TEXT := HudStyle.INK
 const DIM := HudStyle.INK_DIM
 ## [heading] or [what it does, keyboard, controller]: a keyboard or
@@ -119,7 +124,10 @@ static func _name(action: String, pad: bool) -> String:
 					return Hud.PAD_AXES[axis]
 		elif ev is InputEventKey:
 			var k := ev as InputEventKey
-			return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
+			if k.physical_keycode == KEY_NONE:
+				return OS.get_keycode_string(k.keycode)
+			# On this keyboard's layout, as the keyboard page says it.
+			return _Keys.text_for({"key": k.physical_keycode})
 		elif ev is InputEventMouseButton:
 			return Hud.MOUSE_BUTTONS.get((ev as InputEventMouseButton).button_index, "Mouse wheel")
 	return ""

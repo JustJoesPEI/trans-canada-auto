@@ -15,6 +15,7 @@ var _buttons := {} ## row id -> Button
 var _note: Label
 var _waiting := "" ## the row waiting for a key, or ""
 var _back: Button
+var _reset: Button
 
 
 func _ready() -> void:
@@ -32,18 +33,23 @@ func _ready() -> void:
 		var id: String = row[0]
 		var b := _button("", _start.bind(id))
 		_buttons[id] = b
-	_button("Put every key back the way it was", func() -> void:
+	_reset = _button("Put every key back the way it was", func() -> void:
 		_waiting = ""
 		InputSetup.reset_keys()
 		_note.text = "Every key is back the way it started."
 		refresh())
 	refresh()
+	# Left (the menu shut, or another page): no row still waiting for a key.
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree() and _waiting != "":
+			_waiting = ""
+			refresh())
 
 
 func refresh() -> void:
 	for row: Array in InputSetup.REBIND:
 		var id: String = row[0]
-		var shown := "press a key..." if id == _waiting else InputSetup.binding_text(id)
+		var shown := "press a key…" if id == _waiting else InputSetup.binding_text(id)
 		(_buttons[id] as Button).text = "%s:  %s" % [str(row[1]), shown]
 
 
@@ -71,8 +77,22 @@ func _input(event: InputEvent) -> void:
 			return
 		_take(event)
 	elif mouse != null and mouse.pressed and not mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+		# A left click on another of the page's buttons (Back, another
+		# row) is that button, not the new key: the wait's off.
+		if mouse.button_index == MOUSE_BUTTON_LEFT and _other_button_at(mouse.position):
+			_note.text = "Kept as it was."
+			_waiting = ""
+			refresh()
+			return
 		get_viewport().set_input_as_handled()
 		_take(event)
+
+
+func _other_button_at(at: Vector2) -> bool:
+	for b: Button in [_back] + _buttons.values() + [_reset]:
+		if b != _buttons.get(_waiting) and b.is_visible_in_tree() and b.get_global_rect().has_point(at):
+			return true
+	return false
 
 
 func _take(event: InputEvent) -> void:

@@ -63,7 +63,7 @@ func _ready() -> void:
 	_level_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(_level_note)
-	_restart_note = _label("The plainer buildings come and go the next time you start the game.", 18)
+	_restart_note = _label("The plainer buildings, the pictures and the car physics come and go the next time you start the game.", 18)
 	_restart_note.add_theme_color_override("font_color", HudStyle.CLAY)
 	_restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_restart_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
@@ -143,7 +143,7 @@ func _set_level(l: int) -> void:
 	refresh() # the old one stays lit until it's agreed
 	var to: String = ["Low", "Medium", "High"][l]
 	ConfirmBox.ask(ConfirmBox.host(self), "Switch to %s?" % to,
-		"Most of it changes now. The %s buildings come in the next time you start the game." % ("plainer" if l == 0 else "detailed"),
+		"Most of it changes now. The %s buildings, the pictures and the car physics change the next time you start the game." % ("plainer" if l == 0 else "detailed"),
 		"Switch", "Cancel", _apply_level.bind(l))
 
 
