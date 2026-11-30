@@ -389,12 +389,11 @@ func _zf(y: float) -> float:
 const HANDMADE_PARTS := {"paint": "paint", "glass": "glass", "satin": "rough", "lens": "gloss", "chrome": "metal", "rubber": "rough", "steel": "steel"}
 
 
-## A cab and nose modelled in Blender (tools/blender/westerly_body.py):
-## its triangles into the body and near-only detail meshes, the paint in the
-## truck's colour and the glass in the trucks' tint; then the floor and the
-## interior, placed by the file's "cab" numbers (c: the interior's colours,
-## "floor" and "stick"/"hump" as for _cab). Returns the file's "cab".
-func _handmade_cab(path: String, c: Dictionary) -> Dictionary:
+## A body modelled in Blender (tools/blender/: westerly_body.py,
+## forklift_body.py): its triangles into the body and near-only detail
+## meshes, the paint in the truck's colour, the glass in the trucks' tint.
+## Returns the file (CarBuilder.handmade_file).
+func _handmade(path: String) -> Dictionary:
 	var f := CarBuilder.handmade_file(path, true)
 	for where: String in ["main", "near"]:
 		_detail = where == "near"
@@ -415,6 +414,20 @@ func _handmade_cab(path: String, c: Dictionary) -> Dictionary:
 				elif name == "glass":
 					dst.colors[i] = GLASS
 	_detail = false
+	for l: Array in f["lamps"]:
+		var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
+		var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))
+		LampGlow.note(lamps, LampGlow.BRAKE if str(l[0]) == "brake" else LampGlow.REVERSE, LampGlow.rect(c, float(l[2]), float(l[3]), ln), ln)
+	return f
+
+
+## A cab and nose modelled in Blender (tools/blender/westerly_body.py):
+## its triangles into the body and near-only detail meshes, the paint in the
+## truck's colour and the glass in the trucks' tint; then the floor and the
+## interior, placed by the file's "cab" numbers (c: the interior's colours,
+## "floor" and "stick"/"hump" as for _cab). Returns the file's "cab".
+func _handmade_cab(path: String, c: Dictionary) -> Dictionary:
+	var f := _handmade(path)
 	var cab: Dictionary = f["cab"]
 	# The interior's numbers, as _cab sets them: the inside of the walls, the
 	# windscreen's line (z at the sill and at the roof), the window's sill
@@ -1616,35 +1629,19 @@ static func crane_hook_mesh() -> ArrayMesh:
 
 
 func _forklift() -> void:
-	var yel := paint
 	var dk := Color(0.13, 0.13, 0.14)
-	# The frame: two side plates with the wheel openings, the operator's
-	# floor, the hood over the engine (the seat sits on it), the counterweight.
-	for s: float in [-1.0, 1.0]:
-		var xo := 0.58 * s
-		var xi := 0.5 * s
-		_prof("paint", xi, xo, Vector2(-0.18, 0.24), Vector2(0.72, 0.24), Vector2(0.72, 0.86), Vector2(-0.2, 0.86), yel)
-		_prof("paint", xi, xo, Vector2(-0.95, 0.66), Vector2(-0.18, 0.66), Vector2(-0.18, 0.86), Vector2(-0.95, 0.86), yel)
-		# Fenders over the drive wheels.
-		_arch("paint", -0.55, 0.33, 0.36, 0.4, minf(xi, xo), maxf(xi, xo), 0.3, PI - 0.25, yel, 12)
-		_box("steel", Vector3(0.53 * s, 0.86, -0.55), Vector3(0.12, 0.02, 0.7), dk)
-		# A step on the side, with tread.
-		_tread(Vector3(0.55 * s, 0.35, -0.08), 0.12, 0.2, GALV)
-	_box("steel", Vector3(0, 0.45, 0.25), Vector3(1.0, 0.42, 0.95), dk)
-	# Operator's floor and the cowl in front of it.
-	_tread(Vector3(0, 0.56, -0.25), 0.98, 0.5, Color(0.25, 0.25, 0.26))
-	_plate("rough", Vector3(0, 0.575, -0.25), 0.7, 0.4, Vector3.UP, RUBBER)
-	_prof("paint", -0.36, 0.36, Vector2(-0.75, 0.56), Vector2(-0.48, 0.56), Vector2(-0.52, 1.1), Vector2(-0.72, 1.08), yel, 0.04)
-	_prof("rough", -0.5, 0.5, Vector2(-0.8, 0.3), Vector2(-0.48, 0.3), Vector2(-0.48, 0.57), Vector2(-0.8, 0.57), dk)
+	# The frame, fenders, cowl, engine cover, counterweight, gas bottle and
+	# overhead guard, from Blender (tools/blender/forklift_body.py).
+	_handmade(str(shape["handmade"]))
+	# The operator's floor: a tread plate and a mat.
+	_tread(Vector3(0, 0.56, -0.25), 0.7, 0.42, Color(0.25, 0.25, 0.26))
+	_plate("rough", Vector3(0, 0.575, -0.25), 0.6, 0.36, Vector3.UP, RUBBER)
 	# The display and key on the cowl's top, the horn button.
 	_bev("gloss", Vector3(0.0, 1.11, -0.6), Vector3(0.12, 0.012, 0.07), 0.006, Color(0.02, 0.02, 0.025), Basis(Vector3.RIGHT, 0.4))
 	_plate("gloss", Vector3(0.0, 1.122, -0.6), 0.14, 0.08, Vector3(0, 1, 0.4).normalized(), Color(0.15, 0.45, 0.3))
 	_cyl("metal", Vector3(0.18, 1.08, -0.55), Vector3(0.18, 1.1, -0.53), 0.015, CHROME, 8)
-	# Hood over the engine, seat on top with its belt and armrest.
-	_prof("paint", -0.5, 0.5, Vector2(-0.05, 0.6), Vector2(0.72, 0.6), Vector2(0.72, 0.88), Vector2(-0.02, 0.88), yel, 0.03)
-	_box("rough", Vector3(0.0, 0.88, 0.32), Vector3(0.9, 0.012, 0.75), dk)
-	for i in 5:
-		_box("rough", Vector3(0.0, 0.885, 0.0 + i * 0.03), Vector3(0.7, 0.008, 0.012), Color(0.02, 0.02, 0.02))
+	# The seat on the engine cover, with its belt and armrest.
+	_box("rough", Vector3(0.0, 0.91, 0.32), Vector3(0.9, 0.012, 0.75), dk)
 	var sp: Array = shape["seat"]
 	var seat := Vector3(float(sp[0]), float(sp[1]), float(sp[2]))
 	var top := seat.y - 0.08
@@ -1673,49 +1670,11 @@ func _forklift() -> void:
 		_rod("metal", [Vector3(lx, 1.02, -0.5), Vector3(lx, 1.2, -0.44)], 0.007, CHROME)
 		_bev("rough", Vector3(lx, 1.22, -0.435), Vector3(0.018, 0.024, 0.018), 0.016, [RUBBER, RUBBER, Color(0.7, 0.08, 0.05)][i])
 	_bev("rough", Vector3(0.28, 1.0, -0.52), Vector3(0.12, 0.04, 0.06), 0.015, dk)
-	# The counterweight: a heavy rounded casting, with lamps, the tow pin
-	# slot and the brand.
-	_prof("paint", -0.58, 0.58, Vector2(0.7, 0.3), Vector2(1.36, 0.36), Vector2(1.3, 1.2), Vector2(0.72, 1.2), dk, 0.06)
-	_bev("paint", Vector3(0, 1.2, 1.02), Vector3(0.54, 0.04, 0.31), 0.04, dk)
-	_box("rough", Vector3(0, 0.55, 1.37), Vector3(0.18, 0.1, 0.04), Color(0.02, 0.02, 0.02))
-	_cyl("steel", Vector3(0, 0.66, 1.33), Vector3(0, 0.44, 1.33), 0.025, CHROME, 8)
+	# The reversing lamps on the guard's back corners (here, so they light
+	# up: LampGlow; the brake lamps are the file's).
 	for s: float in [-1.0, 1.0]:
-		_lamp(Vector3(0.42 * s, 0.95, 1.335), 0.12, 0.08, Vector3(0, 0, 1).rotated(Vector3.RIGHT, 0.07), RED, RUBBER)
-	_plate("paint", Vector3(0, 0.78, 1.348), 0.5, 0.1, Vector3(0, 0.07, 1).normalized(), yel)
-	# The propane tank on its cradle behind the seat.
-	var tz := 1.0
-	_cyl("paint", Vector3(-0.38, 1.42, tz), Vector3(0.38, 1.42, tz), 0.17, Color(0.85, 0.86, 0.84), 18)
-	for s: float in [-1.0, 1.0]:
-		_cone("paint", Vector3(0.38 * s, 1.42, tz), Vector3(0.46 * s, 1.42, tz), 0.17, 0.08, Color(0.85, 0.86, 0.84), 18)
-		_ring("steel", Vector3(0.22 * s, 1.42, tz), 0.168, 0.185, Vector3.RIGHT, dk, 18)
-		_cyl("steel", Vector3(0.22 * s - 0.015, 1.42, tz), Vector3(0.22 * s + 0.015, 1.42, tz), 0.185, dk, 18)
-		_box("steel", Vector3(0.22 * s, 1.27, tz), Vector3(0.04, 0.1, 0.3), dk)
-	_cyl("metal", Vector3(0.45, 1.42, tz), Vector3(0.55, 1.42, tz), 0.03, Color(0.75, 0.6, 0.2), 8)
-	_cyl("metal", Vector3(0.53, 1.42, tz), Vector3(0.53, 1.5, tz), 0.025, Color(0.75, 0.6, 0.2), 8)
-	_rod("rough", [Vector3(0.53, 1.5, tz), Vector3(0.6, 1.45, tz - 0.1), Vector3(0.55, 1.0, tz - 0.25)], 0.012, RUBBER)
-	# Overhead guard: posts leaning in a little, a frame and slats, a work
-	# lamp at each corner and the beacon.
-	var gt := 2.14
-	for s: float in [-1.0, 1.0]:
-		_rod("steel", [Vector3(0.53 * s, 0.86, -0.55), Vector3(0.52 * s, gt, -0.52)], 0.03, dk)
-		_rod("steel", [Vector3(0.53 * s, 1.18, 0.75), Vector3(0.52 * s, gt, 0.72)], 0.03, dk)
-		_box("steel", Vector3(0.52 * s, gt, 0.1), Vector3(0.07, 0.06, 1.32), dk)
-	for zz: float in [-0.52, 0.72]:
-		_box("steel", Vector3(0.0, gt, zz), Vector3(1.1, 0.06, 0.07), dk)
-	for i in 8:
-		_box("steel", Vector3(-0.42 + i * 0.12, gt + 0.01, 0.1), Vector3(0.05, 0.02, 1.24), dk)
-	_rod("rough", [Vector3(-0.3, 1.9, 0.72), Vector3(-0.3, 1.95, 0.8), Vector3(0.3, 1.95, 0.8), Vector3(0.3, 1.9, 0.72)], 0.018, RUBBER)
-	for s: float in [-1.0, 1.0]:
-		_bev("rough", Vector3(0.5 * s, gt + 0.05, -0.55), Vector3(0.06, 0.05, 0.04), 0.02, dk)
-		_lamp(Vector3(0.5 * s, gt + 0.05, -0.595), 0.09, 0.07, Vector3.FORWARD, LAMP, RUBBER)
-		_bev("rough", Vector3(0.5 * s, gt + 0.05, 0.77), Vector3(0.06, 0.05, 0.04), 0.02, dk)
-		_lamp(Vector3(0.5 * s, gt + 0.05, 0.815), 0.09, 0.07, Vector3.BACK, LAMP, RUBBER)
-		# Mirrors on the front posts.
-		_rod("steel", [Vector3(0.53 * s, 1.85, -0.53), Vector3(0.62 * s, 1.9, -0.53)], 0.008, dk)
-		_bev("rough", Vector3(0.66 * s, 1.9, -0.53), Vector3(0.04, 0.06, 0.012), 0.01, RUBBER)
-		_plate("metal", Vector3(0.66 * s, 1.9, -0.517), 0.07, 0.1, Vector3.BACK, MIRROR)
-	_cyl("steel", Vector3(0.42, gt + 0.03, 0.66), Vector3(0.42, gt + 0.06, 0.66), 0.065, dk, 12)
-	_cone("gloss", Vector3(0.42, gt + 0.06, 0.66), Vector3(0.42, gt + 0.17, 0.66), 0.06, 0.045, AMBER, 12)
+		_bev("rough", Vector3(0.5 * s, 2.19, 0.77), Vector3(0.06, 0.045, 0.04), 0.02, dk)
+		_lamp(Vector3(0.5 * s, 2.19, 0.815), 0.09, 0.07, Vector3.BACK, LAMP, RUBBER)
 	# Tilt cylinders from the frame to the mast.
 	for s: float in [-1.0, 1.0]:
 		_cyl("steel", Vector3(0.42 * s, 0.82, -0.45), Vector3(0.42 * s, 0.86, -0.7), 0.045, dk, 10)

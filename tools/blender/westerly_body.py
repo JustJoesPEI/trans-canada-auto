@@ -26,15 +26,11 @@
 # and stacks. TruckBuilder draws the interior, frame, axles and the working
 # parts from code, placed by the "cab" numbers written with the mesh, so
 # keep them matching. Car space: x right, y up, the nose toward -z, metres.
-import json
-import math
 import os
 import sys
 
-sys.path.insert(0, os.environ.get('BPY_PATH', '/tmp/bpyenv/lib'))
-import bpy  # bmesh is only importable once bpy is
-import bmesh
-from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shapes import * # Kit, key, lerp, stations, facing, the colours
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hauler_body.json'
 ROLLBACK = '--rollback' in sys.argv
@@ -61,52 +57,6 @@ BELT = 2.1 + DY # the windows' sill
 ROOFY = 2.95 + DY
 CW = 1.0 # the cab's half width
 AC, AR = R + 0.02, R + 0.1 # the front wheel arch: centre height, radius
-
-GLASS = (0.025, 0.03, 0.035, 0.96)
-BLACK = (0.035, 0.035, 0.04, 1.0)
-CHROME = (0.86, 0.87, 0.88, 1.0)
-BRUSHED = (0.62, 0.63, 0.64, 1.0)
-STEEL = (0.08, 0.08, 0.085, 1.0)
-RED = (0.72, 0.05, 0.04, 1.0)
-AMBER = (0.98, 0.55, 0.12, 1.0)
-CLEAR = (0.88, 0.9, 0.92, 1.0)
-WHITE = (1.0, 1.0, 1.0, 1.0)
-TREAD = (0.55, 0.56, 0.56, 1.0)
-
-
-def key(pts, z, straight=False):
-	"""A smooth curve through hand-placed (z, value) keys (monotone cubic,
-	never overshooting a key), or straight between them."""
-	if z <= pts[0][0]:
-		return pts[0][1]
-	if z >= pts[-1][0]:
-		return pts[-1][1]
-	n = len(pts)
-	if straight:
-		for (z0, a), (z1, b) in zip(pts, pts[1:]):
-			if z <= z1:
-				return a + (b - a) * (z - z0) / (z1 - z0)
-	d = [(pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]) for i in range(n - 1)]
-	m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2.0 / (1.0 / d[i - 1] + 1.0 / d[i]) for i in range(1, n - 1)] + [d[-1]]
-	for i in range(n - 1):
-		z0, a = pts[i]
-		z1, b = pts[i + 1]
-		if z <= z1:
-			hh = z1 - z0
-			t = (z - z0) / hh
-			return ((2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * hh * m[i]
-				+ (-2 * t ** 3 + 3 * t ** 2) * b + (t ** 3 - t ** 2) * hh * m[i + 1])
-	return pts[-1][1]
-
-
-def lerp(a, b, t):
-	return a + (b - a) * t
-
-
-def smooth01(t):
-	t = max(0.0, min(1.0, t))
-	return t * t * (3 - 2 * t)
-
 
 # --- the bonnet and fenders: one shell, nose to cowl -------------------------------------
 
@@ -234,302 +184,48 @@ def sleeper_kind(z, seg):
 
 # --- building ----------------------------------------------------------------------------
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-PARTS = ['paint', 'glass', 'satin', 'lens', 'chrome', 'rubber', 'steel']
-PRE_N = {}
-
-
-def loft(name, zs, section, kind, sharp, cap0, cap1, cross_creases=(), levels=2, angle=2.5):
-	"""A shell lofted through half sections at each z (mirrored), its faces
-	sorted by kind(z, segment), the sharp-tagged lines and the parts' edges
-	creased, subdivided and its flat stretches merged."""
-	rings = [[(x, y, z, tag) for x, y, tag in section(z)] for z in zs]
-	bm = bmesh.new()
-	part_l = bm.faces.layers.int.new('part')
-	col_l = [bm.faces.layers.float.new('c%d' % k) for k in range(4)]
-
-	def set_face(f, part, col):
-		f[part_l] = PARTS.index(part)
-		for k in range(4):
-			f[col_l[k]] = col[k]
-
-	grid = []
-	for ring in rings:
-		row = []
-		n = len(ring)
-		for x, y, z, tag in ring:
-			row.append((bm.verts.new((x, y, z)), tag))
-		for i in range(n - 2, 0, -1):
-			x, y, z, tag = ring[i]
-			row.append((bm.verts.new((-x, y, z)), tag))
-		grid.append(row)
-	np_ = len(grid[0])
-	half_n = len(rings[0])
-	creases = []
-	for r in range(len(grid) - 1):
-		zm = (rings[r][0][2] + rings[r + 1][0][2]) * 0.5
-		for i in range(np_):
-			j = (i + 1) % np_
-			a, ta = grid[r][i]
-			b, tb = grid[r + 1][i]
-			c, _ = grid[r + 1][j]
-			d, _ = grid[r][j]
-			seg = i if i < half_n - 1 else (np_ - 1 - i)
-			f = bm.faces.new((a, b, c, d))
-			set_face(f, *kind(zm, seg))
-			if ta in sharp and tb in sharp:
-				creases.append((a, b, 1.0))
-	for r in range(len(grid)):
-		zr = rings[r][0][2]
-		for zc, segs in cross_creases:
-			if abs(zr - zc) < 1e-4:
-				for i in range(np_):
-					seg = i if i < half_n - 1 else (np_ - 1 - i)
-					if seg in segs:
-						creases.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 1.0))
-	for r, flip, cap in ((0, True, cap0), (len(grid) - 1, False, cap1)):
-		vs = [v for v, _ in grid[r]]
-		if flip:
-			vs = list(reversed(vs))
-		f = bm.faces.new(vs)
-		set_face(f, *cap)
-		for i in range(np_):
-			creases.append((grid[r][i][0], grid[r][(i + 1) % np_][0], 0.95))
-	bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-	cl = bm.edges.layers.float.new('crease_edge')
-	for a, b, w in creases:
-		if a.is_valid and b.is_valid:
-			e = bm.edges.get((a, b))
-			if e is not None:
-				e[cl] = max(e[cl], w)
-	for e in bm.edges:
-		if len(e.link_faces) == 2 and e.link_faces[0][part_l] != e.link_faces[1][part_l]:
-			e[cl] = 1.0
-	me = bpy.data.meshes.new(name)
-	bm.to_mesh(me)
-	bm.free()
-	o = bpy.data.objects.new(name, me)
-	scene.collection.objects.link(o)
-	sub = o.modifiers.new('s', 'SUBSURF')
-	sub.levels = levels
-	sub.render_levels = levels
-	sub.use_creases = True
-	bpy.context.view_layer.objects.active = o
-	bpy.ops.object.modifier_apply(modifier='s')
-	for pn in PARTS:
-		o.data.materials.append(bpy.data.materials.get(pn) or bpy.data.materials.new(pn))
-	pa = o.data.attributes['part'].data
-	for i, poly in enumerate(o.data.polygons):
-		poly.material_index = pa[i].value
-	for v in o.data.vertices:
-		PRE_N[(round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))] = v.normal.copy()
-	dec = o.modifiers.new('d', 'DECIMATE')
-	dec.delimit = {'MATERIAL'}
-	dec.decimate_type = 'DISSOLVE'
-	dec.angle_limit = math.radians(angle)
-	dec.use_dissolve_boundaries = False
-	bpy.ops.object.modifier_apply(modifier='d')
-	return o
-
-
-def stations(z0, z1, step, extra=()):
-	s = set()
-	z = z0
-	while z < z1:
-		s.add(round(z, 4))
-		z += step
-	for v in list(extra) + [z0, z1]:
-		if z0 <= v <= z1:
-			s.add(round(v, 4))
-	return sorted(s)
-
-
+K = Kit()
 # The bonnet and fenders.
 nz = [FA - AR + 2 * AR * i / 12.0 for i in range(13)]
-nose = loft('nose', stations(HZ0, CZ0 + 0.08, 0.2, nz + [HZ0 + 0.02, HZ0 + 0.06, U(-0.6), U(-0.45), U(0.66), U(0.7), U(0.74), FEND1 - 0.02, FEND1, FEND1 + 0.03, CZ0]),
+nose = K.loft('nose', stations(HZ0, CZ0 + 0.08, 0.2, nz + [HZ0 + 0.02, HZ0 + 0.06, U(-0.6), U(-0.45), U(0.66), U(0.7), U(0.74), FEND1 - 0.02, FEND1, FEND1 + 0.03, CZ0]),
 	nose_section, nose_kind, {'lip', 'valley', 'hshoulder'}, ('satin', BLACK), ('paint', WHITE), angle=6.0)
 # The cab.
 cz = [CZ0 + 0.01, ZA, ZA + 0.006, ZA + 0.02, ZB - 0.02, ZB - 0.006, ZB, ZB + 0.03, ZB + 0.06,
 	DOOR_GLASS[0] - 0.02, DOOR_GLASS[0], DOOR_GLASS[0] + 0.005, DOOR_GLASS[1] - 0.005, DOOR_GLASS[1], DOOR_GLASS[1] + 0.02,
 	CZ1 - 0.1, CZ1 - 0.05, CZ1 - 0.02]
 cz += [lerp(ZA, ZB, i / 6.0) for i in range(1, 6)]
-cab = loft('cab', stations(CZ0, CZ1, 0.2, cz), cab_section, cab_kind,
+cab = K.loft('cab', stations(CZ0, CZ1, 0.2, cz), cab_section, cab_kind,
 	{'sill', 'belt', 'glass_low', 'glass_high', 'frame'}, ('paint', WHITE), ('paint', WHITE),
-	((ZA + 0.02, (8, 9, 10)), (ZB - 0.02, (8, 9, 10)), (ZB, (8, 9, 10, 11))), angle=5.0)
-bodies = [nose, cab]
+	((ZA + 0.02, (8, 9, 10)), (ZB - 0.02, (8, 9, 10)), (ZB, (8, 9, 10, 11))), angle=5.0,
+	inner=lambda fc: fc.y > BELT - 0.15 and ZA - 0.01 < fc.z < CZ1 + 0.01) # the roof and pillars from inside
+sleeper = None
 if not ROLLBACK:
-	bodies.append(loft('sleeper', stations(SZ0, SZ1, 0.25, [SZ0 + 0.03, SZ1 - 0.03]), sleeper_section, sleeper_kind,
+	sleeper = (K.loft('sleeper', stations(SZ0, SZ1, 0.25, [SZ0 + 0.03, SZ1 - 0.03]), sleeper_section, sleeper_kind,
 		{'sill'}, ('paint', WHITE), ('paint', WHITE), levels=1))
 
-bpy.context.view_layer.update()
 
 
 def hit(origin, direction, objs=None):
-	best = None
-	for o in objs or bodies:
-		ok, loc, nrm, _ = o.ray_cast(Vector(origin), Vector(direction).normalized(), distance=8.0)
-		if ok and (best is None or (loc - Vector(origin)).length < (best[0] - Vector(origin)).length):
-			best = (loc, nrm)
-	return best if best else (Vector(origin), Vector(direction).normalized() * -1.0)
+	return K.hit(origin, direction, objs)
 
 
 def on_side(z, y, s=1.0, objs=None):
-	return hit((s * 3.0, y, z), (-s, 0, 0), objs)
+	return K.on_side(z, y, s, objs)
 
 
 def on_front(x, y, objs=None):
-	return hit((x, y, FRONT - 2.0), (0, 0, 1), objs)
+	return K.hit((x, y, FRONT - 2.0), (0, 0, 1), objs)
 
 
 def on_back(x, y, z_from, objs=None):
-	return hit((x, y, z_from), (0, 0, -1), objs)
+	return K.hit((x, y, z_from), (0, 0, -1), objs)
 
 
-def facing(n):
-	n = Vector(n).normalized()
-	x = Vector((0, 1, 0)).cross(n)
-	if x.length < 1e-4:
-		x = Vector((1, 0, 0))
-	x.normalize()
-	y = n.cross(x).normalized()
-	return Matrix((x, y, n)).transposed().to_euler()
+block, cyl, dome, ribbon, words = K.block, K.cyl, K.dome, K.ribbon, K.words
 
 
-parts = [] # (object, part, colour, smooth, near-only or None to decide by size)
-
-
-def block(c, size, col, part, rot=(0, 0, 0), bevel=0.006, near=None, segs=1):
-	bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
-	o = bpy.context.active_object
-	o.scale = size
-	bpy.ops.object.transform_apply(scale=True)
-	if bevel > 0:
-		m = o.modifiers.new('b', 'BEVEL')
-		m.width = bevel
-		m.segments = segs
-		bpy.ops.object.modifier_apply(modifier='b')
-	o.rotation_euler = rot
-	o.location = c
-	bpy.ops.object.transform_apply(location=True, rotation=True)
-	parts.append((o, part, col, False, near))
-	return o
-
-
-def mesh_obj(name, build):
-	bm2 = bmesh.new()
-	build(bm2)
-	me2 = bpy.data.meshes.new(name)
-	bm2.to_mesh(me2)
-	bm2.free()
-	o2 = bpy.data.objects.new(name, me2)
-	scene.collection.objects.link(o2)
-	return o2
-
-
-def cyl(a, b, r, col, part, segs=16, caps=(True, True), near=None, r1=None):
-	"""A cylinder (or a cone, to r1) from a to b, its side shaded round and
-	its ends flat (the side and the ends don't share corners)."""
-	a, b = Vector(a), Vector(b)
-	ax = (b - a).normalized()
-	u = ax.cross(Vector((0, 1, 0)) if abs(ax.y) < 0.9 else Vector((1, 0, 0))).normalized()
-	v = ax.cross(u)
-	r1 = r if r1 is None else r1
-
-	def build(bm2):
-		ra = [bm2.verts.new(a + (u * math.cos(t) + v * math.sin(t)) * r) for t in (2 * math.pi * i / segs for i in range(segs))]
-		rb = [bm2.verts.new(b + (u * math.cos(t) + v * math.sin(t)) * r1) for t in (2 * math.pi * i / segs for i in range(segs))]
-		for i in range(segs):
-			j = (i + 1) % segs
-			bm2.faces.new((ra[i], ra[j], rb[j], rb[i]))
-		for ends, c, out, rr in ((caps[0], a, -ax, r), (caps[1], b, ax, r1)):
-			if ends and rr > 0.0:
-				ring = [bm2.verts.new(c + (u * math.cos(t) + v * math.sin(t)) * rr) for t in (2 * math.pi * i / segs for i in range(segs))]
-				f = bm2.faces.new(ring)
-				f.normal_update()
-				if f.normal.dot(out) < 0:
-					f.normal_flip()
-		bm2.normal_update()
-		for f in bm2.faces:
-			if len(f.verts) == 4 and f.normal.dot(f.calc_center_median() - (a + b) * 0.5 - ax * ax.dot(f.calc_center_median() - (a + b) * 0.5)) < 0:
-				f.normal_flip()
-	o = mesh_obj('cyl', build)
-	parts.append((o, part, col, True, near))
-	return o
-
-
-def dome(c, r, axis, col, part, segs=12, rings=4, near=None):
-	"""A half sphere on c, bulging along axis (a lamp's lens, a tank's end)."""
-	c, ax = Vector(c), Vector(axis).normalized()
-	u = ax.cross(Vector((0, 1, 0)) if abs(ax.y) < 0.9 else Vector((1, 0, 0))).normalized()
-	v = ax.cross(u)
-
-	def build(bm2):
-		rows = []
-		for k in range(rings):
-			p = (math.pi * 0.5) * k / rings
-			rows.append([bm2.verts.new(c + ax * (math.sin(p) * r) + (u * math.cos(t) + v * math.sin(t)) * math.cos(p) * r) for t in (2 * math.pi * i / segs for i in range(segs))])
-		tip = bm2.verts.new(c + ax * r)
-		for k in range(rings - 1):
-			for i in range(segs):
-				j = (i + 1) % segs
-				bm2.faces.new((rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i]))
-		for i in range(segs):
-			bm2.faces.new((rows[-1][i], rows[-1][(i + 1) % segs], tip))
-		bm2.normal_update()
-		for f in bm2.faces:
-			if f.normal.dot(f.calc_center_median() - c) < 0:
-				f.normal_flip()
-	o = mesh_obj('dome', build)
-	parts.append((o, part, col, True, near))
-	return o
-
-
-def ribbon(points, half_h, lift, col, part, up_fn=None, near=None):
-	"""A thin band laid along [(centre, normal), ...] on the body."""
-	def build(bm2):
-		rows = []
-		for i, (c, n) in enumerate(points):
-			up = up_fn(i) if up_fn else Vector((0, 1, 0))
-			p = c + n * lift
-			rows.append((bm2.verts.new(p + up * half_h), bm2.verts.new(p - up * half_h), n))
-		for i in range(len(rows) - 1):
-			f = bm2.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]))
-			f.normal_update()
-			if f.normal.dot(rows[i][2]) < 0:
-				f.normal_flip()
-	o = mesh_obj('ribbon', build)
-	parts.append((o, part, col, False, near))
-	return o
-
-
-def words(text, c, rot, size, col, part, near=None):
-	"""Flat lettering just off the paint (docs/models.md, rule 10)."""
-	bpy.ops.object.text_add(location=(0, 0, 0))
-	t = bpy.context.active_object
-	t.data.body = text
-	t.data.size = size
-	t.data.extrude = 0.0
-	t.data.align_x = 'CENTER'
-	t.data.align_y = 'CENTER'
-	t.data.resolution_u = 2
-	bpy.ops.object.convert(target='MESH')
-	o = bpy.context.active_object
-	o.rotation_euler = rot
-	o.location = c
-	bpy.ops.object.transform_apply(location=True, rotation=True)
-	parts.append((o, part, col, False, True if near is None else near)) # lettering is small trim
-	return o
-
-
-def tread(c, w, d, near=None):
-	"""A step: a galvanised plate with its grip slots (flat quads)."""
-	block(c, (w, 0.02, d), TREAD, 'chrome', bevel=0.004)
-	n = max(2, int(w / 0.06))
-	for i in range(n):
-		x = c[0] - w * 0.5 + (i + 0.5) * w / n
-		block((x, c[1] + 0.0105, c[2]), (0.018, 0.001, d - 0.04), STEEL, 'steel', bevel=0.0, near=True)
+def tread(c, w, d):
+	K.tread(c, w, d)
 
 
 # --- the grille ------------------------------------------------------------------------
@@ -719,7 +415,7 @@ if not ROLLBACK:
 	# windows, a grab handle on its back corner, air horns on the cab roof.
 	block((0, (Y0 + ROOFY) * 0.5, (CZ1 + SZ0) * 0.5), (CW * 2.0 - 0.1, ROOFY - Y0 - 0.12, SZ0 - CZ1 + 0.04), BLACK, 'satin', bevel=0.02)
 	for s in (-1.0, 1.0):
-		wc, wn = on_side((SZ0 + SZ1) * 0.5, BELT + 0.25, s, [bodies[2]])
+		wc, wn = on_side((SZ0 + SZ1) * 0.5, BELT + 0.25, s, [sleeper])
 		block(wc + wn * 0.004, (0.42, 0.26, 0.012), BLACK, 'satin', facing(wn), 0.03)
 		block(wc + wn * 0.009, (0.38, 0.22, 0.006), (0.03, 0.035, 0.04, 1.0), 'lens', facing(wn), 0.025)
 		cyl((s * 0.36, ROOFY + 0.08, CZ1 - 0.5), (s * 0.36, ROOFY + 0.08, CZ1 - 1.0 - 0.12 * s), 0.025, CHROME, 'chrome', 12, r1=0.07)
@@ -737,102 +433,7 @@ else:
 
 # --- export ------------------------------------------------------------------------------
 
-out = {"verts": [], "normals": [], "colors": [], "parts": [], "indices": [], "near": [], "plate": [], "lamps": []}
-
-
-def export_body(o, inner):
-	bm = bmesh.new()
-	bm.from_mesh(o.data)
-	bmesh.ops.triangulate(bm, faces=bm.faces)
-	bm.normal_update()
-	pl = bm.faces.layers.int['part']
-	cls = [bm.faces.layers.float['c%d' % k] for k in range(4)]
-	bm.verts.index_update()
-	vmap = {}
-	for f in bm.faces:
-		p = f[pl]
-		ids = []
-		for v in f.verts:
-			k = (v.index, p)
-			if k not in vmap:
-				ns = [lf.normal for lf in v.link_faces if lf[pl] == p]
-				n = Vector((0, 0, 0))
-				for x in ns:
-					n += x
-				n = n.normalized() if n.length > 0 else v.normal
-				pre = PRE_N.get((round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5)))
-				if pre is not None and len(ns) == len(v.link_faces) and pre.dot(n) > 0.8:
-					n = pre
-				vmap[k] = len(out["verts"]) // 3
-				out["verts"] += [v.co.x, v.co.y, v.co.z]
-				out["normals"] += [n.x, n.y, n.z]
-			ids.append(vmap[k])
-		out["indices"] += ids
-		out["near"].append(0)
-		out["parts"].append(PARTS[p])
-		out["colors"] += [f[cls[k]] for k in range(4)]
-		# The cab's walls and roof seen from inside, in dark trim (near only):
-		# above the door cards, round the glass and the headliner.
-		fc = f.calc_center_median()
-		if inner and PARTS[p] != 'glass' and fc.y > BELT - 0.15 and fc.z > ZA - 0.01 and fc.z < CZ1 + 0.01:
-			inn = []
-			for v in reversed(f.verts):
-				inn.append(len(out["verts"]) // 3)
-				nn = -f.normal
-				out["verts"] += [v.co.x, v.co.y, v.co.z]
-				out["normals"] += [nn.x, nn.y, nn.z]
-			out["indices"] += inn
-			out["near"].append(1)
-			out["parts"].append('satin')
-			out["colors"] += [0.16, 0.16, 0.17, 1.0]
-	bm.free()
-
-
-COUNT = '--count' in sys.argv
-for o in bodies:
-	n0 = len(out["indices"])
-	export_body(o, o is cab)
-	if COUNT:
-		print('  %-10s %6d' % (o.name, (len(out["indices"]) - n0) // 3))
-tally = {}
-for o, part, col, smooth, near in parts:
-	dims = o.dimensions
-	small = near if near is not None else (1 if part in ('satin', 'chrome', 'rubber', 'steel') and max(dims) < 0.12 else 0)
-	bm = bmesh.new()
-	bm.from_mesh(o.data)
-	bmesh.ops.triangulate(bm, faces=bm.faces)
-	bm.normal_update()
-	for f in bm.faces:
-		ids = []
-		for v in f.verts:
-			ids.append(len(out["verts"]) // 3)
-			if smooth:
-				# Round shading on a cylinder's side or a dome; its flat ends flat.
-				ns = [lf.normal for lf in v.link_faces if lf.normal.dot(f.normal) > 0.5]
-				n = Vector((0, 0, 0))
-				for x in ns:
-					n += x
-				n = n.normalized() if n.length > 0 else f.normal
-			else:
-				n = v.normal if part == 'paint' else f.normal
-			out["verts"] += [v.co.x, v.co.y, v.co.z]
-			out["normals"] += [n.x, n.y, n.z]
-		out["indices"] += ids
-		out["near"].append(1 if small else 0)
-		out["parts"].append(part)
-		out["colors"] += list(col)
-	if COUNT:
-		k = (o.name.split('.')[0], part, 1 if small else 0)
-		tally[k] = tally.get(k, 0) + len(bm.faces)
-	bm.free()
-for k in sorted(tally, key=lambda k: -tally[k]):
-	print('  %-10s %-7s near %d %6d' % (k[0], k[1], k[2], tally[k]))
-
 # Where TruckBuilder puts the interior: the cab's inside, the windscreen's
 # foot and top, the door's back edge.
-out["cab"] = {"hw": CW, "z0": CZ0, "z1": CZ1, "y0": Y0, "roof": ROOFY, "belt": BELT, "za": ZA, "zb": ZB, "door": ZDB,
-	"front": FRONT, "sleeper": [] if ROLLBACK else [SZ0, SZ1], "stacks": STZ}
-for key_, places in (("verts", 4), ("normals", 3), ("colors", 3)):
-	out[key_] = [round(v, places) for v in out[key_]]
-json.dump(out, open(OUT, 'w'), separators=(',', ':'))
-print(('rollback' if ROLLBACK else 'hauler') + ': %d triangles, %d of them near-only' % (len(out["indices"]) // 3, sum(out["near"])))
+K.export(OUT, {"cab": {"hw": CW, "z0": CZ0, "z1": CZ1, "y0": Y0, "roof": ROOFY, "belt": BELT, "za": ZA, "zb": ZB, "door": ZDB,
+	"front": FRONT, "sleeper": [] if ROLLBACK else [SZ0, SZ1], "stacks": STZ}}, '--count' in sys.argv, 'rollback' if ROLLBACK else 'hauler')

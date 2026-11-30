@@ -115,6 +115,15 @@ frame, axles and working parts from code off those numbers. The shape's
 flat stretches are merged harder (5 to 6 degrees) and repeated chrome
 (grille bars) is plain boxes; `-- --count` lists what each piece costs.
 
+The forklift is built the same way (`tools/blender/forklift_body.py`):
+the frame, fenders, cowl, engine cover, counterweight, gas bottle and
+overhead guard; the mast, forks, seat and controls stay in code
+(`TruckBuilder._forklift`). The scripts share their workshop,
+`tools/blender/shapes.py` (`Kit`: lofts, sweeps along a path, blocks,
+cylinders and domes shaded round, ribbons, flat lettering, the export);
+a model's brake and reversing lamps go in the file's `"lamps"` for
+LampGlow.
+
 ### People: a kit modelled in Blender
 
 People are modelled the cars' way (docs/style.md rule 7), as a kit:

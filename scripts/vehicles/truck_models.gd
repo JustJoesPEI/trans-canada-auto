@@ -240,7 +240,7 @@ const MODELS := {
 		"blurb": "Five thousand pounds of lift on solid tyres, steering at the back. Slide the forks into a pallet, lift, tilt back, and set it down on a deck.",
 		"colours": ["#e2a91a", "#d14b1b", "#2a5c3a"],
 		"shape": {
-			"builder": "truck", "look": "forklift",
+			"builder": "truck", "look": "forklift", "handmade": "res://data/vehicles/forklift_body.json",
 			"length": 3.55, "width": 1.2, "height": 2.15,
 			"wheel_radius": 0.33, "wheel_width": 0.22, "track_half": 0.46,
 			"front_axle": -0.55, "rear_axle": 1.0,
