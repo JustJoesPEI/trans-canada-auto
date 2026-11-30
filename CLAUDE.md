@@ -217,6 +217,11 @@ What crawls (sparkle, shimmer, lines breaking into dashes) only shows in
 motion. A shot named `name+flicker:...` (`spot+cast+flicker:` with the
 cast) saves eight frames with the camera turning a third of a pixel each
 time; `python3 tools/flicker.py /tmp/tca-shots/name+flicker` scores it
-and paints where it crawls. Measure on Low as a slow laptop draws it,
+and paints where it crawls; `+flicker+creep` moves the camera forward a
+few centimetres a frame instead (shadows, the ground, people's clothes as
+you drive). Measure on Low as a slow laptop draws it,
 `tools/shot.sh --low --scale=0.6 --no-hud`, before and after anything
-thin or finely patterned, at the same spots.
+thin or finely patterned, at the same spots. `tools/style_tour.sh
+--flicker` does the tour's street spots both ways against the approved
+scores (`docs/style_refs/flicker.json`) and fails if one crawls a tenth
+more; `--flicker-approve` takes the new scores when Joe likes the change.

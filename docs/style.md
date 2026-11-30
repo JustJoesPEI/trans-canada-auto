@@ -188,7 +188,10 @@ or by hand:
 3. **Look**: `tools/style_tour.sh`. The same twelve town spots (two with a
    parked car and people) and the studios (every prop, the uniforms, four
    cars), then `/tmp/tca-style/compare.jpg`: what Joe last approved
-   (`docs/style_refs/approved/`) on the left, now on the right.
+   (`docs/style_refs/approved/`) on the left, now on the right. Then
+   `tools/style_tour.sh --flicker`: what crawls in motion doesn't show in
+   a still, so the street spots are scored on Low at 60% against the
+   approved scores, and a pass that makes one crawl more fails.
 4. **Fix the worst thing first**, against these rules and the drawing
    budgets (`model_budget`, `world_budget`, and `memory_budget` /
    `view_budget` for anything drawn by the hundred).

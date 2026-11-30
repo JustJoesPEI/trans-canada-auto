@@ -105,35 +105,45 @@ void fragment() {
 	vec3 second = v_second;
 	float relief = 0.0;
 	float pat = v_pattern;
+	// Metres of cloth a pixel covers. Each weave's detail fades to its
+	// average colour as it gets finer than the pixels: drawn as it is, a
+	// flannel's fine lines and a gingham's centimetre checks shimmered and
+	// crawled on everyone a few metres off (tools/flicker.py, "+creep").
+	float fp = length(fwidth(vec2(wrap, rest.y)));
 
 	if (pat == PLAID) {
 		// Flannel: wide bands of the second colour both ways, darker where
 		// they cross, and fine light lines between.
 		vec2 g = vec2(wrap, rest.y) / 0.075;
 		vec2 f = abs(fract(g) - 0.5);
-		vec2 band = 1.0 - smoothstep(0.17, 0.21, f);
-		vec2 line = 1.0 - smoothstep(0.012, 0.03, abs(f - 0.38));
+		float e = fp / 0.075; // a pixel, in the pattern's own units
+		vec2 band = 1.0 - smoothstep(0.17 - e, 0.21 + e, f);
+		vec2 line = 1.0 - smoothstep(0.012, 0.03 + e, abs(f - 0.38));
 		vec3 c = mix(base, second, max(band.x, band.y) * 0.85);
 		c *= 1.0 - band.x * band.y * 0.35;
-		base = mix(c, vec3(0.92, 0.9, 0.84), max(line.x, line.y) * 0.45);
+		c = mix(c, vec3(0.92, 0.9, 0.84), max(line.x, line.y) * 0.45 * (1.0 - smoothstep(0.002, 0.006, fp)));
+		// Further off, the bands too: the cloth's average (bands both ways
+		// cover about 0.62 of it).
+		vec3 avg = mix(base, second, 0.62 * 0.85) * (1.0 - 0.14 * 0.35);
+		base = mix(c, avg, smoothstep(0.012, 0.03, fp));
 	} else if (pat == DENIM) {
 		// Twill: fine diagonal lines, and faded patches.
 		float twill = sin((wrap + rest.y) * 1100.0) * 0.5 + 0.5;
 		float fade = d_fbm(vec2(wrap, rest.y) * 9.0);
-		base *= 0.9 + twill * 0.12 * gfx_detail;
+		base *= 0.9 + (twill - 0.5) * 0.12 * gfx_detail * (1.0 - smoothstep(0.0008, 0.0025, fp)) + 0.06 * gfx_detail;
 		base = mix(base, base * 1.35 + 0.03, smoothstep(0.55, 0.85, fade) * 0.35);
-		relief = twill * 0.0004;
+		relief = twill * 0.0004 * (1.0 - smoothstep(0.0008, 0.0025, fp));
 	} else if (pat == CHECK) {
 		vec2 g = floor(vec2(wrap, rest.y) / 0.0105);
-		base = mix(base, second, mod(g.x + g.y, 2.0));
+		base = mix(base, second, mix(mod(g.x + g.y, 2.0), 0.5, smoothstep(0.003, 0.008, fp)));
 	} else if (pat == RIBBED || pat == RIBBED_STRIPES) {
 		// Knit: fine ribs; the varsity kind has two stripes.
-		float rib = sin(wrap * 900.0) * 0.5 + 0.5;
+		float rib = mix(sin(wrap * 900.0) * 0.5 + 0.5, 0.5, smoothstep(0.0012, 0.004, fp));
 		base *= 0.88 + 0.12 * rib;
-		relief = rib * 0.0012;
+		relief = rib * 0.0012 * (1.0 - smoothstep(0.0012, 0.004, fp));
 		if (pat == RIBBED_STRIPES) {
 			float s = fract(rest.y / 0.024);
-			base = mix(base, second, step(0.35, s) * step(s, 0.6));
+			base = mix(base, second, mix(step(0.35, s) * step(s, 0.6), 0.25, smoothstep(0.003, 0.008, fp)));
 		}
 	}
 

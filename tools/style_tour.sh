@@ -6,6 +6,12 @@
 #   tools/style_tour.sh --town          just the town spots
 #   tools/style_tour.sh --studios       just the props, uniforms and cars
 #   tools/style_tour.sh --low           the town on the Low setting too
+#   tools/style_tour.sh --flicker       how much the town spots crawl on Low
+#                                       at 60% (tools/flicker.py), against
+#                                       the approved scores; fails if any
+#                                       spot crawls a tenth more
+#   tools/style_tour.sh --flicker-approve   make the scores just taken the
+#                                       approved ones
 #   tools/style_tour.sh --approve       Joe liked all of it: make these the
 #                                       new approved pictures (docs/style_refs/)
 #   tools/style_tour.sh --approve=s_car_civique,s_car_bucko
@@ -33,6 +39,8 @@ REFS=docs/style_refs/approved
 TOWN=1
 STUDIOS=1
 LOW=""
+FLICKER=""
+FLICKER_APPROVE=""
 APPROVE=""
 ONLY=""
 for a in "$@"; do
@@ -40,11 +48,63 @@ for a in "$@"; do
 		--town) STUDIOS="" ;;
 		--studios) TOWN="" ;;
 		--low) LOW=1 ;;
+		--flicker) FLICKER=1 ;;
+		--flicker-approve) FLICKER_APPROVE=1 ;;
 		--approve) APPROVE=1 ;;
 		--approve=*) APPROVE=1; ONLY="${a#--approve=}" ;;
 		*) echo "style_tour.sh: unknown option $a" >&2; exit 2 ;;
 	esac
 done
+
+# Crawl: the street-level spots, each a sideways look and a creep forward
+# (tools/shot_server.gd "+flicker", "+creep"), on Low as a slow laptop
+# draws it, scored against docs/style_refs/flicker.json.
+if [ -n "$FLICKER" ] || [ -n "$FLICKER_APPROVE" ]; then
+	FDIR="$OUT/flicker"
+	SCORES="$FDIR/scores.json"
+	if [ -n "$FLICKER_APPROVE" ]; then
+		[ -f "$SCORES" ] || { echo "style_tour.sh: no scores yet: run --flicker first" >&2; exit 1; }
+		cp "$SCORES" docs/style_refs/flicker.json
+		echo "Approved: docs/style_refs/flicker.json (commit it)"
+		exit 0
+	fi
+	rm -rf "$FDIR"
+	mkdir -p "$FDIR"
+	FSPOTS=()
+	STEMS=()
+	for s in "t01_downtown+cast:0,0,0,-6,1.9" "t03_fitzroy+cast:-10,-473,315,-4,1.8" "t05_water_street:-170,495,312,-4,1.8" \
+			"t07_allen_street:-494,-1252,295,-4,1.8" "t08_belvedere:383,-2669,118,-4,1.8" "t09_university_ave:-1710,-3434,204,-4,2.2" \
+			"t11_farm_edge:-541,-1564,303,-2,1.6"; do
+		n="${s%%:*}"
+		for m in "+flicker" "+flicker+creep"; do
+			FSPOTS+=("${n}${m}:${s#*:}")
+			STEMS+=("$FDIR/${n}${m}")
+		done
+	done
+	tools/shot.sh --stop >/dev/null 2>&1
+	TCA_SHOT_DIR="$FDIR" tools/shot.sh --low --scale=0.6 --no-hud --size=1920x1080 "${FSPOTS[@]}" || echo "style_tour.sh: some flicker shots failed" >&2
+	tools/shot.sh --stop >/dev/null 2>&1
+	# Scores keyed by spot and kind: t01_downtown, t01_downtown_creep.
+	python3 - "$FDIR" <<'PY'
+import os, sys
+d = sys.argv[1]
+for f in os.listdir(d):
+    if "+flicker+creep_f" in f:
+        os.rename(os.path.join(d, f), os.path.join(d, f.replace("+cast", "").replace("+flicker+creep_f", "_creep+flicker_f")))
+    elif "+flicker_f" in f and "+cast" in f:
+        os.rename(os.path.join(d, f), os.path.join(d, f.replace("+cast", "")))
+PY
+	ARGS=()
+	for st in "${STEMS[@]}"; do
+		st="${st//+cast/}"
+		st="${st/+flicker+creep/_creep+flicker}"
+		ARGS+=("$st")
+	done
+	BASE=()
+	[ -f docs/style_refs/flicker.json ] && BASE=(--baseline=docs/style_refs/flicker.json)
+	python3 tools/flicker.py --save="$SCORES" "${BASE[@]}" "${ARGS[@]}"
+	exit $?
+fi
 
 if [ -n "$APPROVE" ]; then
 	python3 tools/style_sheet.py --approve "$NOW" "$REFS" ${ONLY//,/ } || exit 1
