@@ -116,6 +116,8 @@ private:
 	double honk_until = -100.0, honk_next = 0.0;
 	double lat_target = 0.0;
 	uint64_t pass_node = 0;
+	// The car it's come to pull up past (CivilDriving.pass_first).
+	uint64_t pass_first = 0;
 	double pass_lat = 0.0;
 	double behind_stopped = 0.0;
 	bool tourist_cap = false;
@@ -193,6 +195,7 @@ public:
 	void hold_for(double p_seconds, const String &p_why, bool p_aside, double p_aside_most);
 	bool hold_active() const;
 	void release_hold();
+	void set_pass_first(Object *p_car);
 	void rush(double p_factor, double p_seconds);
 	void look(double p_factor, double p_seconds);
 	void startle(double p_seconds);

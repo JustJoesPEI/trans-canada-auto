@@ -16,6 +16,9 @@ using namespace tca;
 
 // As in civil_driving.gd.
 static const double LOOK = 80.0;
+static const double PASS_WAIT_MOST = 14.0; // CivilDriving.PASS_WAIT_MOST
+static const double PASS_ROOM = 6.0; // CivilDriving.PASS_ROOM
+static const double PASS_SPEED = 2.5; // CivilDriving.PASS_SPEED
 enum { STRAIGHT = 0, LEFT = 1, RIGHT = 2 }; // CivilDriving.Turn
 
 namespace {
@@ -24,7 +27,7 @@ struct Names {
 	StringName nearest_on_streets, half_width, speed_mul, creep, tailed;
 	Variant edge, dist;
 	// The reasons and hazards it says.
-	String empty, queue, red, amber, stop_sign, yield, box, siren, crash, launch, person, hazard_s, oncoming, near_miss, cut_off, siren_crossing, bus_stop, startled, startled_eased, hit;
+	String empty, queue, red, amber, stop_sign, yield, box, siren, crash, launch, pass_wait, person, hazard_s, oncoming, near_miss, cut_off, siren_crossing, bus_stop, startled, startled_eased, hit;
 	Names() :
 			lateral("lateral"), holding("holding"), reason("reason"), honk("honk"), stuck_time("stuck_time"), want_reroute("want_reroute"),
 			leader("leader"), leader_gap("leader_gap"), hazard("hazard"), passes("passes"), pull_overs("pull_overs"), honks("honks"),
@@ -32,7 +35,7 @@ struct Names {
 			speed_mul("_speed_mul"), creep("_creep"), tailed("_tailed"),
 			edge(String("edge")), dist(String("dist")),
 			empty(""), queue("queue"), red("red"), amber("amber"), stop_sign("stop_sign"), yield("yield"), box("box"), siren("siren"),
-			crash("crash"), launch("launch"), person("person"), hazard_s("hazard"), oncoming("oncoming"), near_miss("near_miss"),
+			crash("crash"), launch("launch"), pass_wait("pass_wait"), person("person"), hazard_s("hazard"), oncoming("oncoming"), near_miss("near_miss"),
 			cut_off("cut_off"), siren_crossing("siren_crossing"), bus_stop("bus_stop"), startled("startled"),
 			startled_eased("startled_eased"), hit("hit") {}
 };
@@ -82,6 +85,7 @@ void TcaCivil::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("hold_for", "seconds", "why", "aside", "aside_most"), &TcaCivil::hold_for);
 	ClassDB::bind_method(D_METHOD("hold_active"), &TcaCivil::hold_active);
 	ClassDB::bind_method(D_METHOD("release_hold"), &TcaCivil::release_hold);
+	ClassDB::bind_method(D_METHOD("set_pass_first", "car"), &TcaCivil::set_pass_first);
 	ClassDB::bind_method(D_METHOD("rush", "factor", "seconds"), &TcaCivil::rush);
 	ClassDB::bind_method(D_METHOD("look", "factor", "seconds"), &TcaCivil::look);
 	ClassDB::bind_method(D_METHOD("startle", "seconds"), &TcaCivil::startle);
@@ -242,6 +246,10 @@ void TcaCivil::release_hold() {
 	hold_aside = false;
 }
 
+void TcaCivil::set_pass_first(Object *p_car) {
+	pass_first = p_car != nullptr ? p_car->get_instance_id() : 0;
+}
+
 void TcaCivil::do_rush(double factor, double seconds) {
 	speed_mul = factor;
 	speed_mul_until = time + seconds;
@@ -338,6 +346,9 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 		v0 = minf(v0, 5.5);
 	}
 	v0 = minf(v0, approach_cap);
+	if (pass_first != 0 && pass_node == pass_first) {
+		v0 = minf(v0, PASS_SPEED);
+	}
 	double acc = max_accel * (1.0 - std::pow(clampf(v / maxf(v0, 0.3), 0.0, 3.0), 4.0));
 	if (v > v0 + 0.3) {
 		acc = minf(acc, maxf((v0 - v) / 0.7, -comfort_brake * 1.4));
@@ -357,14 +368,19 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 		double lv = dot(lead_user->vel, route->dir_at(la));
 		leader = lead_user->node;
 		leader_gap = gap;
-		double a = idm(v, v0, gap, v - lv, standstill_gap);
-		if (v < 0.5 && gap < standstill_gap + 1.5 && lv < 0.5) {
+		bool first = pass_first != 0 && lead_user->node == pass_first;
+		double s0 = standstill_gap + (first ? PASS_ROOM : 0.0);
+		double a = idm(v, v0, gap, v - lv, s0);
+		if (v < 0.5 && gap < s0 + 1.5 && lv < 0.5) {
 			a = minf(a, -1.0); // stopped close behind: stay put, don't creep
 		}
 		if (a < acc) {
 			acc = a;
-			if (v < 1.0 && gap < standstill_gap + 8.0) {
+			if (v < 1.0 && gap < s0 + 8.0) {
 				hold_r = lead_waiting() ? &names->queue : &names->empty;
+				if (first) {
+					hold_r = behind_stopped < PASS_WAIT_MOST ? &names->pass_wait : &names->empty;
+				}
 			}
 		}
 	}
@@ -457,7 +473,7 @@ double TcaCivil::idm(double v, double v0, double gap, double dv, double s0) cons
 
 static bool is_waiting(const String &r) {
 	return r == names->red || r == names->amber || r == names->stop_sign || r == names->yield || r == names->box ||
-			r == names->queue || r == names->siren || r == names->crash || r == names->launch;
+			r == names->queue || r == names->siren || r == names->crash || r == names->launch || r == names->pass_wait;
 }
 
 bool TcaCivil::lead_waiting() const {
@@ -777,7 +793,8 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	TcaRoadUsers *ru = TcaRoadUsers::singleton;
 	const TcaRoadUsers::UserRef u = lead_user;
 	bool squeeze = squeeze_by();
-	if (!u || u->speed > 0.8 || (lead_waiting() && !squeeze) || v > 3.0) {
+	bool first = u && pass_first != 0 && u->node == pass_first;
+	if (!u || u->speed > 0.8 || (lead_waiting() && !squeeze && !first) || v > 3.0) {
 		behind_stopped = 0.0;
 		return;
 	}
@@ -798,7 +815,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 		String r;
 		at_stop = TcaRoadUsers::civil_holding(*u, &r) && r == names->bus_stop;
 	}
-	if (behind_stopped < (at_stop ? 1.0 : 1.5 + patience * 0.1)) {
+	if (behind_stopped < (first ? scan_every : at_stop ? 1.0 : 1.5 + patience * 0.1)) {
 		return;
 	}
 	if (is_follower) {
@@ -812,7 +829,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	Vector2 p = route->sample(lead_along);
 	Vector2 dir = route->dir_at(lead_along);
 	double lead_lat = dot(u->pos - p, Vector2(dir.y, -dir.x));
-	double shift = lead_lat + u->half_wid + half_wid + 0.7;
+	double shift = lead_lat + u->half_wid + half_wid + (first ? 0.4 : 0.7);
 	if (squeeze) {
 		// by on the right of a left turn waiting at the yellow line
 		shift = lead_lat - u->half_wid - half_wid - 0.3;
@@ -842,6 +859,9 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 			continue;
 		}
 		bool coming = dot(o.vel, d2) < -0.5;
+		if (first && !coming && std::abs(o.speed) < 0.5 && std::abs(lo - shift) > half_wid + o.half_wid + 0.2) {
+			continue; // stopped across the street, clear of the way round
+		}
 		if (ao > from && ao < to) {
 			return;
 		}

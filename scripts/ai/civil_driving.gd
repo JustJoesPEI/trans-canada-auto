@@ -59,7 +59,17 @@ const SCAN_EVERY := 0.1
 const LOOK := 80.0
 ## Reasons a stopped car is just waiting its turn (the cars behind queue up
 ## instead of going round).
-const WAITING := ["red", "amber", "stop_sign", "yield", "box", "queue", "siren", "crash", "launch"]
+## ("pass_wait": behind the car it's come to pull up past, waiting for the
+## way round it to clear: see pass_first.)
+const WAITING := ["red", "amber", "stop_sign", "yield", "box", "queue", "siren", "crash", "launch", "pass_wait"]
+## Seconds a driver waits behind its pass_first for the way round to clear
+## before it's taken as stuck (and backs out to try another way).
+const PASS_WAIT_MOST := 14.0
+## Metres more than its standstill gap it keeps behind its pass_first (room
+## to swing a long truck out round it), and its speed going round (m/s):
+## out of the lane before its nose gets there.
+const PASS_ROOM := 6.0
+const PASS_SPEED := 2.5
 
 enum Turn { STRAIGHT, LEFT, RIGHT }
 
@@ -118,6 +128,16 @@ var pulls_over := true:
 	set(x):
 		pulls_over = x
 		_settings_dirty = true
+## The car it's come to pull up just past (a tow truck's dead car,
+## TrafficTows): it's no queue to wait in. Stopped behind it, the driver's
+## waiting on purpose ("pass_wait", not stuck) for the way out round it to
+## clear, and goes round the moment it does; anything stopped across the
+## street clear of the way round doesn't hold it up.
+var pass_first: Node3D = null:
+	set(x):
+		pass_first = x
+		if _n != null:
+			_n.call("set_pass_first", x)
 
 # --- what it decided (read by the autopilot or the owner) ----------------------
 
@@ -421,6 +441,8 @@ func _want_speed_gd(route: StreetRoute, along: float, v: float, top: float, delt
 	if _tourist_cap:
 		v0 = minf(v0, 5.5)
 	v0 = minf(v0, _approach_cap)
+	if pass_first != null and _pass_node == pass_first:
+		v0 = minf(v0, PASS_SPEED)
 	var acc := max_accel * (1.0 - pow(clampf(v / maxf(v0, 0.3), 0.0, 3.0), 4.0))
 	if v > v0 + 0.3:
 		# Over the speed for the road (a corner coming, a lower limit): slow
@@ -441,13 +463,17 @@ func _want_speed_gd(route: StreetRoute, along: float, v: float, top: float, delt
 		var lv := _lead_user.vel.dot(route.dir_at(la))
 		leader = _lead_user.node
 		leader_gap = gap
-		var a := _idm(v, v0, gap, v - lv, standstill_gap)
-		if v < 0.5 and gap < standstill_gap + 1.5 and lv < 0.5:
+		var first := pass_first != null and _lead_user.node == pass_first
+		var s0 := standstill_gap + (PASS_ROOM if first else 0.0)
+		var a := _idm(v, v0, gap, v - lv, s0)
+		if v < 0.5 and gap < s0 + 1.5 and lv < 0.5:
 			a = minf(a, -1.0) # stopped close behind: stay put, don't creep
 		if a < acc:
 			acc = a
-			if v < 1.0 and gap < standstill_gap + 8.0:
+			if v < 1.0 and gap < s0 + 8.0:
 				hold_reason = "queue" if _lead_waiting() else ""
+				if first:
+					hold_reason = "pass_wait" if _behind_stopped < PASS_WAIT_MOST else ""
 	# The line it has to stop at.
 	if _stop_at < INF:
 		var to_line := _stop_at - along - half_len
@@ -976,7 +1002,8 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 		return
 	var u := _lead_user
 	var squeeze := _squeeze_by()
-	if u == null or u.speed > 0.8 or (_lead_waiting() and not squeeze) or v > 3.0:
+	var first := u != null and pass_first != null and u.node == pass_first
+	if u == null or u.speed > 0.8 or (_lead_waiting() and not squeeze and not first) or v > 3.0:
 		_behind_stopped = 0.0
 		return
 	var gap := _lead_along - along - half_len - u.half_len
@@ -990,7 +1017,7 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 		want_reroute = true
 	# A bus at its stop is plainly going to sit there: out round it soon.
 	var at_stop := u.civil != null and u.civil.holding and u.civil.reason == "bus_stop"
-	if _behind_stopped < (1.0 if at_stop else 1.5 + patience * 0.1):
+	if _behind_stopped < (scan_every if first else 1.0 if at_stop else 1.5 + patience * 0.1):
 		return
 	if body is RoadFollower:
 		# Far from anyone, without a body: it just gets by.
@@ -1004,7 +1031,9 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 	var p := route.sample(_lead_along)
 	var dir := route.dir_at(_lead_along)
 	lead_lat = (u.pos - p).dot(Vector2(dir.y, -dir.x))
-	var shift := lead_lat + u.half_wid + half_wid + 0.7
+	# (Round its own dead car, a tow truck squeezes by closer: a street
+	# with cars parked along the far curb leaves a rollback 0.4 m a side.)
+	var shift := lead_lat + u.half_wid + half_wid + (0.4 if first else 0.7)
 	if squeeze:
 		# By on the right of a left turn waiting at the yellow line: only
 		# if it's moved over and there's room this side of the curb (on a
@@ -1029,6 +1058,8 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 		if (shift > 0.0 and (lo < 0.8 or lo > shift + 3.5)) or (shift <= 0.0 and (lo > -0.8 or lo < shift - 3.5)):
 			continue
 		var coming := o.vel.dot(d2) < -0.5
+		if first and not coming and absf(o.speed) < 0.5 and absf(lo - shift) > half_wid + o.half_wid + 0.2:
+			continue # stopped across the street, clear of the way round
 		if ao > from and ao < to:
 			return
 		if coming and ao > along and ao < to + o.speed * 5.0:

@@ -184,6 +184,7 @@ func _send(car: Car, mine: bool, fp: Vector3) -> void:
 	var edges := net.edges_near(Rect2(p - Vector2(FROM.y, FROM.y), Vector2(FROM.y, FROM.y) * 2.0))
 	edges.shuffle()
 	var tries := 0
+	var fallback: Array = [] # [route, start, heading] coming the other way
 	# Bigger streets first: a tow truck comes along the main roads.
 	edges.sort_custom(func(a: RoadNetwork.RoadEdge, b: RoadNetwork.RoadEdge) -> bool: return TrafficDensity.class_weight(a) > TrafficDensity.class_weight(b))
 	for e in edges:
@@ -197,7 +198,7 @@ func _send(car: Car, mine: bool, fp: Vector3) -> void:
 			continue
 		tries += 1
 		if tries > 10:
-			return # try again next scan
+			break
 		# Whichever way along the street gets there sooner, by a fairly
 		# direct route (a 10 m truck going round the houses gets stuck).
 		var r: StreetRoute = null
@@ -211,7 +212,7 @@ func _send(car: Car, mine: bool, fp: Vector3) -> void:
 			var rr := StreetRoute.plan(net, st, p, TrafficManager.plan_options(dv))
 			if rr.is_empty() or rr.partial or rr.length > dq * 1.5 + 60.0:
 				continue
-			if r == null or rr.length < r.length:
+			if r == null or _approach_cost(rr, p) < _approach_cost(r, p):
 				r = rr
 				dir = dv
 				start = st
@@ -220,23 +221,54 @@ func _send(car: Car, mine: bool, fp: Vector3) -> void:
 		var p3 := Vector3(start.x, manager.world.terrain.h2(start), start.y)
 		if TrafficSight.seen(manager.get_tree(), p3, fp):
 			continue
-		# Pull up just past the car, the way the truck comes along.
-		var h := r.dir_at(r.length)
-		var half := float(car.shape.get("length", 4.6)) * 0.5
-		var stop := p + h * (half + STOP_PAST)
-		var j := Job.new()
-		j.car = car
-		j.player_car = mine
-		j.stop = Vector3(stop.x, car.global_position.y, stop.y)
-		var d := manager.spawn_tow(p3, dir, j.stop)
-		if d == null:
-			continue
-		j.truck = d
-		jobs.append(j)
-		sent += 1
-		if not mine:
-			_claim(car)
-		return
+		# Up behind it in its own lane, best: one coming the other way meets
+		# it across the street, squeezed between it and the far curb's
+		# parked cars, and winches it in sideways. Only if there's no other.
+		if _in_lane(r, p):
+			if _send_on(car, mine, r, p3, dir):
+				return
+		elif fallback.is_empty():
+			fallback = [r, p3, dir]
+	if not fallback.is_empty():
+		_send_on(car, mine, fallback[0], fallback[1], fallback[2])
+
+
+## Up behind the car in its own lane (the route ends in the lane beside
+## it): this side of the street.
+static func _in_lane(r: StreetRoute, p: Vector2) -> bool:
+	return r.sample(r.length).distance_to(p) < 1.5
+
+
+## Shorter's better, and coming up behind the car in its lane far better.
+static func _approach_cost(r: StreetRoute, p: Vector2) -> float:
+	return r.length + (0.0 if _in_lane(r, p) else 1000.0)
+
+
+## A truck from `p3` (heading `dir`) along `r` for `car`; false if it
+## couldn't be placed.
+func _send_on(car: Car, mine: bool, r: StreetRoute, p3: Vector3, dir: Vector2) -> bool:
+	# Pull up just past the car, the way the truck comes along.
+	var p := Vector2(car.global_position.x, car.global_position.z)
+	var h := r.dir_at(r.length)
+	var half := float(car.shape.get("length", 4.6)) * 0.5
+	var stop := p + h * (half + STOP_PAST)
+	var j := Job.new()
+	j.car = car
+	j.player_car = mine
+	j.stop = Vector3(stop.x, car.global_position.y, stop.y)
+	var d := manager.spawn_tow(p3, dir, j.stop)
+	if d == null:
+		return false
+	j.truck = d
+	# The dead car's what it's come for, not a queue to wait in: round it
+	# as soon as the way's clear (CivilDriving.pass_first), to pull up
+	# past it.
+	d.civil.pass_first = car
+	jobs.append(j)
+	sent += 1
+	if not mine:
+		_claim(car)
+	return true
 
 
 ## A traffic car the tow's taken on: no longer its driver's.
@@ -261,6 +293,7 @@ func arrived(d: TrafficDriver) -> void:
 				_off(j)
 				return
 			d.state = TrafficDriver.State.OUT # at work: not stuck, not driving
+			d.civil.pass_first = null
 			d.civil.hold_for(600.0, "towing")
 			d.civil.hazard = "towing"
 			j.step = Step.LOWER
@@ -408,6 +441,8 @@ func _off(j: Job) -> void:
 	called_off += 1
 	jobs.erase(j)
 	j.step = Step.DONE
+	if j.truck != null and j.truck.civil != null:
+		j.truck.civil.pass_first = null
 	var truck := _truck_car(j)
 	if truck != null:
 		var tool := truck.tool as RollbackTool
