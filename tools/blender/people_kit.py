@@ -523,35 +523,72 @@ def build_head():
 
 
 def build_hands():
-	"""Hands, a touch chunky as the rest of our people, but a hand's length
-	(wrist to fingertip about 18 cm): one rounded shape from the wrist
-	through the palm into the fingers held together and curled a little,
-	a small step at the knuckles, and a short thumb lying along the front.
-	(Fingers apart, in prongs, read as claws: Joe, 2026-11-30.)"""
-	part('hands')
-	for s in (-1.0, 1.0):
-		w = arm_w(s)
-		wr = B['wrist'] / 0.027 * 1.1
-		# t down the arm, half thickness (across, toward the body), half
-		# width (front to back), how far the fingers have curled in.
-		rows = [(0.47, 0.02, 0.025, 0.0), (0.56, 0.023, 0.039, 0.0), (0.6, 0.023, 0.041, 0.0),
-			(0.612, 0.0215, 0.04, 0.002), (0.645, 0.019, 0.037, 0.012), (0.675, 0.016, 0.033, 0.026), (0.692, 0.011, 0.026, 0.038),
-			(0.698, 0.005, 0.016, 0.044)]
-		rings = []
-		for t, ru, rv, curl in rows:
+	"""Hands with four fingers you can count, a hand's length (wrist to
+	fingertip about 18 cm), a touch chunky as the rest of our people: a
+	palm, the fingers side by side with only a hairline between them, each
+	curling in a little more than the last toward the little finger, and a
+	short thumb along the front. (Two pronged fingers read as claws; one
+	shape as mitts: Joe, 2026-11-30.)"""
+	# Relaxed; the right hand closed (a coffee, a phone); the left (a bag's
+	# handles, a strap); both (a stroller's handle). The other hand relaxed.
+	for name, grips in (('hands', ()), ('hands_grip_r', (1.0,)), ('hands_grip_l', (-1.0,)), ('hands_grip', (-1.0, 1.0))):
+		part(name)
+		for s in (-1.0, 1.0):
+			build_hand(s, s in grips)
+
+
+def finger(points, radii, w, s):
+	"""A finger along points (base to tip), tapering through radii."""
+	rings = []
+	for i, p in enumerate(points):
+		a = points[max(0, i - 1)]
+		b = points[min(len(points) - 1, i + 1)]
+		t = (b - a).normalized()
+		u = t.cross(Z if abs(t.z) < 0.9 else X).normalized()
+		v = t.cross(u).normalized()
+		rings.append(ring(p, u, v, radii[i], radii[i] * 0.9, radii[i] * 0.9, 4, 2.0))
+	piece(rings, SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+
+
+def build_hand(s, grip):
+	"""One hand. Gripping (carrying something), the fingers close round
+	it, the thumb over them."""
+	w = arm_w(s)
+	wr = B['wrist'] / 0.027 * 1.08
+	rows = [(0.47, 0.02, 0.025), (0.55, 0.023, 0.038), (0.598, 0.022, 0.04), (0.612, 0.019, 0.037)]
+	rings = []
+	for t, ru, rv in rows:
+		c, a, u = arm_frame(s, t)
+		rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.5))
+	piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH)
+	# The fingers: index at the front (-z) to the little finger at the
+	# back, their lengths and how far each curls toward the palm.
+	for off, length, curl, r in ((-0.0275, 0.068, 0.32, 0.0088), (-0.0092, 0.075, 0.38, 0.0092),
+			(0.0092, 0.07, 0.44, 0.0088), (0.0265, 0.056, 0.5, 0.0078)):
+		c, a, u = arm_frame(s, 0.6)
+		base = c + Z * (off * wr)
+		if grip:
+			# Closed round what's held: out from the knuckle, down and
+			# back toward the palm.
+			L = length * wr
+			pts = [base, base + a * L * 0.48 - u * L * 0.2, base + a * L * 0.3 - u * L * 0.7]
+			finger(pts, [r * wr, r * 0.95 * wr, r * 0.75 * wr], w, s)
+			continue
+		frings = []
+		for f, rr in ((0.0, 1.0), (0.55, 0.95), (1.0, 0.78)):
+			t = 0.6 + length * f
 			c, a, u = arm_frame(s, t)
-			c = c - u * curl * wr
-			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.5))
-		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH, crease=(3,))
-		# The thumb: short and thick, along the front of the hand, its tip
-		# toward the fingers.
-		c0, a, u = arm_frame(s, 0.535)
-		d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
-		tu = d.cross(u).normalized()
-		start = c0 + V((0, 0, -0.024 * wr)) - u * 0.006
-		trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
-			((0.0, 0.0125), (0.03, 0.0115), (0.054, 0.006))]
-		piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+			c = c - u * (length * f) ** 1.6 * curl * 6.0 * wr + Z * (off * wr * (1.0 + 0.12 * f))
+			frings.append(ring(c, u, Z, r * rr * wr, r * rr * 0.9 * wr, r * rr * 0.9 * wr, 5, 2.0))
+		piece(mirror_rings(frings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+	# The thumb: short and thick, along the front of the hand.
+	c0, a, u = arm_frame(s, 0.535)
+	d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
+	tu = d.cross(u).normalized()
+	start = c0 + V((0, 0, -0.024 * wr)) - u * 0.006
+	trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
+		((0.0, 0.012), (0.03, 0.011), (0.052, 0.0065))]
+	piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
 # --- tops --------------------------------------------------------------------------------
@@ -1547,8 +1584,8 @@ def build_carry(kind):
 	if kind in ('coffee', 'phone'):
 		s = 1.0 # the right hand
 		w = bone_at(HAND_R)
-		c, a, u = arm_frame(s, 0.62)
-		c = c - u * 0.05 # held in the curl of the fingers
+		c, a, u = arm_frame(s, 0.625)
+		c = c - u * 0.052 # in the closed hand
 		if kind == 'coffee':
 			# A takeout cup, Tim Hardly's red lid and sleeve, upright when
 			# the forearm's level: its axis along -z at rest.
@@ -1604,9 +1641,9 @@ def build_carry(kind):
 				rings = [ring(V((x * 0.9 + dx, 0.075, z)), Y, Z, 0.07, 0.07, 0.07, 6, 2.0) for dx in (-0.018, 0.018)]
 				piece(rings, RUBBER, w, cap0=True, cap1=True, levels=0, smooth=50)
 		tube([V((-0.24, 1.02, -0.42)), V((0.24, 1.02, -0.42))], 0.016, INK, w, n=6, matte=0.5)
-		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 10, 3.0) for y, dz in ((0.34, 0.0), (0.66, -0.02), (0.68, -0.02))]
+		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 8, 3.0) for y, dz in ((0.34, 0.0), (0.68, -0.02))]
 		piece(seat, TOP2, w, cap0=True, levels=0, smooth=40, matte=0.8)
-		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 10, 2.0) for dy in (0.0, 0.22)]
+		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 8, 2.0) for dy in (0.0, 0.22)]
 		piece(hood, TOP2, w, cap1=True, levels=0, smooth=50, shade=0.85, matte=0.8)
 
 
