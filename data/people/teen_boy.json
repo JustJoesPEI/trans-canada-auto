@@ -14,38 +14,38 @@
   },
   {
    "name": "hands",
-   "verts": 288,
-   "indices": 1044,
+   "verts": 304,
+   "indices": 1140,
    "lods": [
-    876,
-    876
+    924,
+    924
    ]
   },
   {
    "name": "hands_grip_r",
-   "verts": 272,
-   "indices": 984,
+   "verts": 288,
+   "indices": 1080,
    "lods": [
-    816,
-    816
+    864,
+    864
    ]
   },
   {
    "name": "hands_grip_l",
-   "verts": 272,
-   "indices": 984,
+   "verts": 288,
+   "indices": 1080,
    "lods": [
-    816,
-    816
+    864,
+    864
    ]
   },
   {
    "name": "hands_grip",
-   "verts": 256,
-   "indices": 924,
+   "verts": 272,
+   "indices": 1020,
    "lods": [
-    756,
-    756
+    804,
+    804
    ]
   },
   {

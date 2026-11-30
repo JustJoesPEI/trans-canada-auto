@@ -537,6 +537,9 @@ def build_hands():
 			build_hand(s, s in grips)
 
 
+KNUCKLE_ARC = 0.009  # how far back the outer knuckles sit from the middle ones
+
+
 def finger(points, radii, w, s):
 	"""A finger along points (base to tip), tapering through radii."""
 	rings = []
@@ -555,17 +558,24 @@ def build_hand(s, grip):
 	it, the thumb over them."""
 	w = arm_w(s)
 	wr = B['wrist'] / 0.027 * 1.08
-	rows = [(0.47, 0.02, 0.025), (0.55, 0.023, 0.038), (0.598, 0.022, 0.04), (0.612, 0.019, 0.037)]
+	# The knuckles round off instead of ending flat: the last rows thin to
+	# a dome the fingers grow out of, and their line arcs (the middle
+	# knuckles furthest out, the index and little finger's further back).
+	rows = [(0.47, 0.02, 0.025, 2.5), (0.55, 0.023, 0.038, 2.5), (0.594, 0.022, 0.04, 2.5), (0.61, 0.018, 0.036, 2.2),
+		(0.619, 0.011, 0.029, 2.0)]
 	rings = []
-	for t, ru, rv in rows:
+	for t, ru, rv, sq in rows:
 		c, a, u = arm_frame(s, t)
-		rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.5))
+		k = max(0.0, (t - 0.59) / 0.03)
+		arc = lambda p, ang, c=c, a=a, k=k: p - a * (KNUCKLE_ARC * k * ((p - c).dot(Z) / (0.04 * wr)) ** 2)
+		rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, sq, fn=arc))
 	piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH)
 	# The fingers: index at the front (-z) to the little finger at the
 	# back, their lengths and how far each curls toward the palm.
 	for off, length, curl, r in ((-0.0275, 0.068, 0.32, 0.0088), (-0.0092, 0.075, 0.38, 0.0092),
 			(0.0092, 0.07, 0.44, 0.0088), (0.0265, 0.056, 0.5, 0.0078)):
-		c, a, u = arm_frame(s, 0.6)
+		back = KNUCKLE_ARC * (off / 0.04) ** 2
+		c, a, u = arm_frame(s, 0.6 - back)
 		base = c + Z * (off * wr)
 		if grip:
 			# Closed round what's held: out from the knuckle, down and
@@ -576,7 +586,7 @@ def build_hand(s, grip):
 			continue
 		frings = []
 		for f, rr in ((0.0, 1.0), (0.55, 0.95), (1.0, 0.78)):
-			t = 0.6 + length * f
+			t = 0.6 - back + length * f
 			c, a, u = arm_frame(s, t)
 			c = c - u * (length * f) ** 1.6 * curl * 6.0 * wr + Z * (off * wr * (1.0 + 0.12 * f))
 			frings.append(ring(c, u, Z, r * rr * wr, r * rr * 0.9 * wr, r * rr * 0.9 * wr, 5, 2.0))
