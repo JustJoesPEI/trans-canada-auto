@@ -18,3 +18,12 @@ compared against these; replace them only when Joe approves a pass
 
 - **2026-11-29, commit 89a40f8:** 2 pictures approved by Joe (s_car_halfton_front, s_car_halfton_side ...). Say what in a
   line here: approve only what he named.
+
+- **2026-11-30, commit e176181:** 6 pictures approved by Joe (s_car_bucko_front, s_car_bucko_side, s_car_civique_front, s_car_civique_side ...). Say what in a
+  line here: approve only what he named.
+
+- **2026-11-30: the three again, as they are now** (`s_car_civique_*`,
+  `s_car_bucko_*`, `s_car_halfton_*`, front and side): the Civique 5%
+  bigger, the Bucko rebuilt as the Halfton with a hardtop. Joe: "i
+  approve". The old rear pictures of the Civique and the Bucko showed the
+  cars before, so they're gone; the tour takes front and side.
