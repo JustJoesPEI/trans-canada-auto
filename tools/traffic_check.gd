@@ -764,6 +764,7 @@ func _follow_test() -> void:
 	_ap(me).drive_route(StreetRoute.along(line, {"lat_accel": 3.2}), 15.0, _v3(r.goal))
 	var t0 := _t
 	var samples := {30: [], 60: []}
+	var gaps: Array[float] = []
 	var flips := 0
 	var last_pedal := 0
 	var last_change := -10.0
@@ -781,7 +782,13 @@ func _follow_test() -> void:
 			last_change = _t
 		var lv := lead.speed * 3.6
 		var gap := ap.civil.leader_gap
-		if gap < INF and absf(me.speed - lead.speed) < 1.0:
+		# Following, not still closing in: the gap no more than half a
+		# metre different from a second ago. (By the speeds alone, the
+		# last of the approach, 25 m down to 15 at under 1 m/s between
+		# them, counted too, and the gap at 30 km/h read 19 m for 15.)
+		gaps.append(gap)
+		var settled := gaps.size() > 60 and absf(gap - float(gaps[gaps.size() - 61])) < 0.5
+		if gap < INF and settled and absf(me.speed - lead.speed) < 1.0:
 			for k: int in [30, 60]:
 				if absf(lv - k) < 4.0:
 					(samples[k] as Array).append(gap)
