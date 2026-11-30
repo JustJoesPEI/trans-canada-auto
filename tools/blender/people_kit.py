@@ -75,6 +75,14 @@ BODIES = {
 	'big_man': dict(sex='m', build=1.07, hips=(0.186, 0.11, 0.12), waist=(0.19, 0.122, 0.11), chest=(0.196, 0.124, 0.115),
 		bust=0.0, belly=0.06, neck=0.06, thigh=0.097, knee=0.059, calf=0.062, ankle=0.036, uarm=0.056, farm=0.046, wrist=0.031,
 		head=1.04, jaw=1.1),
+	# Children, about 1.1 to 1.45 m: built on the same 1.75 m frame (the game
+	# scales them down), with a bigger head for their size.
+	'boy': dict(sex='m', build=0.86, hips=(0.135, 0.08, 0.088), waist=(0.13, 0.08, 0.08), chest=(0.14, 0.088, 0.085),
+		bust=0.0, belly=0.01, neck=0.04, thigh=0.066, knee=0.043, calf=0.044, ankle=0.027, uarm=0.034, farm=0.03, wrist=0.022,
+		head=1.22, jaw=0.85),
+	'girl': dict(sex='f', build=0.85, hips=(0.138, 0.08, 0.09), waist=(0.122, 0.078, 0.078), chest=(0.136, 0.086, 0.083),
+		bust=0.0, belly=0.008, neck=0.039, thigh=0.066, knee=0.042, calf=0.043, ankle=0.026, uarm=0.033, farm=0.029, wrist=0.021,
+		head=1.2, jaw=0.82),
 	'big_woman': dict(sex='f', build=1.0, hips=(0.202, 0.11, 0.126), waist=(0.176, 0.118, 0.106), chest=(0.18, 0.118, 0.106),
 		bust=0.042, belly=0.04, neck=0.053, thigh=0.098, knee=0.058, calf=0.06, ankle=0.034, uarm=0.051, farm=0.042, wrist=0.029,
 		head=1.0, jaw=1.0),
@@ -83,8 +91,10 @@ BODIES = {
 # --- palette slots (shaders/person_kit.gdshader) -----------------------------------------
 SKIN, HAIR, TOP, TOP2, BOTTOM, BOTTOM2, SHOES, SHOES2, HAT, HAT2 = range(10)
 INK, RUBBER, METAL, REFLECT, GEAR, OLIVE = range(10, 16)
+# Fixed colours for what people carry (they're never a second colour).
+PAPER_BAG, CUP, CUP_RED, CANVAS, WOOD, FRAME = range(16, 22)
 # Fabric patterns (as person.gdshader).
-P_NONE, P_PLAID, P_DENIM, P_QUILTED, P_RIBBED, P_STRIPES, P_CHECK, P_SMOOTH, P_FACE = range(9)
+P_NONE, P_PLAID, P_DENIM, P_QUILTED, P_RIBBED, P_STRIPES, P_CHECK, P_SMOOTH, P_FACE, P_GREYING = range(10)
 # Print spots: which of the person's prints a point shows (person_kit
 # shader: front, back, patch, hat), or the face.
 S_NONE, S_FRONT, S_BACK, S_PATCH, S_HAT, S_FACE = range(6)
@@ -96,6 +106,50 @@ UPPER_ARM_L, LOWER_ARM_L, HAND_L, UPPER_ARM_R, LOWER_ARM_R, HAND_R = 11, 12, 13,
 
 B = None # the body being built
 BUILD = 1.0
+# The head and everything on it (hair, hats, beards, glasses, the painted
+# face) are modelled on a standard head and then scaled up from the jaw
+# (HEAD_A) by head_scale(): bigger heads (children's especially) grow up
+# and out, never down into the collar, and hats, hairlines and the face
+# stay where they belong on them.
+HEAD_A = 1.552
+# A touch bigger than life on everyone: the painted faces read from the
+# street (Joe, 2026-11-30: our own silhouette).
+HEAD_BIG = 1.05
+HEAD_SPACE = False
+# Hair on the older bodies greys at the temples (P_GREYING).
+HAIR_PAT = 7
+
+
+def head_scale():
+	return HEAD_BIG * 1.0
+
+
+def smoothstep(a, b, x):
+	t = max(0.0, min(1.0, (x - a) / (b - a)))
+	return t * t * (3.0 - 2.0 * t)
+
+
+def to_head(p):
+	"""A point modelled on the standard head, on this body's head."""
+	hs = head_scale()
+	if p.y >= HEAD_A:
+		return V((p.x * hs, HEAD_A + (p.y - HEAD_A) * hs, p.z * hs))
+	f = 1.0 + (hs - 1.0) * smoothstep(HEAD_A - 0.1, HEAD_A, p.y)
+	return V((p.x * f, p.y, p.z * f))
+
+
+def from_head(p):
+	hs = head_scale()
+	if p.y >= HEAD_A:
+		return V((p.x / hs, HEAD_A + (p.y - HEAD_A) / hs, p.z / hs))
+	return p
+
+
+def in_head(fn, *args):
+	global HEAD_SPACE
+	HEAD_SPACE = True
+	fn(*args)
+	HEAD_SPACE = False
 # Levels of detail: every piece is a grid of rings, so a lighter level is
 # the same grid with every other point round it (and, further off, every
 # other ring but the hems and seams), drawn from the same vertices: it
@@ -166,6 +220,8 @@ def piece(rings, slot, weigh, cap0=False, cap1=False, crease=(), shade=1.0, leve
 	lists ring numbers whose loop is a hard edge (a hem's fold, a seam),
 	kept crisp through the subdivision. `spots` are the prints that can
 	show on it (see print_at)."""
+	if HEAD_SPACE:
+		rings = [[to_head(p) for p in r] for r in rings]
 	bm = bmesh.new()
 	vs = [[bm.verts.new(p) for p in r] for r in rings]
 	n = len(rings[0])
@@ -344,7 +400,7 @@ def torso_rows():
 		(1.29, ch * 1.03, cf + bust, cb, 0.0),
 		(1.36, sh * 0.97, cf * 0.92 + bust * 0.4, cb * 0.96, 0.0),
 		(1.42, sh, cf * 0.78, cb * 0.86, 0.0),
-		(1.45, sh * 0.9, cf * 0.68, cb * 0.76, 0.002),
+		(1.45, sh * 0.95, cf * 0.7, cb * 0.78, 0.002), # a square shoulder line: ours
 		(1.47, sh * 0.62, cf * 0.56, cb * 0.64, 0.006),
 		(1.49, nk * 1.4, nk * 1.12, nk * 1.22, 0.01),
 		(1.51, nk * 1.05, nk, nk * 1.06, 0.012),
@@ -397,7 +453,7 @@ def arm_r(t):
 # --- the head ----------------------------------------------------------------------------
 
 def head_rows():
-	h, j, nk = B['head'], B['jaw'], B['neck']
+	h, j, nk = 1.0, B['jaw'], B['neck'] / head_scale() # the neck's own size, under the head's scale
 	base = [
 		(1.44, nk * 1.07, nk * 1.07, nk * 1.15, 0.01), (1.5, nk * 1.05, nk * 1.05, nk * 1.1, 0.015), (1.535, nk, nk * 0.96, nk, 0.02),
 		(1.552, 0.063 * j, 0.07, 0.072, 0.0), (1.57, 0.072 * j, 0.086, 0.086, -0.012), (1.595, 0.081 * (0.5 + 0.5 * j), 0.096, 0.096, -0.012),
@@ -413,7 +469,7 @@ def head_rows():
 	return out
 
 
-HN = 20 # points round the head
+HN = 18 # points round the head
 
 
 def head_sq(y):
@@ -460,31 +516,41 @@ def build_head():
 	rings = [[head_point(y, 2.0 * math.pi * i / seg(HN, 8)) for i in range(seg(HN, 8))] for y in dense]
 	piece(rings, SKIN, HEAD_W, cap1=True, levels=0, smooth=70, pat=P_FACE, second=HAIR, spots=('face',))
 	for s in (-1.0, 1.0):
-		x = (0.089 if B['sex'] == 'm' else 0.085) * B['head'] * s
+		x = (0.089 if B['sex'] == 'm' else 0.085) * 1.0 * s
 		rings = [ring(V((x + dx * s, 1.656, 0.008)), Z, Y, rz, ry, ry, 8, 2.0) for dx, rz, ry in
 			((-0.004, 0.012, 0.022), (0.004, 0.016, 0.027), (0.009, 0.013, 0.024))]
 		piece(mirror_rings(rings, s), SKIN, bone_at(HEAD), cap1=True, levels=0, smooth=70, shade=0.95, pat=P_SMOOTH)
 
 
 def build_hands():
+	"""Chunky hands, a touch big, as the rest of our people: a palm, the
+	fingers in two pairs (the knuckle line where they meet the palm is a
+	hard edge), and a thumb. They show in every pose."""
 	part('hands')
 	for s in (-1.0, 1.0):
 		w = arm_w(s)
-		wr = B['wrist'] / 0.027
-		rows = [(0.47, 0.021, 0.026), (0.54, 0.023, 0.036), (0.6, 0.025, 0.042), (0.635, 0.022, 0.041),
-			(0.68, 0.018, 0.038), (0.71, 0.013, 0.032), (0.722, 0.007, 0.02)]
+		wr = B['wrist'] / 0.027 * 1.12
+		rows = [(0.47, 0.021, 0.026), (0.54, 0.023, 0.036), (0.6, 0.025, 0.042), (0.627, 0.023, 0.042)]
 		rings = []
 		for t, ru, rv in rows:
 			c, a, u = arm_frame(s, t)
-			c = c - u * (max(0.0, t - 0.62) * 0.35)
-			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.4))
+			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.6))
 		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+		# The fingers, in two pairs side by side across the palm, curled a
+		# little toward the body.
+		for off in (-0.019, 0.019):
+			frings = []
+			for t, ru, rv in ((0.615, 0.0175, 0.0185), (0.68, 0.016, 0.017), (0.712, 0.01, 0.011)):
+				c, a, u = arm_frame(s, t)
+				c = c - u * (max(0.0, t - 0.62) * 0.45) + Z * (off * wr)
+				frings.append(ring(c, u, Z, ru * wr, rv * wr, rv * wr, 6, 2.2))
+			piece(mirror_rings(frings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH, shade=0.98)
 		c0, a, u = arm_frame(s, 0.55)
 		d = (a * 0.75 + V((0, 0, -1)) * 0.55 - u * 0.2).normalized()
 		tu = d.cross(u).normalized()
 		start = c0 + V((0, 0, -0.026 * wr)) - u * 0.004
-		trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
-			((0.0, 0.013), (0.025, 0.012), (0.05, 0.01), (0.062, 0.006))]
+		trings = [ring(start + d * f * 1.1, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
+			((0.0, 0.013), (0.025, 0.0125), (0.05, 0.011), (0.064, 0.007))]
 		piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
@@ -514,6 +580,15 @@ TOPS = {
 		spots=('patch2',)),
 	'turnout': dict(hem=0.8, ease=0.038, loose=0.6, collar='tall', front='storm', cuff='band', matte=0.9,
 		bands=((0.84, 0.89), (1.275, 1.323)), sleeve_bands=((0.3, 0.345), (0.43, 0.47)), kit='turnout', spots=('back_low', 'patch2')),
+	# Island work and weekend clothes.
+	'polo': dict(hem=0.885, ease=0.011, loose=0.3, collar='shirt', sleeve=0.14, cuff='band', front='placket_short',
+		spots=('front_small', 'back')),
+	'jersey': dict(hem=0.84, ease=0.032, loose=0.6, collar='crew', sleeve_ease=0.012, cuff='lip',
+		stripes=((0.9, 0.935), (0.95, 0.965)), sleeve_stripes=((0.33, 0.37), (0.385, 0.4)), spots=('front_big', 'back')),
+	'hivis': dict(hem=0.89, ease=0.009, loose=0.25, collar='crew', cuff='rib', kit='hivis'),
+	'scrubs': dict(hem=0.86, ease=0.017, loose=0.45, collar='vee', sleeve=0.13, cuff='lip', pocket='chest_one',
+		spots=('front_small',)),
+	'slicker': dict(hem=0.76, ease=0.042, loose=0.7, collar='hood', front='snaps', cuff='band', matte=0.3, spots=('back',)),
 	'medic': dict(hem=0.975, tuck=True, ease=0.01, loose=0.0, collar='shirt', front='placket', cuff='band',
 		bands=((1.285, 1.323),), sleeve_bands=((0.06, 0.1),), kit='medic', spots=('back_low', 'patch2')),
 }
@@ -537,6 +612,7 @@ def print_at(p, n, names):
 	"""(u, v, spot, 0) where p shows one of the prints `names`, else zeros."""
 	for name in names:
 		if name == 'face':
+			p = from_head(p)
 			if p.z < 0.0:
 				return ((p.x + 0.09) / 0.18, (1.75 - p.y) / 0.18, S_FACE, 1.0 if B['sex'] == 'f' else 0.0)
 			return (-1.0, -1.0, S_FACE, 1.0 if B['sex'] == 'f' else 0.0)
@@ -588,7 +664,7 @@ def build_top(kind):
 	pat = spec.get('pat', P_NONE)
 	matte = spec.get('matte', 1.0)
 	spots = tuple(s for s in spec.get('spots', ()) if s in SPOTS)
-	n = 16
+	n = 14 if spec.get('baffles') else 16 # the baffles' rings cost enough
 	# The torso's rings, bottom to top: the hem's lip turned up inside, the
 	# hem, the body (baffles bulging between their seams), the neck's edge
 	# turned in under the collar.
@@ -639,11 +715,18 @@ def build_top(kind):
 	build_front(spec, pat, matte)
 	for y0, y1 in spec.get('bands', ()):
 		reflective_band(lambda y: top_surface(spec, y), y0, y1, TORSO_W, n)
+	for y0, y1 in spec.get('stripes', ()):
+		# A jersey's stripes: the second colour, knitted in (flush, crisp).
+		rings = []
+		for y in (y0, y1):
+			hw, rf, rb, zc = top_surface(spec, y)
+			rings.append(ring(V((0, y, zc)), X, Z, hw + 0.002, rf + 0.002, rb + 0.002, n, T_SQ))
+		piece(rings, TOP2, TORSO_W, levels=0, smooth=40, matte=matte)
 	for s in (-1.0, 1.0):
 		build_sleeve(spec, s, pat, matte, spots)
 	kit = spec.get('kit')
 	if kit:
-		{'duty': duty_kit, 'turnout': turnout_kit, 'medic': medic_kit}[kit](spec)
+		{'duty': duty_kit, 'turnout': turnout_kit, 'medic': medic_kit, 'hivis': hivis_kit}[kit](spec)
 
 
 def reflective_band(surface, y0, y1, weigh, n, axis=None):
@@ -669,6 +752,20 @@ def build_collar(spec, pat, matte):
 		rings = [ring(V((0, y, 0.012)), X, Z, r, r - 0.004, r + 0.002, n, 2.0) for y, r in
 			((1.465, nk + 0.03), (1.485, nk + 0.022), (1.485 + h, nk + 0.012), (1.483 + h, nk + 0.005), (1.47, nk + 0.004))]
 		piece(rings, slot, TORSO_W, levels=0, smooth=45, pat=cpat, second=TOP2, matte=matte, shade=shade)
+	elif c == 'vee':
+		# A V-neck (scrubs): a band round the neck dipping to a point in
+		# front, the skin bare inside it.
+		def dip(p, t):
+			p.y -= 0.06 * max(0.0, -math.sin(t)) ** 4
+			return p
+		rings = [ring(V((0, y, 0.012)), X, Z, r, r - 0.004, r + 0.002, n, 2.0, fn=dip) for y, r in
+			((1.465, nk + 0.03), (1.485, nk + 0.022), (1.497, nk + 0.016), (1.49, nk + 0.008))]
+		piece(rings, TOP, TORSO_W, levels=0, smooth=45, matte=matte, shade=0.9)
+		vee = []
+		for y, w in ((1.49, 0.032), (1.455, 0.018), (1.425, 0.003)):
+			hw, rf, rb, zc = top_surface(spec, min(y, 1.49))
+			vee.append(ring(V((0, y, zc - rf + 0.003)), X, Z, w, 0.003, 0.012, 8, 2.0))
+		piece(vee, SKIN, TORSO_W, cap1=True, levels=0, smooth=60, pat=P_SMOOTH)
 	elif c in ('stand', 'tall'):
 		h = 0.075 if c == 'stand' else 0.09
 		r0 = nk + (0.03 if c == 'stand' else 0.045)
@@ -723,6 +820,10 @@ def build_front(spec, pat, matte):
 	hem = spec['hem']
 	top = 1.47 if spec['collar'] not in ('stand', 'tall') else 1.455
 	ys = [y for y in (hem + 0.01, 0.9, 1.0, 1.1, 1.2, 1.29, 1.36, 1.43, top) if hem + 0.005 < y <= top]
+	if f == 'placket_short':
+		# A polo's: three buttons from the collar down.
+		f = 'placket'
+		ys = [y for y in ys if y >= 1.3]
 	if f in ('placket', 'zip', 'snaps', 'storm'):
 		w = {'placket': 0.016, 'zip': 0.006, 'snaps': 0.014, 'storm': 0.034}[f]
 		x0 = 0.025 if f == 'storm' else 0.004 if f == 'placket' else 0.0
@@ -735,7 +836,7 @@ def build_front(spec, pat, matte):
 		piece(rings, slot, TORSO_W, cap0=True, cap1=True, levels=0, smooth=35, pat=pat if slot == TOP else P_NONE,
 			second=TOP2, shade=0.92 if slot == TOP else 1.0, matte=0.4 if slot == INK else matte)
 		if f in ('placket', 'snaps', 'storm'):
-			for y in [y for y in (0.93, 1.03, 1.13, 1.23, 1.33, 1.41) if y > hem + 0.03 and not (spec.get('tuck') and y < 1.0)]:
+			for y in [y for y in (0.93, 1.03, 1.13, 1.23, 1.33, 1.41) if y > hem + 0.03 and y >= ys[0] and not (spec.get('tuck') and y < 1.0)]:
 				x = x0 + (0.024 if f == 'storm' else 0.0)
 				block(V((x, y, fz(x, y) - 0.004)), (0.0055, 0.0055, 0.002), METAL if f == 'snaps' else TOP,
 					TORSO_W, shade=0.5 if f == 'placket' else 1.0, sq=2.0, n=6, matte=0.4)
@@ -747,6 +848,11 @@ def build_front(spec, pat, matte):
 				yc, hy = (y0 + y1) * 0.5, (y1 - y0) * 0.5
 				block(V((x, yc, fz(x, yc) - d * 0.5)), (0.046, hy, d * 0.5 + 0.002), TOP, TORSO_W, shade=shade, sq=6.0, n=12,
 					pat=pat, second=TOP2, matte=matte)
+	if spec.get('pocket') == 'chest_one':
+		# One chest pocket, on the left, a pen in it.
+		x = -0.075
+		block(V((x, 1.25, fz(x, 1.25) - 0.003)), (0.045, 0.05, 0.004), TOP, TORSO_W, shade=0.94, sq=6.0, n=12, matte=matte)
+		tube([V((x + 0.02, 1.29, fz(x, 1.29) - 0.006)), V((x + 0.02, 1.32, fz(x, 1.32) - 0.006))], 0.0035, INK, TORSO_W, n=5)
 	if spec.get('pocket') == 'kangaroo':
 		# A pouch across the front, open at the sides.
 		rings = []
@@ -759,7 +865,7 @@ def build_front(spec, pat, matte):
 def build_sleeve(spec, s, pat, matte, spots):
 	w = arm_w(s)
 	slot = spec.get('sleeve_slot', TOP)
-	e = spec['ease']
+	e = spec['ease'] + spec.get('sleeve_ease', 0.0)
 	end = spec.get('sleeve', 0.48)
 	ln = 10
 	# The sleeve's cap starts inside the shoulder and hugs the arm: no puff.
@@ -798,6 +904,13 @@ def build_sleeve(spec, s, pat, matte, spots):
 			c, a, u = arm_frame(s, t)
 			crings.append(ring(c, u, Z, rr, rr, rr, 10, 2.0))
 		piece(mirror_rings(crings, s), cs, w, levels=0, smooth=45, pat=cpat, second=TOP2, matte=matte, shade=shade)
+	for a, b in spec.get('sleeve_stripes', ()):
+		rings = []
+		for t in (a, b):
+			c, aa, u = arm_frame(s, t)
+			r = arm_r(t) + e + 0.009
+			rings.append(ring(c, u, Z, r, r, r, ln, 2.0))
+		piece(mirror_rings(rings, s), TOP2, w, levels=0, smooth=40, matte=matte)
 	for a, b in spec.get('sleeve_bands', ()):
 		for y0, y1, sl, d in ((a, b, TOP2, 0.003), (a + (b - a) * 0.38, a + (b - a) * 0.62, REFLECT, 0.0045)):
 			rings = []
@@ -809,7 +922,7 @@ def build_sleeve(spec, s, pat, matte, spots):
 	if end < 0.4:
 		# A short sleeve: the arm bare below it.
 		rings = []
-		for t in (end - 0.02, end + 0.06, 0.2, 0.276, 0.36, 0.44, 0.5):
+		for t in [end - 0.02, end + 0.06] + [t for t in (0.2, 0.276, 0.36, 0.44, 0.5) if t > end + 0.08]:
 			c, a, u = arm_frame(s, t)
 			r = arm_r(t)
 			rings.append(ring(c, u, Z, r, r, r * 1.05, 10, 2.0))
@@ -872,6 +985,26 @@ def duty_belt(heavy):
 	tube([at(-1.7, 0.99, 0.016), at(-1.7, 0.73, 0.016)], 0.012, INK, hb, n=8, matte=0.22) # baton
 
 
+def hivis_kit(spec):
+	"""A hi-vis safety vest (the second colour) over the shirt: open at the
+	sides under the arms, two silver bands round, the back printable (a
+	crew's name across it)."""
+	surf = lambda y: (lambda t: (t[0] + 0.008, t[1] + 0.008, t[2] + 0.008, t[3]))(top_surface(spec, y))
+	rings = []
+	for i, y in enumerate((0.9, 0.92, 1.05, 1.2, 1.32, 1.42, 1.45)):
+		hw, rf, rb, zc = surf(y)
+		narrow = 1.0 - 0.12 * smoothstep(1.2, 1.4, y)
+		edge = 0.0 if i in (0, 6) else 0.004
+		rings.append(ring(V((0, y, zc)), X, Z, hw * narrow + edge, rf + edge, rb + edge, 16, T_SQ))
+	piece(rings, TOP2, TORSO_W, levels=0, smooth=45, matte=0.7, crease=(1, 5), spots=('vest_back',))
+	for y0, y1 in ((1.0, 1.035), (1.12, 1.155)):
+		rings = []
+		for y in (y0, y1):
+			hw, rf, rb, zc = surf(y)
+			rings.append(ring(V((0, y, zc)), X, Z, hw + 0.0065, rf + 0.0065, rb + 0.0065, 16, T_SQ))
+		piece(rings, REFLECT, TORSO_W, levels=0, smooth=40, matte=0.5)
+
+
 def medic_kit(spec):
 	duty_belt(heavy=False)
 
@@ -921,6 +1054,7 @@ BOTTOMS = {
 	'leggings': dict(ease=0.002, minr=0.0, hem=0.1, matte=0.7),
 	'skirt': dict(ease=0.006, minr=0.0, hem=0.5, skirt=True, skin=True),
 	'turnout': dict(ease=0.03, minr=0.078, hem=0.08, bands=((0.25, 0.29), (0.36, 0.4)), matte=0.9),
+	'scrubs': dict(ease=0.02, minr=0.07, hem=0.07, waist='rib'),
 }
 
 
@@ -1047,6 +1181,26 @@ def build_shoes(kind):
 			sole_slot, sole_shade = RUBBER, 1.0
 			shaft = [ring(V((x0, y, 0.008)), X, Z, r * a, r * a, (r + 0.004) * a, 10, 2.0) for y, r in ((0.13, 0.05), (0.06, 0.052))]
 			piece(mirror_rings(shaft, s), SHOES, w, levels=0, smooth=60, matte=0.7)
+		elif kind in ('workboots', 'rubber'):
+			# Work boots: the boots, with the yellow-stitched welt (the second
+			# colour) round the sole and a pull tab. Rubber boots: tall to the
+			# shin, glossy, a band round the top, the trousers tucked in.
+			upper = [(0.075, 0.042, 0.068, 0.042), (0.055, 0.049, 0.08, 0.056), (0.0, 0.052, 0.074, 0.052),
+				(-0.07, 0.054, 0.062, 0.038), (-0.14, 0.052, 0.054, 0.03), (-0.19, 0.047, 0.051, 0.026), (-0.21, 0.033, 0.05, 0.02)]
+			sole = [(0.088, 0.042, 0.02, 0.02), (0.07, 0.052, 0.02, 0.02), (0.02, 0.056, 0.02, 0.02), (-0.01, 0.056, 0.015, 0.015),
+				(-0.08, 0.058, 0.015, 0.015), (-0.16, 0.056, 0.015, 0.015), (-0.205, 0.048, 0.016, 0.016), (-0.225, 0.032, 0.017, 0.017)]
+			sole_slot, sole_shade = RUBBER, 1.0
+			top = 0.38 if kind == 'rubber' else 0.14
+			shaft = [ring(V((x0, y, 0.008)), X, Z, r * a, r * a, (r + 0.004) * a, 10, 2.0) for y, r in
+				((top, 0.06 if kind == 'rubber' else 0.05), (0.06, 0.054))]
+			piece(mirror_rings(shaft, s), SHOES, w, levels=0, smooth=60, matte=0.25 if kind == 'rubber' else 0.7)
+			if kind == 'rubber':
+				band = [ring(V((x0, y, 0.008)), X, Z, 0.063 * a, 0.063 * a, 0.067 * a, 10, 2.0) for y in (top - 0.03, top + 0.002)]
+				piece(mirror_rings(band, s), SHOES, w, levels=0, smooth=40, shade=0.8, matte=0.25)
+			else:
+				welt = [ring(V((x0 + 0.003 * s, 0.043, z)), X, Y, hw * 1.06, 0.004, 0.004, 10, 6.0) for z, hw in
+					((0.07, 0.052), (0.0, 0.058), (-0.08, 0.06), (-0.16, 0.058), (-0.215, 0.044))]
+				piece(mirror_rings(welt, s), SHOES2, w, cap0=True, cap1=True, levels=0, smooth=40, matte=0.8)
 		else: # dress shoes: slim, a low heel
 			upper = [(0.072, 0.032, 0.048, 0.026), (0.05, 0.038, 0.056, 0.036), (0.0, 0.041, 0.058, 0.04),
 				(-0.07, 0.043, 0.048, 0.026), (-0.15, 0.04, 0.04, 0.018), (-0.2, 0.03, 0.037, 0.014), (-0.222, 0.016, 0.036, 0.01)]
@@ -1054,9 +1208,12 @@ def build_shoes(kind):
 				(-0.07, 0.044, 0.006, 0.006), (-0.15, 0.042, 0.006, 0.006), (-0.205, 0.032, 0.006, 0.006), (-0.226, 0.016, 0.006, 0.006)]
 			sole_slot, sole_shade = RUBBER, 0.6
 		toe_out = 0.006 * s
+		# A touch big, like the hands: longer to the toe, a little wider.
+		upper = [(z * 1.07 if z < 0 else z, hw * 1.06, cy, rv) for z, hw, cy, rv in upper]
+		sole = [(z * 1.07 if z < 0 else z, hw * 1.06, cy, rv) for z, hw, cy, rv in sole]
 		rings = [ring(V((x0 + toe_out * max(0.0, -z) / 0.2, cy, z)), X, Y, hw, rv, rv, 10, 2.4) for z, hw, cy, rv in upper]
 		piece(mirror_rings(rings, s), SHOES, w, cap0=True, cap1=True, levels=0, smooth=60,
-			matte=0.35 if kind == 'dress' else 0.8)
+			matte=0.35 if kind == 'dress' else 0.25 if kind == 'rubber' else 0.8)
 		srings = [ring(V((x0 + toe_out * max(0.0, -z) / 0.2, cy, z)), X, Y, hw, rv, rv, 8, 6.0) for z, hw, cy, rv in sole]
 		piece(mirror_rings(srings, s), sole_slot, w, cap0=True, cap1=True, levels=0, smooth=40, shade=sole_shade, pat=P_SMOOTH)
 
@@ -1113,19 +1270,19 @@ def build_hat(kind):
 		# front stiffened up, a glossy black peak and a badge.
 		rings = []
 		for y, hw, hd, zo, sl in ((1.697, 0.1, 0.113, 0.004, HAT2), (1.736, 0.1, 0.113, 0.004, HAT2)):
-			rings.append(ring(V((0, y, zo)), X, Z, hw * B['head'], hd * B['head'], hd * B['head'], HN, 2.0))
+			rings.append(ring(V((0, y, zo)), X, Z, hw * 1.0, hd * 1.0, hd * 1.0, HN, 2.0))
 		piece(rings, HAT2, HEAD_W, levels=0, smooth=45, matte=0.7)
-		rings = [ring(V((0, y, zo)), X, Z, hw * B['head'], hd * B['head'], hd * B['head'], HN, 2.0) for y, hw, hd, zo in
+		rings = [ring(V((0, y, zo)), X, Z, hw * 1.0, hd * 1.0, hd * 1.0, HN, 2.0) for y, hw, hd, zo in
 			((1.736, 0.101, 0.114, 0.003), (1.765, 0.111, 0.125, -0.003), (1.788, 0.119, 0.133, -0.009), (1.797, 0.114, 0.128, -0.009),
 			(1.8, 0.07, 0.08, -0.009), (1.801, 0.012, 0.014, -0.009))]
 		piece(rings, HAT, HEAD_W, cap1=True, levels=0, smooth=50, matte=0.9)
 		peak(capline=1.697, length=0.07, slot=INK, shade=1.0, matte=0.15)
-		block(V((0.0, 1.758, -0.124 * B['head'])), (0.014, 0.017, 0.004), METAL, HEAD_W, sq=3.0, n=8, matte=0.22)
+		block(V((0.0, 1.758, -0.124 * 1.0)), (0.014, 0.017, 0.004), METAL, HEAD_W, sq=3.0, n=8, matte=0.22)
 	elif kind == 'fire_helmet':
 		# A high dome, a ridge along the top, a hi-vis band, the long brim
 		# (longest at the back) and the front shield (the second colour).
 		rings = []
-		h = B['head']
+		h = 1.0
 		for y, hw, hd, zo in ((1.69, 0.104, 0.12, 0.012), (1.725, 0.11, 0.126, 0.01), (1.76, 0.108, 0.124, 0.008),
 				(1.8, 0.096, 0.112, 0.006), (1.83, 0.07, 0.084, 0.006), (1.848, 0.03, 0.04, 0.006)):
 			rings.append(ring(V((0, y, zo)), X, Z, hw * h, hd * h, hd * h, HN, 2.0))
@@ -1157,12 +1314,12 @@ def peak(capline, length, slot, shade, matte=1.0):
 	M = seg(14, 6)
 	for i in range(M + 1):
 		ph = math.pi * i / M
-		x = 0.094 * B['head'] * math.cos(ph)
+		x = 0.094 * 1.0 * math.cos(ph)
 		zf = face_z(x * 0.95, capline) - 0.004
 		outline.append((x, zf - length * math.sin(ph) ** 0.8))
 	for i in range(M - 1, 0, -1):
 		ph = math.pi * i / M
-		x = 0.094 * B['head'] * math.cos(ph)
+		x = 0.094 * 1.0 * math.cos(ph)
 		outline.append((x, face_z(x * 0.95, capline) + 0.01))
 	def plate(dy):
 		pts = []
@@ -1176,7 +1333,7 @@ def peak(capline, length, slot, shade, matte=1.0):
 
 # --- hair, beards, glasses ---------------------------------------------------------------
 
-HAIR_STYLES = ('short', 'crop', 'bald', 'bob', 'long', 'ponytail', 'afro')
+HAIR_STYLES = ('short', 'crop', 'bald', 'bob', 'long', 'ponytail', 'afro', 'mullet', 'bun')
 HAIRLINES = ('none', 'cap', 'toque', 'helmet')
 
 
@@ -1193,10 +1350,10 @@ def build_hair(style, hat):
 	part('hair_%s_%s' % (style, hat))
 	ts = [2.0 * math.pi * i / seg(HN, 8) for i in range(seg(HN, 8))]
 	hl = (lambda t: hat_line(hat, t) + 0.012) if hat != 'none' else (lambda t: 1.79)
-	smooth = dict(slot=HAIR, weigh=HEAD_W, levels=0, smooth=55, pat=P_SMOOTH, matte=0.85)
-	if style in ('short', 'crop', 'afro', 'ponytail'):
-		out_side = {'short': 0.008, 'crop': 0.003, 'afro': 0.03, 'ponytail': 0.005}[style]
-		out_top = {'short': 0.014, 'crop': 0.004, 'afro': 0.05, 'ponytail': 0.006}[style]
+	smooth = dict(slot=HAIR, weigh=HEAD_W, levels=0, smooth=55, pat=HAIR_PAT, matte=0.85)
+	if style in ('short', 'crop', 'afro', 'ponytail', 'mullet', 'bun'):
+		out_side = {'short': 0.008, 'crop': 0.003, 'afro': 0.03, 'ponytail': 0.005, 'mullet': 0.007, 'bun': 0.005}[style]
+		out_top = {'short': 0.014, 'crop': 0.004, 'afro': 0.05, 'ponytail': 0.006, 'mullet': 0.013, 'bun': 0.006}[style]
 		if hat != 'none':
 			out_side, out_top = min(out_side, 0.012), min(out_top, 0.012)
 		fr = [0.0, 0.0, 0.25, 0.5, 0.75, 0.9]
@@ -1214,9 +1371,28 @@ def build_hair(style, hat):
 				r.append(head_point(y, t, out))
 			rings.append(r)
 		piece(rings, cap1=(hat == 'none'), crease=(1,), **smooth)
+		if style == 'mullet':
+			# Business up front: the back hangs to the collar, cut square,
+			# under any hat.
+			back = [t for t in ts if around(t) > 1.6]
+			rows = []
+			for y, out in ((1.69, 0.008), (1.62, 0.014), (1.53, 0.016), (1.47, 0.016), (1.468, 0.008)):
+				r = []
+				for t in back:
+					p = head_point(max(y, 1.6), t, out)
+					if y < 1.6:
+						p = V((p.x * 0.95, y, max(p.z, body_at(1.45)[3] + body_at(1.45)[2] + 0.02)))
+					r.append(p)
+				rows.append(r)
+			w = chain([(HEAD, J(0, 1.75), J(0, 1.6)), (NECK, J(0, 1.6), J(0, 1.42))], 0.05)
+			piece(rows, HAIR, w, levels=0, smooth=55, pat=HAIR_PAT, matte=0.85, closed=False, crease=(3,))
+		if style == 'bun' and hat in ('none', 'cap'):
+			# Pulled up into a bun on the back of the crown.
+			b = [ring(V((0, 1.735 + dy, 0.112)), X, Z, r, r, r, 10, 2.0) for dy, r in ((-0.028, 0.012), (-0.018, 0.03), (0.0, 0.036), (0.018, 0.03), (0.028, 0.012))]
+			piece(b, HAIR, HEAD_W, cap0=True, cap1=True, levels=0, smooth=60, pat=HAIR_PAT, matte=0.85)
 		if style == 'ponytail':
 			# Pulled back and tied: a band, the tail hanging down the back.
-			path = [V((0, 1.66, 0.104 * B['head'] + 0.004)), V((0, 1.63, 0.125)), V((0, 1.57, 0.135)), V((0, 1.5, 0.13)), V((0, 1.46, 0.125))]
+			path = [V((0, 1.66, 0.104 * 1.0 + 0.004)), V((0, 1.63, 0.125)), V((0, 1.57, 0.135)), V((0, 1.5, 0.13)), V((0, 1.46, 0.125))]
 			rr = [0.022, 0.025, 0.022, 0.016, 0.006]
 			rings = []
 			for i, p in enumerate(path):
@@ -1227,8 +1403,8 @@ def build_hair(style, hat):
 				v = d.cross(u).normalized()
 				rings.append(ring(p, u, v, rr[i], rr[i] * 0.8, rr[i] * 0.8, 8))
 			piece(rings, HAIR, chain([(HEAD, J(0, 1.7, 0.1), J(0, 1.6, 0.13)), (NECK, J(0, 1.6, 0.13), J(0, 1.45, 0.13))], 0.04),
-				cap1=True, levels=0, smooth=60, pat=P_SMOOTH, matte=0.85)
-			tube([V((0, 1.656, 0.11 * B['head'])), V((0, 1.645, 0.118 * B['head']))], 0.024, INK, HEAD_W, n=8)
+				cap1=True, levels=0, smooth=60, pat=HAIR_PAT, matte=0.85)
+			tube([V((0, 1.656, 0.11 * 1.0)), V((0, 1.645, 0.118 * 1.0))], 0.024, INK, HEAD_W, n=8)
 		return
 	if style == 'bald':
 		# A fringe of hair round the back and sides, the top bare.
@@ -1268,8 +1444,10 @@ def build_hair(style, hat):
 	rings = []
 	for i, f in enumerate(fr):
 		r = []
-		for t in ts:
-			b = bottom(t)
+		for k, t in enumerate(ts):
+			# Cut into locks: the ends alternate long and short round the
+			# back and sides (the face is left a clean line).
+			b = bottom(t) - (0.018 if k % 2 else 0.0) * smoothstep(0.7, 1.1, around(t))
 			top = min(hl(t), 1.786)
 			y = b + (top - b) * f
 			out = 0.016 + 0.004 * f if hat == 'none' else 0.012
@@ -1280,7 +1458,7 @@ def build_hair(style, hat):
 			r.append(p)
 		rings.append(r)
 	w = chain([(HEAD, J(0, 1.75), J(0, 1.6)), (NECK, J(0, 1.6), J(0, 1.38))], 0.05)
-	piece(rings, HAIR, w, cap1=(hat == 'none'), levels=0, smooth=55, pat=P_SMOOTH, matte=0.85)
+	piece(rings, HAIR, w, cap1=(hat == 'none'), levels=0, smooth=55, pat=HAIR_PAT, matte=0.85, crease=(1,))
 
 
 def build_beard():
@@ -1301,7 +1479,7 @@ def build_beard():
 			y = 1.556 + (top(t) - 1.556) * f
 			r.append(head_point(y, t, out))
 		rows.append(r)
-	piece(rows, HAIR, HEAD_W, levels=0, smooth=55, pat=P_SMOOTH, matte=0.9, closed=False)
+	piece(rows, HAIR, HEAD_W, levels=0, smooth=55, pat=HAIR_PAT, matte=0.9, closed=False)
 
 
 def build_moustache():
@@ -1310,7 +1488,7 @@ def build_moustache():
 	for x in (-0.026, -0.018, -0.008, 0.0, 0.008, 0.018, 0.026):
 		y = 1.623 - 0.006 * (abs(x) / 0.026) ** 2
 		rings.append(ring(V((x, y, face_z(x, y) - 0.002)), Z, Y, 0.0045, 0.006, 0.006, 6))
-	piece(rings, HAIR, HEAD_W, cap0=True, cap1=True, levels=0, smooth=55, pat=P_SMOOTH, matte=0.9)
+	piece(rings, HAIR, HEAD_W, cap0=True, cap1=True, levels=0, smooth=55, pat=HAIR_PAT, matte=0.9)
 
 
 def build_sideburns():
@@ -1320,7 +1498,7 @@ def build_sideburns():
 		ts = [math.atan2(-0.95, s * 0.31) + d for d in (-0.13, 0.0, 0.13)]
 		ts = [t % (2.0 * math.pi) for t in ts]
 		rows = [[head_point(y, t, out) for t in ts] for y, out in ((1.598, 0.002), (1.6, 0.005), (1.672, 0.006))]
-		piece(rows if s > 0 else [list(reversed(r)) for r in rows], HAIR, HEAD_W, levels=0, smooth=55, pat=P_SMOOTH,
+		piece(rows if s > 0 else [list(reversed(r)) for r in rows], HAIR, HEAD_W, levels=0, smooth=55, pat=HAIR_PAT,
 			matte=0.9, closed=False)
 
 
@@ -1333,7 +1511,7 @@ def build_aviators():
 		cx = 0.034 * s
 		lens = [ring(V((cx, 1.664, z + dz)), X, Y, 0.0195, 0.0175, 0.012, 12, 2.0) for dz in (0.0015, -0.0015)]
 		piece(lens, INK, HEAD_W, cap0=True, cap1=True, levels=0, smooth=60, matte=0.12)
-		ear = 0.088 * B['head'] * s
+		ear = 0.088 * 1.0 * s
 		tube([V((cx + 0.019 * s, 1.674, z)), V((ear, 1.674, -0.04)), V((ear, 1.668, 0.01)), V((ear * 0.98, 1.652, 0.025))], 0.0015,
 			METAL, HEAD_W, n=4, matte=0.25, shade=0.9)
 	for y in (1.676, 1.67):
@@ -1351,10 +1529,85 @@ def build_glasses():
 			cu, sv = math.cos(a), math.sin(a)
 			loop.append(V((cx + 0.019 * math.copysign(abs(cu) ** 0.6, cu), 1.666 + 0.013 * math.copysign(abs(sv) ** 0.6, sv), z)))
 		tube(loop, 0.0016, INK, HEAD_W, n=4, caps=False, matte=0.3)
-		ear = 0.088 * B['head'] * s
+		ear = 0.088 * 1.0 * s
 		tube([V((cx + 0.019 * s, 1.672, z)), V((ear, 1.672, -0.04)), V((ear, 1.666, 0.01)), V((ear * 0.98, 1.65, 0.025))], 0.0016,
 			INK, HEAD_W, n=4, matte=0.3)
 	tube([V((-0.014, 1.672, z)), V((0.0, 1.676, z - 0.002)), V((0.014, 1.672, z))], 0.0016, INK, HEAD_W, n=4, matte=0.3)
+
+
+# --- what people carry ---------------------------------------------------------------------
+#
+# Weighted to the hand that holds it (or the back), so it's part of the
+# person's one mesh; HumanoidModel holds the arm for it (`carry` in the
+# look). Modelled in the rest pose: a coffee or a phone lies along the hand,
+# and comes upright when the elbow bends to hold it.
+
+def build_carry(kind):
+	part('carry_' + kind)
+	if kind in ('coffee', 'phone'):
+		s = 1.0 # the right hand
+		w = bone_at(HAND_R)
+		c, a, u = arm_frame(s, 0.6)
+		c = c - u * 0.034 # just inside the fingers
+		if kind == 'coffee':
+			# A takeout cup, Tim Hardly's red lid and sleeve, upright when
+			# the forearm's level: its axis along -z at rest.
+			rings = [ring(c + V((0, 0, dz)), X, Y, r, r, r, 12, 2.0) for dz, r in
+				((0.05, 0.03), (0.03, 0.032), (-0.06, 0.04), (-0.065, 0.041))]
+			piece(rings, CUP, w, cap0=True, levels=0, smooth=50, matte=0.6)
+			lid = [ring(c + V((0, 0, dz)), X, Y, r, r, r, 12, 2.0) for dz, r in ((-0.064, 0.043), (-0.074, 0.042), (-0.076, 0.03))]
+			piece(lid, CUP_RED, w, cap1=True, levels=0, smooth=40, matte=0.5)
+			sleeve = [ring(c + V((0, 0, dz)), X, Y, r, r, r, 12, 2.0) for dz, r in ((0.01, 0.0345), (-0.03, 0.0375))]
+			piece(sleeve, CUP_RED, w, levels=0, smooth=40, shade=0.9)
+		else:
+			block(c + V((0, 0, -0.03)), (0.005, 0.036, 0.075), INK, w, sq=6.0, n=10, axis='y', matte=0.2)
+		return
+	if kind == 'bag':
+		# A paper grocery bag from the left hand by its handles.
+		s = -1.0
+		w = bone_at(HAND_L)
+		c, a, u = arm_frame(s, 0.68)
+		top = c + a * 0.04
+		rings = [ring(top + a * d, u, Z, 0.07 * f, 0.12 * f, 0.12 * f, 12, 5.0) for d, f in ((0.0, 1.0), (0.24, 1.0), (0.25, 0.96))]
+		piece(mirror_rings(rings, s), PAPER_BAG, w, cap1=True, levels=0, smooth=35, matte=1.0)
+		for dz in (-0.05, 0.05):
+			tube([top + V((0, 0, dz)), c + V((0, 0, dz * 0.3)) - a * 0.01, top + V((0, 0, dz * 0.6))], 0.004, PAPER_BAG, w, n=4, shade=0.85)
+		return
+	if kind == 'hockey':
+		# A hockey bag on the back by its strap over the left shoulder,
+		# the stick through the handles, blade up behind the right shoulder.
+		w = bone_at(CHEST)
+		hw, rf, rb, zc = body_at(1.15)
+		back = zc + rb + 0.13
+		rings = [ring(V((x, 1.12, back)), Z, Y, 0.12, 0.14, 0.14, 12, 3.0) for x in (-0.36, -0.34, 0.34, 0.36)]
+		rings[0] = ring(V((-0.37, 1.12, back)), Z, Y, 0.1, 0.12, 0.12, 12, 3.0)
+		rings[-1] = ring(V((0.37, 1.12, back)), Z, Y, 0.1, 0.12, 0.12, 12, 3.0)
+		piece(rings, CANVAS, w, cap0=True, cap1=True, levels=0, smooth=40, matte=0.8)
+		hw2, rf2, rb2, zc2 = body_at(1.42)
+		tube([V((-0.2, 1.2, back - 0.1)), V((-0.12, 1.47, zc2 + rb2 * 0.5)), V((-0.1, 1.44, zc2 - rf2 - 0.01)), V((-0.06, 1.2, zc - rf - 0.03))],
+			0.012, INK, w, n=5, matte=0.6)
+		stick = [V((0.12, 0.98, back + 0.1)), V((0.3, 1.85, back + 0.02))]
+		tube(stick, 0.013, WOOD, w, n=6, matte=0.6)
+		# The blade points back, off the top of the stick.
+		blade = [ring(V((0.305, 1.85, back + 0.02 + d)), X, Y, 0.008, 0.035, 0.035, 6, 4.0) for d in (0.0, 0.24)]
+		piece(blade, INK, w, cap0=True, cap1=True, levels=0, smooth=40, matte=0.5)
+		return
+	if kind == 'stroller':
+		# Pushed ahead with both hands: the handle where the hands come to
+		# (HumanoidModel's "stroller" arms), a seat with a hood, four small
+		# wheels. On the hips, so it goes where they go.
+		w = bone_at(HIPS)
+		for x in (-0.24, 0.24):
+			tube([V((x, 1.02, -0.42)), V((x * 0.9, 0.6, -0.62)), V((x * 0.9, 0.08, -0.82))], 0.012, FRAME, w, n=4, matte=0.4)
+			tube([V((x * 0.9, 0.5, -0.66)), V((x * 0.9, 0.08, -1.12))], 0.011, FRAME, w, n=4, matte=0.4)
+			for z in (-0.82, -1.12):
+				rings = [ring(V((x * 0.9 + dx, 0.075, z)), Y, Z, 0.07, 0.07, 0.07, 6, 2.0) for dx in (-0.018, 0.018)]
+				piece(rings, RUBBER, w, cap0=True, cap1=True, levels=0, smooth=50)
+		tube([V((-0.24, 1.02, -0.42)), V((0.24, 1.02, -0.42))], 0.016, INK, w, n=6, matte=0.5)
+		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 10, 3.0) for y, dz in ((0.34, 0.0), (0.66, -0.02), (0.68, -0.02))]
+		piece(seat, TOP2, w, cap0=True, levels=0, smooth=40, matte=0.8)
+		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 10, 2.0) for dy in (0.0, 0.18, 0.24)]
+		piece(hood, TOP2, w, cap1=True, levels=0, smooth=50, shade=0.85, matte=0.8)
 
 
 # --- write it out ------------------------------------------------------------------------
@@ -1510,7 +1763,10 @@ def build(name, count=False):
 
 
 def build_parts(name):
-	build_head()
+	global HAIR_PAT
+	HAIR_PAT = P_GREYING if name.startswith('older') else P_SMOOTH
+	child = name in ('boy', 'girl')
+	in_head(build_head)
 	build_hands()
 	for kind in TOPS:
 		build_top(kind)
@@ -1518,21 +1774,23 @@ def build_parts(name):
 		build_bottom(kind)
 	build_bottom('trousers', 'stripe')
 	build_bottom('trousers', 'bands')
-	for kind in ('sneakers', 'boots', 'dress'):
+	for kind in ('sneakers', 'boots', 'dress', 'workboots', 'rubber'):
 		build_shoes(kind)
 	for kind in ('cap', 'toque', 'forage_cap', 'fire_helmet'):
-		build_hat(kind)
+		in_head(build_hat, kind)
 	for style in HAIR_STYLES:
 		for hat in HAIRLINES:
-			build_hair(style, hat)
-	if B['sex'] == 'm' and not name.startswith('teen'):
-		build_beard()
-		build_moustache()
-		build_sideburns()
-	build_glasses()
-	build_aviators()
+			in_head(build_hair, style, hat)
+	if B['sex'] == 'm' and not name.startswith('teen') and not child:
+		in_head(build_beard)
+		in_head(build_moustache)
+		in_head(build_sideburns)
+	in_head(build_glasses)
+	in_head(build_aviators)
 	for plates in (1, 2, 3):
 		build_armour(plates)
+	for kind in ('coffee', 'phone', 'bag', 'hockey') + (() if child else ('stroller',)):
+		build_carry(kind)
 
 
 if __name__ == '__main__':

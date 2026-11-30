@@ -71,7 +71,8 @@ shots so everything feels instant, and the server corrects them.
 
 ### Things knocked over (Breakaway, online)
 Single player already knocks over lamp posts, street lights, the median
-lights, hydrants, sign posts and crosswalk poles, and wakes parked cars
+lights, hydrants, sign posts, crosswalk poles and the waste carts at the
+ends of driveways (from a crawl), and wakes parked cars
 into real ones, when a car hits them at speed (scripts/world/breakaway.gd).
 Online, everyone has to see the same street, so:
 

@@ -1541,6 +1541,15 @@ func _reverse_pedals(want: float) -> void:
 func _check_stuck(delta: float) -> void:
 	if _recover > 0.0:
 		return
+	# Held on purpose (a light, a gap, the queue) isn't stuck: a car waiting
+	# at the line on a slope presses the throttle to stop rolling back
+	# (_civil_pedals), and that read as pushing against something, so it
+	# backed up at 15 km/h into whoever was behind (tools/traffic_check.gd
+	# "squeeze"). Nor is rolling back: the throttle is the brake then.
+	var holding := civil != null and civil.holding
+	if holding or car.speed < -0.3:
+		_stuck = maxf(0.0, _stuck - delta * 2.0)
+		return
 	if (throttle > 0.3 and absf(car.speed) < 0.7 and _turning == 0) or (_turning != 0 and absf(car.speed) < 0.3 and _turn_time > 1.5):
 		_stuck += delta
 	else:

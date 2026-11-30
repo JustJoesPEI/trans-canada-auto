@@ -77,13 +77,17 @@ static func build_base(data: StreetData, net: RoadNetwork, terrain: Terrain, cx:
 	# The ground is carved down a little under the streets (a 2 m grid,
 	# which both the 4 m and 10 m ground and the 2 m collision sample).
 	var carve := net.street_mask(rect, terrain.spacing)
+	# The streets first: the grass sloping up to their edges (RoadMesher
+	# apron) goes into the ground mesh.
+	var mesher := RoadMesher.new(net, data, terrain, rect, lod)
+	var streets := mesher.build()
 	if not server_build():
 		# A chunk with its own fine mask needs its own material; every other
 		# one shares the coarse mask's (one material, not one per chunk).
 		var mat := Terrain.ground_material(mask, mask_origin, mask_size) if mask != coarse_mask else _coarse_material(mask_origin, mask_size)
 		var ground := MeshInstance3D.new()
 		ground.name = "Ground"
-		ground.mesh = terrain.chunk_mesh(rect, LOD_GROUND_STEP if lod else FULL_GROUND_STEP, mat, carve, terrain.spacing)
+		ground.mesh = terrain.chunk_mesh(rect, LOD_GROUND_STEP if lod else FULL_GROUND_STEP, mat, carve, terrain.spacing, mesher.apron)
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ground)
 	if not lod:
@@ -93,11 +97,15 @@ static func build_base(data: StreetData, net: RoadNetwork, terrain: Terrain, cx:
 		body.collision_mask = 0
 		body.add_child(terrain.chunk_collision(rect, carve))
 		# What it is to drive on: lawn, a field's mud, sand (GroundMap).
-		GroundMap.load_chunk(data.city_dir, StreetData.chunk_key(cx, cz), rect).attach(body)
+		var ground_map := GroundMap.load_chunk(data.city_dir, StreetData.chunk_key(cx, cz), rect)
+		ground_map.attach(body)
 		root.add_child(body)
+		var aprons := streets.get_node_or_null("ApronCollision") as CollisionObject3D
+		if aprons != null:
+			ground_map.attach(aprons)
 
 	# --- streets, buildings, props ---------------------------------------------
-	root.add_child(RoadMesher.new(net, data, terrain, rect, lod).build())
+	root.add_child(streets)
 	var buildings := Node3D.new()
 	buildings.name = "Buildings"
 	root.add_child(buildings)

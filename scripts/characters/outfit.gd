@@ -30,10 +30,11 @@ const KINDS := {
 	"hat": {"none": "No hat", "toque": "Toque", "cap": "Ball cap"},
 	"top": {"tshirt": "T-shirt", "longsleeve": "Long-sleeve shirt", "hoodie": "Hoodie", "flannel": "Flannel shirt",
 		"jacket": "Fall jacket", "bomber": "Bomber jacket", "denim": "Jean jacket", "varsity": "Varsity jacket",
-		"puffer": "Puffer jacket"},
+		"puffer": "Puffer jacket", "polo": "Polo shirt", "jersey": "Hockey jersey", "hivis": "Hi-vis vest", "scrubs": "Scrubs",
+		"slicker": "Rain slicker"},
 	"bottom": {"jeans": "Jeans", "trousers": "Trousers", "joggers": "Joggers", "shorts": "Shorts", "leggings": "Leggings",
-		"skirt": "Skirt"},
-	"shoes": {"sneakers": "Sneakers", "boots": "Boots", "dress": "Dress shoes"},
+		"skirt": "Skirt", "scrubs": "Scrub pants"},
+	"shoes": {"sneakers": "Sneakers", "boots": "Boots", "dress": "Dress shoes", "workboots": "Work boots", "rubber": "Rubber boots"},
 }
 
 const SLOTS := ["hat", "top", "bottom", "shoes"]
@@ -87,6 +88,17 @@ const UNIFORM_PRINTS := {
 	"iwwb_patch": "Island Wee-Woo Brigade shoulder patch",
 }
 
+## Everyday prints on the uniforms' sheet's spare tiles, numbered after
+## UNIFORM_PRINTS' (tools/make_uniform_prints.py draws them).
+const EXTRA_PRINTS := {
+	"doctor_list": "Still On The List",
+	"rent_once": "Rent Was $650 Once",
+	"public_works": "Charlatown Public Works (back)",
+	"minor_hockey": "Charlatown Minor Hockey",
+	"mussel_co": "Two-Tide Mussel Co.",
+	"spuddash": "SpudDash courier",
+}
+
 ## Which kinds of top take which prints.
 const FRONT_BIG := ["tshirt", "longsleeve", "hoodie"] # "print" is the big chest graphic
 const HAS_PATCH := ["bomber", "puffer", "jacket", "denim"] # can have a sleeve patch
@@ -97,11 +109,13 @@ static func print_tile(name: String) -> int:
 	var i := PRINTS.keys().find(name)
 	if i < 0 and UNIFORM_PRINTS.has(name):
 		return PRINTS.size() + UNIFORM_PRINTS.keys().find(name)
+	if i < 0 and EXTRA_PRINTS.has(name):
+		return PRINTS.size() + UNIFORM_PRINTS.size() + EXTRA_PRINTS.keys().find(name)
 	return i
 
 
 static func has_print(name: String) -> bool:
-	return PRINTS.has(name) or UNIFORM_PRINTS.has(name)
+	return PRINTS.has(name) or UNIFORM_PRINTS.has(name) or EXTRA_PRINTS.has(name)
 
 
 ## The player's starting look: red fall jacket, jeans, sneakers.
@@ -146,13 +160,24 @@ static func default_trim(slot: String, kind: String, color: Color) -> Color:
 					return color.darkened(0.55) # the knit bands
 				"varsity":
 					return Color(0.92, 0.89, 0.82) # cream leather sleeves
+				"jersey":
+					return Color(0.93, 0.91, 0.86) # the stripes
+				"hivis":
+					return Color(0.82, 0.9, 0.12) # the vest, lime
+				"polo", "scrubs", "slicker":
+					return color.darkened(0.2)
 				"flannel":
 					return Color(0.1, 0.1, 0.12) # buffalo check
 				"denim":
 					return Color(0.72, 0.45, 0.2) # copper buttons, orange stitching
 			return color.lightened(0.15)
 		"shoes":
-			return Color(0.86, 0.84, 0.8) if kind == "sneakers" else Color(0.08, 0.07, 0.06)
+			match kind:
+				"sneakers":
+					return Color(0.86, 0.84, 0.8)
+				"workboots":
+					return Color(0.86, 0.66, 0.16) # the yellow stitching
+			return Color(0.08, 0.07, 0.06)
 	return color.darkened(0.2)
 
 
@@ -179,15 +204,18 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 	var cloth := [Color(0.4, 0.35, 0.28), Color(0.33, 0.33, 0.3), Color(0.15, 0.15, 0.17), Color(0.45, 0.42, 0.36)]
 	var hats := [Color(0.15, 0.2, 0.32), Color(0.5, 0.12, 0.12), Color(0.82, 0.8, 0.74), Color(0.2, 0.3, 0.22), Color(0.12, 0.12, 0.13)]
 	var top_kind: String = _pick(rng, {"jacket": 2.5, "hoodie": 3.0, "puffer": 1.5, "bomber": 1.0, "denim": 1.0,
-		"flannel": 1.2, "varsity": 0.4, "longsleeve": 1.0, "tshirt": 0.8})
+		"flannel": 1.2, "varsity": 0.4, "longsleeve": 1.0, "tshirt": 0.8, "polo": 0.6, "jersey": 0.5, "hivis": 0.4,
+		"scrubs": 0.3, "slicker": 0.4})
 	var bottom_kind: String = _pick(rng, {"jeans": 5.0, "trousers": 2.0, "joggers": 1.5, "shorts": 0.4})
-	var shoe_kind: String = _pick(rng, {"sneakers": 5.0, "boots": 2.5, "dress": 1.0})
+	var shoe_kind: String = _pick(rng, {"sneakers": 5.0, "boots": 2.0, "dress": 1.0, "workboots": 1.2,
+		"rubber": 1.5 if top_kind == "slicker" else 0.15})
 	var hat_kind: String = _pick(rng, {"none": 5.0, "toque": 2.5, "cap": 1.5})
 	var bottoms: Array = denim if bottom_kind == "jeans" else cloth
 	var shoe_colours := [Color(0.1, 0.1, 0.1), Color(0.45, 0.33, 0.22), Color(0.86, 0.85, 0.82), Color(0.25, 0.2, 0.16)]
 	var top := {"kind": top_kind, "color": tops[rng.randi() % tops.size()]}
 	var sayings := ["spud_co", "canada_gull", "gentle_island", "from_away", "whos_your_father", "pay_to_leave", "spud_kings",
-		"mussel_beach", "potholes", "tim_hardlys", "lobster_supper", "island_time", "mainlanders", "red_mud", "tca"]
+		"mussel_beach", "potholes", "tim_hardlys", "lobster_supper", "island_time", "mainlanders", "red_mud", "tca",
+		"doctor_list", "rent_once"]
 	match top_kind:
 		"tshirt", "longsleeve", "hoodie":
 			if rng.randf() < 0.7:
@@ -210,13 +238,41 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 				top["back"] = ["spud_co", "red_mud", "mainlanders", "lobster_supper"][rng.randi() % 4]
 		"flannel":
 			top["color"] = [Color(0.6, 0.12, 0.12), Color(0.15, 0.3, 0.2), Color(0.2, 0.3, 0.5), Color(0.75, 0.6, 0.2)][rng.randi() % 4]
+		"polo":
+			# Work polos: the coffee shop's, the courier's, the game's own.
+			if rng.randf() < 0.55:
+				top["print"] = ["spuddash", "tim_hardlys", "tca"][rng.randi() % 3]
+				if top["print"] == "spuddash":
+					top["color"] = Color(0.12, 0.13, 0.16)
+				elif top["print"] == "tim_hardlys":
+					top["color"] = Color(0.55, 0.11, 0.1)
+		"jersey":
+			top["color"] = [Color(0.12, 0.16, 0.32), Color(0.5, 0.1, 0.12), Color(0.1, 0.25, 0.15), Color(0.85, 0.85, 0.83)][rng.randi() % 4]
+			top["trim"] = Color(0.93, 0.91, 0.86) if top["color"].v < 0.6 else Color(0.12, 0.16, 0.32)
+			top["print"] = ["minor_hockey", "spud_kings"][rng.randi() % 2]
+		"hivis":
+			# A city crew or a contractor: the vest over a work shirt.
+			top["color"] = [Color(0.2, 0.22, 0.26), Color(0.33, 0.33, 0.3), Color(0.12, 0.13, 0.15)][rng.randi() % 3]
+			top["trim"] = [Color(0.82, 0.9, 0.12), Color(0.95, 0.45, 0.1)][rng.randi() % 2]
+			if rng.randf() < 0.6:
+				top["back"] = "public_works"
+		"scrubs":
+			top["color"] = [Color(0.2, 0.5, 0.55), Color(0.16, 0.22, 0.4), Color(0.42, 0.3, 0.52), Color(0.3, 0.5, 0.35)][rng.randi() % 4]
+		"slicker":
+			# Oilskins: fisherman's yellow, or the orange.
+			top["color"] = [Color(0.92, 0.72, 0.12), Color(0.9, 0.42, 0.12), Color(0.2, 0.3, 0.22)][rng.randi() % 3]
+			if rng.randf() < 0.4:
+				top["back"] = "mussel_co"
 	var hat := {"kind": hat_kind, "color": hats[rng.randi() % hats.size()]}
 	if hat_kind == "cap" and rng.randf() < 0.6:
 		hat["print"] = ["spud_kings", "spud_co", "tca", "red_mud", "canada_gull", "tim_hardlys"][rng.randi() % 6]
+	var bottom := {"kind": bottom_kind, "color": bottoms[rng.randi() % bottoms.size()]}
+	if top_kind == "scrubs":
+		bottom = {"kind": "scrubs", "color": top["color"]} # scrubs come as a set
 	return complete({
 		"hat": hat,
 		"top": top,
-		"bottom": {"kind": bottom_kind, "color": bottoms[rng.randi() % bottoms.size()]},
+		"bottom": bottom,
 		"shoes": {"kind": shoe_kind, "color": shoe_colours[rng.randi() % shoe_colours.size()]},
 	})
 

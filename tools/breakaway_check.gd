@@ -8,6 +8,10 @@ extends SceneTree
 ##     follows you through the gap
 ##   - the fallen post doesn't stop a car either
 ##   - below Breakaway.MIN_KMH a post is solid (nosing up to one parking)
+##   - a waste cart at the end of a driveway goes flying from a car at
+##     12 km/h, and the car doesn't stop for it (that it flies needs a
+##     renderer: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a
+##     godot --rendering-driver vulkan --path . --script ...)
 ##
 ##   godot --headless --path . --script res://tools/breakaway_check.gd
 ##
@@ -50,6 +54,7 @@ func _run() -> void:
 	root.add_child(_driver)
 	await _bumper_to_bumper()
 	await _too_slow()
+	await _cart()
 	print("%d of %d checks passed" % [_checks - _fails, _checks])
 	quit(1 if _fails > 0 else 0)
 
@@ -166,4 +171,54 @@ func _too_slow() -> void:
 	_check(Breakaway.knocked == knocked0 and not post.disabled, "at 10 km/h a car just bumps the post: it stays up")
 	_check(stopped_at > -40.0, "and the car stops against it")
 	car.queue_free()
+	await physics_frame
+
+
+## A black cart, as PlacedProps builds one (its box in a body marked
+## "black_cart", its mesh in the Placed_waste_carts MultiMesh), hit at a
+## crawl: it flies up off its spot and the car carries on.
+func _cart() -> void:
+	PlacedProps.prepare()
+	var at := Vector3(-20, 0, -40)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	ShadowProxy.add(holder, "Placed_waste_carts", PlacedProps._meshes["waste_carts"], [Transform3D(Basis.IDENTITY, at)], 200.0)
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	var sh: Array = PlacedProps._shapes["waste_carts"][0]
+	var cs := CollisionShape3D.new()
+	cs.shape = sh[0]
+	cs.position = at + (sh[1] as Vector3)
+	body.add_child(cs)
+	Breakaway.mark_shapes(body, "black_cart", holder)
+	holder.add_child(body)
+	var p := Pilot.new()
+	var car := _car(Vector3(-20, 0.4, 0), p)
+	for i in 30:
+		await physics_frame
+	var knocked0 := Breakaway.knocked
+	var before := 0.0
+	var after := 0.0
+	var top := 0.0
+	for i in 60 * 20:
+		await physics_frame
+		p.throttle = clampf((12.0 - car.speed * 3.6) * 0.3, 0.0, 1.0)
+		p.steer = clampf(-(car.global_position.x + 20.0) * 0.4, -0.3, 0.3)
+		var z := car.global_position.z
+		if z > -34.0:
+			before = car.speed * 3.6
+		for c in holder.get_children():
+			if c is RigidBody3D:
+				top = maxf(top, (c as RigidBody3D).global_position.y)
+		if z < -48.0:
+			after = car.speed * 3.6
+			break
+	_check(Breakaway.knocked == knocked0 + 1 and cs.disabled, "at 12 km/h a car knocks the waste cart over")
+	# The flying copy is the cart's drawn instance, which a headless run
+	# can't read back: run with a renderer to see it fly.
+	if DisplayServer.get_name() != "headless":
+		_check(top > 0.5, "and it goes up in the air (%.1f m)" % top)
+	_check(after > before * 0.85, "and the car keeps going (%.0f -> %.0f km/h)" % [before, after])
+	car.queue_free()
+	holder.queue_free()
 	await physics_frame

@@ -367,13 +367,43 @@ func _physics_process(delta: float) -> void:
 		_balance_t = 0.25
 		_balance()
 	elif _spawns_left > 0:
-		var u3 := Time.get_ticks_usec() if prof else 0
-		_spawns_left -= 1
-		if not _spawn_one(_spawn_short, _spawn_cum, _spawn_sum, _spawn_want):
-			_spawns_left = 0
-		if prof:
-			TickProfile.add(&"balance: placing", Time.get_ticks_usec() - u3)
+		if _spawn_in_quiet_frames():
+			# Placed in the frames with no physics step (_process), unless
+			# there haven't been any (a 30 fps cap: every frame has one).
+			_quiet_wait += 1
+			if _quiet_wait >= 2:
+				_place_one(prof)
+		else:
+			_place_one(prof)
+	_stepped = true
 	most = maxi(most, drivers.size())
+
+
+## A physics step has run since the last frame's _process (physics
+## steps come first in a frame): false in _process means a quiet frame.
+var _stepped := false
+## Physics steps since a car waiting to be placed found a quiet frame.
+var _quiet_wait := 0
+
+
+## True where the physics runs slower than the frames (Low: 30 steps a
+## second, drawn at 60), so every other frame has no step at all. Placing
+## a car plans its route (an A* search, 2-8 ms on a desktop): done in a
+## physics step it lands on top of that step's 5-14 ms on a laptop and the
+## frame misses the screen; in the frame between steps it fits. Not on a
+## server, whose ticks are all physics.
+func _spawn_in_quiet_frames() -> bool:
+	return not TrafficDensity.server and Engine.physics_ticks_per_second < 45
+
+
+func _place_one(prof: bool) -> void:
+	_quiet_wait = 0
+	var u3 := Time.get_ticks_usec() if prof else 0
+	_spawns_left -= 1
+	if not _spawn_one(_spawn_short, _spawn_cum, _spawn_sum, _spawn_want):
+		_spawns_left = 0
+	if prof:
+		TickProfile.add(&"balance: placing", Time.get_ticks_usec() - u3)
 
 
 ## Drivers out on the street who've done staring: taken away once nobody
@@ -394,6 +424,10 @@ func _tidy_bystanders() -> void:
 
 func _process(_delta: float) -> void:
 	crowd.show_drivers(drivers)
+	var quiet := not _stepped
+	_stepped = false
+	if quiet and running and _spawns_left > 0 and _spawn_in_quiet_frames():
+		_place_one(TickProfile.on)
 
 
 # --- how many, and where ----------------------------------------------------------
@@ -1190,6 +1224,10 @@ func _to_car(d: TrafficDriver) -> bool:
 	ap.drive_route(rf.route, rf.along, d.dest3)
 	ap.arrived.connect(_car_arrived.bind(d))
 	car.crashed.connect(_on_crash.bind(d))
+	# Somebody's driving it: a person in the seat, their own resting face
+	# (from the driver's own dice, so it never changes what they do).
+	var faces := ["neutral", "neutral", "unimpressed", "unimpressed", "smile", "smirk"]
+	d.occupant = TrafficOccupants.seat(car, d.id % Pedestrian.LOOKS, faces[(d.id * 7 + 3) % faces.size()])
 	if _rail_ok(d, car):
 		car.global_position.y = gy
 		car.set_rail(true)
@@ -1439,7 +1477,10 @@ func _get_out(d: TrafficDriver, how: TrafficBystander.Mode) -> void:
 	var gy := _ground_at(at)
 	if not is_nan(gy):
 		at.y = gy
-	b.setup(car, how, d.rng, Transform3D(car.global_basis, at))
+	b.setup(car, how, d.rng, Transform3D(car.global_basis, at), d.id % Pedestrian.LOOKS)
+	# The one in the seat is the one who got out.
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.visible = false
 	_bystanders.append(b)
 	if how == TrafficBystander.Mode.STARE:
 		d.state = TrafficDriver.State.OUT
@@ -1461,6 +1502,7 @@ func _release_car(d: TrafficDriver) -> void:
 		d.pilot.queue_free()
 	car.owner_id = ""
 	d.pilot = null
+	_drop_occupant(d)
 	_car_of.erase(car)
 	d.car = null
 	d.state = TrafficDriver.State.GONE
@@ -1482,6 +1524,7 @@ func _ran_off(d: TrafficDriver) -> void:
 	if d.state == TrafficDriver.State.OUT:
 		d.abandoned = true
 		d.bystander = null
+		_drop_occupant(d)
 		if d.car != null and is_instance_valid(d.car):
 			d.car.owner_id = ""
 
@@ -1491,6 +1534,8 @@ func _back_in(d: TrafficDriver) -> void:
 		_bystanders.erase(d.bystander)
 		d.bystander.queue_free()
 	d.bystander = null
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.visible = true
 	if d.car != null and is_instance_valid(d.car) and d.car.driver == null:
 		d.state = TrafficDriver.State.DRIVE
 		d.civil.release_hold()
@@ -1512,6 +1557,7 @@ func _taken(d: TrafficDriver) -> void:
 	d.pilot = null
 	if not d.abandoned:
 		_get_out(d, TrafficBystander.Mode.COMPLAIN)
+	_drop_occupant(d)
 	_car_of.erase(car)
 	d.car = null
 	d.state = TrafficDriver.State.GONE
@@ -1562,6 +1608,8 @@ func _on_paint_hit(info: Dictionary) -> void:
 			d.bystander.time_left += 3.0 # more to stare at
 		return
 	d.civil.hazard = "painted"
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.react("angry", 3.0)
 	if d.rng.randf() < 0.55 and not d.civil.close_behind:
 		# Pull up and get out to look (not with someone right behind: they'd
 		# go into the back of us).
@@ -1570,6 +1618,13 @@ func _on_paint_hit(info: Dictionary) -> void:
 	else:
 		d.civil.rush(1.4, 20.0)
 		d.civil._honk(0.8)
+
+
+## The driver's out of the seat for good (gone off, the car taken or towed).
+func _drop_occupant(d: TrafficDriver) -> void:
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.queue_free()
+	d.occupant = null
 
 
 func _on_crash(jolt: float, d: TrafficDriver) -> void:
@@ -1583,6 +1638,8 @@ func _on_crash(jolt: float, d: TrafficDriver) -> void:
 	if near:
 		# Hit by someone: brake, honk, and now and then sit there a while.
 		d.civil.react_hit(d.rng.randf_range(6.0, 10.0) if d.rng.randf() < 0.3 else d.rng.randf_range(1.5, 3.0))
+		if d.occupant != null and is_instance_valid(d.occupant):
+			d.occupant.react("shocked", 1.4, "angry")
 	crash_seen(p, d)
 
 

@@ -16,14 +16,17 @@ extends RefCounted
 ## A look asks for the kit with "body" (one of BODIES); "facial_hair"
 ## ("beard", "moustache", "both") and "glasses" (true) add those.
 
-const BODIES := ["man", "woman", "older_man", "older_woman", "teen_boy", "teen_girl", "big_man", "big_woman"]
+const BODIES := ["man", "woman", "older_man", "older_woman", "teen_boy", "teen_girl", "big_man", "big_woman", "boy", "girl"]
 ## HumanoidModel.hair_style indexes this (the first three are the styles
 ## people had before the kit, in the same order).
-const HAIR := ["short", "bob", "crop", "long", "ponytail", "afro", "bald"]
+const HAIR := ["short", "bob", "crop", "long", "ponytail", "afro", "bald", "mullet", "bun"]
 ## Kinds the kit has; anything else falls back to the first.
-const TOPS := ["jacket", "tshirt", "longsleeve", "hoodie", "flannel", "bomber", "denim", "varsity", "puffer", "duty", "turnout", "medic"]
-const BOTTOMS := ["jeans", "trousers", "joggers", "shorts", "leggings", "skirt", "turnout"]
-const SHOES := ["sneakers", "boots", "dress"]
+const TOPS := ["jacket", "tshirt", "longsleeve", "hoodie", "flannel", "bomber", "denim", "varsity", "puffer", "duty", "turnout", "medic",
+	"polo", "jersey", "hivis", "scrubs", "slicker"]
+const BOTTOMS := ["jeans", "trousers", "joggers", "shorts", "leggings", "skirt", "turnout", "scrubs"]
+const SHOES := ["sneakers", "boots", "dress", "workboots", "rubber"]
+## What people carry (a look's "carry"; HumanoidModel holds the arm for it).
+const CARRY := ["coffee", "phone", "bag", "hockey", "stroller"]
 const HATS := ["cap", "toque", "forage_cap", "fire_helmet"]
 
 ## Bytes a vertex takes in the file (see people_kit.py, write()).
@@ -172,6 +175,9 @@ static func parts_for(look: Dictionary, outfit: Dictionary, armour := 0) -> Pack
 		out.append("sideburns")
 	if armour > 0:
 		out.append("armour_%d" % clampi(armour, 1, 3))
+	var carry := str(look.get("carry", ""))
+	if carry in CARRY and has_part(body, "carry_" + carry):
+		out.append("carry_" + carry)
 	return out
 
 
@@ -298,24 +304,35 @@ static func dress(mi: MeshInstance3D, look: Dictionary, outfit: Dictionary) -> v
 
 ## A random body, hair and face for an everyday person: every age, sex and
 ## build the kit has, the hair styles each tends to wear, some beards
-## and glasses. `working` leaves out the teens (an officer, a paramedic).
+## and glasses, and what they're carrying. `working` leaves out the
+## children and teens and the shopping (an officer, a paramedic).
 static func random_body(rng: RandomNumberGenerator, working := false) -> Dictionary:
+	var young := 0.0 if working else 1.0
 	var body: String = Outfit._pick(rng, {"man": 3.0, "woman": 3.0, "older_man": 1.6, "older_woman": 1.6,
-		"teen_boy": 0.0 if working else 0.9, "teen_girl": 0.0 if working else 0.9, "big_man": 1.3, "big_woman": 1.3})
+		"teen_boy": 0.9 * young, "teen_girl": 0.9 * young, "big_man": 1.3, "big_woman": 1.3, "boy": 0.6 * young, "girl": 0.6 * young})
 	var her := str(info(body)["sex"]) == "f"
+	var older := body.begins_with("older")
+	var kid := body in ["boy", "girl"]
 	var hair: String
 	if her:
-		hair = Outfit._pick(rng, {"bob": 3.0, "long": 3.0, "ponytail": 2.5, "short": 1.0, "afro": 1.0, "crop": 0.4})
+		hair = Outfit._pick(rng, {"bob": 3.0, "long": 3.0, "ponytail": 2.5, "short": 1.0, "afro": 1.0, "crop": 0.4,
+			"bun": 1.5 if not kid else 0.6, "mullet": 0.2})
 	else:
-		hair = Outfit._pick(rng, {"short": 4.0, "crop": 2.5, "bald": 1.5 if body.begins_with("older") or body == "big_man" else 0.4,
-			"afro": 0.8, "long": 0.4, "ponytail": 0.2})
+		hair = Outfit._pick(rng, {"short": 4.0, "crop": 2.5, "bald": 1.5 if older or body == "big_man" else (0.0 if kid else 0.4),
+			"afro": 0.8, "long": 0.4, "ponytail": 0.2, "mullet": 0.9 if not kid else 0.3, "bun": 0.2})
 	var look := {"body": body, "hair_style": HAIR.find(hair)}
-	if not her and not body.begins_with("teen"):
+	if has_part(body, "beard"):
 		look["facial_hair"] = Outfit._pick(rng, {"none": 5.0, "beard": 2.0, "moustache": 0.8, "both": 1.2})
-	look["glasses"] = rng.randf() < (0.4 if body.begins_with("older") else 0.15)
+	look["glasses"] = rng.randf() < (0.4 if older else 0.15)
+	if not working:
+		var carry: String = Outfit._pick(rng, {"": 6.0, "coffee": 1.6 if not kid else 0.0, "phone": 2.0 if not older else 0.6,
+			"bag": 1.8 if older else 0.8, "hockey": 1.2 if kid or body.begins_with("teen") else 0.25,
+			"stroller": 0.0 if kid or body.begins_with("teen") or older else 0.4})
+		if carry != "":
+			look["carry"] = carry
 	var heights := {"man": Vector2(1.68, 1.9), "woman": Vector2(1.56, 1.76), "older_man": Vector2(1.65, 1.84),
 		"older_woman": Vector2(1.52, 1.7), "teen_boy": Vector2(1.55, 1.78), "teen_girl": Vector2(1.5, 1.68),
-		"big_man": Vector2(1.7, 1.92), "big_woman": Vector2(1.58, 1.76)}
+		"big_man": Vector2(1.7, 1.92), "big_woman": Vector2(1.58, 1.76), "boy": Vector2(1.1, 1.45), "girl": Vector2(1.08, 1.42)}
 	var h: Vector2 = heights[body]
 	look["height"] = rng.randf_range(h.x, h.y)
 	return look

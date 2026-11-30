@@ -62,6 +62,7 @@ private:
 		double stopped = 0.0, wait = 0.0;
 		bool go = false;
 		bool amber_go = false;
+		bool held_left = false;
 	};
 	struct Ahead {
 		double along;
@@ -153,6 +154,7 @@ private:
 	void steer_lateral(double along, double delta, double v);
 	double room_right(double along) const;
 	double curb_room_at(double along);
+	bool squeeze_by();
 	int64_t limit_index(double along) const;
 	double limit_at(double along) const;
 	void scan(double along, double v);

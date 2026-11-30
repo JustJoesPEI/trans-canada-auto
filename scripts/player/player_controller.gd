@@ -502,6 +502,8 @@ func enter_vehicle(car: Car, as_passenger := false) -> void:
 		passenger_seat = PassengerSeat.of(car)
 		passenger_seat.sit(self, model, marker)
 		return
+	if not car.crashed.is_connected(_on_car_crash):
+		car.crashed.connect(_on_car_crash)
 	reparent(car.seat, false)
 	# The seat node marks the hip joint; the model's origin is at the feet.
 	position = Vector3(0.0, -model.height / 1.75 * 0.93, 0.0)
@@ -513,11 +515,19 @@ func enter_vehicle(car: Car, as_passenger := false) -> void:
 		model.climb_in(from, car.door_point())
 
 
+## Your face when you hit something: shocked, then a straight face.
+func _on_car_crash(jolt: float) -> void:
+	if jolt >= 4.0 and model != null:
+		model.react("shocked", 1.2, "unimpressed")
+
+
 ## Step out on the driver's side (or wherever there's room).
 func exit_vehicle(world_parent: Node) -> void:
 	if vehicle == null:
 		return
 	var car := vehicle
+	if car.crashed.is_connected(_on_car_crash):
+		car.crashed.disconnect(_on_car_crash)
 	var spot := passenger_seat.exit_transform() if passenger else car.exit_transform()
 	model.end_climb()
 	var sat := model.global_transform

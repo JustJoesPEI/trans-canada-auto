@@ -1,0 +1,16 @@
+{
+ "t01_downtown": 1.152,
+ "t01_downtown_creep": 2.08,
+ "t03_fitzroy": 1.233,
+ "t03_fitzroy_creep": 2.113,
+ "t05_water_street": 2.281,
+ "t05_water_street_creep": 3.615,
+ "t07_allen_street": 0.843,
+ "t07_allen_street_creep": 1.729,
+ "t08_belvedere": 0.712,
+ "t08_belvedere_creep": 0.764,
+ "t09_university_ave": 0.674,
+ "t09_university_ave_creep": 0.622,
+ "t11_farm_edge": 0.513,
+ "t11_farm_edge_creep": 0.587
+}

@@ -305,6 +305,7 @@ func _build(data: StreetData, usable: Array[StreetData.Road]) -> void:
 	_round_joins(pieces, data)
 	pieces = _drop_stubs(pieces)
 	_detach_splits(pieces)
+	_true_rings(pieces)
 	for pc in pieces:
 		_add_edge(pc.road, pc.a, pc.b, pc.pts, pc.style, pc.oneway)
 
@@ -451,6 +452,137 @@ func _drop_stubs(pieces: Array[Piece]) -> Array[Piece]:
 			continue
 		out.append(pc)
 	return out
+
+
+## Furthest a mapped roundabout point may lie off the circle fitted through
+## them all (metres, or this share of the radius if more) for the ring to be
+## drawn as that circle. An oval or a teardrop ring stays as mapped.
+const RING_FIT := 1.2
+const RING_FIT_SHARE := 0.12
+## Longest step along a ring once it's a circle (metres, and degrees).
+const RING_STEP := 2.0
+const RING_STEP_DEG := 8.0
+
+
+## A roundabout is mapped as a handful of points, drawn straight between:
+## a polygon, with its curbs and lane lines kinked at every point and where
+## each street joins. A ring whose points all lie near one circle is drawn
+## as that circle instead: every ring point, the nodes where streets join
+## included, moved onto it, and the arcs between them sampled finely. The
+## streets joining it move their end to the node's new place.
+func _true_rings(pieces: Array[Piece]) -> void:
+	var ring: Array[Piece] = []
+	for pc in pieces:
+		if str(pc.road.tags.get("junction", "")) in ["roundabout", "circular"] and str(pc.road.tags.get("bridge", "no")) in ["no", ""]:
+			ring.append(pc)
+	if ring.is_empty():
+		return
+	# Group the ring pieces sharing nodes into whole roundabouts.
+	var root := {}
+	var find := func(n: String) -> String:
+		while root[n] != n:
+			n = root[n]
+		return n
+	for pc in ring:
+		for nid: String in [pc.a, pc.b]:
+			if not root.has(nid):
+				root[nid] = nid
+		var ra: String = find.call(pc.a)
+		var rb: String = find.call(pc.b)
+		if ra != rb:
+			root[rb] = ra
+	var groups := {}
+	for pc in ring:
+		var g: String = find.call(pc.a)
+		if not groups.has(g):
+			groups[g] = []
+		groups[g].append(pc)
+	for g: String in groups:
+		var list: Array = groups[g]
+		# A closed loop: every node on it ends exactly two of its pieces.
+		var ends := {}
+		var pts := PackedVector2Array()
+		for pc: Piece in list:
+			ends[pc.a] = int(ends.get(pc.a, 0)) + 1
+			ends[pc.b] = int(ends.get(pc.b, 0)) + 1
+			pts.append_array(pc.pts)
+		var closed := true
+		for nid: String in ends:
+			closed = closed and int(ends[nid]) == 2
+		if not closed or pts.size() < 6:
+			continue
+		var fit := _fit_circle(pts)
+		if fit.z <= 0.0:
+			continue
+		var c := Vector2(fit.x, fit.y)
+		var r := fit.z
+		var worst := 0.0
+		for p in pts:
+			worst = maxf(worst, absf(p.distance_to(c) - r))
+		if r < 4.0 or r > 80.0 or worst > maxf(RING_FIT, r * RING_FIT_SHARE):
+			continue
+		var moved := {}
+		for pc: Piece in list:
+			# Which way round this piece goes, and how far: the turn from
+			# point to point, each taken the short way.
+			var sweep := 0.0
+			for i in range(1, pc.pts.size()):
+				sweep += wrapf((pc.pts[i] - c).angle() - (pc.pts[i - 1] - c).angle(), -PI, PI)
+			var a0 := (pc.pts[0] - c).angle()
+			var n := maxi(2, maxi(ceili(absf(sweep) * r / RING_STEP), ceili(rad_to_deg(absf(sweep)) / RING_STEP_DEG)))
+			var arc := PackedVector2Array()
+			for k in n + 1:
+				arc.append(c + Vector2.from_angle(a0 + sweep * float(k) / float(n)) * r)
+			pc.pts = arc
+			moved[pc.a] = arc[0]
+			moved[pc.b] = arc[arc.size() - 1]
+		# The streets joining the ring follow their node onto it.
+		for pc in pieces:
+			if list.has(pc):
+				continue
+			if moved.has(pc.a):
+				pc.pts[0] = moved[pc.a]
+			if moved.has(pc.b):
+				pc.pts[pc.pts.size() - 1] = moved[pc.b]
+
+
+## The circle through `pts` that fits them best (least squares, Kasa's
+## method): Vector3(centre x, centre z, radius), radius 0 if there's none.
+static func _fit_circle(pts: PackedVector2Array) -> Vector3:
+	var m := Vector2.ZERO
+	for p in pts:
+		m += p
+	m /= float(pts.size())
+	# Solve for x² + z² + D x + E z + F = 0 about the mean (small numbers).
+	var sxx := 0.0
+	var sxy := 0.0
+	var syy := 0.0
+	var sx := 0.0
+	var sy := 0.0
+	var sxz := 0.0
+	var syz := 0.0
+	var sz := 0.0
+	for p0 in pts:
+		var p := p0 - m
+		var z := p.length_squared()
+		sxx += p.x * p.x
+		sxy += p.x * p.y
+		syy += p.y * p.y
+		sx += p.x
+		sy += p.y
+		sxz += p.x * z
+		syz += p.y * z
+		sz += z
+	var nn := float(pts.size())
+	var a := Basis(Vector3(sxx, sxy, sx), Vector3(sxy, syy, sy), Vector3(sx, sy, nn))
+	if absf(a.determinant()) < 1e-9:
+		return Vector3.ZERO
+	var s := a.inverse() * Vector3(-sxz, -syz, -sz)
+	var c := Vector2(-s.x * 0.5, -s.y * 0.5)
+	var r2 := c.length_squared() - s.z
+	if r2 <= 0.0:
+		return Vector3.ZERO
+	return Vector3(c.x + m.x, c.y + m.y, sqrt(r2))
 
 
 ## Where a divided road begins at a junction (the two carriageways and the
@@ -1327,6 +1459,10 @@ func _fit_beside_twin(e: RoadEdge, o: RoadEdge) -> void:
 	e.half_width = trimmed
 
 
+## How far a roundabout's island reaches in under the curb strip round it.
+const ISLAND_TUCK := 0.3
+
+
 ## Roundabouts: the inner side of the ring gets a curb, and the middle a
 ## raised island. Traffic goes round counter-clockwise, so the inner side
 ## is on the driver's left.
@@ -1362,13 +1498,19 @@ func _find_roundabouts() -> void:
 		var g: int = group[e.a]
 		if not pts.has(g):
 			pts[g] = [PackedVector2Array(), 0.0]
-		(pts[g][0] as PackedVector2Array).append_array(e.points)
+		# (A packed array is a value: appending to pts[g][0] through a cast
+		# would append to a copy and leave the ring empty, with no island.)
+		var all: PackedVector2Array = pts[g][0]
+		all.append_array(e.points)
+		pts[g][0] = all
 		pts[g][1] = maxf(float(pts[g][1]), e.half_width)
 	for g: int in pts:
 		var hull := Geometry2D.convex_hull(pts[g][0])
 		if hull.size() < 4:
 			continue
-		var inset := float(pts[g][1]) + MEDIAN_CURB
+		# The island reaches a little under the curb strip round it, so no
+		# sliver of open ground is left between the two.
+		var inset := float(pts[g][1]) + MEDIAN_CURB - ISLAND_TUCK
 		for d: float in [-inset, inset]:
 			var shrunk := Geometry2D.offset_polygon(hull, d)
 			if shrunk.size() == 1 and absf(_poly_area(shrunk[0])) < absf(_poly_area(hull)) and absf(_poly_area(shrunk[0])) > 12.0:
@@ -1464,16 +1606,30 @@ func in_junction(p: Vector2, except: Array = [], level := -1) -> bool:
 
 
 ## Which points of a grid over `rect` (every `spacing` metres, row by row,
-## (n+1) x (n+1) of them) lie under a street, its sidewalks or a highway's
-## verge, with `margin` metres kept clear inside their edges. 1 = covered.
-## The ground is carved down there so it never pokes up through the street.
+## (n+1) x (n+1) of them) lie under a roadway (or a highway's verge), with
+## `margin` metres kept clear inside its open edge. 1 = covered. The ground
+## is carved down there so it never pokes up through the street.
+##
+## Only the roadway, reaching CARVE_UNDER_WALK under a sidewalk: a sidewalk
+## stands well clear of the ground already, and carving out to its back
+## edge left the grass beside it dipping down to a wall up to 40 cm high
+## (in steps, as the grid points fell), where it should meet the sidewalk
+## (RoadMesher._apron).
+const CARVE_UNDER_WALK := 0.3
+
+
 func street_mask(rect: Rect2, spacing: float, margin := 0.4) -> PackedByteArray:
 	var n := int(round(rect.size.x / spacing))
 	var cols := n + 1
 	var mask := PackedByteArray()
 	mask.resize(cols * cols)
 	for e in edges_near(rect.grow(30.0)):
-		var reach := e.half_width + maxf(maxf(e.walk(1), e.walk(-1)), 1.8 if e.is_highway() else 0.0) - margin
+		var walk := maxf(e.walk(1), e.walk(-1))
+		var reach := e.half_width - margin
+		if e.is_highway():
+			reach = e.half_width + maxf(walk, 1.8) - margin
+		elif walk > 0.0:
+			reach = e.half_width + minf(walk, CARVE_UNDER_WALK)
 		if e.bridge or reach <= 0.0:
 			continue
 		for i in range(e.points.size() - 1):

@@ -68,7 +68,9 @@ police, the paramedics and the hose) with `tools/action_studio.gd`. The
 front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
 checks no triangle, in any LOD, joins a door to the body (it'd stretch into
 a spike when the door opens), and `car_studio.gd -- --doors=1 --lod=4` shows
-them open at Low's level of detail. After
+them open at Low's level of detail. `car_studio.gd -- --occupant=3,smirk` seats a
+traffic driver (`TrafficOccupants`) with a face, for checking people in
+cars. After
 changing a fleet's livery or the car bodies (panels, seams, arches),
 `tools/livery_check.gd` checks every word, crest and unit number sits on
 its own panel, clear of the wheel arches and seams, on the paint.
@@ -121,6 +123,10 @@ folded curbs, corners left sharp, stubs, divided-road forks and
 underpasses (with coordinates for `tools/shot.sh`); `tools/audit_roads.gd`
 and `tools/audit_junctions.gd` check streets against buildings and
 junctions against each other.
+`tools/edge_steps.gd` casts rays across the outer edge of every street (the
+back of the sidewalk, or a roadway's edge) onto the collision and counts
+where a wheel coming off the grass meets a wall instead of a slope
+(`RoadMesher._apron`, the grass sloping up to the street).
 
 ## Traffic and car sounds
 
@@ -224,6 +230,11 @@ What crawls (sparkle, shimmer, lines breaking into dashes) only shows in
 motion. A shot named `name+flicker:...` (`spot+cast+flicker:` with the
 cast) saves eight frames with the camera turning a third of a pixel each
 time; `python3 tools/flicker.py /tmp/tca-shots/name+flicker` scores it
-and paints where it crawls. Measure on Low as a slow laptop draws it,
+and paints where it crawls; `+flicker+creep` moves the camera forward a
+few centimetres a frame instead (shadows, the ground, people's clothes as
+you drive). Measure on Low as a slow laptop draws it,
 `tools/shot.sh --low --scale=0.6 --no-hud`, before and after anything
-thin or finely patterned, at the same spots.
+thin or finely patterned, at the same spots. `tools/style_tour.sh
+--flicker` does the tour's street spots both ways against the approved
+scores (`docs/style_refs/flicker.json`) and fails if one crawls a tenth
+more; `--flicker-approve` takes the new scores when Joe likes the change.
