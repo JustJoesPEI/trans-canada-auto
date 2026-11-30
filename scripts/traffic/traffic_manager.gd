@@ -1305,7 +1305,7 @@ static var rails_on := not OS.get_cmdline_user_args().has("--no-rails")
 ## tick is measured as is).
 func _rail_ok(d: TrafficDriver, car: Car) -> bool:
 	return rails_on and not TrafficDensity.server and not d.truck and not d.tow and d.bus_route < 0 and car.police == null \
-			and car.driver == null and car.towing == null and car.towed_by == null
+			and car.driver == null and car.towing == null and car.towed_by == null and not car.stalled
 
 
 ## Each step: anything about to touch a car on rails lets it go; a few
@@ -1330,7 +1330,12 @@ func _rails(delta: float) -> void:
 		if car == null or not is_instance_valid(car) or d.pilot == null:
 			continue
 		if car.rail:
-			if _touch_coming(car, RAIL_AHEAD, RAIL_MARGIN):
+			# A stalled engine (painted dead) drives nothing: off the rails,
+			# where its physics rolls it to a stop. On rails the autopilot
+			# carried it on as if nothing had happened, and a car painted
+			# dead drove off down the street (tools/traffic_check.gd "tow":
+			# 68 m, then taken away unseen instead of towed).
+			if car.stalled or _touch_coming(car, RAIL_AHEAD, RAIL_MARGIN):
 				_let_go(d)
 		elif check:
 			_settle_check(d, car)

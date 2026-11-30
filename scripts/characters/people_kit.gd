@@ -143,7 +143,11 @@ static func _part(body: String, name: String) -> Dictionary:
 ## The parts a look wears.
 static func parts_for(look: Dictionary, outfit: Dictionary, armour := 0) -> PackedStringArray:
 	var body: String = look["body"]
-	var out := PackedStringArray(["head", "hands"])
+	var carry := str(look.get("carry", ""))
+	# Carrying something, the hands are closed round it.
+	var hands: String = {"coffee": "hands_grip_r", "phone": "hands_grip_r", "bag": "hands_grip_l", "hockey": "hands_grip_l",
+		"stroller": "hands_grip"}.get(carry, "hands")
+	var out := PackedStringArray(["head", hands])
 	var top: String = outfit["top"]["kind"]
 	out.append("top_" + (top if top in TOPS else TOPS[0]))
 	var b: Dictionary = outfit["bottom"]
@@ -175,7 +179,6 @@ static func parts_for(look: Dictionary, outfit: Dictionary, armour := 0) -> Pack
 		out.append("sideburns")
 	if armour > 0:
 		out.append("armour_%d" % clampi(armour, 1, 3))
-	var carry := str(look.get("carry", ""))
 	if carry in CARRY and has_part(body, "carry_" + carry):
 		out.append("carry_" + carry)
 	return out

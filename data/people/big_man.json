@@ -14,11 +14,38 @@
   },
   {
    "name": "hands",
-   "verts": 236,
-   "indices": 900,
+   "verts": 304,
+   "indices": 1140,
    "lods": [
-    732,
-    732
+    924,
+    924
+   ]
+  },
+  {
+   "name": "hands_grip_r",
+   "verts": 288,
+   "indices": 1080,
+   "lods": [
+    864,
+    864
+   ]
+  },
+  {
+   "name": "hands_grip_l",
+   "verts": 288,
+   "indices": 1080,
+   "lods": [
+    864,
+    864
+   ]
+  },
+  {
+   "name": "hands_grip",
+   "verts": 272,
+   "indices": 1020,
+   "lods": [
+    804,
+    804
    ]
   },
   {
@@ -779,11 +806,11 @@
   },
   {
    "name": "carry_stroller",
-   "verts": 272,
-   "indices": 780,
+   "verts": 240,
+   "indices": 624,
    "lods": [
-    630,
-    630
+    552,
+    552
    ]
   }
  ]

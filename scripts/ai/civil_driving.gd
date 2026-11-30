@@ -1260,6 +1260,12 @@ func _gap_clear(j: Dictionary, users: Array[RoadUsers.User], oncoming_only: bool
 	# across the oncoming lane is 4 or 5 s (a shorter gap was the crash);
 	# joining the traffic (onto a roundabout, a right turn), 2 s.
 	need = maxf(need, 2.0 if ring or int(j["turn"]) == Turn.RIGHT else _clear_time(float(j["radius"])))
+	if body is RoadFollower and waited > 15.0:
+		# Far off, without a body (nothing to hit, nobody to see it): after
+		# a long wait it takes a gap a real car couldn't. A left from a stop
+		# sign onto a busy street waited 25 s and more for one wide enough
+		# to cross from a standstill (tools/traffic_check.gd "town").
+		need = minf(need, 2.0)
 	var np: Vector2 = net.nodes[nid]
 	var r := float(j["radius"])
 	var in_dir: Vector2 = j["in_dir"]
