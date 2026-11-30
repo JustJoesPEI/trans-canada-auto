@@ -98,15 +98,18 @@ static func _gd_state(c: CivilDriving) -> Dictionary:
 	var wait := PackedFloat64Array()
 	var go := []
 	var amber := []
+	var held := []
 	for j: Dictionary in c._junctions:
 		stopped.append(j["stopped"])
 		wait.append(j["wait"])
 		go.append(j["go"])
 		amber.append(j["amber_go"])
+		held.append(j["held_left"])
 	s["j_stopped"] = stopped
 	s["j_wait"] = wait
 	s["j_go"] = go
 	s["j_amber_go"] = amber
+	s["j_held_left"] = held
 	return s
 
 
