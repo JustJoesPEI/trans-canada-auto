@@ -17,6 +17,8 @@ extends SceneTree
 ##       degrees, + right side up and nose up; -3 is a hard left corner)
 ##       [--doors=1]  (both front doors open, 0 to 1, Car.set_door;
 ##       --lod=4 as Low's mesh LOD threshold, 2 Medium, 1 High)
+##       [--occupant=look[,face]]  (a traffic driver, TrafficOccupants:
+##       one of Pedestrian.LOOKS, the next for each car, and a face)
 ##       [--crane=slew,boom,reach,rope]  (a crane truck's crane out: degrees,
 ##       degrees, 0..1, metres)
 ##
@@ -141,11 +143,18 @@ func _run() -> void:
 			gear.set_process(false)
 			gear._apply(1.0, 1.0)
 		car.freeze = true
-		var driver := HumanoidModel.new()
-		car.seat.add_child(driver)
-		driver.position = Vector3(0.0, -driver.height / 1.75 * 0.93, 0.0)
-		driver.seated = true
-		driver.seated_steer = steer
+		var driver: HumanoidModel
+		if _args.has("occupant"):
+			# A traffic driver (TrafficOccupants), one of the people on foot's
+			# looks, with a face: --occupant=look[,face].
+			var oa := str(_args["occupant"]).split(",")
+			driver = TrafficOccupants.seat(car, int(oa[0]) + cars.find(id), oa[1] if oa.size() > 1 else "neutral")
+		else:
+			driver = HumanoidModel.new()
+			car.seat.add_child(driver)
+			driver.position = Vector3(0.0, -driver.height / 1.75 * 0.93, 0.0)
+			driver.seated = true
+			driver.seated_steer = steer
 		car.steer_angle = steer * deg_to_rad(car.max_steer_degrees)
 		var tris := 0
 		for mi: MeshInstance3D in car.find_children("*", "MeshInstance3D", true, false):

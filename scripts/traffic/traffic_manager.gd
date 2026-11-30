@@ -1224,6 +1224,10 @@ func _to_car(d: TrafficDriver) -> bool:
 	ap.drive_route(rf.route, rf.along, d.dest3)
 	ap.arrived.connect(_car_arrived.bind(d))
 	car.crashed.connect(_on_crash.bind(d))
+	# Somebody's driving it: a person in the seat, their own resting face
+	# (from the driver's own dice, so it never changes what they do).
+	var faces := ["neutral", "neutral", "unimpressed", "unimpressed", "smile", "smirk"]
+	d.occupant = TrafficOccupants.seat(car, d.id % Pedestrian.LOOKS, faces[(d.id * 7 + 3) % faces.size()])
 	if _rail_ok(d, car):
 		car.global_position.y = gy
 		car.set_rail(true)
@@ -1473,7 +1477,10 @@ func _get_out(d: TrafficDriver, how: TrafficBystander.Mode) -> void:
 	var gy := _ground_at(at)
 	if not is_nan(gy):
 		at.y = gy
-	b.setup(car, how, d.rng, Transform3D(car.global_basis, at))
+	b.setup(car, how, d.rng, Transform3D(car.global_basis, at), d.id % Pedestrian.LOOKS)
+	# The one in the seat is the one who got out.
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.visible = false
 	_bystanders.append(b)
 	if how == TrafficBystander.Mode.STARE:
 		d.state = TrafficDriver.State.OUT
@@ -1495,6 +1502,7 @@ func _release_car(d: TrafficDriver) -> void:
 		d.pilot.queue_free()
 	car.owner_id = ""
 	d.pilot = null
+	_drop_occupant(d)
 	_car_of.erase(car)
 	d.car = null
 	d.state = TrafficDriver.State.GONE
@@ -1516,6 +1524,7 @@ func _ran_off(d: TrafficDriver) -> void:
 	if d.state == TrafficDriver.State.OUT:
 		d.abandoned = true
 		d.bystander = null
+		_drop_occupant(d)
 		if d.car != null and is_instance_valid(d.car):
 			d.car.owner_id = ""
 
@@ -1525,6 +1534,8 @@ func _back_in(d: TrafficDriver) -> void:
 		_bystanders.erase(d.bystander)
 		d.bystander.queue_free()
 	d.bystander = null
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.visible = true
 	if d.car != null and is_instance_valid(d.car) and d.car.driver == null:
 		d.state = TrafficDriver.State.DRIVE
 		d.civil.release_hold()
@@ -1546,6 +1557,7 @@ func _taken(d: TrafficDriver) -> void:
 	d.pilot = null
 	if not d.abandoned:
 		_get_out(d, TrafficBystander.Mode.COMPLAIN)
+	_drop_occupant(d)
 	_car_of.erase(car)
 	d.car = null
 	d.state = TrafficDriver.State.GONE
@@ -1596,6 +1608,8 @@ func _on_paint_hit(info: Dictionary) -> void:
 			d.bystander.time_left += 3.0 # more to stare at
 		return
 	d.civil.hazard = "painted"
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.react("angry", 3.0)
 	if d.rng.randf() < 0.55 and not d.civil.close_behind:
 		# Pull up and get out to look (not with someone right behind: they'd
 		# go into the back of us).
@@ -1604,6 +1618,13 @@ func _on_paint_hit(info: Dictionary) -> void:
 	else:
 		d.civil.rush(1.4, 20.0)
 		d.civil._honk(0.8)
+
+
+## The driver's out of the seat for good (gone off, the car taken or towed).
+func _drop_occupant(d: TrafficDriver) -> void:
+	if d.occupant != null and is_instance_valid(d.occupant):
+		d.occupant.queue_free()
+	d.occupant = null
 
 
 func _on_crash(jolt: float, d: TrafficDriver) -> void:
@@ -1617,6 +1638,8 @@ func _on_crash(jolt: float, d: TrafficDriver) -> void:
 	if near:
 		# Hit by someone: brake, honk, and now and then sit there a while.
 		d.civil.react_hit(d.rng.randf_range(6.0, 10.0) if d.rng.randf() < 0.3 else d.rng.randf_range(1.5, 3.0))
+		if d.occupant != null and is_instance_valid(d.occupant):
+			d.occupant.react("shocked", 1.4, "angry")
 	crash_seen(p, d)
 
 

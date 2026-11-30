@@ -144,6 +144,17 @@ height (`PeopleKit.skin`).
   and the same pushing a stroller)
   and the uniforms.
 
+**People in cars.** Every real traffic car near a player has a driver
+(`TrafficOccupants`): one of the people on foot's looks (the same mesh,
+shared), sat with hands on the wheel and feet on the pedals, posed once
+and held (no per-frame walk), drawn out to 45 m, casting no shadow of its
+own (the car's covers it). Faces react without the pose
+(`HumanoidModel.react`): shocked then angry when hit, angry at a
+paintball; the player's face on a crash; a fare smiling, worried at
+speed, shocked at a crash. The one who gets out to stare or complain is
+the one who was in the seat. `tools/car_studio.gd -- --occupant=3,smirk`
+seats one.
+
 `tools/people_studio.gd` photographs people: the reference pair
 (`--who=man,woman`, `man@smile` for a face), a random crowd
 (`--lineup=SEED --count=N`) and every body in the same clothes

@@ -42,6 +42,9 @@ var armour_plates := 0
 ## The painted faces (tools/make_faces.py, in its order).
 const EXPRESSIONS := ["neutral", "smile", "laugh", "smirk", "worried", "angry", "shocked", "unimpressed"]
 var expression := "neutral"
+## The face they go back to after a reaction (react()).
+var rest_face := "neutral"
+var _react_id := 0
 ## Splats are kept in the mesh's rest frame: a kit mesh is 1.75 m tall
 ## whatever the person's height, so they're scaled by this (BodyPaint).
 var rest_scale := 1.0
@@ -216,6 +219,22 @@ func set_expression(name: String) -> void:
 	expression = name
 	if mesh_instance != null and mesh_instance.mesh != null:
 		mesh_instance.set_instance_shader_parameter("face_expr", float(EXPRESSIONS.find(name)) if name != "none" else -1.0)
+
+
+## A face for `secs`, then back to rest_face (without the model's own
+## processing: it works on a driver posed and held in a car).
+func react(face: String, secs: float, then := "") -> void:
+	set_expression(face)
+	_react_id += 1
+	var id := _react_id
+	if not is_inside_tree():
+		return
+	get_tree().create_timer(secs, false).timeout.connect(func() -> void:
+		if is_instance_valid(self) and _react_id == id:
+			if then != "":
+				react(then, secs * 2.0)
+			else:
+				set_expression(rest_face))
 
 
 ## Change clothes. Works before or after the person is in the scene: the

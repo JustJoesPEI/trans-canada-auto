@@ -34,13 +34,15 @@ var _walk_dir := Vector3.ZERO
 var _t := 0.0
 
 
-func setup(the_car: Car, how: Mode, rng: RandomNumberGenerator, at: Transform3D) -> void:
+func setup(the_car: Car, how: Mode, rng: RandomNumberGenerator, at: Transform3D, look := -1) -> void:
 	car = the_car
 	mode = how
 	time_left = rng.randf_range(6.0, 11.0) if how == Mode.STARE else rng.randf_range(4.0, 6.0)
 	# One of the people on foot's looks: built once and kept (a new random
 	# one each time built a whole body on the spot, mid-crash).
-	_model = Pedestrian.make_model(rng.randi() % Pedestrian.LOOKS)
+	# The driver who was in the seat (TrafficOccupants), when we know who.
+	var any := rng.randi() % Pedestrian.LOOKS
+	_model = Pedestrian.make_model(look if look >= 0 else any)
 	add_child(_model)
 	_label = Label3D.new()
 	var lines: Array = STARE_LINES if how == Mode.STARE else COMPLAIN_LINES
