@@ -1102,6 +1102,9 @@ bool TcaCivil::gap_clear(Junction &j, bool oncoming_only, double need_scale) {
 		need = minf(need, 0.8);
 	}
 	need = maxf(need, (ring || j.turn == RIGHT) ? 2.0 : clear_time(j.radius));
+	if (is_follower && waited > 15.0) {
+		need = minf(need, 2.0); // far off, no body: a gap a real car couldn't take
+	}
 	const Vector2 np = j.np;
 	const double r = j.radius;
 	const Vector2 in_dir = j.in_dir;

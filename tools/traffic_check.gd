@@ -1538,9 +1538,13 @@ func _queue_test() -> void:
 		queue.append(d)
 	await _wait(14.0)
 	var queued := 0
+	var queue_txt: Array[String] = []
 	for d: TrafficDriver in queue:
 		if d.car != null and absf(d.car.speed) < 0.5:
 			queued += 1
+		queue_txt.append("%s %s" % [("%.1f m/s %s rail %s" % [d.car.speed, d.civil.debug_text(), d.car.rail]) if d.car != null and is_instance_valid(d.car) else "no car", d.state])
+	if queued < 2:
+		print("  queue: the cars at 14 s: %s" % " | ".join(queue_txt))
 	# The chase: the player's car already through the junction and away, the
 	# police after it, through the queue.
 	var rs: Array = _lane_point(nid, opp, 25.0, false)
