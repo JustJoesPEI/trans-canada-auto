@@ -10,6 +10,10 @@ extends RefCounted
 ## and heads are drawn merged, chunk by chunk) and wooden utility poles
 ## (they hold the wires) stay solid.
 ##
+## Waste carts at the ends of driveways (PlacedProps' waste_carts and
+## compost_cart) are lighter still: from a crawl (CART_KMH) a car sends one
+## flying, tumbling end over end, for next to nothing off its speed.
+##
 ## Building a prop:
 ##   Breakaway.mark_shapes(body, kind)  every CollisionShape3D child of a
 ##       body of many poles, each drawn as an instance of the MultiMeshes in
@@ -48,7 +52,16 @@ const KINDS := {
 	"hydrant": {"labels": ["HydrantMeshes", "HydrantMeshes_shadow"], "loss": 0.15, "mass": 90.0},
 	"post": {"labels": [], "loss": 0.05, "mass": 25.0},
 	"crosswalk": {"labels": [], "loss": 0.08, "mass": 45.0},
+	# A wheelie cart with a week in it: it goes from a crawl, and flies.
+	"black_cart": {"labels": ["Placed_waste_carts", "Placed_waste_carts_shadow"], "loss": 0.02, "mass": 18.0,
+		"min_kmh": 4.0, "fling": true},
+	"green_cart": {"labels": ["Placed_compost_cart", "Placed_compost_cart_shadow"], "loss": 0.02, "mass": 18.0,
+		"min_kmh": 4.0, "fling": true},
 }
+## The slowest anything gives way at (the carts): the player's car looks
+## ahead from this speed, computer drivers (who keep off the lawns) from
+## MIN_KMH.
+const CART_KMH := 4.0
 
 ## Knocked over so far, this run (for tests and the record).
 static var knocked := 0
@@ -132,17 +145,25 @@ static func _down_count() -> int:
 	return n
 
 
-## Where a post's shape stands on the ground (its cylinder's foot).
+## Where a post's shape stands on the ground (its cylinder's or box's foot).
 static func _foot(cs: CollisionShape3D) -> Vector3:
-	var h := (cs.shape as CylinderShape3D).height if cs.shape is CylinderShape3D else 0.0
-	return cs.position - Vector3(0.0, h * 0.5, 0.0)
+	return cs.position - Vector3(0.0, _height(cs.shape) * 0.5, 0.0)
+
+
+static func _height(s: Shape3D) -> float:
+	if s is CylinderShape3D:
+		return (s as CylinderShape3D).height
+	if s is BoxShape3D:
+		return (s as BoxShape3D).size.y
+	return 0.0
 
 
 ## The look ahead, for a car moving at speed: anything marked that its box
 ## will be touching next step is knocked over now.
 static func check(car: RigidBody3D, delta: float) -> void:
 	var v := car.linear_velocity
-	if v.length_squared() < (MIN_KMH / 3.6) * (MIN_KMH / 3.6):
+	var low := CART_KMH if car.get("driver") != null else MIN_KMH
+	if v.length_squared() < (low / 3.6) * (low / 3.6):
 		return
 	var box: BoxShape3D = car.get_meta("breakaway_box") if car.has_meta("breakaway_box") else _box_for(car)
 	if box == null:
@@ -179,9 +200,11 @@ static func check(car: RigidBody3D, delta: float) -> void:
 			continue
 		var at := cs.global_position if cs != null else body.global_position
 		# Only a car coming at it fast enough: not one sliding past slowly.
+		var k := str(cs.get_meta("breakaway", body.get_meta("breakaway")) if cs != null else body.get_meta("breakaway"))
+		var least := float((KINDS.get(k, KINDS["post"]) as Dictionary).get("min_kmh", MIN_KMH))
 		var to := at - car.global_position
 		to.y = 0.0
-		if to.length() > 0.01 and v.dot(to.normalized()) < MIN_KMH / 3.6 * 0.7:
+		if to.length() > 0.01 and v.dot(to.normalized()) < least / 3.6 * 0.7:
 			continue
 		knock(car, body, cs)
 
@@ -246,7 +269,7 @@ static func knock(car: RigidBody3D, body: StaticBody3D, cs: CollisionShape3D) ->
 	else:
 		cs.disabled = true
 		var s := cs.shape
-		height = (s as CylinderShape3D).height if s is CylinderShape3D else 2.0
+		height = _height(s) if _height(s) > 0.0 else 2.0
 		var foot_local := cs.position - Vector3(0.0, height * 0.5, 0.0)
 		note_down(prop_id(kind, foot_local))
 		foot = root.global_transform * foot_local if root != null else cs.global_position
@@ -275,10 +298,12 @@ static func knock(car: RigidBody3D, body: StaticBody3D, cs: CollisionShape3D) ->
 	if debris == null or root == null:
 		return
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.3, height, 0.3)
+	shape.size = (cs.shape as BoxShape3D).size if cs != null and cs.shape is BoxShape3D else Vector3(0.3, height, 0.3)
 	var dcs := CollisionShape3D.new()
 	dcs.shape = shape
 	dcs.position.y = height * 0.5
+	if cs != null:
+		dcs.basis = cs.basis.orthonormalized() # a cart's box turned as it stood
 	debris.add_child(dcs)
 	debris.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	debris.center_of_mass = Vector3(0.0, height * 0.45, 0.0)
@@ -286,8 +311,17 @@ static func knock(car: RigidBody3D, body: StaticBody3D, cs: CollisionShape3D) ->
 	debris.global_position = foot + Vector3.UP * 0.05
 	# Off its foot the way the car was going, tipping over that way.
 	var dir := flat.normalized() if flat.length() > 0.1 else -car.global_basis.z
-	debris.linear_velocity = dir * flat.length() * 0.45 + Vector3.UP * 1.2
-	debris.angular_velocity = Vector3.UP.cross(dir) * clampf(flat.length() / height, 1.0, 4.0)
+	if spec.get("fling", false):
+		# Light and hollow: off ahead of the bumper faster than the car,
+		# up in the air and tumbling, a little off to the side it was hit.
+		var off := (foot - car.global_position)
+		off.y = 0.0
+		var aside := car.global_basis.x * signf(off.dot(car.global_basis.x)) * 0.25
+		debris.linear_velocity = (dir + aside).normalized() * flat.length() * 1.15 + Vector3.UP * (1.5 + flat.length() * 0.3)
+		debris.angular_velocity = Vector3.UP.cross(dir) * clampf(flat.length() * 1.2, 3.0, 14.0) + Vector3.UP * randf_range(-4.0, 4.0)
+	else:
+		debris.linear_velocity = dir * flat.length() * 0.45 + Vector3.UP * 1.2
+		debris.angular_velocity = Vector3.UP.cross(dir) * clampf(flat.length() / height, 1.0, 4.0)
 	debris.get_tree().create_timer(DEBRIS_SECONDS).timeout.connect(debris.queue_free)
 
 

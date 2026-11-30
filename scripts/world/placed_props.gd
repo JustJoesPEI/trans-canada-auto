@@ -24,6 +24,9 @@ const KINDS := ["bench", "picnic_table", "waste_basket", "post_box", "fire_hydra
 	"cannon", "cow_statue", "bronze_statue", "judges_stand", "gangway_tower",
 	"waste_carts", "compost_cart", "patio_set", "patio_table", "soccer_goal", "basketball_hoop", "tennis_net",
 	"headstone", "headstone_dark", "marble_tablet", "iron_arch", "swan_lamp", "sandwich_board", "flowers", "pallet_stack", "sailboat", "motorboat", "lobster_boat", "lobster_traps", "stratford_sign", "red_portal"]
+## Kinds a car knocks over (Breakaway's kind for each): their shapes go in
+## a body of their own per kind.
+const BREAKAWAY := {"waste_carts": "black_cart", "compost_cart": "green_cart"}
 ## Props are drawn this close (metres); further off they're specks.
 const DRAW_DISTANCE := 220.0
 ## A car wash is building-sized: drawn as far as the full-detail chunks it's
@@ -185,6 +188,17 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 	body.name = "PlacedProps"
 	body.collision_layer = Layers.SOLID
 	body.collision_mask = 0
+	var loose: Dictionary = {} ## Breakaway kind -> its own StaticBody3D
+	var body_for := func(kind: String) -> StaticBody3D:
+		if not BREAKAWAY.has(kind):
+			return body
+		var bk: String = BREAKAWAY[kind]
+		if not loose.has(bk):
+			var b := StaticBody3D.new()
+			b.name = "PlacedProps_" + bk
+			b.collision_mask = 0
+			loose[bk] = b
+		return loose[bk]
 	for kind: String in extra:
 		if not _meshes.has(kind):
 			continue
@@ -198,7 +212,7 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 					var cs := CollisionShape3D.new()
 					cs.shape = sh[0]
 					cs.transform = Transform3D(xf.basis.orthonormalized(), xf * (sh[1] as Vector3))
-					body.add_child(cs)
+					(body_for.call(kind) as StaticBody3D).add_child(cs)
 	for p in props.chunk.points:
 		if not p.type.begins_with("prop="):
 			continue
@@ -216,9 +230,11 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 			var cs := CollisionShape3D.new()
 			cs.shape = sh[0]
 			cs.transform = Transform3D(xf.basis, xf * (sh[1] as Vector3))
-			body.add_child(cs)
+			(body_for.call(kind) as StaticBody3D).add_child(cs)
 	if by_kind.is_empty():
 		body.free()
+		for b: StaticBody3D in loose.values():
+			b.free()
 		return
 	for kind: String in by_kind:
 		var reach := float(_reach.get(kind, DRAW_DISTANCE))
@@ -227,6 +243,10 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 		ShadowProxy.add(root, "Placed_" + kind, _meshes[kind], by_kind[kind], reach, _shadows[kind],
 			reach if big else ShadowProxy.DISTANCE)
 	root.add_child(body)
+	# After the MultiMeshes: one knocked over earlier is built down again.
+	for bk: String in loose:
+		Breakaway.mark_shapes(loose[bk], bk, root)
+		root.add_child(loose[bk])
 
 
 # --- meshes (front faces -Z, standing on y = 0) ---------------------------------------------
@@ -1284,10 +1304,11 @@ static func _yard_and_park_props() -> void:
 	_shape("swan_lamp", Vector3(0.1, 1.9, 0.1), 1.9)
 
 
-## Waste Watch at the end of the driveway on a black-cart week: the black
-## cart, lid shut, handles to the back, and the recycling beside it in two
-## translucent blue bags (there's no blue cart on PEI: IWMC kept the bags).
-## `compost` is the other week: the green cart on its own.
+## Waste Watch at the end of the driveway: the black cart (waste) or, with
+## `compost`, the green one, lid shut, handles to the back. Pickup is
+## weekly and alternates, so a whole neighbourhood has the same colour out
+## (TownDressing._cart_week): drive across town and the street goes from
+## black to green. A car knocks one flying (Breakaway "cart").
 static func _waste_carts(compost := false) -> ArrayMesh:
 	var kit := _kit()
 	_col(kit, Color(0.18, 0.42, 0.2) if compost else Color(0.07, 0.07, 0.08))
@@ -1297,14 +1318,6 @@ static func _waste_carts(compost := false) -> ArrayMesh:
 	_col(kit, Color(0.05, 0.05, 0.05))
 	for sx: float in [-0.25, 0.25]:
 		_box(kit, Vector3(sx - 0.04, 0.0, 0.22), Vector3(sx + 0.04, 0.16, 0.38))
-	if not compost:
-		_col(kit, Color(0.3, 0.52, 0.85))
-		for b: Array in [[Vector3(0.72, 0.0, -0.05), 0.3], [Vector3(1.2, 0.0, 0.1), 0.26]]:
-			var c: Vector3 = b[0]
-			var r: float = b[1]
-			var start := kit.verts.size()
-			StreetProps._lathe(kit, [[0.0, 0.0], [r, 0.0], [r * 1.1, r * 1.0], [r * 0.8, r * 1.8], [0.06, r * 2.1], [0.0, r * 2.3]], 7)
-			_shift(kit, start, c)
 	return _commit(kit, 0.6)
 
 

@@ -44,7 +44,7 @@ var paint := MeshKit.new()
 var docks := MeshKit.new()
 var dock_faces := PackedVector3Array()
 
-static var _hoods: Array = [] ## [centre (ground), radius, yards profile]
+static var _hoods: Array = [] ## [centre (ground), radius, yards profile, name]
 static var _hoods_ready := false
 static var _hoods_lock := Mutex.new()
 
@@ -473,7 +473,7 @@ static func _load_hoods(data: StreetData) -> void:
 			if not (h is Dictionary) or not (h as Dictionary).has("yards"):
 				continue
 			var at: Array = h["centre"]
-			_hoods.append([proj.to_ground(float(at[1]), float(at[0])), float(h.get("radius_m", 500.0)), h["yards"]])
+			_hoods.append([proj.to_ground(float(at[1]), float(at[0])), float(h.get("radius_m", 500.0)), h["yards"], k])
 		_hoods_ready = true
 	_hoods_lock.unlock()
 
@@ -493,6 +493,27 @@ func _profile_at(p: Vector2) -> Dictionary:
 			best_d = d
 			best = h[2]
 	return best
+
+
+## True if the house at p has its green cart out, false for the black one.
+## Pickup alternates weekly, a neighbourhood at a time, so a whole
+## neighbourhood (map_config "neighbourhoods", the nearest centre in
+## reach) is on the same week; downtown is one, and anywhere outside them
+## goes by the 700 m square it's in. Half the town's one colour, half the
+## other, and the colour changes as you drive between them.
+func _cart_week(p: Vector2) -> bool:
+	_load_hoods(props.data)
+	var key := "%d,%d" % [floori(p.x / 700.0), floori(p.y / 700.0)]
+	if p.length() < float(props.data.config.get("heritage_district_m", 900.0)):
+		key = "downtown"
+	else:
+		var best_d := INF
+		for h: Array in _hoods:
+			var d := p.distance_to(h[0])
+			if d < float(h[1]) and d < best_d:
+				best_d = d
+				key = h[3]
+	return hash("cart week " + key) % 2 == 0
 
 
 ## A house the way BuildingGenerator tells one: tagged as one, or an
@@ -594,9 +615,7 @@ func _yard(b: StreetData.Building, c: Vector2, prof: Dictionary) -> void:
 	if rng.randf() < float(prof.get("carts", 0.0)):
 		var p: Vector2 = at.call(drive_t + drive * 1.4, lot + 0.5)
 		if _clear(p, 0.4):
-			# A whole street is on the same week: black cart and blue bags,
-			# or the green cart.
-			_put("compost_cart" if hash(e.name + str(e.highway)) % 2 == 0 else "waste_carts", p, -n)
+			_put("compost_cart" if _cart_week(p) else "waste_carts", p, -n)
 	if walk <= 0.0 and front_depth >= 1.5 and rng.randf() < float(prof.get("mailbox_post", 0.0)):
 		var p: Vector2 = at.call(drive_t - drive * 1.6, lot - 0.4)
 		if not props._on_road(p, 0.3) and not _near_building(p, 0.5):
