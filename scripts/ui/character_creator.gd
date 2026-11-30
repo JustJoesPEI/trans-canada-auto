@@ -207,7 +207,7 @@ func _refresh() -> void:
 
 	_section("Body")
 	var body_i := maxi(0, PeopleKit.BODIES.find(str(look.get("body", "man"))))
-	_choice("Body", "body", PlayerLook.BODIES, body_i, func(i: int) -> void: look["body"] = PeopleKit.BODIES[i], true)
+	_choice("Body", "body", PlayerLook.BODIES, mini(body_i, PlayerLook.BODIES.size() - 1), func(i: int) -> void: look["body"] = PeopleKit.BODIES[i], true)
 	_swatches("Skin", "skin", PlayerLook.SKINS, look["skin"], func(c: Color) -> void: look["skin"] = c)
 	var cm := func(v: float) -> String: return "%d cm" % roundi(v * 100.0)
 	var set_height := func(v: float) -> void:
@@ -333,9 +333,10 @@ func _kind(slot: String) -> void:
 func _print_choice(title: String, key: String, g: Dictionary, field: String) -> void:
 	var names: Array = ["None"]
 	var ids: Array = [""]
-	for id: String in Outfit.PRINTS:
-		ids.append(id)
-		names.append(Outfit.PRINTS[id])
+	for d: Dictionary in [Outfit.PRINTS, Outfit.EXTRA_PRINTS]:
+		for id: String in d:
+			ids.append(id)
+			names.append(d[id])
 	_choice(title, key, names, maxi(0, ids.find(str(g.get(field, "")))), func(i: int) -> void: g[field] = ids[i])
 
 

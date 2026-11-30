@@ -159,8 +159,68 @@ def iwwb_patch(t, d):
     big(t, "IWWB", "anton", 64, GOLD, y0 + h * 0.74, w * 0.5, tracking=0.08)
 
 
-# In tile order; must match UNIFORM_PRINTS in scripts/characters/outfit.gd.
-PRINTS = [police_back, fip_back, cps_patch, fip_patch, iwwb_back, paramedic_back, ibbb_patch, iwwb_patch]
+# Everyday prints on the free tiles (Outfit.EXTRA_PRINTS): the Island's
+# work and weekend clothes, made-up names only, aimed up (docs/voice.md).
+CREAM = (244, 236, 216, 255)
+CLAY = (176, 64, 38, 255)
+INK = (22, 24, 28, 255)
+HI_ORANGE = (240, 120, 30, 255)
+
+
+def doctor_list(t, d):
+    """A T-shirt: still on the list for a family doctor, and the number."""
+    big(t, "STILL ON", "anton", 120, CREAM, T * 0.3, T * 0.9, tracking=0.04)
+    big(t, "THE LIST", "anton", 120, CREAM, T * 0.55, T * 0.9, tracking=0.04)
+    big(t, "FAMILY DOCTOR WAITLIST  #4,127", "bebas", 40, CLAY, T * 0.78, T * 0.9, tracking=0.06)
+
+
+def rent_once(t, d):
+    """A T-shirt: rent was $650 once."""
+    big(t, "RENT WAS", "bebas", 96, CREAM, T * 0.28, T * 0.8, tracking=0.08)
+    big(t, "$650", "anton", 190, CLAY, T * 0.56, T * 0.9, tracking=0.02)
+    big(t, "ONCE", "bebas", 96, CREAM, T * 0.82, T * 0.6, tracking=0.12)
+
+
+def public_works(t, d):
+    """Across the back of a city crew's hi-vis vest."""
+    big(t, "CHARLATOWN", "bebas", 62, INK, T * 0.24, T * 0.9, tracking=0.12)
+    big(t, "PUBLIC WORKS", "anton", 104, INK, T * 0.5, T * 0.96, tracking=0.03)
+    big(t, "POTHOLE DIVISION", "bebas", 56, INK, T * 0.76, T * 0.9, tracking=0.1)
+
+
+def minor_hockey(t, d):
+    """A hockey jersey's crest: Charlatown Minor Hockey, the 50/50 draw."""
+    c, r = T / 2, T * 0.46
+    d.ellipse((c - r, c - r, c + r, c + r), fill=CREAM)
+    r2 = r - 10
+    d.ellipse((c - r2, c - r2, c + r2, c + r2), fill=NAVY)
+    big(t, "CHARLATOWN", "bebas", 56, CREAM, c - r * 0.42, r * 1.5, tracking=0.1)
+    big(t, "MINOR", "anton", 104, CREAM, c + r * 0.02, r * 1.5, tracking=0.04)
+    big(t, "HOCKEY", "anton", 66, GOLD, c + r * 0.4, r * 1.4, tracking=0.06)
+    big(t, "50/50 SATURDAY", "bebas", 34, CREAM, c + r * 0.7, r * 1.1, tracking=0.08)
+
+
+def mussel_co(t, d):
+    """A fishing jacket's back: a mussel co-op that is mostly the weather."""
+    import math
+    c = T / 2
+    pts = [(c + math.cos(a) * T * 0.17, T * 0.3 + math.sin(a) * T * 0.09) for a in [math.pi * i / 12 for i in range(25)]]
+    d.polygon(pts, fill=INK)
+    big(t, "TWO-TIDE", "anton", 96, INK, T * 0.56, T * 0.9, tracking=0.04)
+    big(t, "MUSSEL CO.", "bebas", 70, INK, T * 0.75, T * 0.9, tracking=0.1)
+    big(t, "ROPE-GROWN. WEATHER PERMITTING.", "bebas", 30, INK, T * 0.9, T * 0.94, tracking=0.04)
+
+
+def spuddash(t, d):
+    """A courier's polo: the SpudDash app's logo, small on the chest."""
+    big(t, "SpudDash", "anton", 120, HI_ORANGE, T * 0.44, T * 0.94, tracking=0.0)
+    big(t, "COURIER", "bebas", 58, CREAM, T * 0.72, T * 0.7, tracking=0.2)
+
+
+# In tile order; must match UNIFORM_PRINTS and then EXTRA_PRINTS in
+# scripts/characters/outfit.gd.
+PRINTS = [police_back, fip_back, cps_patch, fip_patch, iwwb_back, paramedic_back, ibbb_patch, iwwb_patch,
+          doctor_list, rent_once, public_works, minor_hockey, mussel_co, spuddash]
 
 
 def main():

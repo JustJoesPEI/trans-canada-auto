@@ -246,6 +246,8 @@ func board(p: Pedestrian) -> void:
 func _on_crash(impact: float) -> void:
 	if rider == null or impact < 4.0:
 		return
+	if is_instance_valid(rider) and rider.model != null:
+		rider.model.react("shocked", 1.5, "angry")
 	_crashes += 1
 	rider.say(PedestrianLines.pick(rider.rng, PedestrianLines.RIDE_CRASH), 3.0)
 
@@ -280,6 +282,8 @@ func _riding(delta: float) -> void:
 	if speed > 22.0 and _ride_t - _fast_said > 8.0:
 		_fast_said = _ride_t
 		_fast += 1
+		if rider.model != null:
+			rider.model.react("worried", 4.0)
 		rider.say(PedestrianLines.pick(rider.rng, PedestrianLines.RIDE_FAST), 3.0)
 	elif not _slow_said and _ride_t > _expected * 1.4:
 		_slow_said = true

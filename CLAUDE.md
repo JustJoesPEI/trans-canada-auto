@@ -68,7 +68,9 @@ police, the paramedics and the hose) with `tools/action_studio.gd`. The
 front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
 checks no triangle, in any LOD, joins a door to the body (it'd stretch into
 a spike when the door opens), and `car_studio.gd -- --doors=1 --lod=4` shows
-them open at Low's level of detail. After
+them open at Low's level of detail. `car_studio.gd -- --occupant=3,smirk` seats a
+traffic driver (`TrafficOccupants`) with a face, for checking people in
+cars. After
 changing a fleet's livery or the car bodies (panels, seams, arches),
 `tools/livery_check.gd` checks every word, crest and unit number sits on
 its own panel, clear of the wheel arches and seams, on the paint.

@@ -59,11 +59,18 @@ shot it; full of what the brochure leaves out.
    smirk, worried, angry, shocked, unimpressed). Drawn one way on
    everyone, which is the brand: dark eyes shaped by the lids, brows that
    carry the mood, the nose one painted hook, mouths as shapes. People
-   mean their faces: nobody mugs at the camera (rule 3). **Lots of
-   diversity** (Joe, 2026-11-30): eight bodies (men and women, older,
-   teens, bigger builds), every skin tone, seven hair styles, beards,
-   moustaches, glasses, every garment and uniform, at most 5,000
-   triangles a person. Modelled as a kit in a Blender script like the
+   mean their faces: nobody mugs at the camera (rule 3). **Our own
+   silhouette** (2026-11-30): heads a touch big (5%) and hands and feet a
+   touch big, chunky hands with the fingers in two pairs, a square
+   shoulder line, faces drawn bold enough to read from the street. **Lots
+   of diversity** (Joe, 2026-11-30): ten bodies (men and women, older
+   ones stooping a little and greying at the temples, teens, bigger
+   builds, children), every skin tone, nine hair styles cut into locks
+   (a mullet and a bun among them), beards, moustaches, glasses, every
+   garment and uniform and the Island's work clothes (polo, hockey
+   jersey, hi-vis, scrubs, a fishing slicker, work and rubber boots),
+   and what people carry (a coffee, a phone, groceries, a hockey bag, a
+   stroller), at most 5,000 triangles a person. Modelled as a kit in a Blender script like the
    cars (`tools/blender/people_kit.py`, docs/models.md), never a bought
    pack. (This replaces the 2026-11-29 pick of faceted, flat-shaded
    people.)
@@ -256,8 +263,9 @@ AI) doing the pass to look for on the tour.
 | Cars at real size against each other (compare them side-on, one camera, before calling a car done) | "The Civic maybe too small" beside the Bucko and the Halfton: scaled up 5% | the studios (the three side by side) |
 | Cars of one maker and era share one script and one front (the Bucko is the Halfton with a hardtop, `halfton_body.py --bucko`), sized from the real specs (Bronco 104.7 in wheelbase, F-150 short bed 116.8 in) | "The Ford truck we built is far better than the Bucko"; the Bucko "is basically the Ford half-ton with a cab" | the studios (the trucks side by side) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
-| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show (one exception Joe made: SMAA on Low, about 14 MB at 1080p, "fair" for every edge calmed, Nov 2026) | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
+| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show (two exceptions Joe made: SMAA on Low, about 14 MB at 1080p, "fair" for every edge calmed, Nov 2026; drivers in the traffic cars, about 4 MB on Low, so the cars going by aren't empty, approved 2026-11-30) | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 | Thin lines never break into crawling dashes far off: road paint is drawn at least 1.5 pixels thick and faded toward the asphalt by as much (`MeshKit.paint_quad`, `road_paint.gdshader`); panel gaps on vehicles are drawn with `MeshKit.seam_quad` and fade into the paint under a pixel and a half (`car_seam.gdshaderinc`); shader detail finer than a pixel (the potato field's plants) goes to its average first; Low's shadows are hard-edged, never a stipple; overhead wires the same as the paint (`wire.gdshader`); car shine is filtered where the body turns faster than a pixel; window casings and sidewalk joints fade with distance; Low smooths edges with SMAA | Lot lines, car panel gaps, shadow edges and the potato fields on Low at 60% sparkled and "hurt the eyes" (2026-11-29) | `tools/flicker.py` on Low at 60% (CLAUDE.md, "Looking at a change"), before and after |
+| Waste carts at the end of the driveway are black (waste) or green (compost), out at most houses, never blue and no blue bags; a whole neighbourhood has the same colour out (`TownDressing._cart_week`), and a car knocks them flying without stopping (Breakaway "black_cart", "green_cart") | Joe (2026-11-30): PEI bins are black or green and always out; pickup alternates, so neighbourhoods of all-black or all-green show the weeks changing | `tools/breakaway_check.gd`; the tour |
 
 ## Tried with Joe
 

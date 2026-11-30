@@ -46,6 +46,8 @@ var lift_check := 0.0
 var state := State.DRIVE
 var follower: RoadFollower = null
 var car: Car = null
+## Who's sitting behind the wheel (TrafficOccupants), while there's a car.
+var occupant: HumanoidModel = null
 var pilot: CarAutopilot = null
 var bystander: TrafficBystander = null
 ## Seconds its real car has driven calmly along its line with nothing near

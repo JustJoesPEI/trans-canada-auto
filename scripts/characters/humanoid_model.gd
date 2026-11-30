@@ -42,6 +42,9 @@ var armour_plates := 0
 ## The painted faces (tools/make_faces.py, in its order).
 const EXPRESSIONS := ["neutral", "smile", "laugh", "smirk", "worried", "angry", "shocked", "unimpressed"]
 var expression := "neutral"
+## The face they go back to after a reaction (react()).
+var rest_face := "neutral"
+var _react_id := 0
 ## Splats are kept in the mesh's rest frame: a kit mesh is 1.75 m tall
 ## whatever the person's height, so they're scaled by this (BodyPaint).
 var rest_scale := 1.0
@@ -203,7 +206,7 @@ func set_appearance(appearance: Dictionary) -> void:
 	hair_style = appearance.get("hair_style", hair_style)
 	hat = appearance.get("hat", hat)
 	outfit = appearance.get("outfit", outfit)
-	for key: String in ["sideburns", "shades", "body", "facial_hair", "glasses"]:
+	for key: String in ["sideburns", "shades", "body", "facial_hair", "glasses", "carry"]:
 		if appearance.has(key):
 			face_extras[key] = appearance[key]
 	if appearance.has("body"):
@@ -216,6 +219,22 @@ func set_expression(name: String) -> void:
 	expression = name
 	if mesh_instance != null and mesh_instance.mesh != null:
 		mesh_instance.set_instance_shader_parameter("face_expr", float(EXPRESSIONS.find(name)) if name != "none" else -1.0)
+
+
+## A face for `secs`, then back to rest_face (without the model's own
+## processing: it works on a driver posed and held in a car).
+func react(face: String, secs: float, then := "") -> void:
+	set_expression(face)
+	_react_id += 1
+	var id := _react_id
+	if not is_inside_tree():
+		return
+	get_tree().create_timer(secs, false).timeout.connect(func() -> void:
+		if is_instance_valid(self) and _react_id == id:
+			if then != "":
+				react(then, secs * 2.0)
+			else:
+				set_expression(rest_face))
 
 
 ## Change clothes. Works before or after the person is in the scene: the
@@ -445,6 +464,7 @@ func _process(delta: float) -> void:
 		var out := 0.03 + 0.05 * run - maxf(0.0, other) * 0.04 * moving
 		_rot(arm, Vector3(arm_x, 0.0, -out if side == 0 else out))
 		_rot(arm + 1, Vector3(0.12 + moving * 0.18 + run * 1.25 + maxf(0.0, other) * 0.3 * moving, 0.0, 0.0))
+		_carry_arm(side, arm, arm_x, out)
 
 	# Hips. The right leg is in mid-stance at phase 0 and the left at PI.
 	# Bob: highest over the planted foot walking, in the air running, with a
@@ -471,6 +491,9 @@ func _process(delta: float) -> void:
 	var aim_tilt := _aim_pitch * 0.3 * _aim_t
 	_step_hits(delta)
 	var fl := _flinch
+	# Older bodies stoop a little at the shoulders, the head up to look ahead.
+	var stoop := 0.12 if str(face_extras.get("body", "")).begins_with("older") else 0.0
+	lean += stoop
 	_rot(BodyBuilder.SPINE, Vector3(-lean * 0.5 + breathe + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - _hip_yaw * 0.6, -hip_drop * 0.75 + fl.y * 0.5))
 	_rot(BodyBuilder.CHEST, Vector3(-lean * 0.5 + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - _hip_yaw * 0.4, -hip_drop * 0.25 + fl.y * 0.5))
 	skeleton.set_bone_pose_scale(BodyBuilder.CHEST, Vector3(1.0 + breathe, 1.0 + breathe, 1.0 + breathe * 2.0))
@@ -500,6 +523,29 @@ func _hands_up_pose(delta: float) -> void:
 			skeleton.set_bone_pose_rotation(arm, skeleton.get_bone_pose_rotation(arm).slerp(up_q, e))
 			skeleton.set_bone_pose_rotation(arm + 1, skeleton.get_bone_pose_rotation(arm + 1).slerp(Quaternion.from_euler(Vector3(0.35, 0.0, 0.0)), e))
 			skeleton.set_bone_pose_rotation(arm + 2, skeleton.get_bone_pose_rotation(arm + 2).slerp(Quaternion.IDENTITY, e))
+
+
+## The arm holding what they carry (PeopleKit.CARRY, the look's "carry"):
+## a coffee or a phone held up in front in the right hand, a grocery bag
+## hanging from the left with less swing, the left hand on the hockey
+## bag's strap at the shoulder, both hands on a stroller's handle.
+func _carry_arm(side: int, arm: int, arm_x: float, out: float) -> void:
+	match str(face_extras.get("carry", "")):
+		"coffee", "phone":
+			if side == 1:
+				_rot(arm, Vector3(0.12 + arm_x * 0.2, 0.0, out))
+				_rot(arm + 1, Vector3(1.45 if str(face_extras["carry"]) == "coffee" else 1.25, 0.0, 0.0))
+		"bag":
+			if side == 0:
+				_rot(arm, Vector3(arm_x * 0.35, 0.0, -out - 0.08))
+				_rot(arm + 1, Vector3(0.05, 0.0, 0.0))
+		"hockey":
+			if side == 0:
+				_rot(arm, Vector3(0.3, 0.0, -0.12))
+				_rot(arm + 1, Vector3(2.1, 0.0, 0.0))
+		"stroller":
+			_rot(arm, Vector3(0.55, 0.0, -0.02 if side == 0 else 0.02))
+			_rot(arm + 1, Vector3(0.5, 0.0, 0.0))
 
 
 ## Arms: blend from the walk's swing (or the seated pose) into holding a

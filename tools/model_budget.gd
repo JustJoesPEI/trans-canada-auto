@@ -174,6 +174,14 @@ func _run() -> void:
 		bp.add_splat(person.global_transform * Vector3(sin(i) * 0.2, 0.4 + i * 0.07, -0.2), PaintWeapons.COLOURS[i % 12])
 	_report("person (painted)", "person", _measure(person))
 	person.free()
+	# The same pushing a stroller, the biggest thing anyone carries.
+	var pushing := HumanoidModel.new()
+	pushing.set_appearance({"body": "big_man", "hair_style": PeopleKit.HAIR.find("long"), "facial_hair": "both", "glasses": true,
+		"carry": "stroller", "outfit": {"hat": {"kind": "toque", "color": Color(0.5, 0.12, 0.12)}, "top": {"kind": "puffer", "color": Color(0.1, 0.1, 0.12)},
+			"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "boots", "color": Color(0.42, 0.29, 0.17)}}})
+	root.add_child(pushing)
+	_report("person (with a stroller)", "person", _measure(pushing))
+	pushing.free()
 	# The officers in uniform (vest, duty belt, forage cap: the most a person wears).
 	for which: String in ["city", "fip"]:
 		var officer := Officer.make_model(which, 0)

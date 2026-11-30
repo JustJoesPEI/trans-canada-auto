@@ -466,7 +466,8 @@ func _show_face() -> void:
 	if state == State.CHAT:
 		face = _chat_face
 	elif state == State.RIDE or state == State.BOARD:
-		face = "neutral"
+		face = "smile" # a ride, and nobody had to call a cab
+	model.rest_face = face
 	model.set_expression(face)
 
 

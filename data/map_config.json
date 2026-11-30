@@ -374,7 +374,7 @@
         "trampoline": 0.08,
         "fire_pit": 0.15,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1940s-60s Capes on small lots under mature maples (map_config). Older lots, so more front hedges and the old black wall mailboxes left by the door after the 2015 switch to community mailboxes. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593 (guess)"
       }
@@ -437,7 +437,7 @@
         "trampoline": 0.12,
         "fire_pit": 0.2,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1960s-70s bungalows and ranchers on big lawns, low (median LiDAR top 5.6 m, 23% two-storey). Pine Drive photo: ranchers, open lawns, big spruce and birch, no front fences. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: (photo)"
       }
@@ -497,7 +497,7 @@
         "trampoline": 0.2,
         "fire_pit": 0.3,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.03,
         "_comment": "Mix of 1970s-90s split-levels and 2005-2025 subdivisions with young trees. Newer streets are family streets: more trampolines, portable hoops, back decks, few front hedges. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards (guess)"
       }
@@ -557,7 +557,7 @@
         "trampoline": 0.12,
         "fire_pit": 0.25,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1970s bungalows (Westcomb Crescent 1976-77, Parkwood Crescent 1972 per listings); low (LiDAR top 4.7-5.5 m). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed  (guess)"
       }
@@ -618,7 +618,7 @@
         "trampoline": 0.18,
         "fire_pit": 0.3,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.05,
         "_comment": "Stratford has had community mailboxes since Oct 2015 (CBC). Waterfront town, more boats on trailers. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed with whi (guess)"
       }
@@ -668,7 +668,7 @@
         "trampoline": 0.05,
         "fire_pit": 0.15,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "Old well-off west end: deep lots, verandas, mature trees; front hedges and white picket fences common, painted picket fences in heritage colours occur (red picket fence by a Victorian house on Gerald Street, CBC 2016 'charlottetown_community_mailboxes_canada_post_1_36_2/3'). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_d (photo)"
       }
@@ -728,7 +728,7 @@
         "trampoline": 0.1,
         "fire_pit": 0.2,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1950s-70s Capes and bungalows on modest lots (map_config); like Parkdale. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed with white trim (Fiona 'pei_charlot (guess)"
       }
@@ -787,7 +787,7 @@
         "trampoline": 0.12,
         "fire_pit": 0.25,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.02,
         "_comment": "1960s-70s bungalows with carports (map_config); Trainor Street photo: brick-front bungalow, open lawn, no fence, spruce on the lot line. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board p (photo)"
       }
@@ -834,7 +834,7 @@
         "trampoline": 0.18,
         "fire_pit": 0.35,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.04,
         "_comment": "1980s-2000s, bigger lots by the North River: more open back yards (no fence) and fire pits. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed with white trim ( (guess)"
       }
@@ -891,7 +891,7 @@
         "trampoline": 0.22,
         "fire_pit": 0.3,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1990s-2010s family subdivisions with attached garages (map_config). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed with white trim (Fiona 'pei_charlottetown (guess)"
       }
@@ -940,7 +940,7 @@
         "trampoline": 0.2,
         "fire_pit": 0.3,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "Big footprints (median 182 m2), 19 detached garages mapped in 174 houses, 26% two-storey; Ash Drive photo next door. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a r (photo)"
       }
@@ -998,7 +998,7 @@
         "trampoline": 0.15,
         "fire_pit": 0.3,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.03,
         "_comment": "Small low houses (median 135 m2, LiDAR top 4.9 m); 25 Friar Drive built 2000; a 66-lot mini-home neighbourhood rezoned on Friar Drive/Norwood Road (CBC 2021); 'Norwood Estates'. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back  (text)"
       }
@@ -1047,7 +1047,7 @@
         "trampoline": 0.12,
         "fire_pit": 0.25,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "Shamrock, Heather, Lilac: 1970s-style low-slope bungalows and split-levels (53% low or flat roofs by LiDAR). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed  (guess)"
       }
@@ -1098,7 +1098,7 @@
         "trampoline": 0.08,
         "fire_pit": 0.25,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "'Executive Brighton Waterfront' listing (Queen Elizabeth Drive); 'mature trees line newer developments along Queen Elizabeth, Edinburgh, Inkerman and Prince Charles drives' (neighbourhood write-up). Large footprints (median 200 m2). More hedges and planting than the suburbs. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_d (text)"
       }
@@ -1148,7 +1148,7 @@
         "trampoline": 0.1,
         "fire_pit": 0.2,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "1960s-80s two-storeys and split-levels (40% two-storey by LiDAR, median 184 m2) between North River Road and the river, Colonel Gray school district. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-tr (guess)"
       }
@@ -1194,7 +1194,7 @@
         "trampoline": 0.22,
         "fire_pit": 0.3,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.03,
         "_comment": "'4 bedroom split entry home in the sought after area of West Royalty' (12 Bramwell St listing); LiDAR: one-storey split-entries (7% two-storey). Next to West Royalty Elementary: family street. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593 (text)"
       }
@@ -1242,7 +1242,7 @@
         "trampoline": 0.25,
         "fire_pit": 0.35,
         "picnic_table": 0.15,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.05,
         "_comment": "Planned subdivision 'accessed via Upton Rd to Parricus Mead Dr', one home built 2005 (listings); big footprints (median 191 m2), steep roofs (LiDAR flat share 9%). Newest-looking yards in the west end: young trees, sod, no front fences. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungal (text)"
       }
@@ -1292,7 +1292,7 @@
         "trampoline": 0.15,
         "fire_pit": 0.3,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.05,
         "_comment": "13 Avonlea Drive built 1968, 8 Avonlea Drive 1985 (listings); houses on the old St Peters Road farm edge, bigger lots. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a (text)"
       }
@@ -1341,7 +1341,7 @@
         "trampoline": 0.12,
         "fire_pit": 0.25,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "Westcomb Crescent houses 1976-77 (five listings), small low bungalows (median 127 m2, LiDAR top 4.9 m); by Andrew's Pond and the Wright's Creek trails. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure- (text)"
       }
@@ -1388,14 +1388,14 @@
         "trampoline": 0.12,
         "fire_pit": 0.3,
         "picnic_table": 0.2,
-        "carts": 0.35,
+        "carts": 0.75,
         "mailbox_post": 0.0,
         "_comment": "109 and 117 Parkwood Crescent: 1972 bungalows (listings); median 118 m2, LiDAR top 4.7 m. Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bungalow 'pei_hurricane_fiona_damage_photos_1_6593377_29'). Back yards: weathered pressure-treated board privacy fence and a red shed with white trim (Fi (text)"
       }
     }
   },
   "yards": {
-    "_comment": "What stands in ordinary houses' yards (scripts/world/town_dressing.gd): a profile for each neighbourhood (its \"yards\" in \"neighbourhoods\"), \"downtown\" (inside heritage_district_m) and \"default\" for the rest. front: weights of what's on the front lot line (none, hedge, picket_fence, chain_link, split_rail, stone_wall, wood_fence), with gaps for the walk and the driveway; back: what's round the back yard (back_height sets its height); shed, trampoline, fire_pit (with two lawn chairs), picnic_table: the share of houses with one; carts: the share with the Waste Watch cart out at the end of the driveway: black with blue recycling bags one week, green compost the next, the week picked per street (there is no blue cart on PEI); mailbox_post: the share with a mailbox on a post at the road, on streets with no sidewalk. From CBC photos and reporting (docs/research), best judgment where nobody wrote about it, until Joe's photos say otherwise. Community mailboxes since October 2015 mean almost no post mailboxes.",
+    "_comment": "What stands in ordinary houses' yards (scripts/world/town_dressing.gd): a profile for each neighbourhood (its \"yards\" in \"neighbourhoods\"), \"downtown\" (inside heritage_district_m) and \"default\" for the rest. front: weights of what's on the front lot line (none, hedge, picket_fence, chain_link, split_rail, stone_wall, wood_fence), with gaps for the walk and the driveway; back: what's round the back yard (back_height sets its height); shed, trampoline, fire_pit (with two lawn chairs), picnic_table: the share of houses with one; carts: the share with the Waste Watch cart out at the end of the driveway (Joe: they're always out): black for waste or green for compost, a whole neighbourhood the same colour, as the weekly pickup alternates by neighbourhood (no blue: there's no blue cart on PEI, and the monthly recycling bags aren't shown); mailbox_post: the share with a mailbox on a post at the road, on streets with no sidewalk. From CBC photos and reporting (docs/research), best judgment where nobody wrote about it, until Joe's photos say otherwise. Community mailboxes since October 2015 mean almost no post mailboxes.",
     "default": {
       "front": {
         "none": 0.8,
@@ -1415,7 +1415,7 @@
       "trampoline": 0.15,
       "fire_pit": 0.25,
       "picnic_table": 0.18,
-      "carts": 0.35,
+      "carts": 0.75,
       "mailbox_post": 0.02,
       "_comment": "Average of the suburban profiles."
     },
@@ -1438,7 +1438,7 @@
       "trampoline": 0.02,
       "fire_pit": 0.08,
       "picnic_table": 0.1,
-      "carts": 0.3,
+      "carts": 0.6,
       "mailbox_post": 0.0,
       "_comment": "Downtown houses sit close to the sidewalk; low picket fences and hedges where there's a front strip (Gerald Street red picket fence photo). Downtown door delivery ended in 2015 too: a carrier 'worked downtown' before the switch (CBC 2015). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bun"
     }

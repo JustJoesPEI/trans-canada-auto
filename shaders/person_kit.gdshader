@@ -46,6 +46,8 @@ const float RIBBED_STRIPES = 5.0;
 const float CHECK = 6.0;
 const float SMOOTH = 7.0;
 const float FACE = 8.0;
+// Older people's hair: greying, most at the temples and over the ears.
+const float GREYING = 9.0;
 
 const float SPOT_FRONT = 1.0;
 const float SPOT_BACK = 2.0;
@@ -77,7 +79,14 @@ vec3 palette(int s) {
 		case 12: return vec3(0.78, 0.8, 0.83); // metal: badges, buckles, snaps
 		case 13: return vec3(0.82, 0.84, 0.86); // reflective silver
 		case 14: return vec3(0.045, 0.045, 0.05); // duty gear
-		default: return vec3(0.22, 0.25, 0.19); // olive drab
+		case 15: return vec3(0.22, 0.25, 0.19); // olive drab
+		// What people carry (people_kit.py, build_carry).
+		case 16: return vec3(0.72, 0.58, 0.4); // a paper grocery bag
+		case 17: return vec3(0.93, 0.91, 0.87); // a takeout cup
+		case 18: return vec3(0.6, 0.11, 0.09); // its lid and sleeve, Tim Hardly's red
+		case 19: return vec3(0.11, 0.13, 0.2); // a hockey bag's canvas
+		case 20: return vec3(0.74, 0.6, 0.38); // a stick's wood
+		default: return vec3(0.18, 0.19, 0.21); // a stroller's frame
 	}
 }
 
@@ -151,6 +160,10 @@ void fragment() {
 	vec2 puv = v_print.xy;
 	float printed = 0.0;
 	bool inside = all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0))) && abs(v_print.z - spot) < 0.02;
+	if (pat == GREYING) {
+		float temples = smoothstep(0.045, 0.075, abs(rest.x)) * (1.0 - smoothstep(1.66, 1.74, rest.y));
+		base = mix(base, vec3(0.74, 0.73, 0.7), 0.22 + 0.55 * temples);
+	}
 	if (pat == FACE) {
 		// The painted face (tools/make_faces.py): masks for ink, white, a
 		// shade of the skin, and the brows in the hair's colour.
@@ -172,6 +185,11 @@ void fragment() {
 			t -= u * 16.0;
 			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.01), vec2(0.99), puv)) / 4.0;
 			vec4 ink = mix(texture(prints, at), texture(uniform_prints, at), u);
+			// Faded out at the print's own edges: further off, the sheet's
+			// smaller mipmaps blend in a little of the next tile there, which
+			// drew a faint box round every print.
+			vec2 edge = smoothstep(vec2(0.0), vec2(0.04), puv) * smoothstep(vec2(0.0), vec2(0.04), vec2(1.0) - puv);
+			ink.a *= edge.x * edge.y;
 			printed = ink.a;
 			// Pale inks print dark on a pale garment, as a shop would.
 			float lum = dot(base, vec3(0.3, 0.59, 0.11));
@@ -183,7 +201,7 @@ void fragment() {
 	}
 
 	// Cloth gets soft folds and (on High) a weave; skin and hair are clean.
-	float cloth = (pat == SMOOTH || pat == FACE) ? 0.0 : 1.0;
+	float cloth = (pat == SMOOTH || pat == FACE || pat == GREYING) ? 0.0 : 1.0;
 	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
 	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;
 	ALBEDO = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
