@@ -10,6 +10,10 @@ extends SceneTree
 ##             other way going straight on, all pulling away on the green:
 ##             the turners wait for the oncoming ones (not cut in as they
 ##             pull off), get round, no collisions
+##   squeeze   a car waiting on a green to turn left across a stream of
+##             oncoming cars, up at the yellow line, and one behind it going
+##             straight on: it gets by on the right, as people do on the
+##             Island, and nobody touches anyone
 ##   merge     a car on a side street joins a main road with a car coming
 ##             along it: gives way, gets on, no collision
 ##   follow    behind a car at 30 then 60 km/h: the gap holds and grows with
@@ -128,7 +132,7 @@ func _run() -> void:
 	_cam.make_current()
 	physics_frame.connect(_track)
 	await _wait(0.5)
-	for test: String in ["signal", "left", "left_busy", "merge", "follow", "box", "siren", "blocked", "spun", "react", "witness", "chase", "heat", "queue", "patrol", "truck", "bus", "tow", "ring", "town", "rails"]:
+	for test: String in ["signal", "left", "left_busy", "squeeze", "merge", "follow", "box", "siren", "blocked", "spun", "react", "witness", "chase", "heat", "queue", "patrol", "truck", "bus", "tow", "ring", "town", "rails"]:
 		if test in only:
 			await call("_%s_test" % test)
 			_hold_clock = -1.0
@@ -480,6 +484,83 @@ func _left_test() -> void:
 	var ok: bool = arrived[0] and not hit and waited > 1.0 and gap_at_entry > 2.5
 	_result("left", ok, "junction %s (%s, left onto %s): waited %.1f s at the line, went with the nearest oncoming car %.1f s off, turned without a collision: %s, arrived: %s" % [
 		nid, inc.edge.name, left.edge.name, waited, gap_at_entry, not hit, arrived[0]])
+	_hold_clock = -1.0
+	await _clear_cars(cars)
+
+
+func _squeeze_test() -> void:
+	var pick := {}
+	for nid: String in _nodes_sorted(_net.signal_nodes):
+		var x := _crossroads(nid, 80.0)
+		if x.is_empty():
+			continue
+		var inc: RoadNetwork.Incident = x[0]
+		var opp: RoadNetwork.Incident = x[1]
+		var left: RoadNetwork.Incident = x[2]
+		if inc.edge.oneway != 0 or opp.edge.oneway != 0 or not _outbound(left) or not _outbound(opp) or opp.edge.length < 170.0:
+			continue
+		pick = {"nid": nid, "x": x}
+		break
+	if pick.is_empty():
+		_result("squeeze", false, "no signalled crossroads with two-way streets to turn left across")
+		return
+	var nid: String = pick["nid"]
+	var inc: RoadNetwork.Incident = pick["x"][0]
+	var opp: RoadNetwork.Incident = pick["x"][1]
+	var left: RoadNetwork.Incident = pick["x"][2]
+	var phase := TrafficSignal.phase_of(inc.dir)
+	for k in 160:
+		if TrafficSignal.lamp_for(phase, k * 0.25 + float(absi(hash("Signals_%s" % nid)) % 30)) == 2:
+			_hold_clock = k * 0.25 + 1.0
+			break
+	await _settle_at(_net.nodes[nid])
+	var cars: Array = []
+	var t_s: Array = _lane_point(nid, inc, 30.0, true)
+	var t_g: Array = _lane_point(nid, left, 40.0, false)
+	var turner := _car("civique", t_s[0], t_s[1])
+	cars.append(turner)
+	var b_s: Array = _lane_point(nid, inc, 42.0, true)
+	var b_g: Array = _lane_point(nid, opp, 60.0, false)
+	var behind := _car("corollary", b_s[0], b_s[1])
+	_focus = behind
+	cars.append(behind)
+	# A steady stream the other way, every 35 m.
+	var d := 30.0
+	while d < minf(opp.edge.length - 10.0, 190.0):
+		var os: Array = _lane_point(nid, opp, d, true)
+		var og: Array = _lane_point(nid, inc, minf(80.0, inc.edge.length - 10.0), false)
+		var o := _car("pony_gt", os[0], os[1])
+		cars.append(o)
+		_ap(o).drive_to(_v3(og[0]))
+		d += 35.0
+	await _wait(0.3)
+	_crashes.clear()
+	_ap(turner).drive_to(_v3(t_g[0]))
+	_ap(behind).drive_to(_v3(b_g[0]))
+	var t0 := _t
+	var by_at := -1.0
+	var hug := 0.0
+	var turner_in := -1.0
+	while _t - t0 < 25.0 and by_at < 0.0:
+		await physics_frame
+		_trace_car("squeeze turner", turner)
+		_trace_car("squeeze behind", behind)
+		var line := _line_of(turner, nid)
+		if turner_in < 0.0 and _front(turner) > line + 1.0:
+			turner_in = _t - t0
+		if absf(turner.speed) < 0.3:
+			var tc: CivilDriving = _ap(turner).civil
+			if tc != null:
+				hug = maxf(hug, tc.lateral)
+		if _front(behind) > _line_of(behind, nid) + 3.0:
+			by_at = _t - t0
+	var hit := false
+	for c: Array in _crashes:
+		if str(c[0]) == behind.name or str(c[0]) == turner.name:
+			hit = true
+	var ok := by_at > 0.0 and not hit and (turner_in < 0.0 or by_at < turner_in)
+	_result("squeeze", ok, "junction %s (%s, %d oncoming): the left turn moved %.2f m to the yellow line; the car behind going on got by on the right at %.1f s (the turner went at %.1f s), collision: %s" % [
+		nid, inc.edge.name, cars.size() - 2, hug, by_at, turner_in, hit])
 	_hold_clock = -1.0
 	await _clear_cars(cars)
 

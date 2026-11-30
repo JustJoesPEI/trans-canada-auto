@@ -154,6 +154,7 @@ private:
 	void steer_lateral(double along, double delta, double v);
 	double room_right(double along) const;
 	double curb_room_at(double along);
+	bool squeeze_by();
 	int64_t limit_index(double along) const;
 	double limit_at(double along) const;
 	void scan(double along, double v);
