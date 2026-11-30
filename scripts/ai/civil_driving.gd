@@ -690,6 +690,7 @@ func _prepare_gd(route: StreetRoute) -> void:
 			"wait": 0.0,
 			"go": false,
 			"amber_go": false,
+			"held_left": false,
 		})
 
 
@@ -1102,7 +1103,22 @@ func _check_junctions(route: StreetRoute, along: float, v: float, users: Array[R
 			JunctionRules.Rule.SIGNAL:
 				var lamp := TrafficSignal.lamp_at(nid, j["phase"])
 				_gap_amber = lamp == 1
-				if lamp == 0 and int(j["turn"]) == Turn.RIGHT and float(j["stopped"]) >= 0.9 and _gap_clear(j, users, false):
+				# A left turn that's sat at the line through the green, the
+				# oncoming never letting up, is still there when it goes to
+				# amber: in real life it's been out in the junction all
+				# along and goes as the light changes. Held: it may clear
+				# on the red, once the whole junction is clear, the cross
+				# traffic too (its green is only an all-red away). Without
+				# it, a steady stream the other way held it a cycle after
+				# cycle (tools/traffic_check.gd "town": 24 s on Queen Street).
+				if lamp == 2:
+					j["held_left"] = false
+				elif lamp == 1 and int(j["turn"]) == Turn.LEFT and float(j["wait"]) > 0.0 and to_line < 3.5:
+					j["held_left"] = true
+				if lamp == 0 and int(j["turn"]) == Turn.LEFT and bool(j["held_left"]) and not bool(j["amber_go"]) and to_line < 3.5:
+					if not _gap_clear(j, users, false):
+						stop = "red"
+				elif lamp == 0 and int(j["turn"]) == Turn.RIGHT and float(j["stopped"]) >= 0.9 and _gap_clear(j, users, false):
 					pass # right on red, after a full stop, when it's clear (legal on the Island)
 				elif lamp == 0 and int(j["turn"]) == Turn.LEFT and bool(j["amber_go"]) and to_line < 3.5:
 					# Went at the end of the amber, from the line: clears on

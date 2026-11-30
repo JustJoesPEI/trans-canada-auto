@@ -62,6 +62,7 @@ private:
 		double stopped = 0.0, wait = 0.0;
 		bool go = false;
 		bool amber_go = false;
+		bool held_left = false;
 	};
 	struct Ahead {
 		double along;

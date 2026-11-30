@@ -941,7 +941,18 @@ void TcaCivil::check_junctions(double along, double v, bool siren) {
 		if (control == RULE_SIGNAL) {
 			int64_t lp = lamp(j);
 			gap_amber = lp == 1;
-			if (lp == 0 && j.turn == RIGHT && j.stopped >= 0.9 && gap_clear(j, false)) {
+			// a left turn held at the line through the green: may clear on
+			// the red once the whole junction is clear (CivilDriving)
+			if (lp == 2) {
+				j.held_left = false;
+			} else if (lp == 1 && j.turn == LEFT && j.wait > 0.0 && to_line < 3.5) {
+				j.held_left = true;
+			}
+			if (lp == 0 && j.turn == LEFT && j.held_left && !j.amber_go && to_line < 3.5) {
+				if (!gap_clear(j, false)) {
+					stop = &names->red;
+				}
+			} else if (lp == 0 && j.turn == RIGHT && j.stopped >= 0.9 && gap_clear(j, false)) {
 				// right on red, after a full stop, when it's clear
 			} else if (lp == 0 && j.turn == LEFT && j.amber_go && to_line < 3.5) {
 				// went at the end of the amber: clears on the red
@@ -1228,16 +1239,18 @@ Dictionary TcaCivil::get_state() const {
 	s["_approach_cap"] = approach_cap;
 	s["_siren_roll"] = siren_roll;
 	PackedFloat64Array stopped, wait;
-	Array go, amber;
+	Array go, amber, held;
 	for (const Junction &j : junctions) {
 		stopped.push_back(j.stopped);
 		wait.push_back(j.wait);
 		go.push_back(j.go);
 		amber.push_back(j.amber_go);
+		held.push_back(j.held_left);
 	}
 	s["j_stopped"] = stopped;
 	s["j_wait"] = wait;
 	s["j_go"] = go;
 	s["j_amber_go"] = amber;
+	s["j_held_left"] = held;
 	return s;
 }
