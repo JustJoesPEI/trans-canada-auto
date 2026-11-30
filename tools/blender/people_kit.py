@@ -523,35 +523,84 @@ def build_head():
 
 
 def build_hands():
-	"""Chunky hands, a touch big, as the rest of our people: a palm, the
-	fingers in two pairs (the knuckle line where they meet the palm is a
-	hard edge), and a thumb. They show in every pose."""
-	part('hands')
-	for s in (-1.0, 1.0):
-		w = arm_w(s)
-		wr = B['wrist'] / 0.027 * 1.12
-		rows = [(0.47, 0.021, 0.026), (0.54, 0.023, 0.036), (0.6, 0.025, 0.042), (0.627, 0.023, 0.042)]
-		rings = []
-		for t, ru, rv in rows:
+	"""Hands with four fingers you can count, a hand's length (wrist to
+	fingertip about 18 cm), a touch chunky as the rest of our people: a
+	palm, the fingers side by side with only a hairline between them, each
+	curling in a little more than the last toward the little finger, and a
+	short thumb along the front. (Two pronged fingers read as claws; one
+	shape as mitts: Joe, 2026-11-30.)"""
+	# Relaxed; the right hand closed (a coffee, a phone); the left (a bag's
+	# handles, a strap); both (a stroller's handle). The other hand relaxed.
+	for name, grips in (('hands', ()), ('hands_grip_r', (1.0,)), ('hands_grip_l', (-1.0,)), ('hands_grip', (-1.0, 1.0))):
+		part(name)
+		for s in (-1.0, 1.0):
+			build_hand(s, s in grips)
+
+
+KNUCKLE_ARC = 0.009  # how far back the outer knuckles sit from the middle ones
+
+
+def finger(points, radii, w, s):
+	"""A finger along points (base to tip), tapering through radii."""
+	rings = []
+	for i, p in enumerate(points):
+		a = points[max(0, i - 1)]
+		b = points[min(len(points) - 1, i + 1)]
+		t = (b - a).normalized()
+		u = t.cross(Z if abs(t.z) < 0.9 else X).normalized()
+		v = t.cross(u).normalized()
+		rings.append(ring(p, u, v, radii[i], radii[i] * 0.9, radii[i] * 0.9, 4, 2.0))
+	piece(rings, SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+
+
+def build_hand(s, grip):
+	"""One hand. Gripping (carrying something), the fingers close round
+	it, the thumb over them."""
+	w = arm_w(s)
+	wr = B['wrist'] / 0.027 * 1.08
+	# The knuckles round off instead of ending flat: the last rows thin to
+	# a dome the fingers grow out of, and their line arcs (the middle
+	# knuckles furthest out, the index and little finger's further back).
+	# Slim (Joe: the fuller hand "looks swollen"): a palm about as thick
+	# as the wrist, not a fist's worth.
+	rows = [(0.47, 0.018, 0.024, 2.5), (0.55, 0.016, 0.035, 2.5), (0.594, 0.0155, 0.0365, 2.5), (0.61, 0.0128, 0.033, 2.2),
+		(0.619, 0.008, 0.0265, 2.0)]
+	rings = []
+	for t, ru, rv, sq in rows:
+		c, a, u = arm_frame(s, t)
+		k = max(0.0, (t - 0.59) / 0.03)
+		arc = lambda p, ang, c=c, a=a, k=k: p - a * (KNUCKLE_ARC * k * ((p - c).dot(Z) / (0.04 * wr)) ** 2)
+		rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, sq, fn=arc))
+	piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH)
+	# The fingers: index at the front (-z) to the little finger at the
+	# back, their lengths and how far each curls toward the palm.
+	for off, length, curl, r in ((-0.0252, 0.068, 0.32, 0.0076), (-0.0085, 0.075, 0.38, 0.008),
+			(0.0085, 0.07, 0.44, 0.0076), (0.0243, 0.056, 0.5, 0.0067)):
+		back = KNUCKLE_ARC * (off / 0.04) ** 2
+		c, a, u = arm_frame(s, 0.6 - back)
+		base = c + Z * (off * wr)
+		if grip:
+			# Closed round what's held: out from the knuckle, down and
+			# back toward the palm.
+			L = length * wr
+			pts = [base, base + a * L * 0.48 - u * L * 0.2, base + a * L * 0.3 - u * L * 0.7]
+			finger(pts, [r * wr, r * 0.95 * wr, r * 0.75 * wr], w, s)
+			continue
+		frings = []
+		for f, rr in ((0.0, 1.0), (0.55, 0.95), (1.0, 0.78)):
+			t = 0.6 - back + length * f
 			c, a, u = arm_frame(s, t)
-			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.6))
-		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
-		# The fingers, in two pairs side by side across the palm, curled a
-		# little toward the body.
-		for off in (-0.019, 0.019):
-			frings = []
-			for t, ru, rv in ((0.615, 0.0175, 0.0185), (0.68, 0.016, 0.017), (0.712, 0.01, 0.011)):
-				c, a, u = arm_frame(s, t)
-				c = c - u * (max(0.0, t - 0.62) * 0.45) + Z * (off * wr)
-				frings.append(ring(c, u, Z, ru * wr, rv * wr, rv * wr, 6, 2.2))
-			piece(mirror_rings(frings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH, shade=0.98)
-		c0, a, u = arm_frame(s, 0.55)
-		d = (a * 0.75 + V((0, 0, -1)) * 0.55 - u * 0.2).normalized()
-		tu = d.cross(u).normalized()
-		start = c0 + V((0, 0, -0.026 * wr)) - u * 0.004
-		trings = [ring(start + d * f * 1.1, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
-			((0.0, 0.013), (0.025, 0.0125), (0.05, 0.011), (0.064, 0.007))]
-		piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+			c = c - u * (length * f) ** 1.6 * curl * 6.0 * wr + Z * (off * wr * (1.0 + 0.12 * f))
+			frings.append(ring(c, u, Z, r * rr * wr, r * rr * 0.9 * wr, r * rr * 0.9 * wr, 5, 2.0))
+		piece(mirror_rings(frings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
+	# The thumb: short and thick, along the front of the hand.
+	c0, a, u = arm_frame(s, 0.535)
+	d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
+	tu = d.cross(u).normalized()
+	start = c0 + V((0, 0, -0.022 * wr)) - u * 0.004
+	trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
+		((0.0, 0.0105), (0.03, 0.0095), (0.052, 0.0058))]
+	piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
 # --- tops --------------------------------------------------------------------------------
@@ -1547,8 +1596,8 @@ def build_carry(kind):
 	if kind in ('coffee', 'phone'):
 		s = 1.0 # the right hand
 		w = bone_at(HAND_R)
-		c, a, u = arm_frame(s, 0.6)
-		c = c - u * 0.034 # just inside the fingers
+		c, a, u = arm_frame(s, 0.625)
+		c = c - u * 0.052 # in the closed hand
 		if kind == 'coffee':
 			# A takeout cup, Tim Hardly's red lid and sleeve, upright when
 			# the forearm's level: its axis along -z at rest.
@@ -1604,9 +1653,9 @@ def build_carry(kind):
 				rings = [ring(V((x * 0.9 + dx, 0.075, z)), Y, Z, 0.07, 0.07, 0.07, 6, 2.0) for dx in (-0.018, 0.018)]
 				piece(rings, RUBBER, w, cap0=True, cap1=True, levels=0, smooth=50)
 		tube([V((-0.24, 1.02, -0.42)), V((0.24, 1.02, -0.42))], 0.016, INK, w, n=6, matte=0.5)
-		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 10, 3.0) for y, dz in ((0.34, 0.0), (0.66, -0.02), (0.68, -0.02))]
+		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 8, 3.0) for y, dz in ((0.34, 0.0), (0.68, -0.02))]
 		piece(seat, TOP2, w, cap0=True, levels=0, smooth=40, matte=0.8)
-		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 10, 2.0) for dy in (0.0, 0.18, 0.24)]
+		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 8, 2.0) for dy in (0.0, 0.22)]
 		piece(hood, TOP2, w, cap1=True, levels=0, smooth=50, shade=0.85, matte=0.8)
 
 

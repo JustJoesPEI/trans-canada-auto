@@ -22,6 +22,8 @@ const VIEWS := {
 	"face": [Vector3(-0.22, 1.7, -0.62), Vector3(0, 1.67, 0)],
 	"arm": [Vector3(-0.9, 1.25, -0.9), Vector3(0.2, 1.15, 0)],
 	"arm2": [Vector3(-0.75, 1.2, 0.1), Vector3(-0.2, 1.2, 0)],
+	"hand": [Vector3(0.75, 1.2, -0.75), Vector3(0.22, 1.08, -0.35)],
+	"hand2": [Vector3(-0.55, 0.95, -0.3), Vector3(-0.23, 0.85, 0)],
 }
 
 ## The reference pair, and the old way in the same clothes to compare.
