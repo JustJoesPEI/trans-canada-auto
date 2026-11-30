@@ -49,7 +49,10 @@ helpers.
    in the "detail" mesh: `CarBuilder` builds `_interior()` into it; in
    `TruckBuilder`, set `_detail = true` while building them. Car draws it
    with `ModelLod.near_only`: only within `DETAIL_RANGE` (35 m) and never
-   into shadows.
+   into shadows. A dark hairline in the paint itself (a panel gap, a
+   tailgate line, a fuel door) is a `MeshKit.seam_quad`, never a plain
+   quad: the paint shaders fade it into the paint once it's under a pixel
+   and a half on screen, where it would only break into crawling dashes.
 6. **Wheels have a near and a far version.** Full-detail wheels within
    `WHEEL_RANGE` (30 m), low-detail ones beyond (`wheel_mesh(..., lod)`).
    Things hidden behind them (brakes) are near-only. Duals are one mesh

@@ -13,8 +13,11 @@ void fragment() {
 	vec2 fd = fract(d);
 	float w = min(min(fd.x, 1.0 - fd.x), min(fd.y, 1.0 - fd.y));
 	float px = max(length(fwidth(d)), 1e-4);
-	float wire = 1.0 - smoothstep(0.1, 0.1 + px, w);
-	float far = smoothstep(0.2, 0.7, px);
+	// Wires a pixel wide or less (px is a cell's share of a pixel) shimmered
+	// in a moiré as the camera moved: they go to the haze sooner, by the
+	// time a cell is ten pixels across.
+	float wire = 1.0 - smoothstep(0.1 - px * 0.5, 0.1 + px * 0.5, w);
+	float far = smoothstep(0.05, 0.2, px);
 	ALPHA = mix(wire, 0.32, far);
 	ALBEDO = wire_color;
 	METALLIC = 0.6;

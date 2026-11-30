@@ -23,6 +23,12 @@ extends SceneTree
 ## so the style tour (tools/style_tour.sh) shows the cars and people in the
 ## town, not just the town.
 ##
+## A shot whose name has "+flicker" in it (lot+flicker:..., or after
+## "+cast": spot+cast+flicker:...) is a little
+## sideways look instead: FLICKER_FRAMES pictures, the camera turned a
+## third of a 3D pixel further each time, saved as name_f0.png and on, for
+## tools/flicker.py to measure what crawls (see there).
+##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
 ## scenes or map_config.json need a fresh start, which shot.sh does by itself.
@@ -33,6 +39,10 @@ const POLL := 0.2
 const DRAW_FRAMES := 3
 ## Most seconds to wait for the town to stream in round a new spot.
 const SETTLE_MAX := 180
+## A "+flicker" shot: how many frames, and how far the camera turns between
+## them, in pixels of the 3D picture (as drawn, before it's stretched up).
+const FLICKER_FRAMES := 8
+const FLICKER_STEP_PX := 0.33
 
 var _dir := "/tmp/tca-shots"
 var _main: Node
@@ -117,7 +127,7 @@ func _shot(spec: String) -> String:
 	RenderingServer.render_loop_enabled = false
 	await _settle()
 	var settled := Time.get_ticks_msec() - t
-	if nm.ends_with("+cast"):
+	if nm.contains("+cast"):
 		await _cast()
 	if _no_hud:
 		_hide_canvas(root)
@@ -126,7 +136,22 @@ func _shot(spec: String) -> String:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var out := _dir.path_join(nm + ".png")
-	root.get_texture().get_image().save_png(out)
+	if nm.contains("+flicker"):
+		var vp := root.get_viewport()
+		var w := float(vp.get_visible_rect().size.x) * vp.scaling_3d_scale
+		var aspect := float(vp.get_visible_rect().size.x) / float(vp.get_visible_rect().size.y)
+		var hfov := 2.0 * atan(tan(deg_to_rad(_cam.fov) * 0.5) * aspect)
+		var step := hfov / w * FLICKER_STEP_PX
+		var yaw0 := _cam.rotation.y
+		for i in FLICKER_FRAMES:
+			_cam.rotation.y = yaw0 + step * i
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(_dir.path_join("%s_f%d.png" % [nm, i]))
+		_cam.rotation.y = yaw0
+		out = _dir.path_join("%s_f0.png" % nm)
+	else:
+		root.get_texture().get_image().save_png(out)
 	# What the last frame drew (draw calls, triangles, objects), to compare a
 	# change at the same spot.
 	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

@@ -11,6 +11,7 @@ extends SceneTree
 ##       [--livery=cps] [--lights]  (a fleet's livery; --lights shows the
 ##       light bar lit, both colours at once)
 ##       [--eye=x,y,z --at=x,y,z --fov=50]  (for the "custom" view)
+##       [--paint=#8e1c1c]  (the body colour; default the model's first)
 ##       [--dirt=0.6]  (mud on it, 0 to 1, as off the pavement)
 ##       [--sway=-3,0]  (the body's sway, Car._sway_body: lean and dip in
 ##       degrees, + right side up and nose up; -3 is a hard left corner)
@@ -128,6 +129,8 @@ func _run() -> void:
 		var car := Car.new()
 		car.model_id = id
 		car.paint = Color.html(m["colours"][0])
+		if _args.has("paint"):
+			car.paint = Color.html(str(_args["paint"])) # --paint=#rrggbb: any colour
 		if _args.has("livery"):
 			car.livery = str(_args["livery"])
 			car.unit = 12

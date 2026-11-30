@@ -109,6 +109,30 @@ var _stats_prev_ms := 0.0
 var _stats_last_us := 0
 
 const SCALE_MIN := 0.6
+## The player's choice when the card falls behind (Settings): false keeps
+## the frame rate and draws smaller (down to SCALE_MIN), true keeps the
+## picture sharp (no lower than SHARP_SCALE_MIN) and drops to a steady
+## 30 frames a second sooner (half_rate) instead.
+var prefer_sharp := false
+const SHARP_SCALE_MIN := 0.85
+
+
+## The smallest the 3D picture may be drawn, by the player's choice.
+func scale_min() -> float:
+	return SHARP_SCALE_MIN if prefer_sharp else SCALE_MIN
+
+
+func set_prefer_sharp(on: bool) -> void:
+	prefer_sharp = on
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("graphics", "prefer_sharp", on)
+	cfg.save(SAVE_PATH)
+	if on and render_scale < SHARP_SCALE_MIN and auto_res:
+		_set_scale(SHARP_SCALE_MIN)
+	_over = 0.0
+	_under = 0.0
+	_pinned = 0.0
 const SCALE_MAX := 1.0
 var auto_res := not OS.get_cmdline_user_args().has("--no-auto-res")
 ## Current 3D render scale (1 = full resolution).
@@ -219,6 +243,7 @@ func _ready() -> void:
 	_stats.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var saved := ConfigFile.new()
 	_stats.visible = saved.load(SAVE_PATH) == OK and bool(saved.get_value("graphics", "stats", false))
+	prefer_sharp = bool(saved.get_value("graphics", "prefer_sharp", false))
 	layer.add_child(_stats)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var vp := get_viewport()
@@ -234,6 +259,14 @@ func _ready() -> void:
 		render_scale = SCALE_MIN
 		_first_fit = true
 		_apply_fxaa()
+	# `-- --render-scale=0.6`: held at that scale, auto resolution off, to
+	# see what a player on a slower card sees (tools/shot.sh --scale=).
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--render-scale="):
+			auto_res = false
+			_first_fit = false
+			render_scale = clampf(float(a.get_slice("=", 1)), 0.25, 1.0)
+			_apply_fxaa()
 	vp.scaling_3d_scale = render_scale
 
 
@@ -397,30 +430,70 @@ func _auto_resolution(delta: float) -> void:
 		_first_fit_time += delta
 		if _first_fit_time >= FIRST_FIT_AFTER:
 			_first_fit = false
-			var fit := clampf(render_scale * sqrt(budget * 0.8 / gpu_ms), SCALE_MIN, SCALE_MAX)
-			if absf(fit - render_scale) >= 0.1:
+			var fit := clampf(floorf(_scale_for(budget * 0.8) / 0.05 + 0.001) * 0.05, scale_min(), SCALE_MAX) # a step under, not over
+			if absf(fit - render_scale) >= 0.05 - 0.001:
 				_set_scale(fit)
 		return
 	if _half_rate_check(delta, budget):
 		return
 	if half_rate:
 		budget = 1000.0 / 30.0
-	if gpu_ms > budget * 0.9 and render_scale > SCALE_MIN:
+	if gpu_ms > budget * 0.9 and render_scale > scale_min() + 0.001:
 		_over += delta
 		_under = 0.0
 		if _over > (DROP_AFTER_LOW if level == Level.LOW else DROP_AFTER):
 			# Straight to the scale that brings it to 80% of the time there is.
-			_set_scale(minf(render_scale - 0.05, render_scale * sqrt(budget * 0.8 / gpu_ms)))
+			if _time_now() - _raised_at < CEILING_IF_DROPPED_WITHIN:
+				# It went up and couldn't hold it: not that high again for a while.
+				_ceiling = render_scale - 0.01
+				_ceiling_until = _time_now() + CEILING_FOR
+			_set_scale(minf(render_scale - 0.05, _scale_for(budget * 0.8)))
 	else:
 		_over = 0.0
 		# Room to go up a step: what the next step up would cost still fits.
 		var up := minf(SCALE_MAX, render_scale + (0.1 if level == Level.LOW else 0.05))
-		if up > render_scale and gpu_ms * pow(up / render_scale, 2.0) < budget * 0.75 and _busy_quiet > 3.0:
+		if _time_now() < _ceiling_until:
+			up = minf(up, _ceiling)
+		if up > render_scale + 0.001 and _cost_at(up) < budget * 0.8 and _busy_quiet > 3.0:
 			_under += delta
 			if _under > (RAISE_AFTER_LOW if level == Level.LOW else RAISE_AFTER):
 				_set_scale(up)
+				_raised_at = _time_now()
 		else:
 			_under = 0.0
+
+
+## How the graphics card's time goes with the scale: not all of it is
+## pixels (the shadow maps, the town's vertices and the fixed passes are
+## the same at any scale), so this share of it grows with the pixel count
+## and the rest stays. Counting all of it as pixels, the old guess, made
+## every step up look a third dearer than it was, and a card with 40% of
+## the frame to spare stayed at 60% (Joe's laptop: 9.9 ms of 16.7 there).
+const PIXEL_SHARE := 0.7
+## A raise followed by a drop within this many seconds sets a ceiling
+## just under the scale it couldn't hold, kept CEILING_FOR seconds: one try
+## up, then no see-saw.
+const CEILING_IF_DROPPED_WITHIN := 60.0
+const CEILING_FOR := 300.0
+var _raised_at := -1000.0
+var _ceiling := SCALE_MAX
+var _ceiling_until := 0.0
+
+
+## The card's time a frame at scale s, from what it takes at this one.
+func _cost_at(s: float) -> float:
+	var r := s / render_scale
+	return gpu_ms * ((1.0 - PIXEL_SHARE) + PIXEL_SHARE * r * r)
+
+
+## The scale whose frames would take `ms` of the card's time.
+func _scale_for(ms: float) -> float:
+	var r2 := (ms / maxf(gpu_ms, 0.001) - (1.0 - PIXEL_SHARE)) / PIXEL_SHARE
+	return render_scale * sqrt(maxf(r2, 0.0))
+
+
+func _time_now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 ## Steady 30 fps when the card can't make the screen's rate even at the
@@ -430,14 +503,14 @@ func _half_rate_check(delta: float, budget: float) -> bool:
 	if budget > 1000.0 / 45.0:
 		return false # a 30-50 Hz screen: the budget is already that long
 	if not half_rate:
-		if render_scale <= SCALE_MIN + 0.001 and gpu_ms > budget * 0.9 and _busy_quiet > 3.0:
+		if render_scale <= scale_min() + 0.001 and gpu_ms > budget * 0.9 and _busy_quiet > 3.0:
 			_pinned += delta
 		else:
 			_pinned = 0.0
 		if _pinned > HALF_RATE_AFTER:
 			_set_half_rate(true)
 			# Straight up to the scale that fits 80% of 33 ms.
-			_set_scale(render_scale * sqrt((1000.0 / 30.0) * 0.8 / gpu_ms))
+			_set_scale(_scale_for((1000.0 / 30.0) * 0.8))
 			return true
 		return false
 	# Back to the full rate once the card would make it at the scale it's
@@ -492,7 +565,7 @@ var _swap_frames := 0
 
 func _set_scale(s: float) -> void:
 	var old := render_scale
-	render_scale = clampf(snappedf(s, 0.05), SCALE_MIN, SCALE_MAX)
+	render_scale = clampf(snappedf(s, 0.05), scale_min(), SCALE_MAX)
 	_scale_changes += 1
 	if level != Level.LOW:
 		# Medium and High (cards with memory of their own, as a rule): straight
@@ -506,7 +579,7 @@ func _set_scale(s: float) -> void:
 		_swap_frames = SWAP_FRAMES
 		if not RenderingServer.frame_post_draw.is_connected(_swap_step):
 			RenderingServer.frame_post_draw.connect(_swap_step)
-	gpu_ms *= pow(render_scale / old, 2.0) # a guess until it's measured at the new size
+	gpu_ms *= (1.0 - PIXEL_SHARE) + PIXEL_SHARE * pow(render_scale / old, 2.0) # a guess until it's measured at the new size
 	_over = 0.0
 	_under = 0.0
 	_settle = HOLD_AFTER
@@ -643,7 +716,10 @@ func set_level(new_level: Level) -> void:
 ## How the town is scaled up when it's drawn below full resolution: AMD FSR,
 ## which sharpens, on High and Medium; plainly on Low, since FSR keeps its
 ## own full-size buffers (about 20 MB of graphics memory at 1080p), and on
-## the Compatibility renderer, which has no FSR.
+## the Compatibility renderer, which has no FSR. FSR on Low, even on a card
+## with memory to spare, was tried (Nov 2026) and crawled more, not less,
+## by tools/flicker.py: the big lot 0.49 plain with SMAA, 0.83 with FSR
+## sharpening as on High, 0.60 with no sharpening at all.
 func _apply_scaling_mode() -> void:
 	var plain := level == Level.LOW or RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if plain else Viewport.SCALING_3D_MODE_FSR
@@ -658,20 +734,30 @@ var _msaa_default := 0
 func _apply_msaa() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if level == Level.LOW else (_msaa_default as Viewport.MSAA)
 	_apply_fxaa()
-	# Soft shadow filtering, per pixel over the whole screen: the least on Low,
-	# lighter on Medium (the project's setting, soft medium, on High).
-	var q: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][level]
+	# Soft shadow filtering, per pixel over the whole screen: none on Low,
+	# lighter on Medium (the project's setting, soft medium, on High). Low's
+	# "very low" soft filter took so few samples it drew shadow edges, and
+	# the shade on a car's hood, as a stipple of dots, stretched up from 60%
+	# into a crawling grain; hard edges are clean, and cheaper.
+	var q: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][level]
 	RenderingServer.directional_soft_shadow_filter_set_quality(q)
 	RenderingServer.positional_soft_shadow_filter_set_quality(q)
 
 
-## Low has no MSAA, so brick, window grids and road paint shimmered: FXAA
-## instead, one cheap pass and next to no memory. Only at full resolution:
-## stretched up, the picture is soft at the edges already, and FXAA on top
-## made the whole town look out of focus.
+## Low has no MSAA, so every edge (poles, cars, people, rooflines) stepped
+## and crawled: SMAA instead, at every scale. FXAA was only on at full
+## resolution, since below it, on a picture already soft from the stretch,
+## it made the whole town look out of focus; SMAA finds the edges and
+## smooths only those, so the lettering stays crisp. It cut the crawl a
+## tenth more at every spot tools/flicker.py measured (on top of the
+## thin-line fixes). Its buffers are full screen size: about 14 MB at
+## 1080p, which Joe judged fair (Nov 2026; Low peaks about 250 MB of its
+## 320 MB budget).
 func _apply_fxaa() -> void:
-	var on := level == Level.LOW and render_scale >= SCALE_MAX - 0.001
-	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
+	var aa := Viewport.SCREEN_SPACE_AA_DISABLED
+	if level == Level.LOW:
+		aa = Viewport.SCREEN_SPACE_AA_SMAA
+	get_viewport().screen_space_aa = aa
 
 
 ## How readily the renderer switches a mesh to a simpler automatic LOD

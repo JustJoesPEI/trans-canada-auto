@@ -99,27 +99,30 @@ const MODELS := {
 		"kind": "Three-door hatchback, front-wheel drive",
 		"price": 24500,
 		"blurb": "The sensible one. Front-wheel drive, light steering, and it goes where you point it. Half the Island learned to drive in one.",
-		"colours": ["#2f5a56", "#8c8f93", "#6b1f24", "#e9e7e1", "#25324a"],
+		# Factory colours of the 1992-95 Civic hatch: Samba Green Pearl, Frost White, Granada Black Pearl, Milano Red, Captiva Blue Pearl, Harvard Blue Pearl, Vogue Silver Metallic (shades estimated from the names).
+		"colours": ["#24584c", "#e8e7e2", "#16171b", "#b0161c", "#1d4f93", "#1f2b48", "#a3a6aa"],
 		"shape": {
 			# Modelled in Blender after Joe's reference, an early-90s
 			# three-door hatch (tools/blender/civique_body.py writes the
 			# body, civique_wheel.py the seven-spoke wheels). The numbers
 			# here place the interior, the doors, the wheels and the
 			# collision, and match the file.
+			# Drawn 5% bigger than first modelled (Joe, 2026-11-29): every number
+			# here and the body file are scaled to match.
 			"handmade": "res://data/vehicles/civique_body.json",
 			"handmade_parked": "res://data/vehicles/civique_body_parked.json",
-			"length": 3.92, "width": 1.69, "height": 1.34,
-			"wheel_radius": 0.3, "wheel_width": 0.195, "track_half": 0.73,
-			"front_axle": -1.2, "rear_axle": 1.22,
+			"length": 4.116, "width": 1.774, "height": 1.407,
+			"wheel_radius": 0.315, "wheel_width": 0.205, "track_half": 0.766,
+			"front_axle": -1.26, "rear_axle": 1.281,
 			"stations": [
-				[-1.95, 0.7, 0.27, 0.56], [-1.88, 0.78, 0.21, 0.62], [-1.72, 0.82, 0.175, 0.654], [-1.4, 0.845, 0.2, 0.705],
-				[-0.86, 0.845, 0.2, 0.77], [0.0, 0.845, 0.2, 0.795], [0.85, 0.845, 0.2, 0.815], [1.35, 0.845, 0.2, 0.819],
-				[1.75, 0.835, 0.15, 0.813], [1.89, 0.81, 0.15, 0.81], [1.97, 0.76, 0.26, 0.7],
+				[-2.047, 0.735, 0.284, 0.588], [-1.974, 0.819, 0.221, 0.651], [-1.806, 0.861, 0.184, 0.687], [-1.47, 0.887, 0.21, 0.74],
+				[-0.903, 0.887, 0.21, 0.809], [0, 0.887, 0.21, 0.835], [0.892, 0.887, 0.21, 0.856], [1.418, 0.887, 0.21, 0.86],
+				[1.838, 0.877, 0.158, 0.854], [1.984, 0.851, 0.158, 0.851], [2.069, 0.798, 0.273, 0.735],
 			],
-			"cabin": {"belt": 0.795, "roof": 1.28, "wb": 0.79, "wr": 0.6, "za": -0.86, "zb": -0.16, "zc": 1.31, "zd": 1.74,
+			"cabin": {"belt": 0.835, "roof": 1.344, "wb": 0.83, "wr": 0.63, "za": -0.903, "zb": -0.168, "zc": 1.376, "zd": 1.827,
 				"doors": 2},
-			"door_z": [-0.88, 0.475],
-			"seat": [-0.37, 0.42, 0.12], "lights_y": 0.6, "tail_y": 0.73,
+			"door_z": [-0.924, 0.499],
+			"seat": [-0.389, 0.441, 0.126], "lights_y": 0.63, "tail_y": 0.766,
 			"wheel_style": "eg7", "caliper": "#8c8e92",
 			"drive": "fwd", "plate": "RCL 902",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
@@ -143,7 +146,8 @@ const MODELS := {
 		"kind": "Pickup truck, rear-wheel drive",
 		"price": 46000,
 		"blurb": "A full-size pickup with a big engine and a light back end. Soft, tall and heavy: it leans in the corners and the box can step out on a wet day.",
-		"colours": ["#8e1c1c", "#c9c3b4", "#3b4a3a", "#1d2b44", "#4a4a4c"],
+		# Factory colours of the 1987-91 F-150: Bright Canyon Red, Cabernet Red, Bright Regatta Blue, Deep Shadow Blue Metallic, Desert Tan Metallic, Colonial White, Medium Silver Metallic (shades estimated).
+		"colours": ["#a9241e", "#5b1a22", "#1f4e9c", "#1f2b40", "#b39c78", "#ebe8de", "#a3a6a9"],
 		"shape": {
 			# Our Ford F-150, 1987-91 (after Joe's photos): a regular cab and
 			# a short box on a 4x4's ride height, sharing the Bucko's front.
@@ -552,31 +556,35 @@ const MODELS := {
 	},
 	"bucko": {
 		# Our Ford Bronco, the full-size one (1987-91, after Joe's reference):
-		# a slab-sided two-door 4x4 under a removable hardtop, chrome
-		# bumpers and grille, the XLT two-tone. Modelled in Blender
-		# (tools/blender/bucko_body.py, bucko_wheel.py).
+		# a two-door 4x4 under a removable hardtop, chrome bumpers and
+		# grille, the XLT two-tone. Modelled in Blender with the Halfton
+		# (tools/blender/halfton_body.py --bucko; wheels bucko_wheel.py).
 		"brand": "Fjord",
 		"model": "Bucko",
 		"kind": "Two-door off-roader, four-wheel drive",
 		"price": 48000,
 		"blurb": "A box on big tyres with a chrome grin. Slow to turn and tall in the wind, and it doesn't care what's under it.",
-		"colours": ["#9a9da2", "#7d1f22", "#2b4a6b", "#e8e6df", "#3b4a3a"],
+		# Factory colours of the 1987-91 Bronco: Light Smoke Metallic, Vermilion, Reef Blue Metallic, Jewel Green Metallic, Mocha Frost Metallic, Colonial White, Raven Black (shades estimated); the XLT two-tone is built in.
+		"colours": ["#9a9ea3", "#b8301f", "#2b5d7e", "#1f4638", "#6c5646", "#ebe8de", "#141416"],
 		"shape": {
+			# The Halfton 150 with a hardtop instead of the box (Joe: "it is
+			# basically the Ford half-ton with a cab"), on the real Bronco's
+			# 104.7 in wheelbase, 31 cm shorter than the pickup's. Built by
+			# the same script: tools/blender/halfton_body.py --bucko.
 			"handmade": "res://data/vehicles/bucko_body.json",
 			"handmade_parked": "res://data/vehicles/bucko_body_parked.json",
-			"length": 4.85, "width": 1.97, "height": 1.82, "wheel_radius": 0.39, "wheel_width": 0.26,
+			"length": 4.82, "width": 1.97, "height": 1.88, "wheel_radius": 0.39, "wheel_width": 0.26,
 			"track_half": 0.84, "front_axle": -1.42, "rear_axle": 1.23,
 			"stations": [
-				[-2.27, 0.94, 0.62, 1.03], [-2.2, 0.975, 0.589, 1.032], [-2.0, 0.985, 0.553, 1.048], [-1.6, 0.985, 0.55, 1.08],
-				[-0.55, 0.985, 0.55, 1.13], [0.5, 0.985, 0.55, 1.134], [1.5, 0.985, 0.55, 1.139], [2.2, 0.985, 0.55, 1.14],
-				[2.35, 0.977, 0.588, 1.14], [2.42, 0.965, 0.6, 1.14],
+				[-2.21, 0.94, 0.62, 1.19], [-2.14, 0.975, 0.55, 1.19], [-1.95, 0.985, 0.49, 1.2], [-1.4, 0.985, 0.49, 1.22],
+				[-0.73, 0.985, 0.49, 1.24], [2.09, 0.985, 0.5, 1.24], [2.44, 0.985, 0.55, 1.24], [2.57, 0.965, 0.58, 1.24],
 			],
-			"cabin": {"belt": 1.13, "roof": 1.74, "wb": 0.94, "wr": 0.86, "za": -0.55, "zb": -0.16, "zc": 2.28, "zd": 2.4, "doors": 2},
-			"door_z": [-0.58, 0.55],
-			"seat": [-0.42, 0.86, 0.3], "lights_y": 0.865, "tail_y": 1.03,
+			"cabin": {"belt": 1.24, "roof": 1.8, "wb": 0.94, "wr": 0.86, "za": -0.73, "zb": -0.29, "zc": 2.45, "zd": 2.53, "doors": 2},
+			"door_z": [-0.76, 0.5],
+			"seat": [-0.42, 0.92, 0.02], "lights_y": 0.95, "tail_y": 0.97,
 			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "awd", "plate": "BKO 021",
 			"interior": {"seat": "#4a4f57", "insert": "#5d636c", "dash": "#2a2d32", "lower": "#34373d", "carpet": "#2a2c30", "trim": "black"},
-			"wheel_size": 0.19, "wheel_rise": 0.37, "column_degrees": 26.0,
+			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
 		"drive": {
 			"body": {"mass": 2100.0, "weight_front": 0.55, "cg_height": 0.82, "drag": 0.78, "rolling": 24.0, "downforce": 0.0},

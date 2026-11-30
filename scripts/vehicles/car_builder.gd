@@ -134,22 +134,18 @@ func _init(car_shape: Dictionary, body_colour: Color) -> void:
 
 ## The body colour, as a glossy metallic paint under a clear coat (Forward+
 ## draws the clear coat; the Compatibility renderer just skips it).
-static func paint_material(colour: Color) -> StandardMaterial3D:
+static func paint_material(colour: Color) -> ShaderMaterial:
 	var key := "paint/" + colour.to_html()
 	_materials_lock.lock()
 	if not _materials.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = colour
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.metallic = 0.45
-		m.metallic_specular = 0.6
-		m.roughness = 0.3
-		m.clearcoat_enabled = true
-		m.clearcoat = 1.0
-		m.clearcoat_roughness = 0.04
+		# One shader for every colour (shaders/car_paint.gdshader): the
+		# finish a StandardMaterial gave it, and the panel gaps faded into
+		# the paint when they're thinner than a pixel or so on screen.
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/car_paint.gdshader")
+		m.set_shader_parameter("paint", colour)
 		_materials[key] = m
-	var out: StandardMaterial3D = _materials[key]
+	var out: ShaderMaterial = _materials[key]
 	_materials_lock.unlock()
 	return out
 
@@ -468,6 +464,7 @@ const HALF_SECTION := [
 const LOFT_STEP := 0.08 ## metres between rings along the body
 const ARCH_STEP := 0.035 ## closer over the wheel arches so they come out round
 const SEAM := 0.008 ## half the width of a panel gap
+const SEAM_SHADE := 0.12 ## a panel gap's colour, as a share of the paint's
 
 
 static func _section(w: float, y0: float, y1: float) -> PackedVector2Array:
@@ -658,6 +655,7 @@ func _lower_body() -> void:
 			if minf(fa, fb) >= 0.95 and zs[i] >= cab_z0 and zs[i + 1] <= cab_z1:
 				continue
 			var kit := paint_kit
+			var gap := false
 			if fa < 0.01 and fb < 0.01:
 				kit = rough
 				kit.color = TRIM.darkened(0.5) # underside
@@ -671,10 +669,14 @@ func _lower_body() -> void:
 					var on_side := minf(fa, fb) > 0.12 and maxf(fa, fb) < 0.9
 					var on_top := minf(fa, fb) > 0.9
 					if (side_seam and on_side) or (not side_seam and on_top):
-						kit.color = _pc(0.12)
+						kit.color = _pc(SEAM_SHADE)
+						gap = true
 			var mid := (a + b + c + d) * 0.25
 			var face := Vector3(mid.x, mid.y - 0.6, 0.0)
-			kit.quad_smooth(a, b, c, d, normals[i][j], normals[i][j1], normals[i + 1][j1], normals[i + 1][j], _face_normal(a, b, c, face))
+			if gap:
+				kit.seam_quad(a, b, c, d, _face_normal(a, b, c, face), SEAM_SHADE, normals[i][j], normals[i][j1], normals[i + 1][j1], normals[i + 1][j])
+			else:
+				kit.quad_smooth(a, b, c, d, normals[i][j], normals[i][j1], normals[i + 1][j1], normals[i + 1][j], _face_normal(a, b, c, face))
 		# A step in the top (a pickup's cab back) needs a wall to close it.
 		var top_a := rings[i][half - 1].y
 		var top_b := rings[i + 1][half - 1].y
@@ -1026,9 +1028,9 @@ func _bed() -> void:
 	# Tailgate: back, inside and top, with a handle and a badge.
 	paint_kit.color = _pc()
 	paint_kit.quad(Vector3(-w, fl - 0.05, z1 + t), Vector3(w, fl - 0.05, z1 + t), Vector3(w, top, z1 + t), Vector3(-w, top, z1 + t), Vector3.BACK)
-	paint_kit.color = _pc(0.12)
+	paint_kit.color = _pc(SEAM_SHADE)
 	for yy: float in [top - 0.006, fl - 0.044]:
-		paint_kit.quad(Vector3(-w, yy - 0.004, z1 + t + 0.001), Vector3(w, yy - 0.004, z1 + t + 0.001), Vector3(w, yy + 0.004, z1 + t + 0.001), Vector3(-w, yy + 0.004, z1 + t + 0.001), Vector3.BACK)
+		paint_kit.seam_quad(Vector3(-w, yy - 0.004, z1 + t + 0.001), Vector3(w, yy - 0.004, z1 + t + 0.001), Vector3(w, yy + 0.004, z1 + t + 0.001), Vector3(-w, yy + 0.004, z1 + t + 0.001), Vector3.BACK, SEAM_SHADE)
 	rough.color = TRIM.lightened(0.08)
 	rough.quad(Vector3(-w + t, fl, z1), Vector3(w - t, fl, z1), Vector3(w - t, top, z1), Vector3(-w + t, top, z1), Vector3.FORWARD)
 	paint_kit.color = _pc()
@@ -1525,14 +1527,14 @@ func _details() -> void:
 	var fz: float = shape.get("fuel_z", float(shape["rear_axle"]) + _arch_radius() + 0.16)
 	var fy := belt - 0.13
 	var fx := _side_x(fz, fy) + 0.003
-	paint_kit.color = _pc(0.12)
+	paint_kit.color = _pc(SEAM_SHADE)
 	var fh := 0.075
 	for e: Array in [[Vector3(0, fh, 0), Vector3(0, 0.004, fh)], [Vector3(0, -fh, 0), Vector3(0, 0.004, fh)],
 			[Vector3(0, 0, fh), Vector3(0, fh, 0.004)], [Vector3(0, 0, -fh), Vector3(0, fh, 0.004)]]:
 		var off: Vector3 = e[0]
 		var ext: Vector3 = e[1]
 		var c := Vector3(fx, fy, fz) + off
-		paint_kit.quad(c + Vector3(0, -ext.y, -ext.z), c + Vector3(0, -ext.y, ext.z), c + Vector3(0, ext.y, ext.z), c + Vector3(0, ext.y, -ext.z), Vector3.RIGHT)
+		paint_kit.seam_quad(c + Vector3(0, -ext.y, -ext.z), c + Vector3(0, -ext.y, ext.z), c + Vector3(0, ext.y, ext.z), c + Vector3(0, ext.y, -ext.z), Vector3.RIGHT, SEAM_SHADE)
 	if parked:
 		return
 	# Underneath: a rear axle or differential, seen from low down.

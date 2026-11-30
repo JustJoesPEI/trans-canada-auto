@@ -110,6 +110,7 @@ void fragment() {
 	// each a handful of noise lookups a pixel. (Blending in a weight of
 	// nothing changes nothing, so it looks the same.)
 	float px = length(fwidth(wpos.xz));
+	float px_x = fwidth(wpos.x); // across the farm fields' rows
 	float near = 1.0 - smoothstep(0.02, 0.08, px);
 	float blades = 0.0;
 	float rows_seen = 0.0;
@@ -142,11 +143,24 @@ void fragment() {
 		// apart across x (the tyres feel the same furrows,
 		// GroundMap.bump_at), young plants along the ridge tops, thicker in
 		// some stretches than others, and darker wet hollows.
-		rows_seen = 1.0 - smoothstep(0.08, 0.45, px);
+		// The rows run along z, so what counts is how much x a pixel
+		// spans: 0.9 m rows need three pixels or so to be drawn, or they
+		// alias into broad false stripes. The plants are smaller still
+		// (clumps a few centimetres across, cut out sharp): drawn past a
+		// few centimetres a pixel they broke into blocky green patches
+		// that crawled (Joe, on Low at 60%: "hurts the eyes"), so they go
+		// to their average, a soft green band along each ridge, first.
+		rows_seen = 1.0 - smoothstep(0.1, 0.3, px_x);
+		float plants_seen = 1.0 - smoothstep(0.03, 0.1, px);
 		ridge = 0.5 + 0.5 * sin(wpos.x * 6.2832 / 0.9);
 		float growth = mix(0.5, 0.88, smoothstep(0.3, 0.7, gn(wpos.xz * 0.012 + 40.0).g));
-		float leaves = d_noise(wpos.xz * vec2(4.0, 6.0)) * 0.65 + d_noise(wpos.xz * vec2(13.0, 17.0)) * 0.35;
-		float plants = smoothstep(0.55, 0.95, ridge) * smoothstep(1.0 - growth, 1.1 - growth, leaves) * 0.9;
+		float ridge_top = smoothstep(0.55, 0.95, ridge);
+		float plants = ridge_top * clamp((growth - 0.3) / 0.6, 0.0, 1.0) * 0.9;
+		float leaves = 0.5;
+		if (plants_seen > 0.0) {
+			leaves = d_noise(wpos.xz * vec2(4.0, 6.0)) * 0.65 + d_noise(wpos.xz * vec2(13.0, 17.0)) * 0.35;
+			plants = mix(plants, ridge_top * smoothstep(1.0 - growth, 1.1 - growth, leaves) * 0.9, plants_seen);
+		}
 		float wet_soil = smoothstep(0.55, 0.75, gn(wpos.xz * 0.05 + 11.0).b);
 		vec3 soil = lin(mix(vec3(0.44, 0.26, 0.19), vec3(0.31, 0.17, 0.12), wet_soil * 0.8)) * (0.88 + 0.2 * fine);
 		soil *= mix(1.0, 0.75 + 0.35 * ridge, rows_seen);

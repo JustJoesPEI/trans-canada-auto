@@ -5,7 +5,11 @@ shader_type spatial;
 // matching CarBuilder.material(). A whole tile of one model is a single
 // MultiMesh; each car's colour comes from its instance custom data and the
 // paint's vertex colours shade it (white is the colour itself, darker for
-// the panel gaps). The other finishes take their vertex colour as it is.
+// the panel gaps, which fade into the paint when they're too thin on screen
+// to draw: car_seam.gdshaderinc). The other finishes take their vertex
+// colour as it is.
+
+#include "res://shaders/include/car_seam.gdshaderinc"
 
 varying vec3 paint;
 varying flat float finish;
@@ -20,20 +24,25 @@ void vertex() {
 }
 
 void fragment() {
+	// Worked out for every pixel before the finishes split, so the
+	// derivatives are taken in step (car_seam.gdshaderinc).
+	vec3 dn = fwidth(NORMAL);
+	float k = min(dot(dn, dn) * 0.5, 0.18);
+	vec3 painted = seam_fade(COLOR.rgb, UV);
 	if (finish < 0.5) {
-		ALBEDO = to_linear(COLOR.rgb * paint);
+		ALBEDO = to_linear(painted * paint);
 		METALLIC = 0.45;
 		SPECULAR = 0.6;
-		ROUGHNESS = 0.3;
+		ROUGHNESS = sqrt(0.09 + k);
 		CLEARCOAT = 1.0;
-		CLEARCOAT_ROUGHNESS = 0.04;
+		CLEARCOAT_ROUGHNESS = sqrt(0.0016 + k);
 	} else {
 		ALBEDO = to_linear(COLOR.rgb);
 		if (finish < 1.5) {
-			ROUGHNESS = 0.12;
+			ROUGHNESS = sqrt(0.0144 + k);
 			SPECULAR = 0.7;
 			CLEARCOAT = 1.0;
-			CLEARCOAT_ROUGHNESS = 0.03;
+			CLEARCOAT_ROUGHNESS = sqrt(0.0009 + k);
 		} else if (finish < 2.5) {
 			ROUGHNESS = 0.8;
 			SPECULAR = 0.35;
@@ -42,7 +51,7 @@ void fragment() {
 			SPECULAR = 0.45;
 		} else {
 			METALLIC = 1.0;
-			ROUGHNESS = 0.16;
+			ROUGHNESS = sqrt(0.0256 + k);
 		}
 	}
 }

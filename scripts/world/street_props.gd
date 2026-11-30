@@ -159,7 +159,10 @@ static func prepare() -> void:
 	_crossarm = _utility_pole_mesh(mats, false)
 	_wire = BoxMesh.new()
 	_wire.size = Vector3(0.025, 0.025, 1.0)
-	_wire.material = mats.plain(Color(0.06, 0.06, 0.06), 0.7)
+	# Never thinner than a pixel and a half, faded by as much (wire.gdshader).
+	var wire_mat := ShaderMaterial.new()
+	wire_mat.shader = load("res://shaders/wire.gdshader")
+	_wire.material = wire_mat
 	_xwalk_board = QuadMesh.new()
 	_xwalk_board.size = Vector2(XWALK_BOARD_W, XWALK_BOARD_W * 0.25)
 	_xwalk_board.material = _sign_material("res://textures/signs/crosswalk_overhead.png")
@@ -534,7 +537,7 @@ func _parking_stalls(root: Node3D) -> void:
 				if _in_building(mid, 0.5) or _in_building(p1, 0.5) or not net.clear_of_roads(mid, 0.5):
 					continue
 				var hw := dir * 0.05
-				kit.ground_quad(terrain.at(p0 - hw, -0.05), terrain.at(p1 - hw, -0.05), terrain.at(p1 + hw, -0.05), terrain.at(p0 + hw, -0.05))
+				kit.paint_quad(terrain.at(p0 - hw, -0.05), terrain.at(p1 - hw, -0.05), terrain.at(p1 + hw, -0.05), terrain.at(p0 + hw, -0.05))
 			d += STALL_W
 	_lot_cars = _busy_lot_cars(aisle_lines, lots)
 	if kit.is_empty():

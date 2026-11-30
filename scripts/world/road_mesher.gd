@@ -950,7 +950,7 @@ func _glyph_bar(a: Vector2, b: Vector2, w: float) -> void:
 	var ext := d.normalized() * (w * 0.4)
 	a -= ext
 	b += ext
-	_white.ground_quad(_v(a - n, MARK_Y), _v(b - n, MARK_Y), _v(b + n, MARK_Y), _v(a + n, MARK_Y))
+	_white.paint_quad(_v(a - n, MARK_Y), _v(b - n, MARK_Y), _v(b + n, MARK_Y), _v(a + n, MARK_Y))
 
 
 ## A white stop bar across the lanes coming into a junction run by traffic
@@ -1052,7 +1052,7 @@ func _paint_bar(kit: MeshKit, pts: PackedVector2Array, d0: float, d1: float, lat
 		if _roadway_covered(mid, _paint_edge) or net.road_at(mid, _paint_edge, 0.3, true) != null:
 			return
 	var hw := width * 0.5
-	kit.ground_quad(_v(p0 + r0 * (lateral - hw), MARK_Y), _v(p1 + r1 * (lateral - hw), MARK_Y),
+	kit.paint_quad(_v(p0 + r0 * (lateral - hw), MARK_Y), _v(p1 + r1 * (lateral - hw), MARK_Y),
 		_v(p1 + r1 * (lateral + hw), MARK_Y), _v(p0 + r0 * (lateral + hw), MARK_Y))
 
 

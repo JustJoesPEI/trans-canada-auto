@@ -215,6 +215,24 @@ func _box(s: String, c: Vector3, size: Vector3, col: Color) -> void:
 	box(_k(s), c, size, col)
 
 
+## A door seam on the paint: a thin box whose faces are marked as a gap
+## (MeshKit.seam_quad), so far off it fades into the paint.
+func _seam(c: Vector3, size: Vector3, col: Color, shade := 0.5) -> void:
+	var kit := _k("paint")
+	kit.color = col
+	var h := size * 0.5
+	for ax in 3:
+		for sg: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[ax] = sg
+			var u := Vector3.ZERO
+			u[(ax + 1) % 3] = h[(ax + 1) % 3]
+			var v := Vector3.ZERO
+			v[(ax + 2) % 3] = h[(ax + 2) % 3]
+			var o := c + n * h[ax]
+			kit.seam_quad(o - u - v, o + u - v, o + u + v, o - u + v, n, shade)
+
+
 ## A box with bevelled edges: centre, HALF size, bevel.
 func _bev(s: String, c: Vector3, half: Vector3, b: float, col: Color, basis := Basis()) -> void:
 	var k := _k(s)
@@ -469,10 +487,10 @@ func _cab_outside(c: Dictionary) -> void:
 		var n := Vector3(s, 0, 0)
 		_detail = true
 		# The door's outline.
-		_box("paint", Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, zd1), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
-		_box("paint", Vector3(x, (_y0 + 0.06 + _wb) * 0.5, zd0), Vector3(0.006, _wb - _y0 - 0.06, 0.008), seam)
-		_box("paint", Vector3(x, _y0 + 0.06, (zd0 + zd1) * 0.5), Vector3(0.006, 0.008, zd1 - zd0), seam)
-		_box("paint", Vector3(x, _wt + 0.05, (_zf(_wt) + 0.15 + zd1) * 0.5), Vector3(0.006, 0.008, zd1 - _zf(_wt) - 0.15), seam)
+		_seam(Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, zd1), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
+		_seam(Vector3(x, (_y0 + 0.06 + _wb) * 0.5, zd0), Vector3(0.006, _wb - _y0 - 0.06, 0.008), seam)
+		_seam(Vector3(x, _y0 + 0.06, (zd0 + zd1) * 0.5), Vector3(0.006, 0.008, zd1 - zd0), seam)
+		_seam(Vector3(x, _wt + 0.05, (_zf(_wt) + 0.15 + zd1) * 0.5), Vector3(0.006, 0.008, zd1 - _zf(_wt) - 0.15), seam)
 		# Handle, lock and a chrome trim strip under the window.
 		_bev("metal", Vector3(x + 0.012 * s, _wb - 0.16, zd1 - 0.2), Vector3(0.012, 0.025, 0.09), 0.01, CHROME)
 		_disc("metal", Vector3(x + 0.004 * s, _wb - 0.16, zd1 - 0.06), 0.014, n, CHROME, 10)
@@ -482,10 +500,10 @@ func _cab_outside(c: Dictionary) -> void:
 			# its handle and lock at the back edge, the same trim.
 			var rd0 := zd1 + 0.05
 			var rd1 := _cz1 - 0.06
-			_box("paint", Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, rd0), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
-			_box("paint", Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, rd1), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
-			_box("paint", Vector3(x, _y0 + 0.06, (rd0 + rd1) * 0.5), Vector3(0.006, 0.008, rd1 - rd0), seam)
-			_box("paint", Vector3(x, _wt + 0.05, (rd0 + rd1) * 0.5), Vector3(0.006, 0.008, rd1 - rd0), seam)
+			_seam(Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, rd0), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
+			_seam(Vector3(x, (_y0 + 0.06 + _wt + 0.05) * 0.5, rd1), Vector3(0.006, _wt + 0.05 - _y0 - 0.06, 0.008), seam)
+			_seam(Vector3(x, _y0 + 0.06, (rd0 + rd1) * 0.5), Vector3(0.006, 0.008, rd1 - rd0), seam)
+			_seam(Vector3(x, _wt + 0.05, (rd0 + rd1) * 0.5), Vector3(0.006, 0.008, rd1 - rd0), seam)
 			_bev("metal", Vector3(x + 0.012 * s, _wb - 0.16, rd1 - 0.2), Vector3(0.012, 0.025, 0.09), 0.01, CHROME)
 			_disc("metal", Vector3(x + 0.004 * s, _wb - 0.16, rd1 - 0.06), 0.014, n, CHROME, 10)
 			_box("metal", Vector3(x + 0.004 * s, _wb - 0.01, (rd0 + rd1) * 0.5), Vector3(0.008, 0.018, rd1 - rd0 - 0.04), CHROME)

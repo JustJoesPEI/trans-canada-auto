@@ -226,8 +226,8 @@ AI) doing the pass to look for on the tour.
 | Street-name signs fit their names | "Jordan Crescent" ran off the blade | the tour (Allen) |
 | Lettering is the hero: signs made by a sign shop (frame, posts, real colours) | Boards looked like plain panels | the tour, the studios |
 | Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
-| People like the cars: smooth forms, crisp hems and seams, trim laid on, clean skin, one deadpan face, real adult proportions, everyone included, built ourselves | Joe's pick (2026-11-30, replacing faceted); stock packs don't fit | `tools/people_studio.gd` (the pair beside the old way) |
-| Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
+| People like the cars: smooth forms, crisp hems and seams, trim laid on, clean skin, painted expressive faces, real adult proportions, everyone included, built ourselves | Joe's pick (2026-11-30, replacing faceted); stock packs don't fit | `tools/people_studio.gd` (a crowd, every body, faces) |
+| Cars match the Civique, the Bucko and the Halfton (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
 | Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique); the Halfton's door glass ran up to the windscreen ("need a small A pillar") | the studios (cars) |
 | Cars: windscreens are one smooth pane (no S-bends) set in a dark surround; a boxy truck's is flat, upright and square | "Wavy" A pillar on the Civique; the Bucko's looked like the Civic's; chrome surround too bright | the studios (cars) |
 | Cars: wheel arches are round to their full circle, the fender flaring out round them, never sucked in or stepped | Civique arches looked pushed in, then flat-topped; the Bucko's "nice and round" | the studios (cars) |
@@ -250,8 +250,11 @@ AI) doing the pass to look for on the tour.
 | Models: no triangles where they can't be seen (flat lettering, one-sided hidden sheets, plain hidden surfaces; docs/models.md rule 10) | Joe: "do this for all vehicles and make it a rule when building new" | `style_lint.py` (flat-text, one-sided) |
 | Faces are painted on a smooth head (flat graphic features, `tools/make_faces.py`), never sculpted noses, sockets or lips | The sculpted face "looks like it's trying to be real and it sucks" (Joe, 2026-11-30) | `tools/people_studio.gd` (face view) |
 | Faces are expressive, not deadpan: a set of painted expressions in our own drawing, never a copy of a toy's printed faces | Joe: "I don't think we need to go with dead pan now that we are paint them on" | `tools/people_studio.gd -- --who=man@smile,...` |
+| Cars at real size against each other (compare them side-on, one camera, before calling a car done) | "The Civic maybe too small" beside the Bucko and the Halfton: scaled up 5% | the studios (the three side by side) |
+| Cars of one maker and era share one script and one front (the Bucko is the Halfton with a hardtop, `halfton_body.py --bucko`), sized from the real specs (Bronco 104.7 in wheelbase, F-150 short bed 116.8 in) | "The Ford truck we built is far better than the Bucko"; the Bucko "is basically the Ford half-ton with a cab" | the studios (the trucks side by side) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
-| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
+| Graphics memory and draw calls never go up for a look; trade detail where it doesn't show (one exception Joe made: SMAA on Low, about 14 MB at 1080p, "fair" for every edge calmed, Nov 2026) | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
+| Thin lines never break into crawling dashes far off: road paint is drawn at least 1.5 pixels thick and faded toward the asphalt by as much (`MeshKit.paint_quad`, `road_paint.gdshader`); panel gaps on vehicles are drawn with `MeshKit.seam_quad` and fade into the paint under a pixel and a half (`car_seam.gdshaderinc`); shader detail finer than a pixel (the potato field's plants) goes to its average first; Low's shadows are hard-edged, never a stipple; overhead wires the same as the paint (`wire.gdshader`); car shine is filtered where the body turns faster than a pixel; window casings and sidewalk joints fade with distance; Low smooths edges with SMAA | Lot lines, car panel gaps, shadow edges and the potato fields on Low at 60% sparkled and "hurt the eyes" (2026-11-29) | `tools/flicker.py` on Low at 60% (CLAUDE.md, "Looking at a change"), before and after |
 
 ## Tried with Joe
 
@@ -263,6 +266,7 @@ AI) doing the pass to look for on the tour.
 | Painted expressive faces on the Blender pair (eight expressions, him and her, `tools/make_faces.py`) | Joe (2026-11-30): "This is good, I think this will help our branding and our own style" |
 | **Approved (2026-11-29, 0.1.155): the Civique hatch and the Fjord Bucko**, the only cars Joe has approved ("getting close to the style I want", then "I approve the civic and the bronco") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
 
+| The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |

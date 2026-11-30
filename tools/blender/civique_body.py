@@ -887,6 +887,15 @@ for i in range(0, len(out["verts"]), 3):
 out["plate"] = [PLATE[0], zmap(PLATE[1])]
 for l in LAMPS:
 	l[1][2] = zmap(l[1][2])
+# The whole car 5% bigger (Joe, beside the Bucko and the Halfton: "the
+# Civic maybe too small"), about its own origin on the ground: same shape.
+SCALE = 1.05
+out["verts"] = [v * SCALE for v in out["verts"]]
+out["plate"] = [out["plate"][0] * SCALE, out["plate"][1] * SCALE]
+for l in LAMPS:
+	l[1] = [v * SCALE for v in l[1]]
+	l[2] *= SCALE
+	l[3] *= SCALE
 # Rounded to a tenth of a millimetre (and normals and colours to four
 # places): a third the size, the same car.
 for key, places in (("verts", 4), ("normals", 3), ("colors", 3)):

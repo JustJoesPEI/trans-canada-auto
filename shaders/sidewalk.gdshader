@@ -37,6 +37,10 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float px = length(fwidth(p));
 	float fine_ok = 1.0 - smoothstep(0.02, 0.08, px);
+	// A joint is a couple of centimetres: drawn at least a pixel wide (so it
+	// never breaks up) but only as dark as the share of the pixel it really
+	// covers, so a far sidewalk isn't a crawling grid of dark lines.
+	float joint_ink = clamp(0.03 / px, 0.0, 1.0);
 	float n = gn(p * 0.4).r;
 	vec3 c;
 	float rough = 0.9;
@@ -50,7 +54,7 @@ void fragment() {
 			c = curb_color * (0.9 + 0.12 * d_hash(vec2(piece, 7.0)));
 			float jt = 1.0 - smoothstep(0.0, 0.012 + px * 0.5, abs(fract(along / 2.4 + 0.5) - 0.5) * 2.4);
 			float edge = 1.0 - smoothstep(0.0, 0.015 + px * 0.5, abs(inn - curb_width));
-			c *= 1.0 - 0.4 * max(jt, edge);
+			c *= 1.0 - 0.4 * max(jt, edge) * joint_ink;
 			h -= max(jt, edge);
 		} else {
 			float sa = (along) / slab;
@@ -60,10 +64,10 @@ void fragment() {
 			vec2 f = abs(fract(vec2(sa, sb) + 0.5) - 0.5) * slab; // metres to the nearest joint
 			float jw = 0.01 + px * 0.5;
 			float joint = 1.0 - smoothstep(0.0, jw, min(f.x, f.y));
-			c *= 1.0 - 0.45 * joint;
+			c *= 1.0 - 0.45 * joint * joint_ink;
 			// Painted bevel: each slab lit along one edge, shaded on the other.
 			vec2 fr = fract(vec2(sa, sb)) * slab;
-			c *= 1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.06, fr.y)) - 0.06 * (1.0 - smoothstep(0.0, 0.06, slab - fr.y));
+			c *= 1.0 + (0.08 * (1.0 - smoothstep(0.0, 0.06, fr.y)) - 0.06 * (1.0 - smoothstep(0.0, 0.06, slab - fr.y))) * (1.0 - smoothstep(0.03, 0.1, px));
 			h -= joint;
 		}
 		// Wet-weather staining in blotches.
