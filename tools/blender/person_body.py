@@ -20,8 +20,9 @@
 # way a car's panel ends at its shut line. Collars, cuffs, plackets,
 # pockets, the puffer's baffles, the cap's brim and the soles are their
 # own pieces laid on, like a car's trim. Under the clothes there's no
-# body (docs/models.md rule 10). One face, the brand, on everyone:
-# level brows, a heavy upper lid, a straight mouth.
+# body (docs/models.md rule 10). The head is a plain smooth shape: the
+# face is painted on (tools/make_faces.py; Joe 2026-11-30, the sculpted
+# one "looks like it's trying to be real").
 #
 # Standard adult proportions until Joe's photos correct them: a 1.75 m
 # person in a relaxed A-pose, facing -z, feet at y = 0, on the game's
@@ -529,7 +530,7 @@ def build_hand(s, w):
 	piece('thumb', trings, 'skin', w, cap1=True, levels=0, smooth=70)
 
 
-# --- the head: the brand -----------------------------------------------------------------
+# --- the head: smooth, the face painted on --------------------------------------------------------------
 
 if WOMAN:
 	HEAD_ROWS = [
@@ -577,84 +578,19 @@ def face_z(x, y):
 	return zc - rf * (1.0 - q ** sq) ** (1.0 / sq)
 
 
-EYE_Y = 1.668
-EYE_X = 0.033
-MOUTH_Y = 1.612
-
-
-def sculpt(p, t):
-	"""Shapes the face: sockets under the brow, the brow over them, the
-	dip under the lower lip, cheekbones."""
-	if p.z > -0.04:
-		return p
-	for sx in (-1.0, 1.0):
-		d = math.hypot((p.x - EYE_X * sx) / 0.024, (p.y - EYE_Y) / 0.016)
-		if d < 1.0:
-			p.z += 0.0075 * (1.0 - d * d)
-		d = math.hypot((p.x - 0.036 * sx) / 0.03, (p.y - 1.689) / 0.008)
-		if d < 1.0:
-			p.z -= 0.003 * (1.0 - d * d)
-		d = math.hypot((p.x - 0.055 * sx) / 0.025, (p.y - 1.64) / 0.02)
-		if d < 1.0:
-			p.z -= 0.003 * (1.0 - d * d)
-	d = math.hypot(p.x / 0.022, (p.y - 1.596) / 0.008)
-	if d < 1.0:
-		p.z += 0.003 * (1.0 - d * d)
-	return p
-
-
 def build_head():
 	ys = [r[0] for r in HEAD_ROWS]
 	dense = []
 	for a, b in zip(ys, ys[1:]):
 		dense.append(a)
 		if 1.55 <= a < 1.77:
-			n = max(1, int(round((b - a) / 0.011)))
+			n = max(1, int(round((b - a) / 0.02)))
 			for i in range(1, n):
 				dense.append(a + (b - a) * i / n)
 	dense.append(ys[-1])
-	rings = [[sculpt(head_point(y, 2.0 * math.pi * i / HN), 0) for i in range(HN)] for y in dense]
+	rings = [[head_point(y, 2.0 * math.pi * i / HN) for i in range(HN)] for y in dense]
 	piece('head', rings, 'skin', HEAD_W, cap1=True, levels=0, smooth=70)
-	features()
 	ears()
-
-
-def disc(name, c, ru, rv, depth, slot, shade=1.0, n=8, sq=2.0, tilt=0.0):
-	"""A flat shape laid on the face, facing forward (-z)."""
-	u = V((math.cos(tilt), math.sin(tilt), 0))
-	v = V((-math.sin(tilt), math.cos(tilt), 0))
-	rings = [ring(c + V((0, 0, dz)), u, v, ru * f, rv * f, rv * f, n, sq) for dz, f in ((depth, 0.9), (0.0, 1.0), (-0.0012, 0.75))]
-	piece(name, rings, slot, bone_at(HEAD), cap1=True, levels=0, smooth=80, shade=shade)
-
-
-def features():
-	for s in (-1.0, 1.0):
-		x = EYE_X * s
-		z = face_z(x, EYE_Y) + 0.0075 * 0.4
-		disc('eye', V((x, EYE_Y, z)), 0.0118, 0.0062, 0.003, 'eye', n=10)
-		disc('iris', V((x + 0.0015 * s, EYE_Y - 0.0006, z - 0.0013)), 0.0056, 0.0056, 0.001, 'iris', n=8)
-		# The upper lid: a heavy line across the top of the eye, level, so
-		# everyone looks at you the same way.
-		disc('lid', V((x, EYE_Y + 0.0045, z - 0.0026)), 0.0128, 0.0026, 0.002, 'lash', n=8, sq=3.0)
-		disc('lid', V((x, EYE_Y + 0.0072, z - 0.0016)), 0.0122, 0.0024, 0.002, 'skin', shade=0.93, n=8, sq=3.0)
-		# The brow: a level bar of hair, squared off.
-		bx = 0.036 * s
-		disc('brow', V((bx, 1.6895, face_z(bx, 1.6895) - 0.0025)), 0.0185, 0.0036 if WOMAN else 0.0046, 0.002, 'brow',
-			n=8, sq=3.5, tilt=-0.06 * s)
-	# The nose: a ridge from between the eyes to a tip, the nostrils under.
-	rings = []
-	for y, ru, rf, rb in ((1.672, 0.006, 0.002, 0.008), (1.66, 0.0085, 0.006, 0.01), (1.646, 0.011, 0.012, 0.012),
-			(1.636, 0.0135, 0.017, 0.014), (1.63, 0.0125, 0.014, 0.014), (1.6255, 0.008, 0.007, 0.012)):
-		z = face_z(0.0, y)
-		rings.append(ring(V((0, y, z + 0.003)), X, Z, ru, rf, rb, 10, 2.0, sq_neg=1.6))
-	piece('nose', rings, 'skin', bone_at(HEAD), cap0=True, cap1=True, levels=0, smooth=75)
-	for s in (-1.0, 1.0):
-		disc('nostril', V((0.0065 * s, 1.6275, face_z(0, 1.63) - 0.008)), 0.0035, 0.002, 0.001, 'lash', shade=1.0, n=6)
-	# The mouth: straight, closed, the line between the lips darker.
-	zm = face_z(0.0, MOUTH_Y)
-	disc('lip', V((0, MOUTH_Y + 0.0035, zm - 0.0005)), 0.02, 0.0036, 0.003, 'lip', n=10, sq=2.6)
-	disc('lip', V((0, MOUTH_Y - 0.004, zm - 0.0008)), 0.0165, 0.0048, 0.003, 'lip', shade=1.08, n=10, sq=2.4)
-	disc('mouth', V((0, MOUTH_Y, zm - 0.0018)), 0.0195, 0.0011, 0.002, 'lash', n=8, sq=3.0)
 
 
 def ears():

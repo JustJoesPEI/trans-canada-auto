@@ -52,9 +52,10 @@ shot it; full of what the brochure leaves out.
    with a real hem that turns under (a car panel's shut line); collars,
    cuffs, plackets, pockets, zips, baffles, a cap's peak and the soles
    are their own pieces laid on (a car's trim). Skin and hair are clean
-   colour and light, no cloth grain. One deadpan face drawn the same way
-   on everyone (the brand): level brows, a heavy upper lid, a straight
-   closed mouth. Under 10,000 triangles a person. Modelled in a Blender
+   colour and light, no cloth grain. The head is a plain smooth shape and
+   the face is painted on, flat, like a car's lettering
+   (`tools/make_faces.py`): one deadpan face the same on everyone (the
+   brand), level brows, a straight closed mouth. Under 10,000 triangles a person. Modelled in a Blender
    script like the cars (`tools/blender/person_body.py`), for everyone
    (women, older people, teens, every uniform), never a bought pack. A
    reference pair first (an Islander man in flannel, a woman in a
@@ -242,6 +243,7 @@ AI) doing the pass to look for on the tour.
 | Cars: mirrors where the real car has them (a truck's on an arm from the middle of the door) | Halfton's mirror hung off the windscreen's corner | the studios (window view) |
 | Cars: stripes and trim laid with enough points to stay on the paint over every curve (no breaks); the windscreen meets the bonnet | Halfton: the stripe broke over the fender; the windscreen sat up off the bonnet | the studios (close side view) |
 | Models: no triangles where they can't be seen (flat lettering, one-sided hidden sheets, plain hidden surfaces; docs/models.md rule 10) | Joe: "do this for all vehicles and make it a rule when building new" | `style_lint.py` (flat-text, one-sided) |
+| Faces are painted on a smooth head (flat graphic features, `tools/make_faces.py`), never sculpted noses, sockets or lips | The sculpted face "looks like it's trying to be real and it sucks" (Joe, 2026-11-30) | `tools/people_studio.gd` (face view) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
@@ -263,4 +265,5 @@ AI) doing the pass to look for on the tour.
 | The first Bucko windscreen: raked and rounded like the Civique's | A truck's glass is flat, upright and square: each car its own shape |
 | The Civique's quarter window run right back to the tail lamp (Joe's own line) | Too much glass: "something in between yours and mine", curved like the real one |
 | A chrome windscreen surround on the Bucko | Too bright; dark trim round the glass |
+| A sculpted face on the Blender pair (a nose, eye sockets, lips as shapes) | Trying to be real: paint the features on instead |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |

@@ -73,6 +73,7 @@ static func material() -> ShaderMaterial:
 		_material.shader = load("res://shaders/person.gdshader")
 		_material.set_shader_parameter("prints", WorldLod.texture("res://textures/clothing/prints.png"))
 		_material.set_shader_parameter("uniform_prints", WorldLod.texture("res://textures/clothing/uniform_prints.png"))
+		_material.set_shader_parameter("faces", WorldLod.texture("res://textures/people/faces.png"))
 	return _material
 
 
@@ -866,7 +867,7 @@ func _blob(center: Vector3, radii: Vector3, bone: int, c: Color, squareness := 2
 # --- fabric and prints -------------------------------------------------------------------
 
 ## Pattern numbers, as in shaders/person.gdshader.
-enum { PAT_NONE, PAT_PLAID, PAT_DENIM, PAT_QUILTED, PAT_RIBBED, PAT_RIBBED_STRIPES, PAT_CHECK, PAT_SMOOTH }
+enum { PAT_NONE, PAT_PLAID, PAT_DENIM, PAT_QUILTED, PAT_RIBBED, PAT_RIBBED_STRIPES, PAT_CHECK, PAT_SMOOTH, PAT_FACE }
 
 ## Fabric for a layer or blob: a pattern (with its second colour), how matte
 ## it is (1 cloth, lower for satin, nylon, leather) and whether prints can go
@@ -1346,6 +1347,12 @@ func _handmade_mesh() -> ArrayMesh:
 		hat_spots.append({"tile": hat_tile, "plane": "front", "c": Vector3(0.0, 1.748, 0.0), "w": 0.09, "h": 0.06})
 	var top_i := slots.find("top")
 	var hat_i := slots.find("hat")
+	# The face is painted on the head's skin (tools/make_faces.py), projected
+	# straight on from the front over 18 cm: one design for everyone (the
+	# look's "face" picks among the candidates), drawn for him or for her.
+	var skin_i := slots.find("skin")
+	var face := _fab(PAT_FACE, _c("hair", Color(0.23, 0.16, 0.11)).darkened(0.3))
+	var face_tile := float(int(look.get("face", 0)) * 2 + (1 if str(look["handmade"]) == "woman" else 0))
 	for i in n:
 		var p := Vector3(float(vs[i * 3]), float(vs[i * 3 + 1]), float(vs[i * 3 + 2])) * k
 		var nn := Vector3(float(ns[i * 3]), float(ns[i * 3 + 1]), float(ns[i * 3 + 2]))
@@ -1369,6 +1376,10 @@ func _handmade_mesh() -> ArrayMesh:
 			_spots = hat_spots
 			pr = _print_at(p, p - nn)
 		var pat: Color = fab.get("pat", Color(0, 0, 0, 0))
+		if si == skin_i and int(bs[i * 4]) in [HEAD, NECK]:
+			pat = face["pat"]
+			var q := p / k
+			pr = Color((q.x + 0.09) / 0.18, (1.75 - q.y) / 0.18, face_tile, 0.0) if q.z < 0.0 else Color(-1, -1, face_tile, 0.0)
 		for j in 4:
 			c0[i * 4 + j] = pr[j]
 			c1[i * 4 + j] = pat[j]

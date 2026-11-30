@@ -35,6 +35,11 @@ const float CHECK = 6.0;
 // (BodyBuilder._handmade_mesh): clean colour and light, no cloth folds or
 // weave (docs/style.md rule 5).
 const float SMOOTH = 7.0;
+// The face, painted on the smooth head (tools/make_faces.py): CUSTOM0.xy
+// where the point is on the face (0..1, projected from the front), .z
+// the face's tile; the second colour is the brows'.
+const float FACE = 8.0;
+uniform sampler2D faces : filter_linear_mipmap, repeat_disable;
 
 void vertex() {
 	v_print = CUSTOM0;
@@ -87,6 +92,19 @@ void fragment() {
 		float puff = 1.0 - ch * ch;
 		base *= 0.72 + 0.28 * puff;
 		relief = puff * 0.02;
+	} else if (is_pattern(FACE) > 0.5) {
+		// Masks: red ink, green the whites of the eyes, blue a shade of the
+		// skin, alpha the brows in the hair's colour.
+		vec2 f = v_print.xy;
+		if (all(greaterThan(f, vec2(0.0))) && all(lessThan(f, vec2(1.0)))) {
+			float t = round(v_print.z);
+			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.004), vec2(0.996), f)) / vec2(4.0, 2.0);
+			vec4 m = texture(faces, at);
+			base *= 1.0 - m.b * 0.24;
+			base = mix(base, vec3(0.9, 0.88, 0.85), m.g);
+			base = mix(base, second, m.a);
+			base = mix(base, vec3(0.06, 0.045, 0.04), m.r);
+		}
 	} else if (is_pattern(CHECK) > 0.5) {
 		// A police cap's band: three rows of chequers, the second colour on
 		// the first.
@@ -123,7 +141,7 @@ void fragment() {
 		base = mix(base, ink.rgb, ink.a * 0.95);
 	}
 
-	float cloth = 1.0 - is_pattern(SMOOTH);
+	float cloth = 1.0 - is_pattern(SMOOTH) - is_pattern(FACE);
 	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
 	// The weave is High's only (gfx_detail): not worked out on Low.
 	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;

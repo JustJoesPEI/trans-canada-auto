@@ -8,6 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 1280x720 \
 ##       --script res://tools/people_studio.gd -- --out=/tmp/people [--who=man,woman,old_man]
 ##       [--walk=0.3] (posed mid-stride, seconds into the walk)
+##       (who: man@1 wears face 1 of tools/make_faces.py)
 ##
 ## Saves OUT/WHO_VIEW.png (views: front, side, back, face) and prints each
 ## person's triangle count.
@@ -45,9 +46,13 @@ func _initialize() -> void:
 
 
 func _look(who: String) -> Dictionary:
-	# "old_man" is the man's look built the old way.
-	var base := who.trim_prefix("old_")
+	# "old_man" is the man's look built the old way; "man@2" wears face 2
+	# (tools/make_faces.py).
+	var parts := who.split("@")
+	var base := parts[0].trim_prefix("old_")
 	var look: Dictionary = (PEOPLE[base] as Dictionary).duplicate(true)
+	if parts.size() > 1:
+		look["face"] = int(parts[1])
 	if who.begins_with("old_"):
 		look.erase("handmade")
 	return look

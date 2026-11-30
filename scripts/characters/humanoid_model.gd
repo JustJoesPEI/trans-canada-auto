@@ -199,7 +199,7 @@ func set_appearance(appearance: Dictionary) -> void:
 	hair_style = appearance.get("hair_style", hair_style)
 	hat = appearance.get("hat", hat)
 	outfit = appearance.get("outfit", outfit)
-	for key: String in ["sideburns", "shades", "handmade"]:
+	for key: String in ["sideburns", "shades", "handmade", "face"]:
 		if appearance.has(key):
 			face_extras[key] = appearance[key]
 
