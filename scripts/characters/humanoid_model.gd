@@ -27,7 +27,9 @@ extends Node3D
 var outfit: Dictionary = {}
 ## Extras on the face: "sideburns" (true) and "shades" (the lenses' colour:
 ## aviators). Tenner has both (GarageTest); nobody else yet.
-var face_extras: Dictionary = {}
+## Extras on top of the colours: the kit body ("body", PeopleKit.BODIES;
+## everyone is from the kit), facial hair, glasses, sideburns, shades.
+var face_extras: Dictionary = {"body": "man"}
 ## Hide beyond this many metres from the camera (0 = always draw). Handy for crowds.
 @export var draw_distance := 0.0
 ## Past this from the camera (m), posed every third frame.
@@ -45,6 +47,9 @@ static var _mesh_cache := {}
 ## modelled in Blender ("handmade" in the look).
 const EXPRESSIONS := ["neutral", "smile", "laugh", "smirk", "worried", "angry", "shocked", "unimpressed"]
 var expression := "neutral"
+## Splats are kept in the mesh's rest frame: a kit mesh is 1.75 m tall
+## whatever the person's height, so they're scaled by this (BodyPaint).
+var rest_scale := 1.0
 
 const LEG := 0.9 # hip to sole, metres, for a 1.75 m person
 ## The crouch: the thighs forward, the knees bent (radians), how far the
@@ -203,17 +208,19 @@ func set_appearance(appearance: Dictionary) -> void:
 	hair_style = appearance.get("hair_style", hair_style)
 	hat = appearance.get("hat", hat)
 	outfit = appearance.get("outfit", outfit)
-	for key: String in ["sideburns", "shades", "handmade"]:
+	for key: String in ["sideburns", "shades", "body", "facial_hair", "glasses"]:
 		if appearance.has(key):
 			face_extras[key] = appearance[key]
+	if appearance.has("body"):
+		build = float(PeopleKit.info(appearance["body"])["build"])
 
 
-## Change the face (one of EXPRESSIONS): free, any time, on a person
-## modelled in Blender; ignored on the others.
+## Change the face (one of EXPRESSIONS): free, any time, on a person from
+## the kit (PeopleKit). "none" paints no face at all (a bronze statue).
 func set_expression(name: String) -> void:
 	expression = name
-	if mesh_instance != null:
-		mesh_instance.set_instance_shader_parameter("face_expr", float(maxi(0, EXPRESSIONS.find(name))))
+	if mesh_instance != null and mesh_instance.mesh != null:
+		mesh_instance.set_instance_shader_parameter("face_expr", float(EXPRESSIONS.find(name)) if name != "none" else -1.0)
 
 
 ## Change clothes. Works before or after the person is in the scene: the
@@ -221,7 +228,7 @@ func set_expression(name: String) -> void:
 func set_outfit(new_outfit: Dictionary) -> void:
 	outfit = Outfit.complete(new_outfit)
 	if mesh_instance != null:
-		mesh_instance.mesh = _body_mesh(_builder())
+		_put_mesh(_builder())
 
 
 ## Show `n` armour plates (0 takes the carrier off). Rebuilds the body
@@ -232,7 +239,7 @@ func set_armour_plates(n: int) -> void:
 		return
 	armour_plates = n
 	if mesh_instance != null:
-		mesh_instance.mesh = _body_mesh(_builder())
+		_put_mesh(_builder())
 
 
 ## Change the whole look (skin, hair, height, build, outfit) of a person
@@ -262,7 +269,7 @@ static func random_appearance(rng: RandomNumberGenerator) -> Dictionary:
 		"build": rng.randf_range(0.9, 1.12),
 		"hair_style": rng.randi() % 3,
 		"outfit": Outfit.random(rng),
-	}
+	}.merged(PeopleKit.random_body(rng), true)
 
 
 ## Call every physics frame.
@@ -1377,6 +1384,32 @@ func _hose_pose(e: float) -> Array:
 static func _body_mesh(builder: BodyBuilder) -> ArrayMesh:
 	return null if TrafficDensity.server else builder.make_mesh()
 
+
+## Made from the kit (PeopleKit), not built the old way (BodyBuilder).
+func is_kit() -> bool:
+	return face_extras.has("body")
+
+
+## Puts the body's mesh on (from the kit, dressed in the person's colours,
+## or built), as the person is made or changes clothes.
+func _put_mesh(builder: BodyBuilder) -> void:
+	if TrafficDensity.server:
+		return # a server draws nobody
+	if is_kit():
+		var look := {"skin": skin, "hair": hair, "hair_style": hair_style}
+		look.merge(face_extras)
+		var o := Outfit.complete(outfit)
+		mesh_instance.mesh = PeopleKit.mesh(face_extras["body"], PeopleKit.parts_for(look, o, armour_plates))
+		PeopleKit.dress(mesh_instance, look, o)
+		set_expression(expression)
+		return
+	if mesh_cache_key != "" and armour_plates == 0:
+		if not _mesh_cache.has(mesh_cache_key):
+			_mesh_cache[mesh_cache_key] = _body_mesh(builder)
+		mesh_instance.mesh = _mesh_cache[mesh_cache_key]
+	else:
+		mesh_instance.mesh = _body_mesh(builder)
+
 func _builder() -> BodyBuilder:
 	var look := {
 		"skin": skin, "hair": hair, "top": top, "under": under, "bottom": bottom,
@@ -1399,16 +1432,15 @@ func _build() -> void:
 		_rest.append(skeleton.get_bone_rest(i).origin)
 	mesh_instance = MeshInstance3D.new()
 	mesh_instance.name = "Body"
-	if mesh_cache_key != "" and armour_plates == 0:
-		if not _mesh_cache.has(mesh_cache_key):
-			_mesh_cache[mesh_cache_key] = _body_mesh(builder)
-		mesh_instance.mesh = _mesh_cache[mesh_cache_key]
-	else:
-		mesh_instance.mesh = _body_mesh(builder)
+	_put_mesh(builder)
 	skeleton.add_child(mesh_instance)
-	set_expression(expression)
 	mesh_instance.skeleton = NodePath("..")
-	mesh_instance.skin = skeleton.create_skin_from_rest_transforms()
+	if is_kit():
+		# The kit's mesh is shared at 1.75 m; the skin scales it to them.
+		mesh_instance.skin = PeopleKit.skin(skeleton, _k)
+		rest_scale = _k
+	else:
+		mesh_instance.skin = skeleton.create_skin_from_rest_transforms()
 	if draw_distance > 0.0:
 		mesh_instance.visibility_range_end = draw_distance
 		mesh_instance.visibility_range_end_margin = 5.0

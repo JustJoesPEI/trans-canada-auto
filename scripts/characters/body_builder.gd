@@ -59,10 +59,10 @@ func _init(appearance: Dictionary, height: float, shoulder_build: float) -> void
 	outfit = Outfit.complete(given) if not given.is_empty() else Outfit.from_colours(appearance)
 	k = height / 1.75
 	build = shoulder_build
-	if appearance.has("handmade"):
-		# A model from tools/blender/person_body.py is built for its own
-		# shoulders: the skeleton's arms go where its sleeves are.
-		build = float(handmade_file(appearance["handmade"])["build"])
+	if appearance.has("body"):
+		# A person from the kit (PeopleKit) has the shoulders of the body
+		# it was modelled as: the skeleton's arms go where its sleeves are.
+		build = float(PeopleKit.info(appearance["body"])["build"])
 
 
 ## The one material every person shares: vertex colours with a cloth weave,
@@ -73,7 +73,6 @@ static func material() -> ShaderMaterial:
 		_material.shader = load("res://shaders/person.gdshader")
 		_material.set_shader_parameter("prints", WorldLod.texture("res://textures/clothing/prints.png"))
 		_material.set_shader_parameter("uniform_prints", WorldLod.texture("res://textures/clothing/uniform_prints.png"))
-		_material.set_shader_parameter("faces", WorldLod.texture("res://textures/people/faces.png"))
 	return _material
 
 
@@ -100,8 +99,6 @@ func make_skeleton() -> Skeleton3D:
 
 
 func make_mesh() -> ArrayMesh:
-	if look.has("handmade"):
-		return _handmade_mesh()
 	_st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT) # print position and tile
@@ -867,7 +864,7 @@ func _blob(center: Vector3, radii: Vector3, bone: int, c: Color, squareness := 2
 # --- fabric and prints -------------------------------------------------------------------
 
 ## Pattern numbers, as in shaders/person.gdshader.
-enum { PAT_NONE, PAT_PLAID, PAT_DENIM, PAT_QUILTED, PAT_RIBBED, PAT_RIBBED_STRIPES, PAT_CHECK, PAT_SMOOTH, PAT_FACE }
+enum { PAT_NONE, PAT_PLAID, PAT_DENIM, PAT_QUILTED, PAT_RIBBED, PAT_RIBBED_STRIPES, PAT_CHECK }
 
 ## Fabric for a layer or blob: a pattern (with its second colour), how matte
 ## it is (1 cloth, lower for satin, nylon, leather) and whether prints can go
@@ -1237,172 +1234,3 @@ func _fire_helmet(hat: Dictionary) -> void:
 	_blob(Vector3(0.0, 1.77, -0.125), Vector3(0.05, 0.06, 0.007), HEAD, Color(0.85, 0.66, 0.2), 4.0, gloss, 8, 3)
 	_blob(Vector3(0.0, 1.77, -0.129), Vector3(0.042, 0.052, 0.007), HEAD, shield, 4.0, _fab(PAT_NONE, Color.BLACK, 0.5), 8, 3)
 	_blob(Vector3(0.0, 1.775, -0.134), Vector3(0.018, 0.018, 0.004), HEAD, Color(0.9, 0.75, 0.3), 2.0, gloss, 8, 3)
-
-
-# --- people modelled in Blender ----------------------------------------------------------
-#
-# tools/blender/person_body.py models a person the way the cars are
-# modelled (docs/style.md: smooth forms, crisp hems and seams, trim laid
-# on) and writes data/people/NAME.json: every vertex's place, normal, bones
-# and weights, and its slot (skin, hair, the top, its trim...) with a
-# shade. The person's look and outfit colour the slots, so one model
-# dresses a crowd. A look asks for one with "handmade": "man" or "woman".
-
-static var _handmade_files := {}
-static var _handmade_lock := Mutex.new()
-
-
-## The model file (read once, shared).
-static func handmade_file(name: String) -> Dictionary:
-	_handmade_lock.lock()
-	if not _handmade_files.has(name):
-		var f := FileAccess.open("res://data/people/%s.json" % name, FileAccess.READ)
-		_handmade_files[name] = JSON.parse_string(f.get_as_text()) if f != null else {}
-	var out: Dictionary = _handmade_files[name]
-	_handmade_lock.unlock()
-	return out
-
-
-## Colour, fabric and whether prints go there, for each of the model's slots.
-func _slot_looks(slots: Array) -> Array:
-	var skin := _c("skin", Color(0.87, 0.69, 0.57))
-	var hair := _c("hair", Color(0.23, 0.16, 0.11))
-	var top := _g("top")
-	var bottom := _g("bottom")
-	var shoes := _g("shoes")
-	var hat := _g("hat")
-	var tcol: Color = top["color"]
-	var ttrim: Color = top["trim"]
-	var plaid := _fab(PAT_PLAID, ttrim, 1.0, true)
-	var nylon := _fab(PAT_NONE, Color.BLACK, 0.5, true)
-	var top_fab := plaid if top["kind"] == "flannel" else nylon if top["kind"] in ["puffer", "bomber"] else _fab(PAT_NONE, Color.BLACK, 1.0, true)
-	var trim_col := tcol if top["kind"] == "flannel" else tcol.darkened(0.2)
-	var trim_fab := plaid if top["kind"] == "flannel" else _fab(PAT_NONE, Color.BLACK, 0.5)
-	var bottom_fab := _fab(PAT_DENIM, Color.BLACK, 1.0) if bottom["kind"] == "jeans" else _fab(PAT_NONE, Color.BLACK, 0.75)
-	var sole: Color = shoes["trim"] if shoes["kind"] == "sneakers" else Color(0.11, 0.1, 0.09)
-	var plain := _fab(PAT_SMOOTH)
-	var looks := {
-		"skin": [skin, plain],
-		"lip": [skin.lerp(Color(0.66, 0.34, 0.34), 0.25).darkened(0.1), plain],
-		"hair": [hair, _fab(PAT_SMOOTH, Color.BLACK, 0.85)],
-		"brow": [hair.darkened(0.3), plain],
-		"eye": [Color(0.9, 0.88, 0.85), plain],
-		"iris": [look.get("eyes", Color(0.24, 0.17, 0.11)), plain],
-		"lash": [Color(0.07, 0.055, 0.05), plain],
-		"top": [tcol, top_fab],
-		"top_trim": [trim_col, trim_fab],
-		"top_dark": [Color(0.09, 0.09, 0.1) if top["kind"] == "puffer" else tcol.darkened(0.55), _fab(PAT_NONE, Color.BLACK, 0.4)],
-		"bottom": [bottom["color"], bottom_fab],
-		"bottom_trim": [(bottom["color"] as Color).darkened(0.2), bottom_fab],
-		"shoes": [shoes["color"], _fab(PAT_NONE, Color.BLACK, 0.8)],
-		"sole": [sole, plain],
-		"hat": [hat["color"], _fab(PAT_NONE, Color.BLACK, 1.0, true)],
-		"hat_trim": [(hat["color"] as Color).darkened(0.08), _fab(PAT_NONE)],
-	}
-	var out := []
-	for s: String in slots:
-		out.append(looks.get(s, [skin, plain]))
-	return out
-
-
-func _handmade_mesh() -> ArrayMesh:
-	var f := handmade_file(look["handmade"])
-	var slots: Array = f["slots"]
-	var looks := _slot_looks(slots)
-	var vs: Array = f["verts"]
-	var ns: Array = f["normals"]
-	var bs: Array = f["bones"]
-	var ws: Array = f["weights"]
-	var sl: Array = f["slot"]
-	var sh: Array = f["shade"]
-	var wr: Array = f["wrap"]
-	var n := sl.size()
-	var pos := PackedVector3Array()
-	var nor := PackedVector3Array()
-	var col := PackedColorArray()
-	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var c0 := PackedFloat32Array()
-	var c1 := PackedFloat32Array()
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	pos.resize(n)
-	nor.resize(n)
-	col.resize(n)
-	uv.resize(n)
-	uv2.resize(n)
-	c0.resize(n * 4)
-	c1.resize(n * 4)
-	bones.resize(n * 4)
-	weights.resize(n * 4)
-	# The prints: the top's on its front and back, a patch on the left
-	# sleeve, the hat's on its front.
-	var top_spots := _top_spots()
-	var patch := Outfit.print_tile(_g("top")["patch"])
-	if patch >= 0:
-		top_spots.append({"tile": patch, "plane": "left", "c": Vector3(0.0, 1.29, 0.0), "w": 0.09, "h": 0.09})
-	var hat_spots := []
-	var hat_tile := Outfit.print_tile(_g("hat")["print"])
-	if hat_tile >= 0:
-		hat_spots.append({"tile": hat_tile, "plane": "front", "c": Vector3(0.0, 1.748, 0.0), "w": 0.09, "h": 0.06})
-	var top_i := slots.find("top")
-	var hat_i := slots.find("hat")
-	# The face is painted on the head's skin (tools/make_faces.py), projected
-	# straight on from the front over 18 cm, drawn for him or for her; the
-	# expression is picked per person in the shader (set_expression).
-	var skin_i := slots.find("skin")
-	var face := _fab(PAT_FACE, _c("hair", Color(0.23, 0.16, 0.11)).darkened(0.3))
-	var face_tile := 1.0 if str(look["handmade"]) == "woman" else 0.0
-	for i in n:
-		var p := Vector3(float(vs[i * 3]), float(vs[i * 3 + 1]), float(vs[i * 3 + 2])) * k
-		var nn := Vector3(float(ns[i * 3]), float(ns[i * 3 + 1]), float(ns[i * 3 + 2]))
-		var si := int(sl[i])
-		var lk: Array = looks[si]
-		var c: Color = lk[0]
-		var fab: Dictionary = lk[1]
-		var s := float(sh[i])
-		pos[i] = p
-		nor[i] = nn
-		col[i] = Color(c.r * s, c.g * s, c.b * s, float(fab.get("matte", 1.0)))
-		# Patterns run round the body (the shader adds UV.x and UV2.x), so
-		# plaid stays square over the chest instead of bending into arcs.
-		uv[i] = Vector2(float(wr[i]) * k, p.y)
-		uv2[i] = Vector2(0.0, 0.0)
-		var pr := Color(0, 0, 0, 0)
-		if si == top_i and not top_spots.is_empty():
-			_spots = top_spots
-			pr = _print_at(p, p - nn)
-		elif si == hat_i and not hat_spots.is_empty():
-			_spots = hat_spots
-			pr = _print_at(p, p - nn)
-		var pat: Color = fab.get("pat", Color(0, 0, 0, 0))
-		if si == skin_i and int(bs[i * 4]) in [HEAD, NECK]:
-			pat = face["pat"]
-			var q := p / k
-			pr = Color((q.x + 0.09) / 0.18, (1.75 - q.y) / 0.18, face_tile, 0.0) if q.z < 0.0 else Color(-1, -1, face_tile, 0.0)
-		for j in 4:
-			c0[i * 4 + j] = pr[j]
-			c1[i * 4 + j] = pat[j]
-			bones[i * 4 + j] = int(bs[i * 4 + j])
-			weights[i * 4 + j] = float(ws[i * 4 + j])
-	_spots = []
-	var idx := PackedInt32Array()
-	for v in f["indices"]:
-		idx.append(int(v))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = pos
-	arrays[Mesh.ARRAY_NORMAL] = nor
-	arrays[Mesh.ARRAY_COLOR] = col
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	arrays[Mesh.ARRAY_CUSTOM0] = c0
-	arrays[Mesh.ARRAY_CUSTOM1] = c1
-	arrays[Mesh.ARRAY_BONES] = bones
-	arrays[Mesh.ARRAY_WEIGHTS] = weights
-	arrays[Mesh.ARRAY_INDEX] = idx
-	var fmt := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
-	mesh.surface_set_material(0, material())
-	return mesh

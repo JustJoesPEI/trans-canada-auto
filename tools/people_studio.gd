@@ -9,6 +9,7 @@ extends SceneTree
 ##       --script res://tools/people_studio.gd -- --out=/tmp/people [--who=man,woman,old_man]
 ##       [--walk=0.3] (posed mid-stride, seconds into the walk)
 ##       (who: man@smile wears that expression, HumanoidModel.EXPRESSIONS)
+##       [--lod_bias=0.01] (a crowd at its farthest level of detail)
 ##
 ## Saves OUT/WHO_VIEW.png (views: front, side, back, face) and prints each
 ## person's triangle count.
@@ -23,12 +24,12 @@ const VIEWS := {
 
 ## The reference pair, and the old way in the same clothes to compare.
 const PEOPLE := {
-	"man": {"handmade": "man", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.22, 0.15), "height": 1.78,
+	"man": {"body": "man", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.22, 0.15), "height": 1.78,
 		"outfit": {"hat": {"kind": "cap", "color": Color(0.2, 0.3, 0.22), "print": "red_mud"},
 			"top": {"kind": "flannel", "color": Color(0.6, 0.12, 0.12), "trim": Color(0.1, 0.1, 0.1)},
 			"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)},
 			"shoes": {"kind": "boots", "color": Color(0.42, 0.29, 0.17)}}},
-	"woman": {"handmade": "woman", "skin": Color(0.76, 0.57, 0.43), "hair": Color(0.12, 0.09, 0.07), "height": 1.65,
+	"woman": {"body": "woman", "hair_style": 1, "skin": Color(0.76, 0.57, 0.43), "hair": Color(0.12, 0.09, 0.07), "height": 1.65,
 		"outfit": {"hat": {"kind": "none"},
 			"top": {"kind": "puffer", "color": Color(0.2, 0.33, 0.36), "patch": "canada_gull"},
 			"bottom": {"kind": "joggers", "color": Color(0.1, 0.1, 0.11)},
@@ -54,7 +55,7 @@ func _look(who: String) -> Dictionary:
 	if parts.size() > 1:
 		look["expression"] = parts[1]
 	if who.begins_with("old_"):
-		look.erase("handmade")
+		look.erase("body")
 	return look
 
 
@@ -105,6 +106,10 @@ func _run() -> void:
 	cam.near = 0.03
 	stage.add_child(cam)
 	cam.current = true
+	if _args.has("lineup"):
+		await _lineup(stage, cam, out)
+		quit()
+		return
 	var views: Array = (str(_args.get("views", "front,side,back,face"))).split(",")
 	for w: String in (str(_args.get("who", "man,woman,old_man,old_woman"))).split(","):
 		var m := HumanoidModel.new()
@@ -131,3 +136,55 @@ func _run() -> void:
 			root.get_texture().get_image().save_png(path)
 		m.free()
 	quit()
+
+
+## A crowd: random everyday people (HumanoidModel.random_appearance) in a
+## row, from the front and behind, seeded by --lineup, --count of them.
+## Saves OUT/lineup_front.png and lineup_back.png.
+func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
+	var n := int(_args.get("count", "10"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(_args["lineup"]))
+	var bodies := str(_args["lineup"]) == "bodies"
+	if bodies:
+		# Every body in the same T-shirt and jeans, to compare their shapes.
+		n = PeopleKit.BODIES.size()
+	var people := []
+	for i in n:
+		var m := HumanoidModel.new()
+		var look := HumanoidModel.random_appearance(rng)
+		if bodies:
+			look.merge({"body": PeopleKit.BODIES[i], "height": 1.75, "facial_hair": "none", "glasses": false,
+				"hair_style": 0 if i % 2 == 0 else 1, "skin": Color(0.87, 0.69, 0.57),
+				"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83)},
+					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
+		m.set_appearance(look)
+		m.position = Vector3((i - (n - 1) * 0.5) * 0.72, 0.0, 0.0)
+		stage.add_child(m)
+		m.set_expression("neutral" if bodies else HumanoidModel.EXPRESSIONS[rng.randi() % HumanoidModel.EXPRESSIONS.size()])
+		if _args.has("paint"):
+			# Splattered: the paint overlay, kept on the clothes in rest space.
+			var bp := BodyPaint.new()
+			bp.model = m
+			m.add_child(bp)
+			for k in 10:
+				bp.add_splat(m.global_transform * Vector3(sin(k * 1.7) * 0.18, 0.5 + k * 0.1, -0.25), PaintWeapons.COLOURS[(i + k) % 12])
+		if _args.has("lod_bias"):
+			# Below 1 draws the levels of detail closer: 0.01 shows the farthest.
+			m.mesh_instance.lod_bias = float(_args["lod_bias"])
+		people.append(m)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.1
+	for view: String in ["front", "back", "side"]:
+		for m: HumanoidModel in people:
+			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5
+		cam.position = Vector3(0.0, 1.0, -8.0)
+		cam.look_at(Vector3(0.0, 1.0, 0.0))
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/lineup_%s.png" % [out, view])
+	var tris := 0
+	for m: HumanoidModel in people:
+		tris += m.mesh_instance.mesh.surface_get_array_index_len(0) / 3
+	print("STUDIO lineup: %d people, %d triangles on average" % [n, tris / n])

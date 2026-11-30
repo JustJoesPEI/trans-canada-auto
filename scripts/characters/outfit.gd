@@ -31,7 +31,8 @@ const KINDS := {
 	"top": {"tshirt": "T-shirt", "longsleeve": "Long-sleeve shirt", "hoodie": "Hoodie", "flannel": "Flannel shirt",
 		"jacket": "Fall jacket", "bomber": "Bomber jacket", "denim": "Jean jacket", "varsity": "Varsity jacket",
 		"puffer": "Puffer jacket"},
-	"bottom": {"jeans": "Jeans", "trousers": "Trousers", "joggers": "Joggers", "shorts": "Shorts"},
+	"bottom": {"jeans": "Jeans", "trousers": "Trousers", "joggers": "Joggers", "shorts": "Shorts", "leggings": "Leggings",
+		"skirt": "Skirt"},
 	"shoes": {"sneakers": "Sneakers", "boots": "Boots", "dress": "Dress shoes"},
 }
 

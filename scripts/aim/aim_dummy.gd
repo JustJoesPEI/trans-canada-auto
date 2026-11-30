@@ -51,7 +51,7 @@ func _init() -> void:
 func _ready() -> void:
 	_model = HumanoidModel.new()
 	if police:
-		_model.set_appearance({"top": Color(0.07, 0.09, 0.17), "under": Color(0.75, 0.78, 0.85),
+		_model.set_appearance({"body": "man", "top": Color(0.07, 0.09, 0.17), "under": Color(0.75, 0.78, 0.85),
 			"bottom": Color(0.06, 0.07, 0.12), "hat": Color(0.06, 0.07, 0.13), "shoes": Color(0.05, 0.05, 0.05)})
 	else:
 		var rng := RandomNumberGenerator.new()

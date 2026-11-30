@@ -61,7 +61,9 @@ features. After changing a model, run
 
 and keep it within budget (it fails the build otherwise). Check how it
 looks with `tools/car_studio.gd` (vehicles) or `tools/cargo_studio.gd`
-(loads), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
+(loads), people with `tools/people_studio.gd` (a crowd, every body,
+faces; people are a kit modelled in Blender, `tools/blender/people_kit.py`,
+see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
 police, the paramedics and the hose) with `tools/action_studio.gd`. The
 front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
 checks no triangle, in any LOD, joins a door to the body (it'd stretch into

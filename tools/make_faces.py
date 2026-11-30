@@ -23,7 +23,7 @@ y from 1.57 to 1.75 m, projected straight on from the front
 
     python3 tools/make_faces.py
 
-Needs Pillow. Writes textures/people/faces.png (1024 x 1024). The order
+Needs Pillow. Writes textures/people/faces.png (768 x 768). The order
 must match HumanoidModel.EXPRESSIONS.
 """
 
@@ -34,7 +34,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "textures", "people", "faces.png")
-T = 256  # tile: 1.4 px a millimetre, plenty at the distances people are seen
+T = 192  # tile: about a pixel a millimetre, plenty at the distances people are seen (and a 768 sheet keeps graphics memory where it was)
 SS = 8  # drawn at 8x and scaled down, for clean edges
 X0, Y0, SIZE = -0.09, 1.75, 0.18
 

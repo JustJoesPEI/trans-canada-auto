@@ -31,7 +31,7 @@ extends Node
 ## Splats: the last 16, drawn like a car's paint (PaintCoverage): a
 ## material overlay on the body's mesh with the hits as uniforms, made on
 ## the first hit. The body is skinned, but its mesh carries every point's
-## position at rest (BodyBuilder puts it in UV and UV2.x), so each splat is
+## position at rest (PeopleKit puts it in UV and CUSTOM2.x), so each splat is
 ## moved back into the rest pose once, when it lands, by the bone nearest
 ## it, and stays on the clothes as they move with nothing updated per frame.
 
@@ -247,7 +247,7 @@ func add_splat(point: Vector3, colour: Color, size := SPLAT_SIZE) -> void:
 	out_dir = out_dir.normalized()
 	var on_body := best_on + out_dir * _thickness(best) * model.height / 1.75
 	var to_rest := sk.get_bone_global_rest(best) * sk.get_bone_global_pose(best).affine_inverse()
-	splats.append({"point": to_rest * on_body, "normal": (to_rest.basis * out_dir).normalized(), "colour": colour, "size": size,
+	splats.append({"point": to_rest * on_body / model.rest_scale, "normal": (to_rest.basis * out_dir).normalized(), "colour": colour, "size": size,
 		"shape": _rng.randi() % PaintTexture.SHAPES, "turn": _rng.randf() * TAU, "born": PaintSplats.clock})
 	while splats.size() > MAX_SPLATS:
 		splats.pop_front()

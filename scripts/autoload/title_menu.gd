@@ -262,7 +262,7 @@ func _creator_closed(saved: bool) -> void:
 ## The look a person is wearing now, as PlayerLook keeps it.
 static func _look_of(model: HumanoidModel) -> Dictionary:
 	return {"skin": model.skin, "hair": model.hair, "hair_style": model.hair_style, "height": model.height,
-		"build": model.build, "outfit": Outfit.complete(model.outfit)}
+		"build": model.build, "outfit": Outfit.complete(model.outfit)}.merged(model.face_extras)
 
 
 func _player() -> Node:

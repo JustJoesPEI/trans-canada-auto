@@ -96,19 +96,51 @@ numbers (stations, cabin, axles, `door_z`) still place the interior,
 the doors, the wheels and the collision, so keep them matching the file.
 After changing the script, run it, then `tools/model_budget.gd`.
 
-### People modelled in Blender
+### People: a kit modelled in Blender
 
-People are modelled the cars' way (docs/style.md rule 7):
-`tools/blender/person_body.py man|woman data/people/NAME.json` lofts each
-garment as a shell from placed rings (a hem that turns under, creased;
-the trim laid on), subdivides where it shows, and writes every vertex's
-place, normal, bones and weights (`BodyBuilder.BONES`), a slot (skin,
-hair, top, the top's trim, bottom, shoes, sole, hat, the face's parts)
-and a shade. `BodyBuilder._handmade_mesh` skins it to the same skeleton
-and colours the slots from the person's look and outfit, so one model
-dresses a crowd: a look asks for it with `"handmade": "man"`. Nothing
-under the clothes (rule 10). `--count` lists each piece's triangles.
-`tools/people_studio.gd` photographs the pair beside the old way.
+People are modelled the cars' way (docs/style.md rule 7), as a kit:
+`tools/blender/people_kit.py --all` builds eight bodies (`man`, `woman`,
+`older_man`, `older_woman`, `teen_boy`, `teen_girl`, `big_man`,
+`big_woman`) and for each every garment the game dresses people in
+(Outfit's kinds and the uniforms), seven hair styles cut to sit under
+each kind of hat, beards, moustaches, sideburns, glasses, aviators and
+armour, in a few seconds. A garment is a shell lofted from placed rings,
+its hem turned under; collars, cuffs, plackets, pockets, zips, bands
+and soles are laid on; it brings the skin it leaves bare, and there's
+nothing under the clothes (rule 10). `-- --count` lists each part's
+triangles.
+
+`PeopleKit` joins the parts a person wears into one mesh (one draw
+call). The mesh holds no colours: each vertex names a palette slot (skin,
+hair, top, the top's second colour, bottom, shoes, hat... or a fixed ink,
+rubber, metal, hi-vis silver), and the person's colours, prints and
+painted face (`tools/make_faces.py`, `HumanoidModel.set_expression`) are
+instance uniforms of `shaders/person_kit.gdshader`. So the mesh depends
+only on the body and the kinds of things worn: a crowd dressed alike in
+any colours shares it, and it's built once (a few milliseconds) and
+kept. It's modelled at 1.75 m and each person's skin scales it to their
+height (`PeopleKit.skin`).
+
+- **Levels of detail are modelled, not simplified.** Every part is built
+  again with about half and a third of the points round and without its
+  small trim (buttons, badges, drawstrings), as `PART@1` and `PART@2`;
+  Godot draws those past about 15 m and 40 m (`PeopleKit.LOD_SIZES`). The
+  hems stay crisp at every level. (Godot's own simplifier keeps open
+  edges, so it barely touched a kit made of hemmed shells.)
+- **The files are small.** `data/people/BODY.bin` is every part at every
+  level, written in Godot's compressed format (about 1.4 MB a body);
+  `BODY.json` lists them. Bones and weights are bytes; the rest position
+  comes from the vertex.
+- **Budget:** a person is at most 5,000 triangles up close (the paint
+  overlay draws them twice), checked by `tools/model_budget.gd` on the
+  heaviest look (the biggest body in a puffer, toque, beard and glasses)
+  and the uniforms.
+
+`tools/people_studio.gd` photographs people: the reference pair
+(`--who=man,woman`, `man@smile` for a face), a random crowd
+(`--lineup=SEED --count=N`) and every body in the same clothes
+(`--lineup=bodies`). The old builder (`BodyBuilder`) is left for the
+bronze statues, which have no painted face.
 
 ## Budgets
 

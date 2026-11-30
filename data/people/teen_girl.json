@@ -1,0 +1,574 @@
+{
+ "body": "teen_girl",
+ "sex": "f",
+ "build": 0.89,
+ "parts": [
+  {
+   "name": "head",
+   "verts": 344,
+   "indices": 1722,
+   "lods": [
+    852,
+    459
+   ]
+  },
+  {
+   "name": "hands",
+   "verts": 188,
+   "indices": 852,
+   "lods": [
+    540,
+    492
+   ]
+  },
+  {
+   "name": "top_tshirt",
+   "verts": 648,
+   "indices": 3192,
+   "lods": [
+    1590,
+    1026
+   ]
+  },
+  {
+   "name": "top_longsleeve",
+   "verts": 648,
+   "indices": 3192,
+   "lods": [
+    1590,
+    1026
+   ]
+  },
+  {
+   "name": "top_hoodie",
+   "verts": 844,
+   "indices": 3942,
+   "lods": [
+    2034,
+    1260
+   ]
+  },
+  {
+   "name": "top_flannel",
+   "verts": 1288,
+   "indices": 5718,
+   "lods": [
+    3216,
+    1800
+   ]
+  },
+  {
+   "name": "top_bomber",
+   "verts": 800,
+   "indices": 3900,
+   "lods": [
+    1938,
+    1290
+   ]
+  },
+  {
+   "name": "top_denim",
+   "verts": 1304,
+   "indices": 5796,
+   "lods": [
+    3258,
+    1818
+   ]
+  },
+  {
+   "name": "top_varsity",
+   "verts": 1016,
+   "indices": 4692,
+   "lods": [
+    2730,
+    1290
+   ]
+  },
+  {
+   "name": "top_puffer",
+   "verts": 1320,
+   "indices": 5748,
+   "lods": [
+    2862,
+    1770
+   ]
+  },
+  {
+   "name": "top_jacket",
+   "verts": 800,
+   "indices": 3900,
+   "lods": [
+    1938,
+    1290
+   ]
+  },
+  {
+   "name": "top_duty",
+   "verts": 1472,
+   "indices": 6324,
+   "lods": [
+    3066,
+    2220
+   ]
+  },
+  {
+   "name": "top_turnout",
+   "verts": 1508,
+   "indices": 6300,
+   "lods": [
+    3714,
+    1770
+   ]
+  },
+  {
+   "name": "top_medic",
+   "verts": 1284,
+   "indices": 5496,
+   "lods": [
+    3042,
+    1692
+   ]
+  },
+  {
+   "name": "bottom_jeans",
+   "verts": 360,
+   "indices": 1674,
+   "lods": [
+    834,
+    624
+   ]
+  },
+  {
+   "name": "bottom_trousers",
+   "verts": 360,
+   "indices": 1674,
+   "lods": [
+    834,
+    624
+   ]
+  },
+  {
+   "name": "bottom_joggers",
+   "verts": 456,
+   "indices": 2106,
+   "lods": [
+    1050,
+    840
+   ]
+  },
+  {
+   "name": "bottom_shorts",
+   "verts": 400,
+   "indices": 1794,
+   "lods": [
+    894,
+    744
+   ]
+  },
+  {
+   "name": "bottom_leggings",
+   "verts": 296,
+   "indices": 1386,
+   "lods": [
+    690,
+    516
+   ]
+  },
+  {
+   "name": "bottom_skirt",
+   "verts": 246,
+   "indices": 1140,
+   "lods": [
+    570,
+    384
+   ]
+  },
+  {
+   "name": "bottom_turnout",
+   "verts": 456,
+   "indices": 1866,
+   "lods": [
+    930,
+    756
+   ]
+  },
+  {
+   "name": "bottom_trousers_stripe",
+   "verts": 456,
+   "indices": 2082,
+   "lods": [
+    1242,
+    960
+   ]
+  },
+  {
+   "name": "bottom_trousers_bands",
+   "verts": 520,
+   "indices": 2154,
+   "lods": [
+    1074,
+    864
+   ]
+  },
+  {
+   "name": "shoes_sneakers",
+   "verts": 324,
+   "indices": 1464,
+   "lods": [
+    708,
+    600
+   ]
+  },
+  {
+   "name": "shoes_boots",
+   "verts": 380,
+   "indices": 1680,
+   "lods": [
+    816,
+    660
+   ]
+  },
+  {
+   "name": "shoes_dress",
+   "verts": 340,
+   "indices": 1560,
+   "lods": [
+    756,
+    600
+   ]
+  },
+  {
+   "name": "hat_cap",
+   "verts": 304,
+   "indices": 1212,
+   "lods": [
+    594,
+    387
+   ]
+  },
+  {
+   "name": "hat_toque",
+   "verts": 288,
+   "indices": 1314,
+   "lods": [
+    648,
+    393
+   ]
+  },
+  {
+   "name": "hat_forage_cap",
+   "verts": 328,
+   "indices": 1230,
+   "lods": [
+    672,
+    333
+   ]
+  },
+  {
+   "name": "hat_fire_helmet",
+   "verts": 390,
+   "indices": 1698,
+   "lods": [
+    888,
+    639
+   ]
+  },
+  {
+   "name": "hair_short_none",
+   "verts": 160,
+   "indices": 654,
+   "lods": [
+    324,
+    183
+   ]
+  },
+  {
+   "name": "hair_short_cap",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_short_toque",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_short_helmet",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_crop_none",
+   "verts": 160,
+   "indices": 654,
+   "lods": [
+    324,
+    183
+   ]
+  },
+  {
+   "name": "hair_crop_cap",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_crop_toque",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_crop_helmet",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_bald_none",
+   "verts": 40,
+   "indices": 120,
+   "lods": [
+    60,
+    42
+   ]
+  },
+  {
+   "name": "hair_bald_cap",
+   "verts": 40,
+   "indices": 120,
+   "lods": [
+    60,
+    42
+   ]
+  },
+  {
+   "name": "hair_bald_toque",
+   "verts": 40,
+   "indices": 120,
+   "lods": [
+    60,
+    42
+   ]
+  },
+  {
+   "name": "hair_bald_helmet",
+   "verts": 40,
+   "indices": 120,
+   "lods": [
+    60,
+    42
+   ]
+  },
+  {
+   "name": "hair_bob_none",
+   "verts": 160,
+   "indices": 774,
+   "lods": [
+    384,
+    225
+   ]
+  },
+  {
+   "name": "hair_bob_cap",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_bob_toque",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_bob_helmet",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_long_none",
+   "verts": 160,
+   "indices": 774,
+   "lods": [
+    384,
+    225
+   ]
+  },
+  {
+   "name": "hair_long_cap",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_long_toque",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_long_helmet",
+   "verts": 140,
+   "indices": 720,
+   "lods": [
+    360,
+    210
+   ]
+  },
+  {
+   "name": "hair_ponytail_none",
+   "verts": 240,
+   "indices": 948,
+   "lods": [
+    462,
+    321
+   ]
+  },
+  {
+   "name": "hair_ponytail_cap",
+   "verts": 220,
+   "indices": 894,
+   "lods": [
+    438,
+    306
+   ]
+  },
+  {
+   "name": "hair_ponytail_toque",
+   "verts": 220,
+   "indices": 894,
+   "lods": [
+    438,
+    306
+   ]
+  },
+  {
+   "name": "hair_ponytail_helmet",
+   "verts": 220,
+   "indices": 894,
+   "lods": [
+    438,
+    306
+   ]
+  },
+  {
+   "name": "hair_afro_none",
+   "verts": 160,
+   "indices": 654,
+   "lods": [
+    324,
+    183
+   ]
+  },
+  {
+   "name": "hair_afro_cap",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_afro_toque",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "hair_afro_helmet",
+   "verts": 140,
+   "indices": 600,
+   "lods": [
+    300,
+    168
+   ]
+  },
+  {
+   "name": "glasses",
+   "verts": 156,
+   "indices": 708,
+   "lods": [
+    708,
+    0
+   ]
+  },
+  {
+   "name": "aviators",
+   "verts": 184,
+   "indices": 552,
+   "lods": [
+    408,
+    120
+   ]
+  },
+  {
+   "name": "armour_1",
+   "verts": 270,
+   "indices": 1116,
+   "lods": [
+    534,
+    492
+   ]
+  },
+  {
+   "name": "armour_2",
+   "verts": 318,
+   "indices": 1296,
+   "lods": [
+    618,
+    576
+   ]
+  },
+  {
+   "name": "armour_3",
+   "verts": 414,
+   "indices": 1656,
+   "lods": [
+    786,
+    744
+   ]
+  }
+ ]
+}

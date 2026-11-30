@@ -76,6 +76,8 @@ func setup(r: String, look: int) -> void:
 	name = "Responder_%s" % r
 	model = make_model(r, look)
 	add_child(model)
+	# On the job: a straight face, some more than others.
+	model.set_expression("unimpressed" if look % 2 == 1 else "neutral")
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.font_size = 34
@@ -96,6 +98,7 @@ static func make_model(r: String, i: int) -> HumanoidModel:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("responder_%s_%d" % [r, i])
 	var look := HumanoidModel.random_appearance(rng)
+	look.merge(PeopleKit.random_body(rng, true), true)
 	look["outfit"] = uniform(r)
 	var m := HumanoidModel.new()
 	m.set_appearance(look)
@@ -213,6 +216,7 @@ func say(text: String, secs := 3.6) -> void:
 ## Water from their hands at `at` for `secs`: a rinse (small) or the hose
 ## (big).
 func spray_at(at: Vector3, secs: float, big := false) -> void:
+	model.set_expression("angry") # squinting into the spray
 	if _spray == null:
 		_spray = CPUParticles3D.new()
 		_spray.name = "Spray"

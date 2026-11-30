@@ -159,7 +159,12 @@ func _run() -> void:
 		var t5 := Time.get_ticks_usec()
 		var pm: ArrayMesh = HandProps.budget_meshes()[pname]
 		_report("hand prop: %s" % pname, "held", {"calls": pm.get_surface_count(), "tris": _tris(pm), "ms": (Time.get_ticks_usec() - t5) / 1000.0, "rebuild_ms": 0.0})
+	# A person from the kit (PeopleKit) wearing the most: the biggest body,
+	# a puffer and a toque over long hair, a beard, a moustache and glasses.
 	var person := HumanoidModel.new()
+	person.set_appearance({"body": "big_man", "hair_style": PeopleKit.HAIR.find("long"), "facial_hair": "both", "glasses": true,
+		"outfit": {"hat": {"kind": "toque", "color": Color(0.5, 0.12, 0.12)}, "top": {"kind": "puffer", "color": Color(0.1, 0.1, 0.12)},
+			"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "boots", "color": Color(0.42, 0.29, 0.17)}}})
 	root.add_child(person)
 	_report("person", "person", _measure(person))
 	var bp := BodyPaint.new()

@@ -217,6 +217,19 @@ var _patch_node: Node3D = null
 var lost_t := 0.0
 
 
+## Their face (HumanoidModel.EXPRESSIONS) in each state; other states show
+## their resting face, which is their own: most people's is neutral, some
+## look a bit unimpressed, some smile at nothing.
+const STATE_FACES := {State.DODGE: "shocked", State.FLEE: "worried", State.HAIL: "smile", State.WAIT_BUS: "unimpressed",
+	State.TO_BUS: "smile", State.WATCH: "shocked", State.DOWN: "worried"}
+var _rest_face := "neutral"
+var _chat_face := "smile"
+## Faces draw from their own dice, so they never change what people do.
+var _face_rng := RandomNumberGenerator.new()
+## A reaction shows over the state's face for this long (s).
+var _react_t := 0.0
+
+
 func setup(m: PedestrianManager, seed_value: int) -> void:
 	manager = m
 	net = m.net
@@ -232,6 +245,9 @@ func setup(m: PedestrianManager, seed_value: int) -> void:
 	reaction = rng.randf_range(0.5, 1.3) + (0.3 if kind == "senior" else 0.0) - (0.15 if kind in ["teen", "jogger"] else 0.0)
 	model = make_model(look)
 	add_child(model)
+	_face_rng.seed = seed_value ^ 0x5eed
+	_rest_face = Outfit._pick(_face_rng, {"neutral": 5.0, "unimpressed": 2.0, "smile": 1.5, "smirk": 0.8, "worried": 0.4})
+	_show_face()
 	_label = Label3D.new()
 	_label.font_size = 34
 	_label.pixel_size = 0.006
@@ -433,6 +449,26 @@ func take_paint_hit(value: int, shooter: Node, point: Vector3) -> void:
 		return
 	say(PedestrianLines.pick(rng, PedestrianLines.PAINTED))
 	flee(point, false)
+	react("angry" if _face_rng.randf() < 0.6 else "shocked", 2.0)
+
+
+## A face for a moment (one of HumanoidModel.EXPRESSIONS), then back to
+## the one for what they're doing.
+func react(face: String, secs: float) -> void:
+	_react_t = secs
+	if model != null:
+		model.set_expression(face)
+
+
+func _show_face() -> void:
+	if model == null:
+		return
+	var face: String = STATE_FACES.get(state, _rest_face)
+	if state == State.CHAT:
+		face = _chat_face
+	elif state == State.RIDE or state == State.BOARD:
+		face = "neutral"
+	model.set_expression(face)
 
 
 ## Something frightening at p: run away from it along the sidewalk.
@@ -456,6 +492,7 @@ func aimed_at() -> void:
 	if state in [State.RIDE, State.BOARD, State.FLEE, State.DODGE, State.DOWN] or _hands > 0.0:
 		return
 	say(PedestrianLines.pick(rng, PedestrianLines.AIMED_AT))
+	react("shocked", 2.2)
 	_hands = 2.2
 	_pause(2.2)
 
@@ -469,6 +506,7 @@ func bumped(by: Vector2) -> void:
 	_lat_goal = clampf(_lat + (0.7 if rel.dot(right) >= 0.0 else -0.7), -0.9, 0.9)
 	if not saying:
 		say(PedestrianLines.pick(rng, PedestrianLines.BUMPED), 2.0)
+	react("unimpressed" if _face_rng.randf() < 0.6 else "angry", 2.0)
 
 
 # --- the bus ------------------------------------------------------------------------------
@@ -542,6 +580,7 @@ func _missed_bus() -> void:
 	if rng.randf() < 0.4:
 		say(PedestrianLines.pick(rng, PedestrianLines.BUS_MISSED), 2.5)
 	_wait_for_bus(0.5)
+	react("angry", 3.0)
 
 
 # --- walking in twos ------------------------------------------------------------------------
@@ -735,6 +774,8 @@ func _set_state(s: State) -> void:
 		_light_t = 0.0
 	state = s
 	state_t = 0.0
+	if _react_t <= 0.0:
+		_show_face()
 	if s == State.WAIT_CROSS:
 		_cross_t = 0.0 # look straight away
 	# Nothing for paint to hit while they're indoors or in a car: out of
@@ -754,6 +795,10 @@ func _physics_process(delta: float) -> void:
 			hush()
 	if _hands > 0.0:
 		_hands -= delta
+	if _react_t > 0.0:
+		_react_t -= delta
+		if _react_t <= 0.0:
+			_show_face()
 	if _phone_t > 0.0:
 		_phone_t -= delta
 	if _slow_t > 0.0:
@@ -921,6 +966,7 @@ func _pause(secs: float) -> void:
 ## Stop and chat with `other` for a while (the manager pairs them up).
 func chat_with(other: Pedestrian, opener: bool, lines: Array) -> void:
 	chat_partner = other
+	_chat_face = "laugh" if _face_rng.randf() < 0.35 else "smile"
 	# Long enough for every line, each a moment after the last.
 	_pause_len = maxf(rng.randf_range(5.0, 9.0), lines.size() * CHAT_GAP + 2.0) if opener else other._pause_len
 	_set_state(State.CHAT)
@@ -1209,6 +1255,7 @@ func knock_down(kind_: String, push: Vector2) -> void:
 	_down_line = rng.randf_range(3.0, 6.0)
 	model.set_motion(0.0)
 	_set_state(State.DOWN)
+	react("shocked", 1.5)
 
 
 ## A paramedic's with them: sit up, facing them.
@@ -1243,6 +1290,7 @@ func patch_up(what: String) -> void:
 func get_up(line := "") -> void:
 	if line != "":
 		say(line, 3.0)
+	react("unimpressed", 4.0)
 	down_phase = 3
 	state_t = 0.0
 

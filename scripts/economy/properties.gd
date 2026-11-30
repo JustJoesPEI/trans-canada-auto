@@ -534,7 +534,7 @@ func _open_wardrobe() -> void:
 	var look: Dictionary = PlayerLook.load_look()
 	if model != null:
 		look = {"skin": model.skin, "hair": model.hair, "hair_style": model.hair_style, "height": model.height,
-			"build": model.build, "outfit": Outfit.complete(model.outfit)}
+			"build": model.build, "outfit": Outfit.complete(model.outfit)}.merged(model.face_extras)
 	look["paint"] = player.get("paint_colour")
 	creator.closed.connect(func(saved: bool) -> void:
 		if saved and model != null:

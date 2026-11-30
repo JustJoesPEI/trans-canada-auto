@@ -206,18 +206,22 @@ func _refresh() -> void:
 	var outfit: Dictionary = look["outfit"]
 
 	_section("Body")
+	var body_i := maxi(0, PeopleKit.BODIES.find(str(look.get("body", "man"))))
+	_choice("Body", "body", PlayerLook.BODIES, body_i, func(i: int) -> void: look["body"] = PeopleKit.BODIES[i], true)
 	_swatches("Skin", "skin", PlayerLook.SKINS, look["skin"], func(c: Color) -> void: look["skin"] = c)
 	var cm := func(v: float) -> String: return "%d cm" % roundi(v * 100.0)
 	var set_height := func(v: float) -> void:
 		look["height"] = v
 		_frame_camera()
 	_slider("Height", "height", PlayerLook.HEIGHT_RANGE, look["height"], cm, set_height)
-	var build_name := func(v: float) -> String: return "Slim" if v < 0.96 else ("Broad" if v > 1.08 else "Average")
-	_slider("Build", "build", PlayerLook.BUILD_RANGE, look["build"], build_name, func(v: float) -> void: look["build"] = v)
 
 	_section("Hair")
 	_choice("Style", "hair_style", PlayerLook.HAIR_STYLES, int(look["hair_style"]), func(i: int) -> void: look["hair_style"] = i)
 	_swatches("Colour", "hair", PlayerLook.HAIRS, look["hair"], func(c: Color) -> void: look["hair"] = c)
+	if PeopleKit.has_part(str(look.get("body", "man")), "beard"):
+		var fh_i := maxi(0, PlayerLook.FACIAL_HAIR.find(str(look.get("facial_hair", "none"))))
+		_choice("Facial hair", "facial_hair", PlayerLook.FACIAL_HAIR_NAMES, fh_i, func(i: int) -> void: look["facial_hair"] = PlayerLook.FACIAL_HAIR[i])
+	_choice("Glasses", "glasses", ["No", "Yes"], 1 if bool(look.get("glasses", false)) else 0, func(i: int) -> void: look["glasses"] = i == 1)
 
 	var hat: Dictionary = outfit["hat"]
 	_section("Hat")

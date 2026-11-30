@@ -245,6 +245,7 @@ static func warm_looks(parent: Node) -> void:
 ## parked idea).
 static func uniform(which: String, rng: RandomNumberGenerator) -> Dictionary:
 	var look := HumanoidModel.random_appearance(rng)
+	look.merge(PeopleKit.random_body(rng, true), true)
 	if which == "city":
 		look["outfit"] = {
 			"hat": {"kind": "cap", "color": Color(0.06, 0.07, 0.13), "print": "police_back"},
@@ -318,6 +319,7 @@ func sit_in(the_car: Car, as_passenger: bool) -> void:
 	car = the_car
 	passenger = as_passenger
 	state = State.SEATED
+	model.set_expression("unimpressed")
 	collision_layer = 0
 	collision_mask = 0
 	set_physics_process(true)
@@ -350,6 +352,7 @@ func lean_out(on: bool) -> void:
 		return
 	if on and state == State.SEATED:
 		state = State.LEANING
+		model.set_expression("angry")
 		model.seated = false
 		# Out of the window from the waist: the chest over the sill.
 		var sh := car.shape
@@ -381,6 +384,7 @@ func get_out() -> void:
 	model.climb_out(sat, car)
 	if not is_out():
 		state = State.ON_FOOT
+		model.set_expression("angry")
 		collision_layer = Layers.CHARACTERS
 		collision_mask = Layers.SOLID | Layers.VEHICLES | Layers.BOUNDARY | Layers.CARGO
 	goal = Vector3.INF
@@ -654,6 +658,8 @@ func _clear_to(p: Vector3, target: Node3D) -> bool:
 # --- out ------------------------------------------------------------------------------------
 
 func _on_out(by: Node) -> void:
+	# Painted out: they take it with a straight face.
+	model.set_expression("unimpressed")
 	firing = false
 	marker.trigger = false
 	goal = Vector3.INF

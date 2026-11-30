@@ -157,6 +157,7 @@ func _place_tenner() -> void:
 ## Tenner: a 70s TV cop. Brown jacket, sideburns, aviators, boots.
 static func tenner_look() -> Dictionary:
 	return {
+		"body": "man", "facial_hair": "moustache",
 		"skin": Color(0.87, 0.69, 0.57), "hair": Color(0.2, 0.13, 0.08), "hair_style": 0,
 		"height": 1.8, "build": 1.06, "sideburns": true, "shades": Color(0.1, 0.07, 0.04),
 		"outfit": {
@@ -171,8 +172,8 @@ static func tenner_look() -> Dictionary:
 ## The parking officer: a navy cap, a hi-vis jacket, navy trousers.
 static func officer_look() -> Dictionary:
 	return {
-		"skin": Color(0.76, 0.57, 0.43), "hair": Color(0.1, 0.08, 0.07), "hair_style": 2,
-		"height": 1.72, "build": 1.0,
+		"body": "woman", "skin": Color(0.76, 0.57, 0.43), "hair": Color(0.1, 0.08, 0.07), "hair_style": 4,
+		"height": 1.68, "build": 1.0,
 		"outfit": {
 			"hat": {"kind": "cap", "color": Color(0.08, 0.1, 0.2)},
 			"top": {"kind": "jacket", "color": Color(0.86, 0.92, 0.16)},

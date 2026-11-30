@@ -59,13 +59,14 @@ shot it; full of what the brochure leaves out.
    smirk, worried, angry, shocked, unimpressed). Drawn one way on
    everyone, which is the brand: dark eyes shaped by the lids, brows that
    carry the mood, the nose one painted hook, mouths as shapes. People
-   mean their faces: nobody mugs at the camera (rule 3). Under 10,000 triangles a person. Modelled in a Blender
-   script like the cars (`tools/blender/person_body.py`), for everyone
-   (women, older people, teens, every uniform), never a bought pack. A
-   reference pair first (an Islander man in flannel, a woman in a
-   puffer), approved by Joe like the Civique and the Bucko, then everyone
-   brought to them. (This replaces the 2026-11-29 pick of faceted,
-   flat-shaded people.)
+   mean their faces: nobody mugs at the camera (rule 3). **Lots of
+   diversity** (Joe, 2026-11-30): eight bodies (men and women, older,
+   teens, bigger builds), every skin tone, seven hair styles, beards,
+   moustaches, glasses, every garment and uniform, at most 5,000
+   triangles a person. Modelled as a kit in a Blender script like the
+   cars (`tools/blender/people_kit.py`, docs/models.md), never a bought
+   pack. (This replaces the 2026-11-29 pick of faceted, flat-shaded
+   people.)
 8. **Photos borrow the formats.** A shot can come out as a tourism ad, a
    real-estate listing or a Kinbook post: the format is the straight face,
    the caption the honest line (and the caption follows `docs/voice.md`).

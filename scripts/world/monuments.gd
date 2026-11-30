@@ -133,11 +133,14 @@ func _war_memorial(p: Vector2, facing: float) -> void:
 	var steps := [3, 9, 14]
 	for k in 3:
 		var s := HumanoidModel.new()
-		s.set_appearance({"skin": BRONZE, "hair": BRONZE_DARK, "height": 2.2, "build": 1.1, "outfit": {
+		# From the people's kit like everyone else, cast in bronze: no face
+		# painted on, a head taller than life.
+		s.set_appearance({"body": "man", "hair_style": 2, "skin": BRONZE, "hair": BRONZE_DARK, "height": 2.2, "outfit": {
 			"hat": {"kind": "toque", "color": BRONZE_DARK},
 			"top": {"kind": "jacket", "color": BRONZE, "trim": BRONZE},
 			"bottom": {"kind": "trousers", "color": BRONZE},
 			"shoes": {"kind": "boots", "color": BRONZE_DARK, "trim": BRONZE_DARK}}})
+		s.set_expression("none")
 		s.position = offsets[k] + Vector3(0.0, top + 0.3, 0.0)
 		# Advancing toward the front-left, as in Joe's photo.
 		s.rotation.y = deg_to_rad(60.0) + [0.08, 0.0, -0.06][k]

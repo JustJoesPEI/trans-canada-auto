@@ -1,0 +1,187 @@
+// People put together from the kit (tools/blender/people_kit.py,
+// PeopleKit). The mesh is shared by everyone dressed alike: each vertex
+// says which of the person's colours it takes (a palette slot), and the
+// person's own colours, prints and face are set per person (instance
+// uniforms, PeopleKit.dress), so a crowd costs a handful of meshes.
+//
+// Per vertex:
+//   UV, CUSTOM2.x  the point's place on the body at rest (patterns stay
+//              put on the clothes as people move; the paint overlay uses it)
+//   CUSTOM2.y  round the body, for plaid, stripes and ribs
+//   CUSTOM0    a print or the face: u, v across it, which (SPOT_*), extra
+//              (the face: 0 his, 1 hers)
+//   CUSTOM1    fabric pattern x 16 + the slot of its second colour, matte,
+//              slot, shade (/ 2)
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/include/detail.gdshaderinc"
+
+uniform sampler2D prints : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D uniform_prints : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D faces : filter_linear_mipmap, repeat_disable;
+
+// The person's colours (sRGB, as typed), in slot order.
+instance uniform vec3 c_skin = vec3(0.87, 0.69, 0.57);
+instance uniform vec3 c_hair = vec3(0.23, 0.16, 0.11);
+instance uniform vec3 c_top = vec3(0.66, 0.16, 0.13);
+instance uniform vec3 c_top2 = vec3(0.82, 0.8, 0.74);
+instance uniform vec3 c_bottom = vec3(0.21, 0.25, 0.34);
+instance uniform vec3 c_bottom2 = vec3(0.92, 0.72, 0.18);
+instance uniform vec3 c_shoes = vec3(0.16, 0.12, 0.1);
+instance uniform vec3 c_shoes2 = vec3(0.86, 0.84, 0.8);
+instance uniform vec3 c_hat = vec3(0.15, 0.2, 0.32);
+instance uniform vec3 c_hat2 = vec3(0.92, 0.72, 0.18);
+// Prints' tiles + 1 (0 for none): front, back, sleeve patch, hat. Tiles
+// from 16 are on the uniforms' sheet.
+instance uniform vec4 print_tiles = vec4(0.0);
+// HumanoidModel.EXPRESSIONS, in order; -1 for no face (a statue).
+instance uniform float face_expr = 0.0;
+
+const float PLAID = 1.0;
+const float DENIM = 2.0;
+const float QUILTED = 3.0;
+const float RIBBED = 4.0;
+const float RIBBED_STRIPES = 5.0;
+const float CHECK = 6.0;
+const float SMOOTH = 7.0;
+const float FACE = 8.0;
+
+const float SPOT_FRONT = 1.0;
+const float SPOT_BACK = 2.0;
+const float SPOT_PATCH = 3.0;
+const float SPOT_HAT = 4.0;
+const float SPOT_FACE = 5.0;
+
+varying vec3 v_base;
+varying vec3 v_second;
+varying float v_matte;
+varying flat float v_pattern;
+varying vec4 v_print;
+varying vec2 v_rest;
+
+vec3 palette(int s) {
+	switch (s) {
+		case 0: return c_skin;
+		case 1: return c_hair;
+		case 2: return c_top;
+		case 3: return c_top2;
+		case 4: return c_bottom;
+		case 5: return c_bottom2;
+		case 6: return c_shoes;
+		case 7: return c_shoes2;
+		case 8: return c_hat;
+		case 9: return c_hat2;
+		case 10: return vec3(0.07, 0.065, 0.06); // ink: zips, frames, the cap's peak
+		case 11: return vec3(0.11, 0.1, 0.09); // rubber soles
+		case 12: return vec3(0.78, 0.8, 0.83); // metal: badges, buckles, snaps
+		case 13: return vec3(0.82, 0.84, 0.86); // reflective silver
+		case 14: return vec3(0.045, 0.045, 0.05); // duty gear
+		default: return vec3(0.22, 0.25, 0.19); // olive drab
+	}
+}
+
+void vertex() {
+	vec4 c1 = round(CUSTOM1 * 255.0);
+	v_pattern = floor(c1.x / 16.0);
+	v_second = palette(int(mod(c1.x, 16.0)));
+	v_matte = c1.y / 255.0;
+	v_base = palette(int(c1.z)) * c1.w / 127.5;
+	v_print = CUSTOM0;
+	v_rest = CUSTOM2.xy;
+}
+
+void fragment() {
+	// The tips of the hands, feet and head close in to a point whose normal
+	// can come out as zero: fall back to facing the camera.
+	vec3 nn = NORMAL;
+	if (!(dot(nn, nn) > 0.0001)) {
+		nn = VIEW;
+	}
+	NORMAL = normalize(nn);
+	vec3 rest = vec3(UV.x, UV.y, v_rest.x);
+	float wrap = v_rest.y;
+	vec3 base = v_base;
+	vec3 second = v_second;
+	float relief = 0.0;
+	float pat = v_pattern;
+
+	if (pat == PLAID) {
+		// Flannel: wide bands of the second colour both ways, darker where
+		// they cross, and fine light lines between.
+		vec2 g = vec2(wrap, rest.y) / 0.075;
+		vec2 f = abs(fract(g) - 0.5);
+		vec2 band = 1.0 - smoothstep(0.17, 0.21, f);
+		vec2 line = 1.0 - smoothstep(0.012, 0.03, abs(f - 0.38));
+		vec3 c = mix(base, second, max(band.x, band.y) * 0.85);
+		c *= 1.0 - band.x * band.y * 0.35;
+		base = mix(c, vec3(0.92, 0.9, 0.84), max(line.x, line.y) * 0.45);
+	} else if (pat == DENIM) {
+		// Twill: fine diagonal lines, and faded patches.
+		float twill = sin((wrap + rest.y) * 1100.0) * 0.5 + 0.5;
+		float fade = d_fbm(vec2(wrap, rest.y) * 9.0);
+		base *= 0.9 + twill * 0.12 * gfx_detail;
+		base = mix(base, base * 1.35 + 0.03, smoothstep(0.55, 0.85, fade) * 0.35);
+		relief = twill * 0.0004;
+	} else if (pat == CHECK) {
+		vec2 g = floor(vec2(wrap, rest.y) / 0.0105);
+		base = mix(base, second, mod(g.x + g.y, 2.0));
+	} else if (pat == RIBBED || pat == RIBBED_STRIPES) {
+		// Knit: fine ribs; the varsity kind has two stripes.
+		float rib = sin(wrap * 900.0) * 0.5 + 0.5;
+		base *= 0.88 + 0.12 * rib;
+		relief = rib * 0.0012;
+		if (pat == RIBBED_STRIPES) {
+			float s = fract(rest.y / 0.024);
+			base = mix(base, second, step(0.35, s) * step(s, 0.6));
+		}
+	}
+
+	float spot = round(v_print.z);
+	vec2 puv = v_print.xy;
+	float printed = 0.0;
+	bool inside = all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0))) && abs(v_print.z - spot) < 0.02;
+	if (pat == FACE) {
+		// The painted face (tools/make_faces.py): masks for ink, white, a
+		// shade of the skin, and the brows in the hair's colour.
+		if (inside && spot == SPOT_FACE && face_expr > -0.5) {
+			float t = round(v_print.w) + 2.0 * round(face_expr);
+			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.004), vec2(0.996), puv)) / 4.0;
+			vec4 m = texture(faces, at);
+			base *= 1.0 - m.b * 0.24;
+			base = mix(base, vec3(0.9, 0.88, 0.85), m.g);
+			base = mix(base, second * 0.7, m.a);
+			base = mix(base, vec3(0.06, 0.045, 0.04), m.r);
+		}
+	} else if (inside && spot > 0.5) {
+		// A screen print: the person's tile for this spot.
+		float tile = spot == SPOT_FRONT ? print_tiles.x : spot == SPOT_BACK ? print_tiles.y : spot == SPOT_PATCH ? print_tiles.z : print_tiles.w;
+		if (tile > 0.5) {
+			float t = round(tile) - 1.0;
+			float u = step(15.5, t);
+			t -= u * 16.0;
+			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.01), vec2(0.99), puv)) / 4.0;
+			vec4 ink = mix(texture(prints, at), texture(uniform_prints, at), u);
+			printed = ink.a;
+			// Pale inks print dark on a pale garment, as a shop would.
+			float lum = dot(base, vec3(0.3, 0.59, 0.11));
+			if (lum > 0.6 && dot(ink.rgb, vec3(0.3, 0.59, 0.11)) > 0.72) {
+				ink.rgb = vec3(0.09, 0.1, 0.12);
+			}
+			base = mix(base, ink.rgb, ink.a * 0.95);
+		}
+	}
+
+	// Cloth gets soft folds and (on High) a weave; skin and hair are clean.
+	float cloth = (pat == SMOOTH || pat == FACE) ? 0.0 : 1.0;
+	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
+	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;
+	ALBEDO = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
+	ROUGHNESS = mix(0.36, 0.82, v_matte) + printed * 0.08;
+	SPECULAR = mix(0.55, 0.35, v_matte);
+	RIM = 0.25;
+	RIM_TINT = 0.6;
+	if (gfx_detail > 0.5) {
+		NORMAL = d_bump(NORMAL, VERTEX, (folds * 0.004 + weave * 0.0004 * v_matte) * cloth + relief, 1.0);
+	}
+}

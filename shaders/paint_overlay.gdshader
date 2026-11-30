@@ -21,7 +21,7 @@ shader_type spatial;
 // carried on through to the body under it.
 //
 // rest_space: a person. Their skinned mesh carries each point's position at
-// rest in UV and UV2.x (BodyBuilder), so the splats are kept in rest space
+// rest in UV and CUSTOM2.x (PeopleKit), so the splats are kept in rest space
 // and stay on the clothes as they move, with nothing updated per frame.
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -45,7 +45,8 @@ vec3 to_linear(vec3 c) {
 }
 
 void vertex() {
-	obj_pos = rest_space ? vec3(UV.x, UV.y, UV2.x) : VERTEX;
+	// People (PeopleKit) keep their rest position's x, y in UV, z in CUSTOM2.
+	obj_pos = rest_space ? vec3(UV.x, UV.y, CUSTOM2.x) : VERTEX;
 	obj_nrm = NORMAL;
 }
 
