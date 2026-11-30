@@ -561,8 +561,10 @@ def build_hand(s, grip):
 	# The knuckles round off instead of ending flat: the last rows thin to
 	# a dome the fingers grow out of, and their line arcs (the middle
 	# knuckles furthest out, the index and little finger's further back).
-	rows = [(0.47, 0.02, 0.025, 2.5), (0.55, 0.023, 0.038, 2.5), (0.594, 0.022, 0.04, 2.5), (0.61, 0.018, 0.036, 2.2),
-		(0.619, 0.011, 0.029, 2.0)]
+	# Slim (Joe: the fuller hand "looks swollen"): a palm about as thick
+	# as the wrist, not a fist's worth.
+	rows = [(0.47, 0.018, 0.024, 2.5), (0.55, 0.016, 0.035, 2.5), (0.594, 0.0155, 0.0365, 2.5), (0.61, 0.0128, 0.033, 2.2),
+		(0.619, 0.008, 0.0265, 2.0)]
 	rings = []
 	for t, ru, rv, sq in rows:
 		c, a, u = arm_frame(s, t)
@@ -572,8 +574,8 @@ def build_hand(s, grip):
 	piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH)
 	# The fingers: index at the front (-z) to the little finger at the
 	# back, their lengths and how far each curls toward the palm.
-	for off, length, curl, r in ((-0.0275, 0.068, 0.32, 0.0088), (-0.0092, 0.075, 0.38, 0.0092),
-			(0.0092, 0.07, 0.44, 0.0088), (0.0265, 0.056, 0.5, 0.0078)):
+	for off, length, curl, r in ((-0.0252, 0.068, 0.32, 0.0076), (-0.0085, 0.075, 0.38, 0.008),
+			(0.0085, 0.07, 0.44, 0.0076), (0.0243, 0.056, 0.5, 0.0067)):
 		back = KNUCKLE_ARC * (off / 0.04) ** 2
 		c, a, u = arm_frame(s, 0.6 - back)
 		base = c + Z * (off * wr)
@@ -595,9 +597,9 @@ def build_hand(s, grip):
 	c0, a, u = arm_frame(s, 0.535)
 	d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
 	tu = d.cross(u).normalized()
-	start = c0 + V((0, 0, -0.024 * wr)) - u * 0.006
+	start = c0 + V((0, 0, -0.022 * wr)) - u * 0.004
 	trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
-		((0.0, 0.012), (0.03, 0.011), (0.052, 0.0065))]
+		((0.0, 0.0105), (0.03, 0.0095), (0.052, 0.0058))]
 	piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
