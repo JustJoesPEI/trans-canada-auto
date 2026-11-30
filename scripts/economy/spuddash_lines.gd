@@ -146,3 +146,29 @@ static func colour_name(c: Color) -> String:
 	if h < 290.0:
 		return "purple"
 	return "pink"
+
+
+# --- shifts and twists (docs/design.md section 8½) ----------------------------------------------
+# Pending Joe.
+
+## The tag on an order with a twist, in the app, and the note under it.
+const TWISTS := {
+	"double": ["Two drops", "Same kitchen, two doors. Pick your way round."],
+	"rush": ["Hangry", "They've been refreshing the app since before they ordered."],
+	"moved": ["Might move", "The customer is \"between places\". Keep your phone on."],
+}
+## The customer moving mid-run (the beat card): [head, quote].
+const MOVED := [
+	["New address", "Actually I'm at my boyfriend's now. Same food."],
+	["New address", "Sorry, I'm at the rink. Bring it to the rink."],
+	["New address", "My landlord changed the locks. Bring it to my mom's."],
+	["New address", "I'm at work. I'm not supposed to be eating. Be quick."],
+]
+## The first of two drops, done.
+const FIRST_DROP := "One down. The other one's watching the app."
+## A shift: back-to-back runs, each taken within SHIFT_GAP of the last.
+const SHIFT_HEAD := "%d in a row"
+const SHIFT_BODY := "Shift bonus +%s. Take another within %d:%02d to keep it going."
+const SHIFT_APP := "Shift: %d in a row. The next one pays +%d%% if you take it in %d:%02d."
+const SHIFT_APP_NONE := "Take orders back to back for a shift bonus: +10% for each in a row, up to +50%."
+const SHIFT_LOST := "Shift over. The app noticed before you did."

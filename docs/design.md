@@ -1549,7 +1549,170 @@ didn't.
 
 ---
 
+## 8½. Single player first: things to do round town
+
+**Decided (November 2026).** The core of the game is made fun for one
+person before any of it goes online. Every activity here is good alone,
+better with a friend or two, and still works at 48. It's built single
+player first, with its results kept as plain data (who, what, the time
+or score, the car) so the server can take it over later without
+changing how it plays. Online then adds the few things that need other
+people (section 4's events, parties, text chat), on top of a loop that's
+already been tested and is fun.
+
+What we took from other games, and why (the reasons, not the content):
+
+- **Short things that start where you are, with no menu.** Drive
+  through it and you're doing it (Burnout's freeburn, Forza's speed
+  traps). Never a lobby, a loading screen or a confirm box.
+- **The town is the leaderboard.** Every street can hold a record
+  (Burnout's Road Rules). It's the first pillar again: someone chasing
+  a record learns the streets.
+- **Jobs that are better with two, not just possible with two.** A
+  second person makes the job easier or better paid, with a role of
+  their own (the GTA heists, the co-op delivery games). Never a job that
+  needs two to be done at all.
+- **Short missions from characters, with a gag in each.** What carried
+  the funny small-town driving games, and what Tenner already does.
+- **Not taken:** grinding, cutting pay (section 6½ already rules it out),
+  lobbies, and the kiddy tone of the co-op physics games.
+
+### Street challenges (built first)
+
+Fixed spots on real streets, placed by hand
+(`data/challenges.json`), each with something in the world that says
+what it is and who holds the record. All of them are on the map once
+you've driven through them, with a count by neighbourhood.
+
+- **Speed traps.** A speed display on a pole at a real straight (the
+  kind the town puts up outside schools). Drive past and it shows your
+  speed; your best is kept. Speed still never counts with the police
+  (section 7): the sign is the only one keeping score.
+- **Jumps.** A lip, a ramp or a parkade roof (the Queen Parkade's
+  ramp is the first). Scored by how far you go, landed on your wheels.
+- **Street runs.** Short point-to-point times, 30–90 s, between two
+  landmarks (a gate at each end). Driving through the start gate starts
+  it; your best run comes back as a ghost car the next time.
+
+**Single-player records:** each spot has a short board of made-up locals
+with set scores, the way an arcade machine comes with initials already
+on it, from easy to properly hard. Beating the top one is the brag, and
+it goes on Kinbook. Online, the same board shows your friends and the
+server instead. The names and the lines on the signs are written in the
+voice (`docs/voice.md`) when they're built.
+
+### Races
+
+Section 5's Flash Race routes (`data/race_routes.json`: checkpoint gates,
+2–6 km, traffic on), playable alone from day one: start at the line,
+race your ghost and the locals' times. Online they become the Flash Race
+event with no changes to the route.
+
+### Chase jobs
+
+The police chase is the best thing in the game, but the only way to get
+one now is to cause trouble on purpose. Chase jobs give it a goal: a
+job that's a bit dodgy, that starts you wanted, with somewhere to get
+to and pay on arrival (untaxed potatoes over the bridge, a campaign
+billboard that needs painting, a "delivery" someone doesn't want
+inspected). Section 7's rules don't change: the fine and losing the load
+are the cost. With friends, one drives while the others shoot from the
+passenger seats, and the wanted level is scaled to the car. This is the
+combat for two or three people, before there's any PvP.
+
+### Delivery shifts and twists
+
+Not more kinds of delivery: a decision inside the ones we have.
+
+- **Shifts.** Orders chained back to back with a streak bonus, so taking
+  a bad order to keep the streak is a real choice.
+- **Twists,** now and then, from systems that are already built: two
+  orders at once (pick the route), the customer changing the address
+  halfway, a rival courier going for the same pickup, a drop somewhere
+  awkward (a parkade roof, the beach).
+- **Riding along:** section 6's co-op (the second player's 50% on top;
+  on truck jobs, one drives and one works the crane or the forklift).
+
+### Story missions
+
+Six to eight after Tenner's Garage, each from a character and each
+showing off a system that's already built (a tow, the crane, a chase, a
+race). A single player's way through the game, with no new systems.
+
+### Order
+
+1. Speed traps (the spots file, the sign, the records, the map).
+2. Street runs and the ghost car.
+3. Jumps.
+4. Races.
+5. Chase jobs.
+6. Delivery shifts and twists.
+7. Story missions.
+
+Then online (section 9).
+
+**Polish bar:** an hour alone in town always has something on the way to
+something else, and a friend joining makes all of it better without any
+of it needing them.
+
+### As built (November 2026)
+
+All seven steps are in, single player, with placeholder words for Joe
+to approve or rewrite (docs/voice.md, "Pending Joe").
+
+- **Street challenges** (`scripts/activities/`, spots in
+  `data/activities.json`, placed by the streets they're on): six speed
+  displays (University Avenue twice, Mount Edward, St Peters, North River,
+  Brackley Point), four jumps (the Queen Parkade roof, a timber ramp into
+  the potato field off University Avenue, one in the mall lot across
+  from it), five street runs and three races (the Mt Edwards Run, the
+  Long Way Round, North River Road end to end). Each has a record board:
+  your best and five Kinbook regulars round the spot's par (Tanner O.
+  owns the speed displays, Darren's boy the runs, Kayleigh J. the jumps,
+  Lorne P. always last). Results drop in on the beat card; taking the top
+  of a board posts on Kinbook. The phone's **Records** app lists them all
+  with "Show me where"; the map has a Challenges group.
+- **Speed displays** read what the dial says as you pass the line either
+  way, show it on the sign, then THANK YOU, SLOW DOWN or NOTED. The police
+  still don't care.
+- **Runs and races** start when you drive through the start line (flag
+  posts and a sandwich board with the town's best), not while you're on a
+  job. The clock shows your split against your best at each gate, the GPS
+  points at the next one, any way between is allowed, and your best comes
+  back as a faded ghost car (kept beside the save, `user://ghosts/`).
+  Getting out, wandering 450 m off, or taking twice the slowest local's
+  time ends it.
+- **Jumps** count from the lip to where the wheels come down, if you're
+  the right way up a second later.
+- **Chase jobs:** Vern, on Water Street at Great George, has two loads at a
+  time (seed potatoes, out-of-season lobster, a candidate's lawn signs,
+  Gus's fridge). Picking one up is the crime "smuggling" (straight to
+  level 2); the drop won't open while the police have seen you in the
+  last 4 s; caught, the load's seized. About $650-850 a load.
+- **SpudDash shifts and twists:** runs taken within 4 minutes of the last
+  one finishing are a shift, +10% for each in a row up to +50%. About one
+  order in three has a twist: two drops, hangry (a shorter clock, 30% more),
+  or a customer who moves mid-run (35% more). Not built: a rival courier.
+- **The story** (`scripts/missions/story.gd`, the whole script in
+  `story_lines.gd`): seven missions after Tenner's Garage, each from
+  someone standing on a corner, each a turn on a system above (a shift, a
+  tow, the roof jump, Late for Class, one of Vern's loads, losing the FIP,
+  beating Darren's boy on the Mt Edwards Run). Talk to them, do it, go
+  back to be paid. The phone's **To Do** app says what's on. Names,
+  looks, places and lines are placeholders for Joe's story.
+
+Checked by `tools/activities_check.gd` (every spot placed in the play
+area, a speed display, a run, a race, the ghost, every jump driven and
+clear to land), `tools/chase_check.gd`, `tools/story_check.gd` (every
+mission from offered to paid) and `tools/spuddash_check.gd` (shifts and
+twists).
+
+---
+
 ## 9. Build order
+
+**Changed (November 2026):** section 8½ comes first. Everything below
+still holds, after it.
 
 Each step is finished and polished before the next starts, and each is
 something you can play and show people.

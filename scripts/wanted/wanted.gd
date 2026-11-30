@@ -109,6 +109,9 @@ const CRIMES := {
 	"hit_pedestrian": {"min": 1, "heat": 2.0},
 	"hit_pedestrians": {"min": 2, "heat": 3.0},
 	"hit_spree": {"min": 3, "heat": 5.0},
+	# A chase job's load (ChaseJobs): someone called it in the moment it
+	# was in the car. Straight to level 2.
+	"smuggling": {"min": 2, "heat": 6.0},
 }
 ## What the ticket's for (caught at level 1). docs/voice.md.
 const TICKET_LINES := [

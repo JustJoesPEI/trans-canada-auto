@@ -54,6 +54,11 @@ var kinbook: Dictionary = {}
 ## Missions (scripts/missions/) by id, each its own Dictionary: The Garage
 ## keeps {passed, best (seconds used), tries}.
 var missions: Dictionary = {}
+## The street challenges' bests (scripts/activities/, docs/design.md
+## section 8½) by spot id: {best (km/h, metres or seconds), car (its name),
+## beat (the town's best was beaten: true)}. Ghost cars are kept beside
+## the save (ActivityGhost), not in it.
+var records: Dictionary = {}
 ## Storage spaces everyone has without owning anything: the one car you
 ## can leave on the street.
 const FREE_SPACES := 1
@@ -144,7 +149,8 @@ func _snapshot() -> Dictionary:
 	return {"version": SAVE_VERSION, "money": money, "weapons": owned_weapons.duplicate(),
 		"impounded": impounded.duplicate(true), "session": session, "vehicles": vehicles.duplicate(true),
 		"properties": properties.duplicate(), "jobs_done": jobs_done.duplicate(true), "items": items.duplicate(true), "home": home,
-		"kinbook": kinbook.duplicate(true), "missions": missions.duplicate(true)}
+		"kinbook": kinbook.duplicate(true), "missions": missions.duplicate(true),
+		"records": records.duplicate(true)}
 
 
 static func _paths() -> PackedStringArray:
@@ -233,6 +239,7 @@ func load_game() -> void:
 		home = str(parsed.get("home", ""))
 		kinbook = parsed.get("kinbook", {}) if parsed.get("kinbook", {}) is Dictionary else {}
 		missions = parsed.get("missions", {}) if parsed.get("missions", {}) is Dictionary else {}
+		records = parsed.get("records", {}) if parsed.get("records", {}) is Dictionary else {}
 		money_changed.emit(money)
 		var list: Array[String] = ["islander"]
 		var saved: Variant = parsed.get("weapons", [])
@@ -254,6 +261,7 @@ func reset_save() -> void:
 	home = ""
 	kinbook = {}
 	missions = {}
+	records = {}
 	money_changed.emit(money)
 	weapons_changed.emit()
 	vehicles_changed.emit()

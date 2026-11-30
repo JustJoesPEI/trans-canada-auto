@@ -36,6 +36,7 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	SpudDash.twist_chance = 0.0 # plain orders first; the twists are checked at the end
 	for n in ["TitleMenu", "FieldNotes"]:
 		var node := root.get_node_or_null(n)
 		if node != null:
@@ -172,10 +173,66 @@ func _checks(gs: Node) -> void:
 	var next_ids := sd.current_offers(here).map(func(o: Dictionary) -> int: return int(o["id"]))
 	_check(not next_ids.any(func(i: int) -> bool: return first_ids.has(i)), "a new set of orders comes every couple of minutes")
 
+	# Shifts: three in a row, then the gap's too long.
+	_check(sd.streak == 0, "a cancelled run ends the shift")
+	# Twists (docs/design.md 8½).
+	SpudDash.twist_chance = 1.0
+	var kinds := {}
+	for k in 12:
+		sd._offers_time -= SpudDash.REFRESH + 1.0
+		for o in sd.current_offers(here):
+			kinds[str(o["twist"])] = o
+	_check(kinds.has("double") and kinds.has("rush") and kinds.has("moved"), "orders come with twists: %s" % [kinds.keys()])
+	if kinds.has("double"):
+		var o: Dictionary = kinds["double"]
+		var j := sd.make_job(o, "route")
+		_check((j["stops"] as Array).size() == 3 and str(j["stops"][2]["address"]) == Addresses.text(o["address2"]), "a double has two doors: %s, then %s" % [Addresses.text(o["address"]), Addresses.text(o["address2"])])
+		sd.offers = [o]
+		var r4 := await _run_double(sd, jobs, who, car, gs, o)
+		_check(r4, "and the food stays in the car till the second door")
+	if kinds.has("rush"):
+		var o: Dictionary = kinds["rush"]
+		_check(float(o["estimate"]) < 60.0 + float(o["distance"]) * 1.35 / 9.0, "a rush is on a shorter clock (%d s), for more pay (%s)" % [int(o["estimate"]), CarModels.dollars(int(o["base"]))])
+	if kinds.has("moved"):
+		var o: Dictionary = kinds["moved"]
+		sd.offers = [o]
+		_check(sd.take(o, "route") == "", "a customer who might move: taken")
+		car.global_position = jobs.stop()["at"] + Vector3(2, 0.6, 0)
+		who.global_position = car.global_position
+		who.vehicle = car
+		await create_timer(3.6).timeout
+		var before := str(jobs.stop()["address"])
+		jobs.active["data"]["move_at"] = 0.0
+		await _frames(3)
+		_check(str(jobs.stop()["address"]) != before and gps.place == str(jobs.stop()["address"]), "they move mid-run: %s, now %s (the GPS with it)" % [before, jobs.stop()["address"]])
+		jobs.cancel()
+	SpudDash.twist_chance = SpudDash.TWIST_CHANCE
+
 	for n: Node in [sd, jobs, gps, who, car, ground]:
 		n.queue_free()
 	await _frames(2)
 	gs.call("reset_save")
+
+
+## A double: the window, the first door (the food stays), the second.
+func _run_double(sd: SpudDash, jobs: Jobs, who: Node3D, car: Car, gs: Node, offer: Dictionary) -> bool:
+	if sd.take(offer, "route") != "":
+		return false
+	car.global_position = jobs.stop()["at"] + Vector3(2, 0.6, 0)
+	who.global_position = car.global_position
+	who.vehicle = car
+	await create_timer(3.6).timeout
+	var ok := true
+	for door in 2:
+		car.global_position = jobs.stop()["at"] + Vector3(8, 0.6, 0)
+		await _frames(2)
+		who.vehicle = null
+		who.global_position = jobs.stop()["at"] + Vector3(1, 0, 0)
+		await create_timer(1.5).timeout
+		if door == 0:
+			ok = ok and jobs.index == 2 and bool(jobs.active["data"]["picked"])
+			who.vehicle = car
+	return ok and jobs.active.is_empty()
 
 
 ## Takes `offer` with `mode`, drives to the window, does `en_route` with the
@@ -203,6 +260,8 @@ func _run_one(sd: SpudDash, jobs: Jobs, gps: Gps, who: Node3D, car: Car, gs: Nod
 	who.global_position = jobs.stop()["at"] + Vector3(1, 0, 0)
 	await create_timer(1.5).timeout
 	var r: Dictionary = sd.last_rating
-	var got := int(gs.get("money")) - money
-	_check(jobs.active.is_empty() and not r.is_empty() and got == int(p["pay"]) + int(r["tip"]), "delivered at the door: paid %s + tip %s" % [CarModels.dollars(got - int(r["tip"])), CarModels.dollars(int(r["tip"]))])
+	# Back to back, a shift bonus comes on top (SpudDash.shift_share).
+	var bonus := roundi(float(p["pay"]) * SpudDash.shift_share(sd.streak))
+	var got := int(gs.get("money")) - money - bonus
+	_check(jobs.active.is_empty() and not r.is_empty() and got == int(p["pay"]) + int(r["tip"]), "delivered at the door: paid %s + tip %s + shift bonus %s (%d in a row)" % [CarModels.dollars(got - int(r["tip"])), CarModels.dollars(int(r["tip"])), CarModels.dollars(bonus), sd.streak])
 	return {"pay": got - int(r["tip"]), "tip": int(r["tip"]), "food": float(r["food"]), "stars": int(r["stars"]), "line": str(r["line"]), "condition": float(p["condition"])}
