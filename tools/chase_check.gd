@@ -70,7 +70,7 @@ func _run() -> void:
 	_check(why == "" and str(jobs.active.get("kind", "")) == ChaseJobs.KIND, "taken: %s" % jobs.active.get("title", why))
 	# The pickup.
 	car.global_position = jobs.stop()["at"] + Vector3(1, 0.6, 0)
-	await create_timer(3.4).timeout
+	await _until(func() -> bool: return jobs.index >= 1, 60.0)
 	_check(jobs.index == 1 and int(wanted.get("level")) >= 2, "picked up at %s: the police are on you (level %d)" % [jobs.active["stops"][0]["address"], int(wanted.get("level"))])
 	# The drop, watched.
 	wanted.call("debug_watch", true)
@@ -79,20 +79,29 @@ func _run() -> void:
 	_check(not jobs.active.is_empty() and jobs.index == 1, "at the drop with an officer watching: nobody opens the door")
 	# Lost them.
 	wanted.call("debug_watch", false)
-	await create_timer(ChaseJobs.UNSEEN + 3.5).timeout
+	await _until(func() -> bool: return jobs.active.is_empty(), 90.0)
 	var paid: int = int(gs.get("money")) - money0
 	_check(jobs.active.is_empty() and paid > 0, "lost them, and it's taken: paid %s" % CarModels.dollars(paid))
 	wanted.call("clear")
 	# Caught with one.
 	items = cj._items()
-	why = str((items[0]["action"] as Callable).call(items[0]))
+	why = str((items[0]["action"] as Callable).call(items[0])) if items[0].has("action") else "no action: %s" % items[0].get("why", "")
 	car.global_position = jobs.stop()["at"] + Vector3(1, 0.6, 0)
-	await create_timer(3.4).timeout
+	await _until(func() -> bool: return jobs.index >= 1, 60.0)
 	var money1: int = gs.get("money")
 	wanted.call("caught")
 	await process_frame
 	_check(why == "" and jobs.active.is_empty() and int(gs.get("money")) <= money1, "caught with the second: seized, no pay")
 	_finish(gs, kept_money, kept_done)
+
+
+## Waits until `ok` is true, or `secs` have gone (the game slows right
+## down with the police out, drawn in software, and a job's hold counts
+## its own steps).
+func _until(ok: Callable, secs: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	while not bool(ok.call()) and Time.get_ticks_msec() - t0 < secs * 1000.0:
+		await process_frame
 
 
 func _finish(gs: Node, money: int, done: Dictionary) -> void:
