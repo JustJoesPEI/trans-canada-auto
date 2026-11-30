@@ -367,13 +367,43 @@ func _physics_process(delta: float) -> void:
 		_balance_t = 0.25
 		_balance()
 	elif _spawns_left > 0:
-		var u3 := Time.get_ticks_usec() if prof else 0
-		_spawns_left -= 1
-		if not _spawn_one(_spawn_short, _spawn_cum, _spawn_sum, _spawn_want):
-			_spawns_left = 0
-		if prof:
-			TickProfile.add(&"balance: placing", Time.get_ticks_usec() - u3)
+		if _spawn_in_quiet_frames():
+			# Placed in the frames with no physics step (_process), unless
+			# there haven't been any (a 30 fps cap: every frame has one).
+			_quiet_wait += 1
+			if _quiet_wait >= 2:
+				_place_one(prof)
+		else:
+			_place_one(prof)
+	_stepped = true
 	most = maxi(most, drivers.size())
+
+
+## A physics step has run since the last frame's _process (physics
+## steps come first in a frame): false in _process means a quiet frame.
+var _stepped := false
+## Physics steps since a car waiting to be placed found a quiet frame.
+var _quiet_wait := 0
+
+
+## True where the physics runs slower than the frames (Low: 30 steps a
+## second, drawn at 60), so every other frame has no step at all. Placing
+## a car plans its route (an A* search, 2-8 ms on a desktop): done in a
+## physics step it lands on top of that step's 5-14 ms on a laptop and the
+## frame misses the screen; in the frame between steps it fits. Not on a
+## server, whose ticks are all physics.
+func _spawn_in_quiet_frames() -> bool:
+	return not TrafficDensity.server and Engine.physics_ticks_per_second < 45
+
+
+func _place_one(prof: bool) -> void:
+	_quiet_wait = 0
+	var u3 := Time.get_ticks_usec() if prof else 0
+	_spawns_left -= 1
+	if not _spawn_one(_spawn_short, _spawn_cum, _spawn_sum, _spawn_want):
+		_spawns_left = 0
+	if prof:
+		TickProfile.add(&"balance: placing", Time.get_ticks_usec() - u3)
 
 
 ## Drivers out on the street who've done staring: taken away once nobody
@@ -394,6 +424,10 @@ func _tidy_bystanders() -> void:
 
 func _process(_delta: float) -> void:
 	crowd.show_drivers(drivers)
+	var quiet := not _stepped
+	_stepped = false
+	if quiet and running and _spawns_left > 0 and _spawn_in_quiet_frames():
+		_place_one(TickProfile.on)
 
 
 # --- how many, and where ----------------------------------------------------------

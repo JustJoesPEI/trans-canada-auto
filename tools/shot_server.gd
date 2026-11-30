@@ -27,7 +27,13 @@ extends SceneTree
 ## "+cast": spot+cast+flicker:...) is a little
 ## sideways look instead: FLICKER_FRAMES pictures, the camera turned a
 ## third of a 3D pixel further each time, saved as name_f0.png and on, for
-## tools/flicker.py to measure what crawls (see there).
+## tools/flicker.py to measure what crawls (see there). With "+creep" in
+## the name as well (lot+flicker+creep:...) the camera drives forward
+## instead, FLICKER_CREEP metres a frame: the shadows' edges, the far town
+## and the ground as a driver sees them go by. A few centimetres, so what's
+## near moves under a pixel a frame too (the measure only tells a crawl
+## from movement where movement is smooth); the crawl it finds is the same
+## at speed, only faster.
 ##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
@@ -43,6 +49,7 @@ const SETTLE_MAX := 180
 ## them, in pixels of the 3D picture (as drawn, before it's stretched up).
 const FLICKER_FRAMES := 8
 const FLICKER_STEP_PX := 0.33
+const FLICKER_CREEP := 0.03
 
 var _dir := "/tmp/tca-shots"
 var _main: Node
@@ -143,12 +150,21 @@ func _shot(spec: String) -> String:
 		var hfov := 2.0 * atan(tan(deg_to_rad(_cam.fov) * 0.5) * aspect)
 		var step := hfov / w * FLICKER_STEP_PX
 		var yaw0 := _cam.rotation.y
+		var pos0 := _cam.global_position
+		var ahead := -_cam.global_basis.z
+		ahead.y = 0.0
+		ahead = ahead.normalized()
+		var creep := nm.contains("+creep")
 		for i in FLICKER_FRAMES:
-			_cam.rotation.y = yaw0 + step * i
+			if creep:
+				_cam.global_position = pos0 + ahead * FLICKER_CREEP * i
+			else:
+				_cam.rotation.y = yaw0 + step * i
 			await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(_dir.path_join("%s_f%d.png" % [nm, i]))
 		_cam.rotation.y = yaw0
+		_cam.global_position = pos0
 		out = _dir.path_join("%s_f0.png" % nm)
 	else:
 		root.get_texture().get_image().save_png(out)
