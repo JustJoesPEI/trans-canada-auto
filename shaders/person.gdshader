@@ -31,6 +31,10 @@ const float QUILTED = 3.0;
 const float RIBBED = 4.0;
 const float RIBBED_STRIPES = 5.0;
 const float CHECK = 6.0;
+// Skin, hair, eyes and soles on the people modelled in Blender
+// (BodyBuilder._handmade_mesh): clean colour and light, no cloth folds or
+// weave (docs/style.md rule 5).
+const float SMOOTH = 7.0;
 
 void vertex() {
 	v_print = CUSTOM0;
@@ -119,9 +123,10 @@ void fragment() {
 		base = mix(base, ink.rgb, ink.a * 0.95);
 	}
 
-	float folds = d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4;
+	float cloth = 1.0 - is_pattern(SMOOTH);
+	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
 	// The weave is High's only (gfx_detail): not worked out on Low.
-	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) : 0.0;
+	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;
 	vec3 c = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
 	ALBEDO = c;
 	float matte = COLOR.a;
@@ -130,6 +135,6 @@ void fragment() {
 	RIM = 0.25;
 	RIM_TINT = 0.6;
 	if (gfx_detail > 0.5) {
-		NORMAL = d_bump(NORMAL, VERTEX, folds * 0.004 + weave * 0.0004 * matte + relief, 1.0);
+		NORMAL = d_bump(NORMAL, VERTEX, (folds * 0.004 + weave * 0.0004 * matte) * cloth + relief, 1.0);
 	}
 }

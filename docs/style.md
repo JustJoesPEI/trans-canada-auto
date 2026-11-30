@@ -46,13 +46,21 @@ shot it; full of what the brochure leaves out.
    are the sharpest thing on screen.
 7. **Brandable people and cars.** A TCA person and a TCA car are
    recognizable in silhouette, by one consistent way of simplifying the
-   real thing, never by cartoon proportions. **Joe's pick (2026-11-29):
-   faceted, flat-shaded low poly at real adult proportions**: hard planes
-   that catch the light, flat colour blocks for clothes with crisp edges,
-   faceted hair, hats and beards, a deadpan face drawn the same way on
-   everyone (the brand), about 1,200-2,000 triangles a person. Built in
-   our own code for everyone (women, older people, teens, every uniform),
-   never a bought pack. Cars in the same crisp, planed language.
+   real thing, never by cartoon proportions. **Joe's pick (2026-11-30):
+   people like the cars**: smooth forms at real adult proportions, with
+   crisp creases where real things have edges. Every garment is a shell
+   with a real hem that turns under (a car panel's shut line); collars,
+   cuffs, plackets, pockets, zips, baffles, a cap's peak and the soles
+   are their own pieces laid on (a car's trim). Skin and hair are clean
+   colour and light, no cloth grain. One deadpan face drawn the same way
+   on everyone (the brand): level brows, a heavy upper lid, a straight
+   closed mouth. Under 10,000 triangles a person. Modelled in a Blender
+   script like the cars (`tools/blender/person_body.py`), for everyone
+   (women, older people, teens, every uniform), never a bought pack. A
+   reference pair first (an Islander man in flannel, a woman in a
+   puffer), approved by Joe like the Civique and the Bucko, then everyone
+   brought to them. (This replaces the 2026-11-29 pick of faceted,
+   flat-shaded people.)
 8. **Photos borrow the formats.** A shot can come out as a tourism ad, a
    real-estate listing or a Kinbook post: the format is the straight face,
    the caption the honest line (and the caption follows `docs/voice.md`).
@@ -212,7 +220,7 @@ AI) doing the pass to look for on the tour.
 | Street-name signs fit their names | "Jordan Crescent" ran off the blade | the tour (Allen) |
 | Lettering is the hero: signs made by a sign shop (frame, posts, real colours) | Boards looked like plain panels | the tour, the studios |
 | Loading screens keep the other series' collage grammar so the riff lands | "People should get the jokes" | look at `branding/loading/` |
-| People: faceted, flat-shaded, real adult proportions, one deadpan face, everyone included, built ourselves | Joe's pick; stock packs don't fit | the studios (uniforms) |
+| People like the cars: smooth forms, crisp hems and seams, trim laid on, clean skin, one deadpan face, real adult proportions, everyone included, built ourselves | Joe's pick (2026-11-30, replacing faceted); stock packs don't fit | `tools/people_studio.gd` (the pair beside the old way) |
 | Cars match the Civique and the Bucko (the reference cars) | Joe: those two are close to the style he wants | the studios (cars: Civique and Bucko beside the rest) |
 | Cars: the A and B pillars stay, body colour and wide enough to read against dark glass | Pillars vanished into the glass (Civique); the Halfton's door glass ran up to the windscreen ("need a small A pillar") | the studios (cars) |
 | Cars: windscreens are one smooth pane (no S-bends) set in a dark surround; a boxy truck's is flat, upright and square | "Wavy" A pillar on the Civique; the Bucko's looked like the Civic's; chrome surround too bright | the studios (cars) |

@@ -96,6 +96,20 @@ numbers (stations, cabin, axles, `door_z`) still place the interior,
 the doors, the wheels and the collision, so keep them matching the file.
 After changing the script, run it, then `tools/model_budget.gd`.
 
+### People modelled in Blender
+
+People are modelled the cars' way (docs/style.md rule 7):
+`tools/blender/person_body.py man|woman data/people/NAME.json` lofts each
+garment as a shell from placed rings (a hem that turns under, creased;
+the trim laid on), subdivides where it shows, and writes every vertex's
+place, normal, bones and weights (`BodyBuilder.BONES`), a slot (skin,
+hair, top, the top's trim, bottom, shoes, sole, hat, the face's parts)
+and a shade. `BodyBuilder._handmade_mesh` skins it to the same skeleton
+and colours the slots from the person's look and outfit, so one model
+dresses a crowd: a look asks for it with `"handmade": "man"`. Nothing
+under the clothes (rule 10). `--count` lists each piece's triangles.
+`tools/people_studio.gd` photographs the pair beside the old way.
+
 ## Budgets
 
 Set in `tools/model_budget.gd` (`BUDGETS`). Up close means within 5 m;
