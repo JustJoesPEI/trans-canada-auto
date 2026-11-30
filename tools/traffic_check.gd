@@ -499,10 +499,14 @@ func _squeeze_test() -> void:
 		var left: RoadNetwork.Incident = x[2]
 		if inc.edge.oneway != 0 or opp.edge.oneway != 0 or not _outbound(left) or not _outbound(opp) or opp.edge.length < 170.0:
 			continue
+		# Wide enough to get by: room for a car beside one at the yellow
+		# line (a parking lane or a shoulder), as on the wider streets.
+		if inc.edge.half_width / maxf(1.0, inc.edge.lanes / 2.0) < 5.2:
+			continue
 		pick = {"nid": nid, "x": x}
 		break
 	if pick.is_empty():
-		_result("squeeze", false, "no signalled crossroads with two-way streets to turn left across")
+		_result("squeeze", false, "no signalled crossroads on a two-way street wide enough to get by a left turn")
 		return
 	var nid: String = pick["nid"]
 	var inc: RoadNetwork.Incident = pick["x"][0]

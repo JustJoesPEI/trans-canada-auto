@@ -1007,8 +1007,9 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 	var shift := lead_lat + u.half_wid + half_wid + 0.7
 	if squeeze:
 		# By on the right of a left turn waiting at the yellow line: only
-		# if it's moved over and there's room this side of the curb.
-		shift = lead_lat - u.half_wid - half_wid - 0.35
+		# if it's moved over and there's room this side of the curb (on a
+		# narrow street there isn't, and it waits like everyone else).
+		shift = lead_lat - u.half_wid - half_wid - 0.3
 		if lead_lat < 0.2 or -shift > _curb_room_gd(_lead_along):
 			return
 	if shift > 4.5:

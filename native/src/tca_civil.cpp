@@ -815,7 +815,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	double shift = lead_lat + u->half_wid + half_wid + 0.7;
 	if (squeeze) {
 		// by on the right of a left turn waiting at the yellow line
-		shift = lead_lat - u->half_wid - half_wid - 0.35;
+		shift = lead_lat - u->half_wid - half_wid - 0.3;
 		if (lead_lat < 0.2 || -shift > curb_room_at(lead_along)) {
 			return;
 		}
