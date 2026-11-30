@@ -62,7 +62,7 @@ func _init(network: RoadNetwork, street_data: StreetData, ground: Terrain, chunk
 	terrain = ground
 	rect = chunk
 	lod = low_detail
-	for kit: MeshKit in [_asphalt, _brick, _concrete, _gravel, _yellow, _white, _red, _parapets, _island]:
+	for kit: MeshKit in [_asphalt, _brick, _concrete, _gravel, _yellow, _white, _red, _parapets, _island, apron]:
 		kit.clip = rect
 		kit.use_clip = true
 
@@ -349,6 +349,8 @@ func build() -> Node3D:
 		_set_bridge(e)
 		_road_strip(e)
 		_sidewalks(e)
+		for side: int in [1, -1]:
+			_apron(e, side)
 		if not lod:
 			_paint_edge = e
 			_markings(e)
@@ -407,6 +409,23 @@ func build() -> Node3D:
 			faces[n + i] = faces[i] + UNDER
 		body.add_child(_local_shape(faces, body))
 		root.add_child(body)
+	if not apron.is_empty():
+		# Driven on as the ground beside it: ChunkBuilder gives it the
+		# chunk's ground map (lawn, mud, sand).
+		var grass := StaticBody3D.new()
+		grass.name = "ApronCollision"
+		grass.collision_layer = Layers.GROUND
+		grass.collision_mask = 0
+		# With a second copy a hair lower, as the street's (above): a ray
+		# (a wheel) exactly on the seam with the sidewalk would otherwise
+		# fall through to the carved ground.
+		var af := apron.faces().duplicate()
+		var an := af.size()
+		af.resize(an * 2)
+		for i in an:
+			af[an + i] = af[i] + Vector3(0.011, -0.002, 0.007)
+		grass.add_child(_local_shape(af, grass))
+		root.add_child(grass)
 	if not _parapets.is_empty():
 		var walls := StaticBody3D.new()
 		walls.name = "BridgeWalls"
@@ -800,7 +819,16 @@ func _bridge_soffit(e: RoadNetwork.RoadEdge) -> void:
 			r[i], r[i + 1], l[i + 1], l[i])
 
 
-## Roundabout islands: a raised lawn with a curb round it.
+## How far below the sidewalk top a roundabout island's lawn sits: its edge
+## tucks in under the ring's curb strip (RoadNetwork.ISLAND_TUCK), which is
+## drawn over it.
+const ISLAND_Y := SW_H - 0.02
+
+
+## Roundabout islands: a raised lawn with a curb round it. The lawn has a
+## point every couple of metres inside its edge, so it follows the ground
+## across the middle instead of spanning it in a few big flat triangles
+## (which the ground came up through on a crowned or sloping roundabout).
 func _islands() -> void:
 	var area := rect.grow(2.0)
 	for isl in net.islands:
@@ -809,12 +837,23 @@ func _islands() -> void:
 			box = box.expand(q)
 		if not box.intersects(area):
 			continue
-		var idx := Geometry2D.triangulate_polygon(isl)
+		var pts := isl.duplicate()
+		var inner := Geometry2D.offset_polygon(isl, -0.8)
+		if inner.size() == 1:
+			var sp := terrain.spacing
+			for gz in range(ceili(box.position.y / sp), floori(box.end.y / sp) + 1):
+				for gx in range(ceili(box.position.x / sp), floori(box.end.x / sp) + 1):
+					var g := Vector2(gx, gz) * sp
+					if Geometry2D.is_point_in_polygon(g, inner[0]):
+						pts.append(g)
+		var idx := Geometry2D.triangulate_delaunay(pts)
 		for k in range(0, idx.size(), 3):
-			var a := isl[idx[k]]
-			var b := isl[idx[k + 1]]
-			var c := isl[idx[k + 2]]
-			_island.ground_tri(_v(a, SW_H), _v(b, SW_H), _v(c, SW_H))
+			var a := pts[idx[k]]
+			var b := pts[idx[k + 1]]
+			var c := pts[idx[k + 2]]
+			if not Geometry2D.is_point_in_polygon((a + b + c) / 3.0, isl):
+				continue
+			_island.ground_tri(_v(a, ISLAND_Y), _v(b, ISLAND_Y), _v(c, ISLAND_Y))
 		if lod:
 			continue
 		var centre := box.get_center()
@@ -824,7 +863,74 @@ func _islands() -> void:
 			var mid := (p0 + p1) * 0.5
 			var out := (mid - centre).normalized()
 			_concrete.uv2 = Vector2(0.0, -1.0)
-			_wall(_concrete, p0, p1, -0.02, SW_H, Vector3(out.x, 0.0, out.y))
+			_wall(_concrete, p0, p1, -0.02, ISLAND_Y, Vector3(out.x, 0.0, out.y))
+
+
+# --- the grass beside the street ---------------------------------------------------
+
+## The grass beside a street: from its outer edge (the back of the sidewalk,
+## or the edge of the roadway where there's none) it slopes gently down over
+## APRON_W to just under the open ground, then steeply on down to
+## BACK_DEPTH, past the ground carved away under the street. The open
+## ground is a 2 m grid (4 m as drawn) and can't make a crisp edge of its
+## own: without this it met the sidewalk wherever its grid points fell,
+## anywhere from 20 to 40 cm below the top, a wall a car couldn't climb from
+## the grass. Drawn with the ground's own material (ChunkBuilder adds it to
+## the ground mesh, so it costs no draw call and matches the lawn, the mud
+## or the lot it runs into), and driven on as the ground (its own body,
+## with the ground map). Not on bridges, nor where it would lie on another
+## street, its sidewalk, a junction or a roundabout island.
+const APRON_W := 1.6
+const APRON_DROP := -0.1 ## at APRON_W, from the street's height there
+const APRON_TOE := 0.4 ## then this much further out down to BACK_DEPTH
+
+## The aprons built (world positions, upward normals): ChunkBuilder adds
+## them to the ground mesh. Empty for a distant chunk.
+var apron := MeshKit.new()
+
+
+func _apron(e: RoadNetwork.RoadEdge, side: int) -> void:
+	if lod or e.bridge:
+		return
+	var walk := e.walk(side) > 0.0
+	if not walk and e.is_highway():
+		return # the verge (_verge) slopes down there
+	var top := SW_H if walk else 0.0
+	var line := net.side_line(e, side, RoadNetwork.Level.BACK if walk else RoadNetwork.Level.CURB)
+	var dense: PackedVector2Array = _densify(line, line)[0]
+	var n := dense.size()
+	if n < 2:
+		return
+	var mid := PackedVector2Array()
+	var toe := PackedVector2Array()
+	mid.resize(n)
+	toe.resize(n)
+	for i in n:
+		var d := (dense[mini(i + 1, n - 1)] - dense[maxi(i - 1, 0)]).normalized()
+		var out := Vector2(-d.y, d.x) * float(side)
+		mid[i] = dense[i] + out * APRON_W
+		toe[i] = dense[i] + out * (APRON_W + APRON_TOE)
+	for i in n - 1:
+		var a := (dense[i] + dense[i + 1]) * 0.5
+		var o := ((mid[i] + mid[i + 1]) * 0.5 - a) / APRON_W
+		if _apron_blocked(a + o * 0.3, e) or _apron_blocked(a + o * 0.8, e) or _apron_blocked(a + o * 1.3, e):
+			continue
+		apron.quad(_v(dense[i], top), _v(dense[i + 1], top), _v(mid[i + 1], APRON_DROP), _v(mid[i], APRON_DROP), Vector3.UP)
+		apron.quad(_v(mid[i], APRON_DROP), _v(mid[i + 1], APRON_DROP), _v(toe[i + 1], BACK_DEPTH), _v(toe[i], BACK_DEPTH), Vector3.UP)
+
+
+## True if the grass beside street e would come up through something lower
+## at q: another roadway (or a highway's verge), or a junction. Under
+## another sidewalk or a roundabout island it's left in: it's lower than
+## them there, out of sight, and leaving it out would leave the wall.
+func _apron_blocked(q: Vector2, e: RoadNetwork.RoadEdge) -> bool:
+	for o in net.edges_near(Rect2(q - Vector2(2, 2), Vector2(4, 4))):
+		if o == e or o.bridge:
+			continue
+		var w := VERGE if o.is_highway() and maxf(o.walk(1), o.walk(-1)) <= 0.0 else 0.0
+		if RoadNetwork.distance_across_edge(o, q) < o.half_width + w:
+			return true
+	return net.in_junction(q, [], 0)
 
 
 # --- paint ----------------------------------------------------------------------------------

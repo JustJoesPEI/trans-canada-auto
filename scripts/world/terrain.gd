@@ -444,7 +444,10 @@ static func ground_material(mask: Texture2D, mask_origin: Vector2, mask_size: Ve
 ## neighbouring chunks at a different step never show a crack.
 ## `carve` (optional) is RoadNetwork.street_mask over the same rect at
 ## `carve_spacing`: the points under a street sit STREET_CARVE lower.
-func chunk_mesh(rect: Rect2, step: float, mat: Material, carve := PackedByteArray(), carve_spacing := 2.0) -> ArrayMesh:
+## `extra` (optional) is more of the ground, already built in world
+## positions (the grass sloping up to the streets' edges, RoadMesher.apron),
+## added to the same surface.
+func chunk_mesh(rect: Rect2, step: float, mat: Material, carve := PackedByteArray(), carve_spacing := 2.0, extra: MeshKit = null) -> ArrayMesh:
 	var n := int(round(rect.size.x / step))
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -498,6 +501,12 @@ func chunk_mesh(rect: Rect2, step: float, mat: Material, carve := PackedByteArra
 		var b2 := base + (j + 1) % ring.size()
 		# Both windings, so it shows from either side.
 		idx.append_array([a, b, b2, a, b2, a2, a, b2, b, a, a2, b2])
+	if extra != null and not extra.is_empty():
+		var at := verts.size()
+		verts.append_array(extra.verts)
+		normals.append_array(extra.normals)
+		for k in extra.verts.size():
+			idx.append(at + k)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
