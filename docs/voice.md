@@ -121,6 +121,11 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **Settings, "When it falls behind" (2026-11-30).** "keep it moving":
+  "Draws the town a little softer to hold the frame rate. Best for
+  chases." "keep it sharp": "Keeps the town crisp and drops to 30 frames
+  a second when it has to. Best for sightseeing, which is most of the
+  Island." Plain first, one dry line.
 - **The town's social media is Kinbook, everywhere.** People on foot and
   the police radio said "Facebook"; now they say Kinbook (or "Rants &
   Raves"), the way the phone does.
