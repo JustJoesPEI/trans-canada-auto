@@ -99,7 +99,8 @@ const MODELS := {
 		"kind": "Three-door hatchback, front-wheel drive",
 		"price": 24500,
 		"blurb": "The sensible one. Front-wheel drive, light steering, and it goes where you point it. Half the Island learned to drive in one.",
-		"colours": ["#2f5a56", "#8c8f93", "#6b1f24", "#e9e7e1", "#25324a"],
+		# Factory colours of the 1992-95 Civic hatch: Samba Green Pearl, Frost White, Granada Black Pearl, Milano Red, Captiva Blue Pearl, Harvard Blue Pearl, Vogue Silver Metallic (shades estimated from the names).
+		"colours": ["#24584c", "#e8e7e2", "#16171b", "#b0161c", "#1d4f93", "#1f2b48", "#a3a6aa"],
 		"shape": {
 			# Modelled in Blender after Joe's reference, an early-90s
 			# three-door hatch (tools/blender/civique_body.py writes the
@@ -145,7 +146,8 @@ const MODELS := {
 		"kind": "Pickup truck, rear-wheel drive",
 		"price": 46000,
 		"blurb": "A full-size pickup with a big engine and a light back end. Soft, tall and heavy: it leans in the corners and the box can step out on a wet day.",
-		"colours": ["#8e1c1c", "#c9c3b4", "#3b4a3a", "#1d2b44", "#4a4a4c"],
+		# Factory colours of the 1987-91 F-150: Bright Canyon Red, Cabernet Red, Bright Regatta Blue, Deep Shadow Blue Metallic, Desert Tan Metallic, Colonial White, Medium Silver Metallic (shades estimated).
+		"colours": ["#a9241e", "#5b1a22", "#1f4e9c", "#1f2b40", "#b39c78", "#ebe8de", "#a3a6a9"],
 		"shape": {
 			# Our Ford F-150, 1987-91 (after Joe's photos): a regular cab and
 			# a short box on a 4x4's ride height, sharing the Bucko's front.
@@ -562,7 +564,8 @@ const MODELS := {
 		"kind": "Two-door off-roader, four-wheel drive",
 		"price": 48000,
 		"blurb": "A box on big tyres with a chrome grin. Slow to turn and tall in the wind, and it doesn't care what's under it.",
-		"colours": ["#9a9da2", "#7d1f22", "#2b4a6b", "#e8e6df", "#3b4a3a"],
+		# Factory colours of the 1987-91 Bronco: Light Smoke Metallic, Vermilion, Reef Blue Metallic, Jewel Green Metallic, Mocha Frost Metallic, Colonial White, Raven Black (shades estimated); the XLT two-tone is built in.
+		"colours": ["#9a9ea3", "#b8301f", "#2b5d7e", "#1f4638", "#6c5646", "#ebe8de", "#141416"],
 		"shape": {
 			# The Halfton 150 with a hardtop instead of the box (Joe: "it is
 			# basically the Ford half-ton with a cab"), on the real Bronco's
