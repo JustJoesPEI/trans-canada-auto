@@ -1,0 +1,317 @@
+class_name ActivityRuns
+extends Node
+## Street runs and races (docs/design.md section 8½): a start line on a
+## real street, checkpoints at junctions, a finish. Drive through the start
+## going the right way and the clock starts; the GPS points at the next
+## gate; your best comes back as a ghost car (ActivityGhost) and the clock
+## shows how you stand against it at each checkpoint. Any way between the
+## gates is allowed: knowing the town is the point.
+##
+## A street run is two gates (a start and a finish, 30-90 s); a race has
+## checkpoints between (2-6 km). Both are spots in Activities (kind
+## "street_run" or "race"), with a record board like the rest. The start
+## is marked by flag posts both sides of the road and a sandwich board
+## with the run's name; the checkpoints' and finish's posts stand only
+## while you're running it.
+##
+## A run doesn't start while you're on a job (Jobs.active), and stops if
+## you get out, wander far off, take a job, or take so long the town's
+## slowest would have done it twice.
+
+## How fast a run's par is driven, on average, unless the run says ("pace",
+## m/s): the third of the town's five (Activities.BOARD_SHARE).
+const PACE := 16.0
+## A gate counts within this of its middle (m), or the road's half width
+## and a bit, whichever's more.
+const GATE_MIN := 9.0
+const GATE_SLACK := 4.0
+## Starting: through the start going at least this (m/s) the right way.
+const START_FROM := 4.0
+## Off: this much further from the next gate than the last gate was.
+const OFF_BY := 450.0
+## How far the start's posts and board show (they're the only ones always up).
+const START_SEEN := 220.0
+
+var acts: Activities
+var runs: Array[Dictionary] = []
+var running := {} ## the spot being run ({} for none)
+var _t := 0.0
+var _next := 0 ## the gate being driven to
+var _splits: Array[float] = []
+var _gate_nodes: Array[Node3D] = []
+var _clock: ActivityClock
+var _ghost: ActivityGhost
+var _cool := {} ## id -> true while you're still in its start after a run
+var _told_job := ""
+var _ui: CanvasLayer
+
+
+func is_running() -> bool:
+	return not running.is_empty()
+
+
+func setup(a: Activities, data: Dictionary) -> void:
+	acts = a
+	_ui = CanvasLayer.new()
+	_ui.name = "RunUi"
+	_ui.layer = 55
+	add_child(_ui)
+	_clock = ActivityClock.new()
+	_ui.add_child(_clock)
+	_ghost = ActivityGhost.new()
+	_ghost.name = "Ghost"
+	add_child(_ghost)
+	for d: Dictionary in data.get("street_runs", []):
+		_add(d, "street_run")
+	for d: Dictionary in data.get("races", []):
+		_add(d, "race")
+
+
+func _add(d: Dictionary, kind: String) -> void:
+	var specs: Array = [d.get("start", {})]
+	specs.append_array(d.get("checkpoints", []))
+	specs.append(d.get("finish", {}))
+	var gates: Array[Dictionary] = []
+	for spec: Variant in specs:
+		var sp := {}
+		if spec is Dictionary:
+			sp = acts.street_point(spec)
+		elif spec is Array:
+			sp = acts.street_point({"streets": spec})
+		elif spec is String and str(spec) == "start" and not gates.is_empty():
+			sp = {"at": gates[0]["at"], "dir": gates[0]["dir"], "half": float(gates[0]["r"]) - GATE_SLACK}
+		if sp.is_empty():
+			push_warning("Activities: %s %s: a gate's streets weren't found (%s)" % [kind, d.get("id"), spec])
+			return
+		gates.append({"at": sp["at"], "dir": sp["dir"], "r": maxf(GATE_MIN, float(sp["half"]) + GATE_SLACK)})
+	# The way between gates, as the GPS finds it: its length sets the par,
+	# and its heading at each gate which way the posts stand.
+	var net := acts.world.network
+	var length := 0.0
+	for i in range(1, gates.size()):
+		var a: Vector2 = gates[i - 1]["at"]
+		var b: Vector2 = gates[i]["at"]
+		var way := Gps.find_route(net, a, b, true)
+		var l := 0.0
+		for k in range(1, way.size()):
+			l += way[k - 1].distance_to(way[k])
+		length += l if l > 0.0 else a.distance_to(b) * 1.3
+		# Posts square to the way you arrive.
+		var tail := (way[-1] - way[-2]).normalized() if way.size() >= 2 else Vector2.ZERO
+		gates[i]["dir"] = tail if tail != Vector2.ZERO else (b - a).normalized()
+	if (gates[0]["dir"] as Vector2) == Vector2.ZERO:
+		gates[0]["dir"] = ((gates[1]["at"] as Vector2) - (gates[0]["at"] as Vector2)).normalized()
+	var s := d.duplicate()
+	var at0: Vector2 = gates[0]["at"]
+	var par := float(d.get("par", length / float(d.get("pace", PACE))))
+	s.merge({"kind": kind, "at": acts.ground(at0), "dir": gates[0]["dir"], "half": float(gates[0]["r"]) - GATE_SLACK,
+		"gates": gates, "length": length, "par": snappedf(par, 0.1)}, true)
+	acts._register(s)
+	runs.append(s)
+	_place_start(s)
+
+
+## The start: flag posts either side and a sandwich board on the right
+## with the run's name and the town's best.
+func _place_start(s: Dictionary) -> void:
+	var g: Dictionary = s["gates"][0]
+	var holder := Node3D.new()
+	holder.name = "Start_" + str(s["id"])
+	acts._root.add_child(holder)
+	_posts(holder, g)
+	var at: Vector2 = g["at"]
+	var dir: Vector2 = g["dir"]
+	var right := Vector2(-dir.y, dir.x)
+	var p := at + right * (float(g["r"]) - GATE_SLACK + 1.6) - dir * 2.0
+	PlacedProps.prepare()
+	var board := MeshInstance3D.new()
+	board.mesh = PlacedProps._meshes.get("sandwich_board")
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(board)
+	board.global_transform = Transform3D(Basis(Vector3.UP, StreetProps.yaw_facing(-dir)), acts.ground(p, 0.0))
+	WorldLod.limit(board, 1.0)
+	var b := Activities.board(s)
+	var text := "%s\n%s\nTOWN BEST\n%s" % [str(ActivityLines.KIND_NAMES[s["kind"]]).to_upper(), str(s.get("name", "")).to_upper(),
+		Activities.value_text(str(s["kind"]), float(b[0][1]))]
+	var label := ActivityProps.words(board, text, Vector3(0, 0.55, 0.17), Vector2(0.46, 0.6), Color(0.95, 0.95, 0.9), true)
+	label.outline_size = 18
+	label.outline_modulate = Color(0.16, 0.15, 0.14)
+	label.rotation.x = -deg_to_rad(16.5)
+	label.visibility_range_end = 60.0
+
+
+## A flag post each side of a gate.
+func _posts(holder: Node3D, g: Dictionary) -> void:
+	var at: Vector2 = g["at"]
+	var dir: Vector2 = g["dir"]
+	var right := Vector2(-dir.y, dir.x)
+	var w := float(g["r"]) - GATE_SLACK + 0.8
+	for side: float in [1.0, -1.0]:
+		var p := at + right * side * w
+		# The flag hangs into the road from each side.
+		var face := -right * side
+		var b := Basis(Vector3.UP, StreetProps.yaw_facing(Vector2(-face.y, face.x)))
+		ActivityProps.place(holder, "flag_post", Transform3D(b, acts.ground(p, 0.0)))
+
+
+# --- running -----------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	var car := acts.player_car()
+	if running.is_empty():
+		_idle(car)
+		return
+	if car == null:
+		abandon("left")
+		return
+	var jobs := acts.economy.jobs
+	if jobs != null and not jobs.active.is_empty():
+		abandon("job")
+		return
+	_t += delta
+	_clock.set_time(_t)
+	_ghost.record(car, _t)
+	_ghost.at(_t)
+	var gates: Array = running["gates"]
+	var g: Dictionary = gates[_next]
+	var p := Vector2(car.global_position.x, car.global_position.z)
+	var at: Vector2 = g["at"]
+	if p.distance_to(at) <= float(g["r"]):
+		_reached(car)
+		return
+	var prev: Vector2 = gates[_next - 1]["at"]
+	if p.distance_to(at) > prev.distance_to(at) + OFF_BY:
+		abandon("far")
+		return
+	var worst := float(Activities.board(running)[-1][1])
+	if _t > worst * 2.0:
+		abandon("slow")
+
+
+func _idle(car: Car) -> void:
+	if car == null:
+		return
+	var p := Vector2(car.global_position.x, car.global_position.z)
+	var v := Vector2(car.linear_velocity.x, car.linear_velocity.z)
+	for s in runs:
+		var g: Dictionary = s["gates"][0]
+		var id := str(s["id"])
+		var inside := p.distance_to(g["at"]) <= float(g["r"])
+		if not inside:
+			_cool.erase(id)
+			continue
+		if _cool.has(id):
+			continue
+		if v.dot(g["dir"]) < START_FROM:
+			continue
+		var jobs := acts.economy.jobs
+		if jobs != null and not jobs.active.is_empty():
+			if _told_job != id:
+				_told_job = id
+				var hud := acts.economy.hud
+				if hud != null and hud.has_method("show_tip"):
+					hud.show_tip(ActivityLines.RUN_ON_JOB)
+			continue
+		start(s, car)
+		return
+
+
+## Starts running `s` now, from its start line.
+func start(s: Dictionary, car: Car) -> void:
+	running = s
+	_t = 0.0
+	_next = 1
+	_splits.clear()
+	_cool[str(s["id"])] = true
+	_clock.start(str(s.get("name", "")))
+	_ghost.begin_recording()
+	_ghost.record(car, 0.0)
+	_ghost.play(str(s["id"]))
+	var holder := Node3D.new()
+	holder.name = "Gates"
+	acts._root.add_child(holder)
+	_gate_nodes.append(holder)
+	var gates: Array = s["gates"]
+	for i in range(1, gates.size()):
+		_posts(holder, gates[i])
+	_point_gps()
+	var card := BeatCard.find(get_tree())
+	if card != null:
+		var b := Activities.board(s)
+		card.show_beat({"style": "challenge", "company": str(ActivityLines.KIND_NAMES[s["kind"]]), "head": ActivityLines.RUN_START,
+			"sub": str(s.get("name", "")), "body": "Town best %s, %s." % [Activities.value_text(str(s["kind"]), float(b[0][1])), str(b[0][0])],
+			"quote": ActivityLines.RUN_GHOST if _ghost.is_playing() else "", "secs": 2.5})
+
+
+func _reached(car: Car) -> void:
+	var gates: Array = running["gates"]
+	_splits.append(snappedf(_t, 0.01))
+	var rec := Activities.record(str(running["id"]))
+	var best_splits: Array = rec.get("splits", [])
+	if _splits.size() <= best_splits.size():
+		_clock.show_split(_t - float(best_splits[_splits.size() - 1]))
+	MissionSounds.play(_ui, MissionSounds.coin(), -10.0)
+	if _next >= gates.size() - 1:
+		_finish(car)
+		return
+	_next += 1
+	_point_gps()
+
+
+func _point_gps() -> void:
+	var gates: Array = running["gates"]
+	var last := _next >= gates.size() - 1
+	_clock.set_next(ActivityLines.RUN_FINISH if last else ActivityLines.RUN_CHECKPOINT % [_next, gates.size() - 2])
+	var gps := Gps.find(get_tree())
+	if gps != null:
+		gps.set_waypoint(acts.ground(gates[_next]["at"]), ActivityLines.RUN_FINISH if last else ActivityLines.RUN_CHECKPOINT % [_next, gates.size() - 2], "route")
+		gps.set_meta("run", true)
+
+
+func _finish(car: Car) -> void:
+	var s := running
+	var t := _t
+	var splits := _splits.duplicate()
+	_end()
+	var res := acts.score(s, t, car)
+	if bool(res["best"]):
+		_ghost.save(str(s["id"]), car.model_id, car.paint)
+		var recs: Dictionary = Activities._gs().get("records")
+		var r: Dictionary = recs.get(str(s["id"]), {})
+		r["splits"] = splits
+		Activities._gs().call("save_game")
+
+
+## Gives up the run under way (`why`: a key of ActivityLines.RUN_ABANDONED).
+func abandon(why: String) -> void:
+	if running.is_empty():
+		return
+	var s := running
+	_end()
+	var card := BeatCard.find(get_tree())
+	if card != null:
+		card.show_beat({"style": "challenge", "company": str(ActivityLines.KIND_NAMES[s["kind"]]), "head": str(s.get("name", "")),
+			"body": str(ActivityLines.RUN_ABANDONED.get(why, ActivityLines.RUN_ABANDONED["cancel"])), "secs": 3.0})
+
+
+func _end() -> void:
+	running = {}
+	_clock.stop()
+	_ghost.stop()
+	for n in _gate_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_gate_nodes.clear()
+	var gps := Gps.find(get_tree())
+	if gps != null and gps.has_meta("run"):
+		gps.remove_meta("run")
+		gps.clear()
+
+
+## For the check tool: where you are in the run.
+func next_gate() -> int:
+	return _next
+
+
+func elapsed() -> float:
+	return _t

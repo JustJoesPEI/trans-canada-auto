@@ -151,6 +151,13 @@ After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
 drives every move on Tenner's notepad in the Queen Parkade and lets the
 meter run out for the ticket; `tools/mission_ui_shot.gd` takes pictures of
 the title card, notepad, captions and result sheet without the town.
+After changing the street challenges (`scripts/activities/`,
+`data/activities.json`: speed displays, jumps, runs, races, the ghost),
+`tools/activities_check.gd` places every spot and drives each kind
+(`-- --only=places` just says where they landed); Vern's chase jobs,
+`tools/chase_check.gd`; the story after the Garage
+(`scripts/missions/story*.gd`), `tools/story_check.gd` takes every
+mission from offered to paid.
 Every job's steps (the order taken, holding at the window, the stop done,
 paid, cancelled) show on the beat card (`scripts/missions/beat_card.gd`,
 said by `Jobs`; a new company or mission gets a style in

@@ -217,17 +217,25 @@ func _note_vars() -> void:
 ## Puts a post about you at the top of the feed ("chase", "caught",
 ## "escaped"), with a quiet tip that you're on it.
 func post_about_you(what: String) -> void:
-	var options: Array = KinbookLines.ABOUT_YOU.get(what, [])
+	post_custom(KinbookLines.ABOUT_YOU.get(what, []))
+
+
+## The same, from a list of posts of the caller's own ({text, comments},
+## as KinbookLines.ABOUT_YOU's), with `extra` filled in beside {colour},
+## {car} and {street} (the street challenges: {what}, {value}).
+func post_custom(options: Array, extra := {}) -> void:
 	if options.is_empty():
 		return
-	if _vars.is_empty():
-		_note_vars()
+	if _vars.is_empty() or not extra.is_empty():
+		_note_vars() # a post of the caller's own is about now
+	var vars := _vars.duplicate()
+	vars.merge(extra, true)
 	var pick: Dictionary = options[_rng.randi() % options.size()]
 	var comments: Array = []
 	for c: Array in pick["comments"]:
-		comments.append([c[0], KinbookLines.fill(str(c[1]), _vars), c.size() > 2 and bool(c[2])])
+		comments.append([c[0], KinbookLines.fill(str(c[1]), vars), c.size() > 2 and bool(c[2])])
 	# Somebody got a photo, if you were in a car.
-	yours.push_front({"group": "rants", "text": KinbookLines.fill(str(pick["text"]), _vars),
+	yours.push_front({"group": "rants", "text": KinbookLines.fill(str(pick["text"]), vars),
 		"likes": _rng.randi_range(40, 300), "comments": comments, "t": _now(),
 		"pic": "chase" if _paint.a > 0.0 else "", "paint": _paint})
 	while yours.size() > YOURS_KEPT:

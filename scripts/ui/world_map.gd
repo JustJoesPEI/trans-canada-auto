@@ -89,8 +89,13 @@ const KINDS := {
 	"property": [HudStyle.PLATE, "services", "Your place"],
 	# Missions (scripts/missions/): someone waiting with something for you.
 	"mission": [HudStyle.GOLD, "work", "Mission"],
+	# The street challenges (Activities, docs/design.md 8½).
+	"speed_trap": [HudStyle.PLATE, "challenges", "Speed display"],
+	"jump": [HudStyle.PLATE, "challenges", "Jump"],
+	"street_run": [HudStyle.PLATE, "challenges", "Street run"],
+	"race": [HudStyle.PLATE, "challenges", "Race"],
 }
-const GROUPS := [["all", "All"], ["work", "Work"], ["landmarks", "Landmarks"], ["outdoors", "Outdoors"], ["food", "Food"], ["shops", "Shops"], ["services", "Services"]]
+const GROUPS := [["all", "All"], ["work", "Work"], ["challenges", "Challenges"], ["landmarks", "Landmarks"], ["outdoors", "Outdoors"], ["food", "Food"], ["shops", "Shops"], ["services", "Services"]]
 ## Kinds that are only scenery (points of interest, hidden by default)
 ## unless the game puts a counter there: those come in as game places.
 const POI_KINDS := ["church", "school", "cemetery", "bank", "hotel", "gas", "shop", "grocery", "cinema"]
@@ -696,13 +701,16 @@ func _add_game_places() -> void:
 					var o := places[i]
 					if not bool(o.get("game", false)) and str(o["name"]) == str(pl["name"]) and (o["at"] as Vector2).distance_to(pl["at"]) < 120.0:
 						places.remove_at(i)
+	var acts := Activities.find(get_tree())
+	if acts != null:
+		places.append_array(acts.map_places())
 	if minimap == null:
 		return
 	var washes := 0
 	for id: String in minimap.markers:
 		var m: Dictionary = minimap.markers[id]
 		var kind := str(m["kind"])
-		if not KINDS.has(kind):
+		if not KINDS.has(kind) or str(KINDS[kind][1]) == "challenges":
 			continue
 		var at3: Vector3 = m["at"]
 		var name := "Charlatown Police Services" if kind == "police_station" else str(KINDS[kind][2])

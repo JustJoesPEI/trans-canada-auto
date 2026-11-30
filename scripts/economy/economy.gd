@@ -30,6 +30,13 @@ const MODULES: Array[String] = [
 	"res://scripts/economy/used_lot.gd",
 	# Missions (scripts/missions/): The Garage, Tenner's driving test.
 	"res://scripts/missions/garage_test.gd",
+	# Things to do round town (scripts/activities/, docs/design.md 8½):
+	# speed displays, jumps, street runs and races.
+	"res://scripts/activities/activities.gd",
+	# Vern's chase jobs: a load nobody's meant to see, the police on you.
+	"res://scripts/activities/chase_jobs.gd",
+	# The story after the Garage (StoryLines): one mission at a time.
+	"res://scripts/missions/story.gd",
 ]
 
 var world: WorldBuilder

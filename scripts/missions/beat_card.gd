@@ -48,6 +48,12 @@ const STYLES := {
 	"job": {"head": HudStyle.INK, "sound": "beat_tick"},
 	"spuddash": {"head": HudStyle.BARN, "sound": "bell", "done_stamp": "Delivered"},
 	"Delayed & Lost": {"head": HudStyle.HARBOUR, "sound": "beat_tick", "done_stamp": "Signed for"},
+	# The street challenges (Activities): plate green, the town's own.
+	"challenge": {"head": HudStyle.PLATE, "sound": "beat_tick"},
+	# Vern's chase jobs (ChaseJobs): clay, the wanted level's colour.
+	"chase": {"head": HudStyle.CLAY, "sound": "beat_tick", "done_stamp": "Paid"},
+	# The story (Story): gold, the mission icon's colour.
+	"story": {"head": HudStyle.INK, "sound": "bell"},
 }
 
 var _cur := {} ## the beat up now ({} for none)

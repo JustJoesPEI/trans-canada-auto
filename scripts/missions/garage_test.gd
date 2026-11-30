@@ -642,6 +642,10 @@ func _end(why: String) -> void:
 			gs.call("add_money", pay)
 			money = "Paid: +%s" % CarModels.dollars(pay)
 		_kinbook("garage_pass")
+		# The story starts once the test's passed (Story).
+		var story := Story.find(get_tree())
+		if story != null:
+			story.refresh()
 	elif why == "ticket":
 		var fine := mini(GarageLines.TICKET_FINE, int(gs.get("money")))
 		if fine > 0:

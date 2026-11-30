@@ -163,6 +163,27 @@ moves to a table above.
   jokes about a mass casualty ("same car as Tuesday"); "This is not a
   paint call."
 
+- **Things to do round town (2026-11-30, docs/design.md 8½).** All new,
+  all waiting on Joe:
+  - The speed displays: "YOUR SPEED", then your number, then THANK YOU,
+    SLOW DOWN or, well over, NOTED (`activity_lines.gd`).
+  - The record boards are the Kinbook regulars: Tanner O. on speed,
+    Darren's boy on runs (he's "in Alberta"), Kayleigh J. on jumps, Lorne
+    P. last on every one. Taking the top posts to Rants & Raves ("Tanner,
+    we're all waiting." "it was wet in my heart").
+  - Run and jump results ("Ahead of Doug R. now", "Landed on the roof.
+    Doesn't count, but people saw", "the town's best would have done it
+    twice by now").
+  - Vern and his loads (`chase_lines.gd`): seed potatoes with no
+    certificate ("The Potato Board called it in. They have a hotline. It's
+    staffed."), lobster for a closed restaurant, a candidate's lawn signs
+    before he's announced, a fridge for Gus. Aimed at the institutions
+    (the Board, Fisheries, Elections Island).
+  - SpudDash twists and shifts (`spuddash_lines.gd`): "Actually I'm at
+    my boyfriend's now. Same food.", "My landlord changed the locks. Bring
+    it to my mom's.", "Shift over. The app noticed before you did."
+  - The story's lines are all marked PLACEHOLDER: Joe writes them.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`
@@ -172,5 +193,8 @@ moves to a table above.
 - The Boo-Boo Bus, the Brigade, people hurt and the banter: `scripts/emergency/emergency_lines.gd`
 - SpudDash: `scripts/economy/spuddash_lines.gd`
 - The beat card (the ticket that drops in at each step of a job or mission: ORDER UP, DELIVERED, CANCELLED): its plain defaults in `scripts/missions/beat_lines.gd`, a job's own on its stops (`title`, `holding`, `arrive`, `stamp`, `done_line`; SpudDash's in `spuddash_lines.gd`). Headline plain and clear, the dry line in the pen note at the bottom
+- Street challenges (speed displays, jumps, runs, races, their boards): `scripts/activities/activity_lines.gd`
+- Vern's chase jobs: `scripts/activities/chase_lines.gd`
+- The story after the Garage (every mission, giver and line): `scripts/missions/story_lines.gd`
 - Missions: `scripts/missions/*_lines.gd` (The Garage, Tenner's driving test: `garage_lines.gd`). Each homage mission gets its own title card look too (`TitleCard.STYLES`)
 - World brands: the README's table

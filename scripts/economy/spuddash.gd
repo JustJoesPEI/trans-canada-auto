@@ -38,6 +38,26 @@ const BUMP_LOSS := 0.04
 const BUMP_FULL_SPEED := 12.0 ## m/s (43 km/h): a bump this fast or faster costs it all
 const ROLL_LOSS := 0.45
 const HIT_GAP := 0.4 ## s: one knock, however many frames it shows in
+## Shifts (docs/design.md 8½): runs taken within this of the last one
+## finishing are a streak, each paying SHIFT_STEP more, up to SHIFT_MAX.
+const SHIFT_GAP := 240.0
+const SHIFT_STEP := 0.1
+const SHIFT_MAX := 0.5
+## How often an order comes with a twist (SpudDashLines.TWISTS).
+const TWIST_CHANCE := 0.3
+## The chance in use (tools/spuddash_check.gd turns twists off and on).
+static var twist_chance := TWIST_CHANCE
+## The second drop of a double, this far from the first (m).
+const DOUBLE_MIN := 200.0
+const DOUBLE_MAX := 700.0
+## A rush pays this much more, on an estimate this much shorter.
+const RUSH_PAY := 1.3
+const RUSH_TIME := 0.72
+## A customer who moves: this much more pay, and they move this long after
+## the pickup (s), to somewhere this far off (m).
+const MOVED_PAY := 1.35
+const MOVED_AFTER := Vector2(12.0, 30.0)
+const MOVED_TO := Vector2(300.0, 800.0)
 ## Paint coverage that leaves no tip at all.
 const PAINT_NO_TIP := 0.35
 
@@ -65,6 +85,9 @@ var _crash_peak := 0.0
 var _crash_until := 0.0
 var _bump_until := 0.0
 var _say := "" ## a line for the tab (why a job didn't start)
+## The shift: runs in a row, and when the last finished (s, game clock).
+var streak := 0
+var _last_finish := -INF
 
 
 func setup(economy: Economy) -> void:
@@ -83,6 +106,10 @@ func start(j: Jobs, a: Addresses, w: Node, p: Node3D, h: Node) -> void:
 	hud = h
 	_rng.randomize()
 	_load_places()
+	jobs.started.connect(_on_started)
+	jobs.cancelled.connect(func(job: Dictionary) -> void:
+		if str(job.get("kind", "")) == KIND:
+			streak = 0)
 	jobs.add_source(KIND, func(near: Vector3, n: int) -> Array:
 		var out: Array = []
 		for o in current_offers(Vector2(near.x, near.z)).slice(0, n):
@@ -184,6 +211,32 @@ func new_offers(near: Vector2) -> void:
 ## door), base ($, before the GPS factor), estimate (s)}. {} if there's
 ## nowhere to take it.
 func make_offer(place: Dictionary, near: Vector2) -> Dictionary:
+	var o := _plain_offer(place, near)
+	if o.is_empty() or _rng.randf() >= twist_chance:
+		return o
+	match ["double", "rush", "moved"][_rng.randi() % 3]:
+		"double":
+			var door := Vector2(o["address"]["x"], o["address"]["z"])
+			var b := addresses.pick(door, DOUBLE_MIN, DOUBLE_MAX, ["home", "apartments"])
+			if b.is_empty() or Addresses.text(b) == Addresses.text(o["address"]):
+				return o
+			var more := door.distance_to(Vector2(b["x"], b["z"]))
+			o["twist"] = "double"
+			o["address2"] = b
+			o["distance"] = float(o["distance"]) + more
+			o["base"] = int(snappedf(float(o["base"]) + clampf(50.0 + more * 0.12, 70.0, 160.0), 5.0))
+			o["estimate"] = roundf(float(o["estimate"]) + 40.0 + more * 1.35 / 9.0)
+		"rush":
+			o["twist"] = "rush"
+			o["base"] = int(snappedf(float(o["base"]) * RUSH_PAY, 5.0))
+			o["estimate"] = roundf(float(o["estimate"]) * RUSH_TIME)
+		"moved":
+			o["twist"] = "moved"
+			o["base"] = int(snappedf(float(o["base"]) * MOVED_PAY, 5.0))
+	return o
+
+
+func _plain_offer(place: Dictionary, near: Vector2) -> Dictionary:
 	var a := addresses.pick(place["at"], DROP_MIN, DROP_MAX, ["home", "apartments"]) if addresses != null else {}
 	if a.is_empty():
 		return {}
@@ -208,6 +261,7 @@ func make_offer(place: Dictionary, near: Vector2) -> Dictionary:
 		# Streets wind about a third further than the crow flies; ~9 m/s in town,
 		# and a minute for the window and the walk to the door.
 		"estimate": roundf(60.0 + dist * 1.35 / 9.0),
+		"twist": "",
 	}
 
 
@@ -257,13 +311,27 @@ func make_job(offer: Dictionary, mode: String) -> Dictionary:
 				"holding": SpudDashLines.KNOCKING[_rng.randi() % SpudDashLines.KNOCKING.size()],
 				"arrive": "Park it and get out. The last bit's on foot.", "arrive_radius": 40.0, "stamp": "Delivered",
 				"wrong_way": "Out of the car. Nobody tips a bumper",
-				"hint": "Park and walk it to the door", "on_reach": _dropped},
-		],
+				"hint": "Park and walk it to the door", "on_reach": _dropped_first if str(offer.get("twist", "")) == "double" else _dropped},
+		] + _second_drop(offer),
 		"cancel_line": "No pay. The food's yours now, technically.",
 		"on_finish": _finished,
 		"on_cancel": func(_job: Dictionary) -> void: _carry(null),
 		"data": data,
 	}
+
+
+## A double's second door, as the first's stop.
+func _second_drop(offer: Dictionary) -> Array:
+	if str(offer.get("twist", "")) != "double":
+		return []
+	var b: Dictionary = offer["address2"]
+	var addr := Addresses.text(b)
+	return [{"name": "Drop off", "address": addr, "at": _ground(Addresses.lawn(b, 0.85)), "radius": 5.0, "wait": 1.0, "in_vehicle": false,
+		"title": "Drop off at %s" % addr, "holding_title": "At the door",
+		"holding": SpudDashLines.KNOCKING[_rng.randi() % SpudDashLines.KNOCKING.size()],
+		"arrive": "Park it and get out. The last bit's on foot.", "arrive_radius": 40.0, "stamp": "Delivered",
+		"wrong_way": "Out of the car. Nobody tips a bumper",
+		"hint": "Park and walk it to the door", "on_reach": _dropped}]
 
 
 func take(offer: Dictionary, mode: String) -> String:
@@ -278,7 +346,57 @@ func take(offer: Dictionary, mode: String) -> String:
 func _picked_up(_s: Dictionary, job: Dictionary) -> void:
 	job["data"]["picked"] = true
 	job["data"]["food"] = 1.0
+	if str(job["data"]["offer"].get("twist", "")) == "moved":
+		job["data"]["move_at"] = _now() + _rng.randf_range(MOVED_AFTER.x, MOVED_AFTER.y)
 	_carry(player.get("vehicle") as Node3D if player != null else null)
+
+
+## The first of a double's doors: the food's still in the car.
+func _dropped_first(_s: Dictionary, _job: Dictionary) -> void:
+	if jobs != null:
+		jobs.beat({"head": "One down", "steps": 0, "quote": SpudDashLines.FIRST_DROP, "secs": 3.0})
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## The customer moving mid-run: the drop goes somewhere else nearby, the
+## GPS with it.
+func _move_drop(job: Dictionary) -> void:
+	job["data"].erase("move_at")
+	var stops: Array = job["stops"]
+	var s: Dictionary = stops[-1]
+	if bool(s.get("done", false)):
+		return
+	var from := Vector2(float(s["at"].x), float(s["at"].z))
+	var a := addresses.pick(from, MOVED_TO.x, MOVED_TO.y, ["home", "apartments", "business"])
+	if a.is_empty():
+		return
+	var addr := Addresses.text(a)
+	s["at"] = _ground(Addresses.lawn(a, 0.85))
+	s["address"] = addr
+	s["title"] = "Drop off at %s" % addr
+	job["title"] = "%s to %s" % [job["data"]["offer"]["order"], addr]
+	job["estimate"] = float(job.get("estimate", 300.0)) + 60.0
+	jobs._point_gps()
+	var m: Array = SpudDashLines.MOVED[_rng.randi() % SpudDashLines.MOVED.size()]
+	jobs.beat({"head": str(m[0]), "sub": addr, "quote": str(m[1]), "warn": true, "steps": 0, "secs": 4.5}, job)
+
+
+## A run taken: still on shift if the last finished not long ago.
+func _on_started(job: Dictionary) -> void:
+	if str(job.get("kind", "")) != KIND:
+		return
+	if streak > 0 and _now() - _last_finish > SHIFT_GAP:
+		streak = 0
+		if hud != null and hud.has_method("show_tip"):
+			hud.show_tip(SpudDashLines.SHIFT_LOST)
+
+
+## The shift bonus on a run that's `n` in a row (0 for the first).
+static func shift_share(n: int) -> float:
+	return minf(SHIFT_STEP * float(maxi(n - 1, 0)), SHIFT_MAX)
 
 
 ## At the door: note the paint on the car it came in, for the tip.
@@ -343,12 +461,22 @@ func _finished(job: Dictionary, pay: int) -> void:
 	last_rating = r
 	if int(r["tip"]) > 0:
 		get_tree().root.get_node("GameState").call("add_money", int(r["tip"]))
+	# The shift.
+	streak += 1
+	_last_finish = _now()
+	var bonus := roundi(float(pay) * shift_share(streak))
+	if bonus > 0:
+		get_tree().root.get_node("GameState").call("add_money", bonus)
 	# On the beat card after Jobs' "Delivered" (it queues).
 	if jobs != null:
 		var tip := int(r["tip"])
 		jobs.beat({"head": "From %s" % r["client"], "stars": int(r["stars"]), "steps": 0,
 			"sub": ("Tip %s" % CarModels.dollars(tip)) if tip > 0 else "No tip", "sub_good": tip > 0,
 			"quote": str(r["line"]), "secs": 5.0}, job)
+		if bonus > 0:
+			var g := int(SHIFT_GAP)
+			jobs.beat({"head": SpudDashLines.SHIFT_HEAD % streak, "steps": 0, "sub_good": true,
+				"sub": "+%s" % CarModels.dollars(bonus), "quote": SpudDashLines.SHIFT_BODY % [CarModels.dollars(bonus), g / 60, g % 60], "secs": 4.0}, job)
 
 
 # --- the food in the car -----------------------------------------------------------------------
@@ -430,6 +558,8 @@ func _process(_delta: float) -> void:
 		if _car != null:
 			_carry(null)
 		return
+	if job["data"].has("move_at") and _now() >= float(job["data"]["move_at"]):
+		_move_drop(job)
 	# The order rides in whatever you're driving; on foot you carry it.
 	var v: Variant = player.get("vehicle") if player != null and is_instance_valid(player) else null
 	var car := v as Node3D if v is Node3D else null
@@ -476,6 +606,10 @@ func _build_tab(box: VBoxContainer) -> void:
 		var est := int(o["estimate"])
 		box.add_child(_wrapped("%s  ·  %s  ·  about %d:%02d" % [o["order"], HudStyle.distance_text(float(o["distance"])), est / 60, est % 60], 14, HudStyle.DIM))
 		box.add_child(_wrapped("\"%s\" (%s)" % [o["line"], o["client"]], 14, HudStyle.TEXT))
+		var tw := str(o.get("twist", ""))
+		if tw != "":
+			var t: Array = SpudDashLines.TWISTS[tw]
+			box.add_child(_wrapped("%s: %s" % [t[0], t[1]], 14, HudStyle.GOLD))
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 6)
 		row.add_theme_constant_override("v_separation", 4)
@@ -491,6 +625,12 @@ func _build_tab(box: VBoxContainer) -> void:
 					_say = why
 					phone.refresh()))
 	box.add_child(_gap())
+	var since := _now() - _last_finish
+	if streak > 0 and since <= SHIFT_GAP:
+		var rest := int(SHIFT_GAP - since)
+		box.add_child(_wrapped(SpudDashLines.SHIFT_APP % [streak, roundi(shift_share(streak + 1) * 100.0), rest / 60, rest % 60], 14, HudStyle.GOLD))
+	else:
+		box.add_child(_wrapped(SpudDashLines.SHIFT_APP_NONE, 13, HudStyle.DIM))
 	var left := maxi(0, int(REFRESH - (Time.get_ticks_msec() / 1000.0 - _offers_time)))
 	var foot := "Route draws the way, Directions calls the turns, Address is just the address: less help pays more. New orders in about %d:%02d." % [left / 60, left % 60]
 	box.add_child(_wrapped(foot, 13, HudStyle.DIM))

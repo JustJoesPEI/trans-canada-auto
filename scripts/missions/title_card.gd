@@ -45,6 +45,17 @@ const STYLES := {
 		"stripe": [Color(0.98, 0.55, 0.12), Color(0.82, 0.32, 0.08), Color(0.45, 0.22, 0.08)],
 		"enter": "slide", "sting": "garage_sting",
 	},
+	# The story (Story): the brochure's own look, played straight. Plate
+	# green and paper, Bebas, no film and no grain (docs/style.md).
+	"story": {
+		"font": HudStyle.HEADING_FONT, "size": 140, "slant": 0.0,
+		"colour": HudStyle.PAPER, "shadow": HudStyle.PLATE, "shadow_px": 6,
+		"outline": HudStyle.INK, "outline_px": 8,
+		"sub_colour": HudStyle.PAPER, "credit_colour": HudStyle.GOLD,
+		"tint": Color(0.0, 0.0, 0.0, 0.18), "grain": 0.0, "bars": 0.1,
+		"stripe": [HudStyle.PLATE, HudStyle.PAPER, HudStyle.GOLD],
+		"enter": "slide", "sting": "",
+	},
 }
 
 var _style: Dictionary

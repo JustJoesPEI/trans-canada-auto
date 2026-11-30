@@ -1654,6 +1654,58 @@ Then online (section 9).
 something else, and a friend joining makes all of it better without any
 of it needing them.
 
+### As built (November 2026)
+
+All seven steps are in, single player, with placeholder words for Joe
+to approve or rewrite (docs/voice.md, "Pending Joe").
+
+- **Street challenges** (`scripts/activities/`, spots in
+  `data/activities.json`, placed by the streets they're on): six speed
+  displays (University Avenue twice, Mount Edward, St Peters, North River,
+  Brackley Point), four jumps (the Queen Parkade roof, a timber ramp into
+  the potato field off University Avenue, one in the mall lot across
+  from it), five street runs and three races (the Mt Edwards Run, the
+  Long Way Round, North River Road end to end). Each has a record board:
+  your best and five Kinbook regulars round the spot's par (Tanner O.
+  owns the speed displays, Darren's boy the runs, Kayleigh J. the jumps,
+  Lorne P. always last). Results drop in on the beat card; taking the top
+  of a board posts on Kinbook. The phone's **Records** app lists them all
+  with "Show me where"; the map has a Challenges group.
+- **Speed displays** read what the dial says as you pass the line either
+  way, show it on the sign, then THANK YOU, SLOW DOWN or NOTED. The police
+  still don't care.
+- **Runs and races** start when you drive through the start line (flag
+  posts and a sandwich board with the town's best), not while you're on a
+  job. The clock shows your split against your best at each gate, the GPS
+  points at the next one, any way between is allowed, and your best comes
+  back as a faded ghost car (kept beside the save, `user://ghosts/`).
+  Getting out, wandering 450 m off, or taking twice the slowest local's
+  time ends it.
+- **Jumps** count from the lip to where the wheels come down, if you're
+  the right way up a second later.
+- **Chase jobs:** Vern, on Water Street at Great George, has two loads at a
+  time (seed potatoes, out-of-season lobster, a candidate's lawn signs,
+  Gus's fridge). Picking one up is the crime "smuggling" (straight to
+  level 2); the drop won't open while the police have seen you in the
+  last 4 s; caught, the load's seized. About $650-850 a load.
+- **SpudDash shifts and twists:** runs taken within 4 minutes of the last
+  one finishing are a shift, +10% for each in a row up to +50%. About one
+  order in three has a twist: two drops, hangry (a shorter clock, 30% more),
+  or a customer who moves mid-run (35% more). Not built: a rival courier.
+- **The story** (`scripts/missions/story.gd`, the whole script in
+  `story_lines.gd`): seven missions after Tenner's Garage, each from
+  someone standing on a corner, each a turn on a system above (a shift, a
+  tow, the roof jump, Late for Class, one of Vern's loads, losing the FIP,
+  beating Darren's boy on the Mt Edwards Run). Talk to them, do it, go
+  back to be paid. The phone's **To Do** app says what's on. Names,
+  looks, places and lines are placeholders for Joe's story.
+
+Checked by `tools/activities_check.gd` (every spot placed in the play
+area, a speed display, a run, a race, the ghost, every jump driven and
+clear to land), `tools/chase_check.gd`, `tools/story_check.gd` (every
+mission from offered to paid) and `tools/spuddash_check.gd` (shifts and
+twists).
+
 ---
 
 ## 9. Build order

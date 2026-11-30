@@ -92,6 +92,27 @@ static func draw(ci: CanvasItem, kind: String, at: Vector2, k: float, font: Font
 			ci.draw_circle(at, 1.4 * s, w)
 			for a: float in [PI * 0.5, PI * 1.17, PI * 1.83]:
 				ci.draw_line(at, at + Vector2(cos(a), sin(a)) * 4.2 * s, w, 1.3 * s)
+		"speed_trap":
+			# A dial and its needle.
+			ci.draw_arc(at + Vector2(0, 1.5) * s, 4.5 * s, PI, TAU, 10, w, 1.6 * s)
+			ci.draw_line(at + Vector2(0, 1.5) * s, at + Vector2(3.0, -2.2) * s, w, 1.5 * s)
+			ci.draw_circle(at + Vector2(0, 1.5) * s, 1.2 * s, w)
+		"jump":
+			# A ramp.
+			ci.draw_colored_polygon(_pts(at, s, [Vector2(-5, 4), Vector2(5, 4), Vector2(5, -3)]), w)
+		"street_run":
+			# A stopwatch.
+			ci.draw_arc(at + Vector2(0, 1) * s, 4.0 * s, 0.0, TAU, 14, w, 1.5 * s)
+			ci.draw_rect(Rect2(at + Vector2(-1.2, -5.5) * s, Vector2(2.4, 1.6) * s), w)
+			ci.draw_line(at + Vector2(0, 1) * s, at + Vector2(0, -1.6) * s, w, 1.3 * s)
+		"race":
+			# A chequered flag.
+			ci.draw_line(at + Vector2(-4, -5) * s, at + Vector2(-4, 5) * s, w, 1.3 * s)
+			for i in 3:
+				for j in 2:
+					if (i + j) % 2 == 0:
+						ci.draw_rect(Rect2(at + Vector2(-3.4 + i * 2.6, -5 + j * 2.6) * s, Vector2(2.6, 2.6) * s), w)
+			ci.draw_rect(Rect2(at + Vector2(-3.4, -5) * s, Vector2(7.8, 5.2) * s), w, false, 0.8 * s)
 		"custom_shop":
 			# A wrench.
 			ci.draw_line(at + Vector2(-4, 4) * s, at + Vector2(2, -2) * s, w, 2.0 * s)

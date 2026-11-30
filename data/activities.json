@@ -1,0 +1,34 @@
+{
+  "_comment": "Things to do round town (scripts/activities/, docs/design.md section 8½): the street challenges. Every spot is named by the streets it's on, the way map_config.json places things: {street, from (the junction it's measured from), toward (which way along the street), distance_m}, or a junction as [street, street]. A jump is a parkade's roof ramp ('kind': 'parkade'), or a timber ramp on the verge beside a street (street, from, toward, distance_m, 'side' of the street, 'offset_m' past the road's edge, 'turn' degrees away from the road), or in a lot ('pos' [longitude, latitude] and 'direction', the compass heading you drive off it, as a map editor spot: the one place coordinates are typed). 'par' is the town's middle score (km/h on the dial, metres, or seconds); the record board is built round it (Activities.BOARD_SHARE). A run's par defaults to its length over 'pace' (m/s, default 16). 'limit' is the street's speed limit, for what the display says after your number. Names and lines pending Joe.",
+  "speed_traps": [
+    {"id": "trap_university", "name": "University Avenue, by the university", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 190, "limit": 50, "par": 95},
+    {"id": "trap_downtown", "name": "University Avenue, downtown", "street": "University Avenue", "from": "Euston Street", "toward": "Douglas Street", "distance_m": 110, "limit": 40, "par": 78},
+    {"id": "trap_mount_ed", "name": "Mount Edward Road", "street": "Mount Edward Road", "from": "Woodlawn Drive", "toward": "Hillside Drive", "distance_m": 170, "limit": 50, "par": 108},
+    {"id": "trap_st_peters", "name": "St Peters Road", "street": "St Peters Road", "from": "Gordon Drive", "toward": "Woodward Drive", "distance_m": 230, "limit": 50, "par": 112},
+    {"id": "trap_north_river", "name": "North River Road", "street": "North River Road", "from": "Seaview Boulevard", "toward": "Beach Grove Road", "distance_m": 300, "limit": 50, "par": 110},
+    {"id": "trap_brackley", "name": "Brackley Point Road", "street": "Brackley Point Road", "from": "Duncan Heights", "toward": "Cedar Avenue", "distance_m": 200, "limit": 60, "par": 118}
+  ],
+  "jumps": [
+    {"id": "jump_queen_parkade", "name": "The Queen Parkade roof", "kind": "parkade", "parkade": "28326012", "par": 34},
+    {"id": "jump_spud_field", "name": "Into the potato field", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 140, "side": "left", "offset_m": 9, "turn": 25, "par": 10},
+    {"id": "jump_mall_lot", "name": "The mall parking lot", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 110, "side": "right", "offset_m": 34, "par": 14}
+  ],
+  "street_runs": [
+    {"id": "run_late_for_class", "name": "Late for Class", "start": {"street": "University Avenue", "from": "Euston Street", "toward": "Bishop Street", "distance_m": 25}, "finish": ["University Avenue", "Belvedere Avenue"]},
+    {"id": "run_down_mount_ed", "name": "Down Mount Ed", "start": {"street": "Mount Edward Road", "from": "Towers Road", "toward": "Kenlea Drive", "distance_m": 30}, "finish": ["Mount Edward Road", "Belvedere Avenue"]},
+    {"id": "run_north_river", "name": "The North River Road Commute", "start": {"street": "North River Road", "from": "Kirkwood Drive", "toward": "Nassau Street", "distance_m": 30}, "finish": ["North River Road", "Belvedere Avenue"]},
+    {"id": "run_st_peters", "name": "Up St Peters", "start": {"street": "St Peters Road", "from": "Allen Street", "toward": "Harley Street", "distance_m": 30}, "finish": ["St Peters Road", "Gordon Drive"]},
+    {"id": "run_brackley", "name": "Brackley Point Road", "start": {"street": "Brackley Point Road", "from": "Ellis Road", "toward": "Lincolnwood Drive", "distance_m": 30}, "finish": ["Brackley Point Road", "Shamrock Drive"]}
+  ],
+  "races": [
+    {"id": "race_mt_edwards", "name": "The Mt Edwards Run", "start": {"street": "Mount Edward Road", "from": "St Peters Road", "toward": "Harley Street", "distance_m": 40},
+      "checkpoints": [["Mount Edward Road", "Belvedere Avenue"], ["Mount Edward Road", "Woodlawn Drive"], ["Mount Edward Road", "Kenlea Drive"]],
+      "finish": ["Mount Edward Road", "Ferngarden Drive"]},
+    {"id": "race_long_way", "name": "The Long Way Round", "start": {"street": "University Avenue", "from": "Euston Street", "toward": "Bishop Street", "distance_m": 70},
+      "checkpoints": [["University Avenue", "Belvedere Avenue"], ["Mount Edward Road", "Belvedere Avenue"], ["St Peters Road", "Allen Street"]],
+      "finish": "start"},
+    {"id": "race_north_river", "name": "North River Road, All of It", "start": {"street": "North River Road", "from": "Brighton Road", "toward": "Churchill Avenue", "distance_m": 30},
+      "checkpoints": [["North River Road", "McGill Avenue"], ["North River Road", "Kirkwood Drive"], ["North River Road", "Belvedere Avenue"], ["North River Road", "Beach Grove Road"]],
+      "finish": ["North River Road", "Capital Drive"]}
+  ]
+}
