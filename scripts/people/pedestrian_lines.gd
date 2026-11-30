@@ -195,6 +195,23 @@ const NOTICE := {
 	"brigade": ["Is something on fire?", "They come to everything now.", "That's Marlene's Kevin on the hose.", "Nothing's on fire. They just like it here."],
 }
 
+## Thoughts walking past a named place (its name in data/city/locations.json),
+## within PLACE_RANGE metres; PedestrianManager mixes them in there.
+## Suburoo: the make that noticed its lesbian buyers in the nineties and has
+## been quietly pleased with itself since (docs/voice.md). The customers are
+## the competent ones; the oblivious husband and the dealer are the joke.
+const PLACES := {
+	"Suburoo": [
+		"Third Hinterland in the family. Well. Her family. Our family now.",
+		"We met at the dealership. Her ex was selling it.",
+		"The wife and I both love ours. Why's everybody smiling?",
+		"Kayak's been on the roof since July. It lives there now.",
+		"Bigger dog crate than back seat. The dog was consulted.",
+	],
+}
+const PLACE_RANGE := 70.0
+const PLACE_SHARE := 0.5 ## of thoughts near a place that are about it
+
 ## Waiting at a bus stop (thoughts).
 const BUS_WAIT := ["Every twenty minutes, they said. Which twenty?", "Is that it? No. A truck.",
 	"The app says 'soon.' The app's a liar.", "Exact change. Nobody has exact change.",

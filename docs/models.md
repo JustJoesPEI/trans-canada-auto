@@ -70,6 +70,17 @@ helpers.
    with their finishes merged into one surface and shader
    (`_commit_parked`: two draw calls, not six), and go in a MultiMesh per
    50 m tile (`TiledMulti`).
+10. **No triangles where they can't be seen.** Spend them on what shows
+   and nowhere else. Lettering (tyre sidewalls, badges, decals) is flat,
+   sitting just off the surface: never extruded, its sides would be a
+   millimetre deep and never seen. A face only ever seen from one side is
+   one-sided (a backing plate, a brake disc behind the spokes). A surface
+   nobody sees (a tyre's inside wall, which faces the axle) is plain and
+   coarse, while the parts that show (the tread, both shoulders) keep their
+   detail. In 2026-11 this took 5,000 triangles off the Bucko and 5,500
+   off the Halfton with no visible change. `tools/style_lint.py` fails the
+   build on extruded lettering or double-sided sheets in `tools/blender/`.
+
 
 Anything placed in the town (props, trees, buildings, signs, textures)
 also follows the world rules in `docs/world_art.md`.

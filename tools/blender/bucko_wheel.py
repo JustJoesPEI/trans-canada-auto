@@ -125,7 +125,13 @@ side = [(0.11, RIM + 0.004), (0.128, RIM + 0.03), (0.137, 0.27), (0.134, 0.32), 
 tread = [(0.1, R), (0.062, R), (0.062, R - 0.013), (0.048, R - 0.013), (0.048, R), (0.007, R),
 	(0.007, R - 0.013), (-0.007, R - 0.013), (-0.007, R), (-0.048, R), (-0.048, R - 0.013),
 	(-0.062, R - 0.013), (-0.062, R), (-0.1, R)]
-prof = side + tread[1:-1] + [(x * -1.0, r) for x, r in reversed(side)]
+inner = [(x * -1.0, r) for x, r in reversed(side)]
+# The inside wall faces the axle and is never seen: it's its own plain,
+# coarser ring (docs/models.md, rule 10). The tread and both shoulders,
+# which show from the front and the back, keep the full pattern.
+cut = next(i for i, (x, r) in enumerate(inner) if r < R * 0.92)
+prof = side + tread[1:-1] + inner[:cut]
+INNER = inner[cut - 1:]
 SEGS = 48
 
 
@@ -147,6 +153,9 @@ def blocks(i, j, r):
 bm = lathe(prof, SEGS, blocks)
 whole_outward(bm)
 o = add(bm, 'tyre', 'rubber', RUBBER)
+bm = lathe(INNER, 24)
+whole_outward(bm)
+add(bm, 'tyre_inside', 'rubber', WALL)
 WALL_FACES = set(f.index for f in o.data.polygons if abs(f.center.x) > 0.105 and math.hypot(f.center.y, f.center.z) < 0.37)
 
 # --- the rim ---------------------------------------------------------------------------------
@@ -202,7 +211,7 @@ for i, ch in enumerate(TEXT):
 	t = bpy.context.active_object
 	t.data.body = ch
 	t.data.size = 0.03
-	t.data.extrude = 0.001
+	t.data.extrude = 0.0 # flat: its sides would be a millimetre deep and never seen
 	t.data.align_x = 'CENTER'
 	t.data.align_y = 'CENTER'
 	t.data.resolution_u = 1
@@ -235,13 +244,11 @@ add(bm, 'valve', 'satin', DARK, smooth=False)
 # --- behind the face: the brake disc, the caliper ----------------------------------------
 back = [(-0.06, 0.0005), (-0.06, RIM - 0.012)]
 bm = lathe(back, 24)
-outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
-two_sided(bm)
+outward(bm, lambda c: Vector((-1.0, 0.0, 0.0))) # seen only from outside: one-sided
 add(bm, 'backplate', 'satin', DARK)
 disc = [(-0.035, 0.08), (-0.035, 0.15), (-0.01, 0.15), (-0.01, 0.08)]
 bm = lathe(disc, 24)
 outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
-two_sided(bm)
 add(bm, 'disc', 'satin', DISC)
 bm = bmesh.new()
 bmesh.ops.create_cube(bm, size=1.0)

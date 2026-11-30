@@ -174,11 +174,32 @@ def check_edits() -> None:
                 say(errors, path, n, "charlatown", "%s: the sign says Charlottetown; it's Charlatown" % f.get("id"))
 
 
+def check_blender() -> None:
+    """Models built in Blender (tools/blender/): no triangles spent where
+    they can't be seen (docs/models.md, rule 10)."""
+    folder = os.path.join(ROOT, "tools", "blender")
+    if not os.path.isdir(folder):
+        return
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".py"):
+            continue
+        path = os.path.join(folder, name)
+        with open(path, encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                code = line.split("#")[0]
+                m = re.search(r"\.extrude\s*=\s*([0-9.]+)", code)
+                if m and float(m.group(1)) > 0.0 and not opted_out(line, "flat-text"):
+                    say(errors, path, n, "flat-text", "lettering with depth: its sides are never seen; flat letters just off the surface (models.md rule 10)")
+                if re.match(r"\s*two_sided\(", code) and not opted_out(line, "one-sided"):
+                    say(errors, path, n, "one-sided", "a double-sided sheet: only the face seen from outside the car (models.md rule 10)")
+
+
 def main() -> int:
     quiet = "--quiet" in sys.argv
     for p in gd_files():
         check_gd(p)
     check_edits()
+    check_blender()
     if not quiet:
         for w in warnings:
             print("warning  " + w)

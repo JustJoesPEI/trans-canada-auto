@@ -116,6 +116,7 @@ var _root: Control
 var _view: Control ## the map area (clips)
 var _cam: Node2D ## world -> view
 var _tiles: Array[Node2D] = []
+var _stale := {} ## tiles to draw again at this zoom when they come into view
 var _water: Node2D
 var _route: Node2D
 var _overlay: Control
@@ -147,6 +148,7 @@ var _hover := -1 ## index in places under the pointer
 var _list_pick := -1
 var _was_captured := false
 var _was_paused := false
+var _had_3d := false
 var _built := false
 var _dot_textures := {}
 var _tab_bar: HBoxContainer
@@ -211,6 +213,10 @@ func open() -> void:
 	get_tree().paused = true
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# The map covers the whole screen: the town behind it isn't drawn
+	# while it's open (it was, every frame, under the paper).
+	_had_3d = not get_viewport().disable_3d
+	get_viewport().disable_3d = true
 	_layout()
 	if player != null and is_instance_valid(player):
 		centre = _here()
@@ -231,6 +237,8 @@ func close() -> void:
 		return
 	is_open = false
 	visible = false
+	if _had_3d:
+		get_viewport().disable_3d = false
 	get_tree().paused = _was_paused
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -417,8 +425,16 @@ func _process(delta: float) -> void:
 		if not is_equal_approx(step, _tiles_zoom):
 			_tiles_zoom = step
 			for t in _tiles:
-				t.queue_redraw()
+				_stale[t] = true
 		_route.queue_redraw()
+	# Only the tiles in view are drawn again at a new zoom, the rest when
+	# they come into it (a whole town's streets at once is a stutter).
+	if not _stale.is_empty():
+		var seen := Rect2(_to_world(Vector2.ZERO), _view.size / zoom).grow(TILE * 0.5)
+		for t: Node2D in _stale.keys():
+			if seen.intersects(t.get_meta("rect")):
+				_stale.erase(t)
+				t.queue_redraw()
 	_overlay.queue_redraw()
 	_update_waypoint_panel()
 
@@ -546,16 +562,11 @@ func _build_map() -> void:
 			list.sort_custom(func(a: RoadNetwork.RoadEdge, b: RoadNetwork.RoadEdge) -> bool: return _rank(a) < _rank(b))
 			node.draw.connect(func() -> void:
 				var px := 1.0 / maxf(_tiles_zoom if _tiles_zoom > 0.0 else zoom, 0.0001) # metres per pixel
-				# The printed map's way: every street's edge first, then the
-				# streets over them (lanes, then streets, highways on top).
-				for pass_ in 2:
-					for e: RoadNetwork.RoadEdge in list:
-						var least := (2.6 if e.is_highway() else (1.0 if e.minor else 1.6)) * px
-						var w := maxf(least, e.half_width * 2.0)
-						if pass_ == 0:
-							node.draw_polyline(e.points, HIGHWAY_EDGE if e.is_highway() else STREET_EDGE, w + 2.0 * px, true)
-						else:
-							node.draw_polyline(e.points, HIGHWAY if e.is_highway() else (MINOR if e.minor else STREET), w, true))
+				_draw_streets(node, list, px))
+			var rect: Rect2 = (list[0] as RoadNetwork.RoadEdge).bounds
+			for e: RoadNetwork.RoadEdge in list:
+				rect = rect.merge(e.bounds)
+			node.set_meta("rect", rect)
 			_cam.add_child(node)
 			_tiles.append(node)
 	_route = Node2D.new()
@@ -563,6 +574,74 @@ func _build_map() -> void:
 	_route.draw.connect(_draw_route)
 	_cam.add_child(_route)
 	_load_places()
+
+
+## One tile's streets, the printed map's way: every street's edge first,
+## then the streets over them (lanes, then streets, highways on top). All
+## of it one batch of triangles (one draw call a tile, not two a street:
+## a few thousand separate lines kept the map at 15 fps), each line with a
+## pixel of soft edge, as an antialiased line has.
+static func _draw_streets(ci: CanvasItem, list: Array, px: float) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for pass_ in 2:
+		for e: RoadNetwork.RoadEdge in list:
+			var least := (2.6 if e.is_highway() else (1.0 if e.minor else 1.6)) * px
+			var w := maxf(least, e.half_width * 2.0)
+			if pass_ == 0:
+				_stroke(pts, cols, idx, e.points, HIGHWAY_EDGE if e.is_highway() else STREET_EDGE, w + 2.0 * px, px)
+			else:
+				_stroke(pts, cols, idx, e.points, HIGHWAY if e.is_highway() else (MINOR if e.minor else STREET), w, px)
+	if not idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+
+## A line `w` wide along `line` into the batch: at each point the two
+## sides (mitred at a bend, as draw_polyline does) and a feather `soft`
+## wider that fades to nothing.
+static func _stroke(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, line: PackedVector2Array, c: Color, w: float, soft: float) -> void:
+	var n := line.size()
+	if n < 2:
+		return
+	var clear := Color(c, 0.0)
+	var h := w * 0.5
+	var base := pts.size()
+	pts.resize(base + n * 4)
+	cols.resize(base + n * 4)
+	var at := idx.size()
+	idx.resize(at + (n - 1) * 18)
+	for i in n:
+		var p := line[i]
+		var d := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var side := Vector2(-d.y, d.x)
+		if i > 0:
+			var d0 := (p - line[i - 1]).normalized()
+			# Mitred: as wide across the bend as the straight line either
+			# side (limited, so a sharp turn doesn't spike).
+			if i < n - 1:
+				side /= clampf(side.dot(Vector2(-d0.y, d0.x)), 0.5, 1.0)
+		var o := base + i * 4
+		var hs := side * h
+		var ss := side * (h + soft)
+		pts[o] = p - ss
+		pts[o + 1] = p - hs
+		pts[o + 2] = p + hs
+		pts[o + 3] = p + ss
+		cols[o] = clear
+		cols[o + 1] = c
+		cols[o + 2] = c
+		cols[o + 3] = clear
+		if i < n - 1:
+			for q in 3:
+				var v := o + q
+				idx[at] = v
+				idx[at + 1] = v + 1
+				idx[at + 2] = v + 5
+				idx[at + 3] = v
+				idx[at + 4] = v + 5
+				idx[at + 5] = v + 4
+				at += 6
 
 
 static func _rank(e: RoadNetwork.RoadEdge) -> int:

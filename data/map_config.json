@@ -10984,11 +10984,32 @@
       "replaces": [
         "Subaru"
       ],
-      "_comment": "Our Subaru: suburb plus kangaroo, the Outback make in every suburban driveway. The Hinterland (an Outback) and the Imprezzo WRZ (a WRX STI).",
+      "_comment": "Our Subaru: suburb plus kangaroo, the Outback make in every suburban driveway. The Hinterland (an Outback) and the Imprezzo WRZ (a WRX STI). The real make noticed its lesbian buyers in the 1990s and leaned in, and the joke is the dealer being very pleased with itself about it (docs/voice.md): the pylon's tagline, the Pride flag on the showroom glass, the lot's Hinterlands dressed with roof bars, a kayak and a dog crate (lot_dressing), the sandwich boards out front (data/edits.json, suburoo_board), people walking past (PedestrianLines.PLACES), Kinbook and the radio ad (docs/radio.md).",
       "sign_colour": "#013c74",
       "sign_text": "#ffffff",
       "awning": "none",
-      "stock": ["hinterland", "hinterland", "imprezzo"]
+      "stock": ["hinterland", "hinterland", "imprezzo"],
+      "lot_dressing": "kayak",
+      "window_flag": true,
+      "pylon": {
+        "height": 9.0,
+        "width": 2.6,
+        "setback_m": 3.0,
+        "panels": [
+          {
+            "colour": "#ffffff",
+            "text": "IT'S NOT A PHASE.\nIT'S ALL-WHEEL DRIVE.",
+            "text_colour": "#013c74",
+            "height": 1.2
+          },
+          {
+            "colour": "#ffffff",
+            "text": "SALES  SERVICE  PARTS",
+            "text_colour": "#1a1a1a",
+            "height": 0.8
+          }
+        ]
+      }
     },
     "General Motives": {
       "kind": "car dealer",

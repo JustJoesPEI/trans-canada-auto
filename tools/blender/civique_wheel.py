@@ -123,7 +123,13 @@ side = [(0.083, RIM + 0.004), (0.096, RIM + 0.022), (0.103, 0.24), (0.097, 0.272
 	(0.084, 0.294), (0.072, 0.3)]
 tread = [(0.072, R), (0.032, R), (0.032, R - 0.009), (0.02, R - 0.009), (0.02, R), (-0.02, R),
 	(-0.02, R - 0.009), (-0.032, R - 0.009), (-0.032, R), (-0.072, R)]
-prof = side + tread[1:-1] + [(x * -1.0, r) for x, r in reversed(side)]
+inner = [(x * -1.0, r) for x, r in reversed(side)]
+# The inside wall faces the axle and is never seen: it's its own plain,
+# coarser ring (docs/models.md, rule 10). The tread and both shoulders,
+# which show from the front and the back, keep the full pattern.
+cut = next(i for i, (x, r) in enumerate(inner) if r < R * 0.92)
+prof = side + tread[1:-1] + inner[:cut]
+INNER = inner[cut - 1:]
 SEGS = 40
 shoulder_rows = set()
 for i, (x, r) in enumerate(prof):
@@ -141,6 +147,9 @@ def blocks(i, j, r):
 bm = lathe(prof, SEGS, blocks)
 whole_outward(bm)
 o = add(bm, 'tyre', 'rubber', RUBBER)
+bm = lathe(INNER, 24)
+whole_outward(bm)
+add(bm, 'tyre_inside', 'rubber', WALL)
 # The sidewalls a shade lighter than the tread (they're seen more).
 WALL_FACES = set(f.index for f in o.data.polygons if abs(f.center.x) > 0.075 and math.hypot(f.center.y, f.center.z) < 0.29)
 
@@ -202,13 +211,11 @@ add(bm, 'valve', 'satin', DARK, smooth=False)
 # --- behind the spokes: the hub face, the brake disc, the caliper -------------------------
 back = [(-0.04, 0.0005), (-0.04, RIM - 0.012)]
 bm = lathe(back, 24)
-outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
-two_sided(bm)
+outward(bm, lambda c: Vector((-1.0, 0.0, 0.0))) # seen only from outside: one-sided
 add(bm, 'backplate', 'satin', DARK)
 disc = [(-0.02, 0.07), (-0.02, 0.128), (0.0, 0.128), (0.0, 0.07)]
 bm = lathe(disc, 24)
 outward(bm, lambda c: Vector((-1.0, 0.0, 0.0)))
-two_sided(bm)
 add(bm, 'disc', 'satin', DISC)
 bm = bmesh.new()
 bmesh.ops.create_cube(bm, size=1.0)

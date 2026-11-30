@@ -2535,6 +2535,14 @@ func _park_clear(nid: String) -> float:
 ## parking lots round them (BuildingGenerator.parking).
 var dealers: Array = []
 var dealer_lots: Array[PackedVector2Array] = []
+## Cars for sale dressed for the brochure (a dealer's "lot_dressing" in
+## map_config.json), by spot (_spot_key): what's on them. "kayak": a
+## Hinterland with roof bars, a kayak and a dog crate in the back.
+var _dressed := {}
+const KAYAK_SHARE := 3 ## of every five Hinterlands on a "kayak" lot
+const LOAD_DRAW_DISTANCE := 140.0
+static var _load_mesh: ArrayMesh
+static var _load_lock := Mutex.new()
 const SALE_SPACING := 2.9 ## metres between cars side by side
 const SALE_ROW := 6.4 ## metres from one row to the next (display rows, packed tight)
 const SALE_REACH := 70.0 ## how far from the dealer its lot can reach
@@ -2685,7 +2693,10 @@ func _dealer_lots(root: Node3D) -> void:
 			var basis := Basis(Vector3.UP, atan2(-out.x, -out.y)) * Basis(Vector3.RIGHT, atan2(y1 - y0, 4.8))
 			var origin := Vector3(at.x, (y0 + y1) * 0.5 + 0.03, at.y)
 			if i < new_n:
-				_park(body, xforms, colours, shapes, stock[(h >> 4) % stock.size()], Transform3D(basis, origin), SALE_COLOURS[(h >> 9) % SALE_COLOURS.size()])
+				var k: int = stock[(h >> 4) % stock.size()]
+				if str(d.get("dressing", "")) == "kayak" and PARKED_MODELS[k] == "hinterland" and (h >> 6) % 5 < KAYAK_SHARE:
+					_dressed[_spot_key(origin)] = "kayak"
+				_park(body, xforms, colours, shapes, k, Transform3D(basis, origin), SALE_COLOURS[(h >> 9) % SALE_COLOURS.size()])
 			else:
 				_park(body, used_xf, used_colours, used_shapes, used_stock[(h >> 4) % used_stock.size()], Transform3D(basis, origin), USED_COLOURS[(h >> 9) % USED_COLOURS.size()])
 	_add_parked(root, body, xforms, colours, shapes, "ForSale_%s", true)
@@ -2795,6 +2806,9 @@ static func claim_parked(hit: Dictionary) -> Dictionary:
 	var shadow: MultiMesh = mmi.get_meta("shadow") if mmi.has_meta("shadow") else null
 	if shadow != null:
 		shadow.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), local.origin))
+	var load: MultiMesh = mmi.get_meta("load") if mmi.has_meta("load") else null
+	if load != null:
+		load.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), local.origin))
 	var shapes: Array = mmi.get_meta("shapes")
 	if i < shapes.size() and is_instance_valid(shapes[i]):
 		(shapes[i] as CollisionShape3D).set_deferred("disabled", true)
@@ -2918,6 +2932,103 @@ func _add_parked_tile(root: Node3D, v: int, key: Vector2i, idx: Array, all_xf: A
 	shadow.visibility_range_end = PARKED_DRAW_DISTANCE
 	root.add_child(shadow)
 	mmi.set_meta("shadow", smm)
+	if for_sale and not _dressed.is_empty():
+		_add_loads(root, mmi, list)
+
+
+## The roof loads on a tile of cars for sale (_dressed): one MultiMesh with
+## an instance per car, so claim_parked can hide a car's load with the car
+## (the dealer keeps the kayak). Cars without one get a zero-size instance.
+func _add_loads(root: Node3D, mmi: MultiMeshInstance3D, list: Array) -> void:
+	var any := false
+	var xfs: Array = []
+	for xf: Transform3D in list:
+		if _dressed.get(_spot_key(xf.origin), "") == "kayak":
+			xfs.append(xf)
+			any = true
+		else:
+			xfs.append(Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
+	if not any:
+		return
+	var mm := TiledMulti.multimesh(_lot_load_mesh(), xfs, range(xfs.size()))
+	var loads := MultiMeshInstance3D.new()
+	loads.name = mmi.name + "_loads"
+	loads.multimesh = mm
+	loads.visibility_range_end = LOAD_DRAW_DISTANCE
+	loads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(loads)
+	mmi.set_meta("load", mm)
+
+
+## What a Suburoo's lot puts on a Hinterland, in the car's own frame (floor
+## at 0, along z): black bars across the roof rails, a sit-on kayak in
+## sunset orange strapped to them, and a grey plastic dog crate in the
+## cargo area, seen through the back glass. One surface, vertex colours.
+static func _lot_load_mesh() -> ArrayMesh:
+	_load_lock.lock()
+	if _load_mesh == null:
+		var kit := MeshKit.new()
+		kit.use_color = true
+		var bar_y := 1.66
+		kit.color = Color(0.05, 0.05, 0.055).srgb_to_linear()
+		for z: float in [-0.55, 0.65]:
+			_box(kit, Vector3(0.0, bar_y, z), Vector3(0.7, 0.0, 0.0), Vector3(0.0, 0.025, 0.0), Vector3(0.0, 0.0, 0.035))
+		# The hull: stations along z, a rounded bottom under a flat deck.
+		var half_l := 1.85
+		var base := bar_y + 0.03
+		var rings: Array = []
+		var n := 9
+		for i in n:
+			var t := -1.0 + 2.0 * float(i) / float(n - 1)
+			var w := 0.34 * pow(maxf(0.0, 1.0 - t * t), 0.6) + 0.01
+			var d := 0.17 * pow(maxf(0.0, 1.0 - t * t), 0.5) + 0.02
+			var z := t * half_l
+			var deck := base + 0.2 + 0.05 * t * t
+			# One side, keel to gunwale: the keel, a low chine, a high chine, the gunwale.
+			rings.append([Vector3(0.0, deck - d - 0.03, z), Vector3(w * 0.7, deck - d * 0.85, z), Vector3(w, deck - d * 0.35, z), Vector3(w * 0.96, deck, z)])
+		kit.color = Color(0.9, 0.42, 0.12).srgb_to_linear()
+		for i in n - 1:
+			var r0: Array = rings[i]
+			var r1: Array = rings[i + 1]
+			for s: float in [1.0, -1.0]:
+				var m := Vector3(s, 1.0, 1.0)
+				for k in 3:
+					_out_quad(kit, r0[k] * m, r0[k + 1] * m, r1[k + 1] * m, r1[k] * m, Vector3(0.0, base + 0.1, (r0[k] as Vector3).z))
+			# The deck, across the top from gunwale to gunwale.
+			var a0: Vector3 = r0[3]
+			var a1: Vector3 = r1[3]
+			_out_quad(kit, a0, a1, a1 * Vector3(-1, 1, 1), a0 * Vector3(-1, 1, 1), Vector3(0.0, base - 1.0, a0.z))
+		# The cockpit: a dark oval-ish well in the deck, a little aft of middle.
+		kit.color = Color(0.08, 0.08, 0.09).srgb_to_linear()
+		var cy := base + 0.205
+		var cz := 0.25
+		_out_quad(kit, Vector3(-0.2, cy, cz - 0.42), Vector3(0.2, cy, cz - 0.42), Vector3(0.2, cy, cz + 0.42), Vector3(-0.2, cy, cz + 0.42), Vector3(0.0, cy - 1.0, cz))
+		# Two straps over the hull to the bars.
+		kit.color = Color(0.12, 0.14, 0.2).srgb_to_linear()
+		for z: float in [-0.55, 0.65]:
+			var top := base + 0.215 + 0.05 * pow(z / half_l, 2.0)
+			_out_quad(kit, Vector3(-0.36, bar_y + 0.02, z - 0.02), Vector3(0.36, bar_y + 0.02, z - 0.02), Vector3(0.36, top, z + 0.02), Vector3(-0.36, top, z + 0.02), Vector3(0.0, bar_y - 1.0, z))
+		# The dog crate in the cargo area: grey plastic, a darker wire door
+		# facing the tailgate.
+		kit.color = Color(0.55, 0.56, 0.55).srgb_to_linear()
+		_box(kit, Vector3(0.0, 0.98, 1.72), Vector3(0.36, 0.0, 0.0), Vector3(0.0, 0.27, 0.0), Vector3(0.0, 0.0, 0.32))
+		kit.color = Color(0.15, 0.15, 0.16).srgb_to_linear()
+		kit.quad(Vector3(-0.24, 0.8, 2.045), Vector3(0.24, 0.8, 2.045), Vector3(0.24, 1.16, 2.045), Vector3(-0.24, 1.16, 2.045), Vector3(0, 0, 1))
+		_load_mesh = ModelLod.finish_kits([[kit, Materials.get_shared().vertex_colour(0.5)]])
+	var mesh := _load_mesh
+	_load_lock.unlock()
+	return mesh
+
+
+## A quad facing away from `inside`, whichever way round its corners come.
+static func _out_quad(kit: MeshKit, a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3) -> void:
+	var nrm := (b - a).cross(d - a)
+	if nrm.length_squared() < 1e-10:
+		nrm = (c - b).cross(a - b)
+	if nrm.dot((a + b + c + d) * 0.25 - inside) < 0.0:
+		kit.quad(d, c, b, a, -nrm.normalized())
+	else:
+		kit.quad(a, b, c, d, nrm.normalized())
 
 
 ## A parked model's mesh (and its shadow stand-in), built the first time
