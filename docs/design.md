@@ -1548,7 +1548,118 @@ didn't.
 
 ---
 
+## 8½. Single player first: things to do round town
+
+**Decided (November 2026).** The core of the game is made fun for one
+person before any of it goes online. Every activity here is good alone,
+better with a friend or two, and still works at 48. It's built single
+player first, with its results kept as plain data (who, what, the time
+or score, the car) so the server can take it over later without
+changing how it plays. Online then adds the few things that need other
+people (section 4's events, parties, text chat), on top of a loop that's
+already been tested and is fun.
+
+What we took from other games, and why (the reasons, not the content):
+
+- **Short things that start where you are, with no menu.** Drive
+  through it and you're doing it (Burnout's freeburn, Forza's speed
+  traps). Never a lobby, a loading screen or a confirm box.
+- **The town is the leaderboard.** Every street can hold a record
+  (Burnout's Road Rules). It's the first pillar again: someone chasing
+  a record learns the streets.
+- **Jobs that are better with two, not just possible with two.** A
+  second person makes the job easier or better paid, with a role of
+  their own (the GTA heists, the co-op delivery games). Never a job that
+  needs two to be done at all.
+- **Short missions from characters, with a gag in each.** What carried
+  the funny small-town driving games, and what Tenner already does.
+- **Not taken:** grinding, cutting pay (section 6½ already rules it out),
+  lobbies, and the kiddy tone of the co-op physics games.
+
+### Street challenges (built first)
+
+Fixed spots on real streets, placed by hand
+(`data/challenges.json`), each with something in the world that says
+what it is and who holds the record. All of them are on the map once
+you've driven through them, with a count by neighbourhood.
+
+- **Speed traps.** A speed display on a pole at a real straight (the
+  kind the town puts up outside schools). Drive past and it shows your
+  speed; your best is kept. Speed still never counts with the police
+  (section 7): the sign is the only one keeping score.
+- **Jumps.** A lip, a ramp or a parkade roof (the Queen Parkade's
+  ramp is the first). Scored by how far you go, landed on your wheels.
+- **Street runs.** Short point-to-point times, 30–90 s, between two
+  landmarks (a gate at each end). Driving through the start gate starts
+  it; your best run comes back as a ghost car the next time.
+
+**Single-player records:** each spot has a short board of made-up locals
+with set scores, the way an arcade machine comes with initials already
+on it, from easy to properly hard. Beating the top one is the brag, and
+it goes on Kinbook. Online, the same board shows your friends and the
+server instead. The names and the lines on the signs are written in the
+voice (`docs/voice.md`) when they're built.
+
+### Races
+
+Section 5's Flash Race routes (`data/race_routes.json`: checkpoint gates,
+2–6 km, traffic on), playable alone from day one: start at the line,
+race your ghost and the locals' times. Online they become the Flash Race
+event with no changes to the route.
+
+### Chase jobs
+
+The police chase is the best thing in the game, but the only way to get
+one now is to cause trouble on purpose. Chase jobs give it a goal: a
+job that's a bit dodgy, that starts you wanted, with somewhere to get
+to and pay on arrival (untaxed potatoes over the bridge, a campaign
+billboard that needs painting, a "delivery" someone doesn't want
+inspected). Section 7's rules don't change: the fine and losing the load
+are the cost. With friends, one drives while the others shoot from the
+passenger seats, and the wanted level is scaled to the car. This is the
+combat for two or three people, before there's any PvP.
+
+### Delivery shifts and twists
+
+Not more kinds of delivery: a decision inside the ones we have.
+
+- **Shifts.** Orders chained back to back with a streak bonus, so taking
+  a bad order to keep the streak is a real choice.
+- **Twists,** now and then, from systems that are already built: two
+  orders at once (pick the route), the customer changing the address
+  halfway, a rival courier going for the same pickup, a drop somewhere
+  awkward (a parkade roof, the beach).
+- **Riding along:** section 6's co-op (the second player's 50% on top;
+  on truck jobs, one drives and one works the crane or the forklift).
+
+### Story missions
+
+Six to eight after Tenner's Garage, each from a character and each
+showing off a system that's already built (a tow, the crane, a chase, a
+race). A single player's way through the game, with no new systems.
+
+### Order
+
+1. Speed traps (the spots file, the sign, the records, the map).
+2. Street runs and the ghost car.
+3. Jumps.
+4. Races.
+5. Chase jobs.
+6. Delivery shifts and twists.
+7. Story missions.
+
+Then online (section 9).
+
+**Polish bar:** an hour alone in town always has something on the way to
+something else, and a friend joining makes all of it better without any
+of it needing them.
+
+---
+
 ## 9. Build order
+
+**Changed (November 2026):** section 8½ comes first. Everything below
+still holds, after it.
 
 Each step is finished and polished before the next starts, and each is
 something you can play and show people.
