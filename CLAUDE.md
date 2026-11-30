@@ -121,6 +121,10 @@ folded curbs, corners left sharp, stubs, divided-road forks and
 underpasses (with coordinates for `tools/shot.sh`); `tools/audit_roads.gd`
 and `tools/audit_junctions.gd` check streets against buildings and
 junctions against each other.
+`tools/edge_steps.gd` casts rays across the outer edge of every street (the
+back of the sidewalk, or a roadway's edge) onto the collision and counts
+where a wheel coming off the grass meets a wall instead of a slope
+(`RoadMesher._apron`, the grass sloping up to the street).
 
 ## Traffic and car sounds
 
