@@ -523,34 +523,34 @@ def build_head():
 
 
 def build_hands():
-	"""Chunky hands, a touch big, as the rest of our people: a palm, the
-	fingers in two pairs (the knuckle line where they meet the palm is a
-	hard edge), and a thumb. They show in every pose."""
+	"""Hands, a touch chunky as the rest of our people, but a hand's length
+	(wrist to fingertip about 18 cm): one rounded shape from the wrist
+	through the palm into the fingers held together and curled a little,
+	a small step at the knuckles, and a short thumb lying along the front.
+	(Fingers apart, in prongs, read as claws: Joe, 2026-11-30.)"""
 	part('hands')
 	for s in (-1.0, 1.0):
 		w = arm_w(s)
-		wr = B['wrist'] / 0.027 * 1.12
-		rows = [(0.47, 0.021, 0.026), (0.54, 0.023, 0.036), (0.6, 0.025, 0.042), (0.627, 0.023, 0.042)]
+		wr = B['wrist'] / 0.027 * 1.1
+		# t down the arm, half thickness (across, toward the body), half
+		# width (front to back), how far the fingers have curled in.
+		rows = [(0.47, 0.02, 0.025, 0.0), (0.52, 0.021, 0.031, 0.0), (0.56, 0.023, 0.039, 0.0), (0.6, 0.023, 0.041, 0.0),
+			(0.612, 0.0215, 0.04, 0.002), (0.645, 0.019, 0.037, 0.012), (0.675, 0.016, 0.033, 0.026), (0.692, 0.011, 0.026, 0.038),
+			(0.698, 0.005, 0.016, 0.044)]
 		rings = []
-		for t, ru, rv in rows:
+		for t, ru, rv, curl in rows:
 			c, a, u = arm_frame(s, t)
-			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.6))
-		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
-		# The fingers, in two pairs side by side across the palm, curled a
-		# little toward the body.
-		for off in (-0.019, 0.019):
-			frings = []
-			for t, ru, rv in ((0.615, 0.0175, 0.0185), (0.68, 0.016, 0.017), (0.712, 0.01, 0.011)):
-				c, a, u = arm_frame(s, t)
-				c = c - u * (max(0.0, t - 0.62) * 0.45) + Z * (off * wr)
-				frings.append(ring(c, u, Z, ru * wr, rv * wr, rv * wr, 6, 2.2))
-			piece(mirror_rings(frings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH, shade=0.98)
-		c0, a, u = arm_frame(s, 0.55)
-		d = (a * 0.75 + V((0, 0, -1)) * 0.55 - u * 0.2).normalized()
+			c = c - u * curl * wr
+			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 10, 2.5))
+		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH, crease=(4,))
+		# The thumb: short and thick, along the front of the hand, its tip
+		# toward the fingers.
+		c0, a, u = arm_frame(s, 0.535)
+		d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
 		tu = d.cross(u).normalized()
-		start = c0 + V((0, 0, -0.026 * wr)) - u * 0.004
-		trings = [ring(start + d * f * 1.1, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
-			((0.0, 0.013), (0.025, 0.0125), (0.05, 0.011), (0.064, 0.007))]
+		start = c0 + V((0, 0, -0.024 * wr)) - u * 0.006
+		trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 8, 2.0) for f, r in
+			((0.0, 0.0125), (0.024, 0.012), (0.044, 0.0105), (0.054, 0.006))]
 		piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
@@ -1547,8 +1547,8 @@ def build_carry(kind):
 	if kind in ('coffee', 'phone'):
 		s = 1.0 # the right hand
 		w = bone_at(HAND_R)
-		c, a, u = arm_frame(s, 0.6)
-		c = c - u * 0.034 # just inside the fingers
+		c, a, u = arm_frame(s, 0.62)
+		c = c - u * 0.05 # held in the curl of the fingers
 		if kind == 'coffee':
 			# A takeout cup, Tim Hardly's red lid and sleeve, upright when
 			# the forearm's level: its axis along -z at rest.
