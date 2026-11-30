@@ -975,8 +975,7 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 	if _pass_node != null:
 		return
 	var u := _lead_user
-	var squeeze := _squeeze_by()
-	if u == null or u.speed > 0.8 or (_lead_waiting() and not squeeze) or v > 3.0:
+	if u == null or u.speed > 0.8 or _lead_waiting() or v > 3.0:
 		_behind_stopped = 0.0
 		return
 	var gap := _lead_along - along - half_len - u.half_len
@@ -1005,12 +1004,6 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 	var dir := route.dir_at(_lead_along)
 	lead_lat = (u.pos - p).dot(Vector2(dir.y, -dir.x))
 	var shift := lead_lat + u.half_wid + half_wid + 0.7
-	if squeeze:
-		# By on the right of a left turn waiting at the yellow line: only
-		# if it's moved over and there's room this side of the curb.
-		shift = lead_lat - u.half_wid - half_wid - 0.35
-		if lead_lat < 0.2 or -shift > _curb_room_gd(_lead_along):
-			return
 	if shift > 4.5:
 		return
 	# The way out there has to be clear: nobody coming, nobody alongside.
@@ -1025,7 +1018,7 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 		var po := route.sample(ao)
 		var d2 := route.dir_at(ao)
 		var lo := (o.pos - po).dot(Vector2(d2.y, -d2.x))
-		if (shift > 0.0 and (lo < 0.8 or lo > shift + 3.5)) or (shift <= 0.0 and (lo > -0.8 or lo < shift - 3.5)):
+		if lo < 0.8 or lo > shift + 3.5:
 			continue
 		var coming := o.vel.dot(d2) < -0.5
 		if ao > from and ao < to:
@@ -1051,29 +1044,6 @@ func _check_pass(route: StreetRoute, along: float, v: float, users: Array[RoadUs
 	_behind_stopped = 0.0
 
 
-## A left turn waiting at the line on a green (or with no lights), and
-## this driver going on or right there: by on its right, as people do on
-## the Island (the police say not to; the patient don't).
-func _squeeze_by() -> bool:
-	if _lead_user == null or temper < 0.3:
-		return false
-	var c := _lead_user.civil
-	if c == null or not c.holding or c.reason != "yield":
-		return false
-	for j: Dictionary in _junctions:
-		var line := float(j["line"])
-		if _lead_along < line - 8.0 or _lead_along > line + 1.0:
-			continue
-		var control: int = j["control"]
-		var e: RoadNetwork.RoadEdge = j["in_edge"]
-		if int(j["turn"]) == Turn.LEFT or not bool(j["opposite"]) or e.oneway != 0:
-			return false
-		if control == JunctionRules.Rule.SIGNAL:
-			return TrafficSignal.lamp_at(j["nid"], j["phase"]) == 2
-		return control != JunctionRules.Rule.STOP and control != JunctionRules.Rule.YIELD
-	return false
-
-
 ## The left lane of a one-way street before a left turn, the right lane of
 ## a wide street before a right one.
 func _turn_lanes(along: float) -> void:
@@ -1095,12 +1065,6 @@ func _turn_lanes(along: float) -> void:
 				_lat_target = -minf(e.half_width * 0.5, e.half_width - half_wid - 0.4)
 		elif e.oneway == 0 and e.lanes >= 4 and turn == Turn.RIGHT:
 			_lat_target = -(e.half_width / maxf(1.0, e.lanes / 2.0)) * 0.9
-		elif e.oneway == 0 and turn == Turn.LEFT and bool(j["opposite"]) and to_line < 25.0:
-			# Over toward the yellow line to wait for the oncoming, as
-			# Islanders do, so whoever's behind going on can get by on the
-			# right (_squeeze_by). Not onto it: at 0.8 m over, the oncoming
-			# went by close enough that the autopilot backed away from them.
-			_lat_target = clampf(e.half_width / maxf(2.0, float(e.lanes)) - half_wid - 0.5, 0.0, 0.45)
 		break
 
 

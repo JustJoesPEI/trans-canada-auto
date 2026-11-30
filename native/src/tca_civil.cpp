@@ -776,8 +776,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	}
 	TcaRoadUsers *ru = TcaRoadUsers::singleton;
 	const TcaRoadUsers::UserRef u = lead_user;
-	bool squeeze = squeeze_by();
-	if (!u || u->speed > 0.8 || (lead_waiting() && !squeeze) || v > 3.0) {
+	if (!u || u->speed > 0.8 || lead_waiting() || v > 3.0) {
 		behind_stopped = 0.0;
 		return;
 	}
@@ -813,13 +812,6 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	Vector2 dir = route->dir_at(lead_along);
 	double lead_lat = dot(u->pos - p, Vector2(dir.y, -dir.x));
 	double shift = lead_lat + u->half_wid + half_wid + 0.7;
-	if (squeeze) {
-		// by on the right of a left turn waiting at the yellow line
-		shift = lead_lat - u->half_wid - half_wid - 0.35;
-		if (lead_lat < 0.2 || -shift > curb_room_at(lead_along)) {
-			return;
-		}
-	}
 	if (shift > 4.5) {
 		return;
 	}
@@ -838,7 +830,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 		Vector2 po = route->sample(ao);
 		Vector2 d2 = route->dir_at(ao);
 		double lo = dot(o.pos - po, Vector2(d2.y, -d2.x));
-		if ((shift > 0.0 && (lo < 0.8 || lo > shift + 3.5)) || (shift <= 0.0 && (lo > -0.8 || lo < shift - 3.5))) {
+		if (lo < 0.8 || lo > shift + 3.5) {
 			continue;
 		}
 		bool coming = dot(o.vel, d2) < -0.5;
@@ -868,33 +860,6 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	behind_stopped = 0.0;
 }
 
-// CivilDriving._squeeze_by
-bool TcaCivil::squeeze_by() {
-	if (!lead_user || temper < 0.3) {
-		return false;
-	}
-	if (lead_user->civil.get_type() == Variant::NIL) {
-		return false;
-	}
-	String r;
-	if (!TcaRoadUsers::civil_holding(*lead_user, &r) || r != names->yield) {
-		return false;
-	}
-	for (const Junction &j : junctions) {
-		if (lead_along < j.line - 8.0 || lead_along > j.line + 1.0) {
-			continue;
-		}
-		if (j.turn == LEFT || !j.opposite || j.e_oneway != 0) {
-			return false;
-		}
-		if (j.control == RULE_SIGNAL) {
-			return lamp(j) == 2;
-		}
-		return j.control != RULE_STOP && j.control != RULE_YIELD;
-	}
-	return false;
-}
-
 void TcaCivil::turn_lanes(double along) {
 	if (node_of(pass_node) != nullptr) {
 		return;
@@ -916,9 +881,6 @@ void TcaCivil::turn_lanes(double along) {
 			}
 		} else if (j.e_oneway == 0 && j.e_lanes >= 4 && j.turn == RIGHT) {
 			lat_target = -(j.e_half_width / maxf(1.0, (double)j.e_lanes / 2.0)) * 0.9;
-		} else if (j.e_oneway == 0 && j.turn == LEFT && j.opposite && to_line < 25.0) {
-			// up to the yellow line to wait (CivilDriving._turn_lanes)
-			lat_target = clampf(j.e_half_width / maxf(2.0, (double)j.e_lanes) - half_wid - 0.5, 0.0, 0.45);
 		}
 		break;
 	}
