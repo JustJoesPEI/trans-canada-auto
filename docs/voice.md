@@ -159,6 +159,18 @@ moves to a table above.
   (second Hinterland financing, "ASK FOR DANA", the roof racks), people
   walking past (`PedestrianLines.PLACES`), a Kinbook hiring post where
   everyone's with Dana, and two radio ads in `docs/radio.md`'s Pending.
+- **Print ads for the reference cars (2026-11-30, `tools/make_car_ads.py`).**
+  Three formats. The Civique, a glossy page: "It goes where you point it",
+  "Half the Island learned to drive in a Civique. The other half learned
+  in their father's", the move to Stratford "and the move back", "Holds
+  everything you own. Your landlord's working on that." The Halfton, a
+  farm paper's half page: "Built for the field. Bought for the grocery
+  store", the clear bags you missed on Tuesday, idling at the co-op,
+  "Four-wheel drive. Two parking spaces." The Bucko, a tourism brochure:
+  "Discover all of it", the Island end to end in three hours, all 142
+  metres of the highest point in second gear, "Built for off-road. The
+  province calls it a road." Aimed at the landlord, the man with the truck
+  that never hauls, the province's roads.
 - **A serious moment gets a straight line.** The police radio no longer
   jokes about a mass casualty ("same car as Tuesday"); "This is not a
   paint call."

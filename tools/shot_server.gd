@@ -18,7 +18,8 @@ extends SceneTree
 ## With --no-hud every canvas layer (the HUD, the minimap, prompts) is hidden
 ## for each picture: just the town, for the branding's screenshots.
 ##
-## A shot whose name ends in "+cast" (downtown+cast:0,0,0,-6) gets a parked
+## "+ad_..." puts one car in front of the camera for a picture (see
+## _ad_car). A shot whose name ends in "+cast" (downtown+cast:0,0,0,-6) gets a parked
 ## car and a few people on foot in front of the camera, the same every time,
 ## so the style tour (tools/style_tour.sh) shows the cars and people in the
 ## town, not just the town.
@@ -129,6 +130,9 @@ func _shot(spec: String) -> String:
 	var settled := Time.get_ticks_msec() - t
 	if nm.contains("+cast"):
 		await _cast()
+	var ad := nm.find("+ad_")
+	if ad >= 0:
+		await _ad_car(nm.substr(ad + 4).split("+")[0])
 	if _no_hud:
 		_hide_canvas(root)
 	RenderingServer.render_loop_enabled = true
@@ -213,6 +217,36 @@ func _write(file: String, text: String) -> void:
 
 
 var _cast_nodes: Array = []
+
+
+## "+ad_MODEL_N_DIST_TURN" (spot+ad_halfton_0_9_40:...): one car for a
+## picture, as an ad would pose it: MODEL in its colour N, DIST metres in
+## front of the camera, turned TURN degrees from facing the camera (40 is a
+## front three-quarter). Nothing else is placed.
+func _ad_car(spec: String) -> void:
+	var parts := spec.split("_")
+	var id := parts[0]
+	var n := int(parts[1]) if parts.size() > 1 else 0
+	var dist := float(parts[2]) if parts.size() > 2 else 9.0
+	var turn := deg_to_rad(float(parts[3])) if parts.size() > 3 else 0.7
+	var fwd := -_cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var m := CarModels.get_model(id)
+	var cols: Array = m["colours"]
+	var car := Car.new()
+	car.model_id = id
+	car.paint = Color.html(cols[n % cols.size()])
+	root.add_child(car)
+	car.freeze = true
+	var p: Vector3 = _cam.global_position + fwd * dist
+	car.global_position = _world.terrain.at(Vector2(p.x, p.z), 0.0) + Vector3.UP * 0.05
+	car.look_at(car.global_position - fwd.rotated(Vector3.UP, turn), Vector3.UP)
+	car.set_physics_process(false)
+	car._animate(0.0)
+	_cast_nodes.append(car)
+	for i in 2:
+		await process_frame
 
 
 func _clear_cast() -> void:
