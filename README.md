@@ -765,9 +765,9 @@ and slanted black and orange blocks on the signs.
 
 | Vehicle | What it is | What it does |
 |---|---|---|
-| **Westerly Hauler 579** | Tractor unit, 6x4, diesel, ten-speed, governed at 105 km/h | Parked six metres in front of a loaded trailer. Back straight under its nose and the fifth wheel locks on by itself (or press T when you're close); T again, stopped, to drop it. |
+| **Westerly Hauler '79** | Tractor unit, 6x4, diesel, ten-speed, governed at 105 km/h: an old square-cab long-nose with a 36 in sleeper | Parked six metres in front of a loaded trailer. Back straight under its nose and the fifth wheel locks on by itself (or press T when you're close); T again, stopped, to drop it. |
 | **Fundy 48 ft Flatbed** | Spread-tandem flatbed trailer | Stands on its landing legs until it's hitched, then they fold up. Brakes when the tractor does. Two in the yard, one with three pallets aboard. |
-| **Fjord F-550 Rollback** | Tow truck with a tilt-and-slide deck and a winch | G lowers the deck to the road as a ramp, T hooks the winch to whatever's behind, Y reels it up, B straps it down, R brings the deck back up. A broken-down Civique waits behind it. |
+| **Westerly Hauler '79 Rollback** | Tow truck: the Hauler's long nose on low wheels, a tilt-and-slide deck and a winch | G lowers the deck to the road as a ramp, T hooks the winch to whatever's behind, Y reels it up, B straps it down, R brings the deck back up. A broken-down Civique waits behind it. |
 | **Fjord F-750 Picker** | Crane truck: a short flat deck with a knuckle-boom crane behind the cab, on stabiliser legs | Stopped, G puts the legs down; then the driving controls work the crane (steer swings it, throttle and brake raise and lower the boom, Y and H fold it out and telescope it, R and G work the hook, T hooks or lets go), and Space folds it all away. It lifts 2,500 kg close in and about 1,200 kg at its full 7 m reach. Delayed & Lost's building-supply jobs are taken at it. |
 | **Hoister H50 Forklift** | Counterbalance forklift, rear-wheel steering | Slide the forks into a pallet, R to lift, Y to tilt back, and carry it to a trailer. Pallets, a crate and a bundle of lumber are lined up beside it. |
 

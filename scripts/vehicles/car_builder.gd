@@ -378,7 +378,7 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 		_handmade_lock.unlock()
 		return known
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", [])}
+	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {})}
 	var v: PackedFloat32Array = PackedFloat32Array(d["verts"])
 	var n: PackedFloat32Array = PackedFloat32Array(d["normals"])
 	var c: PackedFloat32Array = PackedFloat32Array(d["colors"])

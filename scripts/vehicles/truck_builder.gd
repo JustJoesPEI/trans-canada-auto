@@ -385,6 +385,67 @@ func _zf(y: float) -> float:
 	return _cz0 + _rake * (y - _y0) / (_roof - _y0)
 
 
+## Blender's parts in TruckBuilder's surfaces (as CarBuilder.HANDMADE_PARTS).
+const HANDMADE_PARTS := {"paint": "paint", "glass": "glass", "satin": "rough", "lens": "gloss", "chrome": "metal", "rubber": "rough", "steel": "steel"}
+
+
+## A cab and nose modelled in Blender (tools/blender/westerly_body.py):
+## its triangles into the body and near-only detail meshes, the paint in the
+## truck's colour and the glass in the trucks' tint; then the floor and the
+## interior, placed by the file's "cab" numbers (c: the interior's colours,
+## "floor" and "stick"/"hump" as for _cab). Returns the file's "cab".
+func _handmade_cab(path: String, c: Dictionary) -> Dictionary:
+	var f := CarBuilder.handmade_file(path, true)
+	for where: String in ["main", "near"]:
+		_detail = where == "near"
+		var kits: Dictionary = f[where]
+		for name: String in kits:
+			var src: MeshKit = kits[name]
+			var surface: String = HANDMADE_PARTS.get(name, "rough")
+			var dst := _k(surface)
+			var from := dst.verts.size()
+			dst.verts.append_array(src.verts)
+			dst.normals.append_array(src.normals)
+			dst.colors.append_array(src.colors)
+			dst.uvs.resize(dst.verts.size())
+			for i in range(from, dst.verts.size()):
+				if name == "paint":
+					var k := dst.colors[i]
+					dst.colors[i] = Color(paint.r * k.r, paint.g * k.g, paint.b * k.b, 1.0)
+				elif name == "glass":
+					dst.colors[i] = GLASS
+	_detail = false
+	var cab: Dictionary = f["cab"]
+	# The interior's numbers, as _cab sets them: the inside of the walls, the
+	# windscreen's line (z at the sill and at the roof), the window's sill
+	# and top, the door's back edge.
+	var y0 := float(cab["y0"])
+	var roof := float(cab["roof"])
+	var belt := float(cab["belt"])
+	var slope := (float(cab["zb"]) - float(cab["za"])) / (roof - belt)
+	_hw = float(cab["hw"]) - 0.04
+	_y0 = y0
+	_roof = roof
+	_rake = slope * (roof - y0)
+	_cz0 = float(cab["za"]) - slope * (belt - y0)
+	_cz1 = float(cab["z1"]) - 0.03
+	_floor = float(c["floor"])
+	_belt = belt - 0.08
+	_wb = belt
+	_wt = roof - 0.13
+	_zb = float(cab["door"])
+	_detail = true
+	var front := float(cab["z0"]) + 0.04
+	_box("rough", Vector3(0, _floor - 0.04, (front + _cz1) * 0.5), Vector3(_hw * 2.0 - 0.1, 0.08, _cz1 - front), DARK)
+	# The firewall and the lower walls, lined, so the cab's never see-through.
+	_box("satin", Vector3(0, (_floor + belt) * 0.5, front + 0.01), Vector3(_hw * 2.0, belt - _floor, 0.02), Color.html(str(c.get("dash", "#1e1f21"))))
+	var ic := c.duplicate()
+	ic["firewall"] = front + 0.02
+	_cab_interior(ic)
+	_detail = false
+	return cab
+
+
 ## A hollow cab with real window openings, glass, doors, steps, mirrors and
 ## a full interior. c: hw (half width), cz0/cz1 (front and back at the
 ## bottom), y0 (bottom), roof, rake, floor (the floor's top), belt.
@@ -1032,79 +1093,46 @@ func _coil(a: Vector3, b: Vector3, r: float, turns: int, thick: float, col: Colo
 # --- the vehicles -------------------------------------------------------------------------
 
 func _tractor() -> void:
-	var hw := float(shape["width"]) * 0.5
 	var fa := -2.7
 	var wr := 0.52
-	_cab({"hw": hw, "cz0": -1.6, "cz1": 0.5, "y0": 0.95, "roof": 3.05, "rake": 0.3, "floor": 1.3, "belt": 2.1,
-		"steps": [], "visor": true, "stick": true, "hump": 0.22, "trim": "#5b5650", "dash": "#2a2826",
+	# The Westerly long-nose's cab, sleeper, bonnet, tanks and stacks, from
+	# Blender (tools/blender/westerly_body.py).
+	var cab := _handmade_cab(str(shape["handmade"]), {"floor": 1.3, "stick": true, "hump": 0.22, "trim": "#5b5650", "dash": "#2a2826",
 		"seat": "#2c2a28", "cloth": "#6d655a"})
-	_nose({"hw": hw, "z0": -3.6, "hood_top": 1.85, "fa": fa, "wr": wr, "hood_w": 0.8, "style": "highway"})
-	_frame(-3.3, 3.55, 1.02)
-	_front_axle(fa, wr, 1.03, 1.02, -3.1, -1.2)
+	_frame(-3.4, 3.55, 1.02)
+	_front_axle(fa, wr, 1.03, 1.02, -3.3, float(cab["z0"]))
 	# Driveshafts to the drives, and between them.
 	_cyl("steel", Vector3(0, 0.62, -0.5), Vector3(0, 0.55, 1.45), 0.05, STEEL, 10)
 	_cyl("steel", Vector3(0, 0.56, 1.85), Vector3(0, 0.53, 2.75), 0.045, STEEL, 10)
 	for az: float in [1.65, 2.95]:
 		_drive_axle(az, wr, 0.92, 1.02)
-	# Fuel tanks under the cab doors: a long one on the driver's side, a
-	# shorter one and the DEF tank (blue cap) on the other.
-	_fuel_tank(-0.95, 0.72, -1.4, 0.3, 0.32)
-	_fuel_tank(0.95, 0.72, -1.4, -0.35, 0.32)
-	_cyl("paint", Vector3(0.98, 0.65, -0.25), Vector3(0.98, 0.65, 0.3), 0.24, Color(0.9, 0.9, 0.9), 16)
-	_cyl("gloss", Vector3(0.98, 0.88, 0.05), Vector3(0.98, 0.92, 0.05), 0.045, Color(0.1, 0.3, 0.8), 10)
-	for s: float in [-1.0, 1.0]:
-		_tread(Vector3(0.95 * s, 1.045, -0.75), 0.4, 0.6)
-		# A step hung in front of the tank, up to the tank's tread and the door.
-		_tread(Vector3(1.04 * s, 0.52, -1.5), 0.3, 0.16)
-		_box("steel", Vector3(0.9 * s, 0.68, -1.5), Vector3(0.03, 0.34, 0.14), DARK)
-		# Tank brackets to the frame.
-		for zz: float in [-1.2, 0.1]:
-			_box("steel", Vector3(0.66 * s, 0.82, zz), Vector3(0.22, 0.08, 0.06), DARK)
-	# Exhaust stacks behind the cab: chrome pipes with perforated heat
-	# shields, mitred tops and brackets to the cab.
-	for s: float in [-1.0, 1.0]:
-		var x := 1.0 * s
-		_cyl("metal", Vector3(x, 1.05, 0.68), Vector3(x, 3.55, 0.68), 0.085, CHROME, 14)
-		_cyl("steel", Vector3(x, 1.6, 0.68), Vector3(x, 2.55, 0.68), 0.11, Color(0.75, 0.76, 0.77), 16)
-		_detail = true
-		for i in 9:
-			for j in 8:
-				var a := TAU * j / 8.0
-				var d := Vector3(cos(a), 0, sin(a))
-				if d.dot(Vector3(0, 0, 1)) < -0.3:
-					continue
-				_disc("rough", Vector3(x, 1.68 + i * 0.1, 0.68) + d * 0.112, 0.012, d, Color(0.15, 0.15, 0.16), 4)
-		_detail = false
-		_blk("metal", [
-			Vector3(x - 0.085, 3.55, 0.6), Vector3(x + 0.085, 3.55, 0.6), Vector3(x + 0.085, 3.72, 0.6), Vector3(x - 0.085, 3.72, 0.6),
-			Vector3(x - 0.085, 3.55, 0.76), Vector3(x + 0.085, 3.55, 0.76), Vector3(x + 0.085, 3.62, 0.76), Vector3(x - 0.085, 3.62, 0.76),
-		], CHROME)
-		for y: float in [1.7, 2.9]:
-			_box("steel", Vector3(x * 0.95, y, 0.57), Vector3(0.06, 0.06, 0.14), DARK)
-	# Air horns on the roof.
-	for s: float in [-1.0, 1.0]:
-		_cone("metal", Vector3(0.32 * s, 3.1, -0.4), Vector3(0.32 * s, 3.1, -0.4 - 0.45 - 0.1 * s), 0.02, 0.06, CHROME, 12)
-	_box("metal", Vector3(0, 3.07, -0.35), Vector3(0.8, 0.04, 0.08), CHROME)
+	# Under the sleeper: the DEF tank (blue cap) and the battery box.
+	_cyl("paint", Vector3(0.9, 0.65, 0.05), Vector3(0.9, 0.65, 0.5), 0.22, Color(0.9, 0.9, 0.9), 16)
+	_cyl("gloss", Vector3(0.9, 0.86, 0.28), Vector3(0.9, 0.9, 0.28), 0.045, Color(0.1, 0.3, 0.8), 10)
 	# The deck plate behind the cab, the pogo stick and its coiled air and
 	# electrical lines (red, blue and green) out to their glad hands.
-	_tread(Vector3(0, 1.045, 0.85), 0.92, 0.6)
-	_rod("metal", [Vector3(0.2, 1.05, 0.62), Vector3(0.2, 2.0, 0.62), Vector3(0.2, 2.1, 0.75)], 0.018, CHROME)
+	_tread(Vector3(0, 1.045, 1.42), 0.92, 0.4)
+	_rod("metal", [Vector3(0.2, 1.05, 1.25), Vector3(0.2, 2.0, 1.25), Vector3(0.2, 2.1, 1.37)], 0.018, CHROME)
+	_detail = true # thin coils, nothing from further off
 	for i in 3:
 		var col: Color = [RED, Color(0.1, 0.25, 0.7), Color(0.15, 0.45, 0.15)][i]
 		var x := -0.35 + i * 0.25
-		_coil(Vector3(x, 1.75, 0.63), Vector3(x, 1.45, 1.25), 0.06, 4, 0.012, col)
-		_box("metal", Vector3(x, 1.43, 1.28), Vector3(0.06, 0.03, 0.06), GALV)
-	# Battery box and a tool box behind the cab.
-	_bev("steel", Vector3(-0.78, 0.82, 0.72), Vector3(0.22, 0.2, 0.2), 0.02, GALV)
-	_bev("metal", Vector3(-1.0, 0.86, 0.72), Vector3(0.006, 0.02, 0.05), 0.004, CHROME)
+		_coil(Vector3(x, 1.75, 1.26), Vector3(x, 1.45, 1.6), 0.06, 3, 0.012, col)
+		_box("metal", Vector3(x, 1.43, 1.63), Vector3(0.06, 0.03, 0.06), GALV)
+	_detail = false
+	# Battery box under the sleeper.
+	_bev("steel", Vector3(-0.78, 0.82, 0.3), Vector3(0.22, 0.2, 0.2), 0.02, GALV)
+	_bev("metal", Vector3(-1.0, 0.86, 0.3), Vector3(0.006, 0.02, 0.05), 0.004, CHROME)
 	# The fifth wheel: a greased plate with its throat, jaws and release
 	# handle, on brackets that slide on rails.
 	var fw := Vector3(0, 1.17, 2.2)
 	_box("steel", Vector3(0, 1.08, 2.2), Vector3(1.2, 0.06, 1.6), DARK)
 	for s: float in [-1.0, 1.0]:
 		_box("steel", Vector3(0.42 * s, 1.11, 2.2), Vector3(0.12, 0.08, 1.7), STEEL)
+		_detail = true # small pads, nothing from further off
 		for i in 6:
 			_box("rough", Vector3(0.42 * s, 1.152, 1.55 + i * 0.25), Vector3(0.05, 0.003, 0.05), RUBBER)
+		_detail = false
 		_bev("steel", Vector3(0.62 * s, 1.14, 2.2), Vector3(0.08, 0.06, 0.12), 0.02, Color(0.15, 0.15, 0.15))
 	var k := _k("gloss")
 	k.color = Color(0.05, 0.05, 0.05)
@@ -1278,23 +1306,16 @@ func _flat_trailer() -> void:
 
 
 func _rollback() -> void:
-	var hw := float(shape["width"]) * 0.5 - 0.02
 	var fa := -3.5
 	var wr := 0.42
-	_cab({"hw": hw, "cz0": -2.95, "cz1": -1.25, "y0": 0.8, "roof": 2.6, "rake": 0.34, "floor": 0.85, "belt": 1.74,
-		"door": 0.64, "steps": [0.45], "clutch": false, "trim": "#43464a", "dash": "#232427", "seat": "#2d2e31", "cloth": "#4f5359"})
-	_nose({"hw": hw, "z0": -4.95, "hood_top": 1.52, "fa": fa, "wr": wr, "hood_w": 0.8, "style": "medium"})
-	_frame(-4.6, 3.65, 0.95)
-	_front_axle(fa, wr, 1.0, 0.95, -4.5, -3.0)
+	# The same Westerly long-nose as the Hauler, on low 19.5 in wheels, with
+	# a light bar (tools/blender/westerly_body.py --rollback).
+	var cab := _handmade_cab(str(shape["handmade"]), {"floor": 1.22, "clutch": false, "trim": "#43464a", "dash": "#232427",
+		"seat": "#2d2e31", "cloth": "#4f5359"})
+	_frame(-4.2, 3.65, 0.95)
+	_front_axle(fa, wr, 1.0, 0.95, -4.1, float(cab["z0"]))
 	_cyl("steel", Vector3(0, 0.55, -2.3), Vector3(0, 0.5, 1.2), 0.045, STEEL, 10)
 	_drive_axle(1.35, wr, 0.86, 0.95)
-	# Light bar on the roof: amber domes in a black housing on feet.
-	_bev("rough", Vector3(0.0, 2.69, -2.2), Vector3(0.78, 0.05, 0.13), 0.03, DARK)
-	for i in 6:
-		var x := -0.62 + i * 0.248
-		_bev("gloss", Vector3(x, 2.77, -2.2), Vector3(0.1, 0.05, 0.11), 0.04, AMBER if i % 2 == 0 else Color(0.95, 0.9, 0.8))
-	for s: float in [-1.0, 1.0]:
-		_box("steel", Vector3(0.6 * s, 2.63, -2.2), Vector3(0.06, 0.06, 0.2), DARK)
 	# Tool boxes under the front of the deck: diamond plate, with latches.
 	for s: float in [-1.0, 1.0]:
 		var c := Vector3(0.82 * s, 0.75, -0.25)
@@ -1304,14 +1325,9 @@ func _rollback() -> void:
 		for lz: float in [-0.65, 0.15]:
 			_bev("metal", face + Vector3(0.008 * s, 0.17, lz + 0.25), Vector3(0.008, 0.03, 0.06), 0.005, CHROME)
 		_box("steel", Vector3(1.13 * s, 0.75, -0.25), Vector3(0.006, 0.52, 0.006), DARK)
-	# Fuel tank behind the cab on the driver's side, the exhaust pipe on the
-	# other, and the battery box.
-	_fuel_tank(-0.85, 0.55, -1.15, -0.6, 0.22)
-	_cyl("steel", Vector3(0.75, 0.42, -2.6), Vector3(0.75, 0.42, 0.9), 0.05, STEEL, 8)
-	_cyl("steel", Vector3(0.75, 0.42, -1.0), Vector3(0.75, 0.42, -0.4), 0.14, Color(0.7, 0.7, 0.72), 12)
 	# The deck's controls behind the cab: a bank of levers with black
 	# knobs, and a gauge.
-	var cv := Vector3(-1.02, 1.05, -1.05)
+	var cv := Vector3(-1.12, 1.0, 0.6)
 	_bev("steel", cv, Vector3(0.06, 0.1, 0.18), 0.01, DARK)
 	for i in 4:
 		var lz := cv.z - 0.12 + i * 0.08

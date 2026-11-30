@@ -33,13 +33,13 @@ extends RefCounted
 const MODELS := {
 	"hauler": {
 		"brand": "Westerly",
-		"model": "Hauler 579",
+		"model": "Hauler '79",
 		"kind": "Tractor unit, 6x4: back under a trailer and it couples (T)",
-		"blurb": "A long-nose highway tractor with a tandem drive axle and a ten-speed. Back it under a trailer's nose and the fifth wheel locks on.",
+		"blurb": "A square-cab long-nose from when trucks had chrome and nobody had to explain it. Tandem drives, a ten-speed, a sleeper the size of a closet. Back it under a trailer's nose and the fifth wheel locks on.",
 		"colours": ["#9e1b1b", "#1d3f6e", "#e9e6dc", "#20262b", "#c7a12a"],
 		"shape": {
-			"builder": "truck", "look": "tractor",
-			"length": 7.2, "width": 2.5, "height": 3.25,
+			"builder": "truck", "look": "tractor", "handmade": "res://data/vehicles/hauler_body.json",
+			"length": 7.25, "width": 2.5, "height": 3.05,
 			"wheel_radius": 0.52, "wheel_width": 0.28, "track_half": 1.03,
 			"front_axle": -2.7, "rear_axle": 2.3,
 			"axles": [
@@ -48,14 +48,14 @@ const MODELS := {
 				{"z": 2.95, "track_half": 0.92, "dual": true, "driven": true},
 			],
 			"boxes": [
-				{"size": [2.3, 1.15, 1.9], "pos": [0.0, 1.25, -2.6]}, # hood
-				{"size": [2.5, 2.3, 2.1], "pos": [0.0, 2.0, -0.6]}, # cab
+				{"size": [2.4, 1.5, 2.15], "pos": [0.0, 1.25, -2.575]}, # bonnet, fenders and bumper
+				{"size": [2.0, 1.75, 2.44], "pos": [0.0, 2.075, -0.28]}, # cab and sleeper
 				{"size": [1.0, 0.36, 4.2], "pos": [0.0, 0.86, 1.6]}, # frame
 				{"size": [1.6, 0.16, 1.1], "pos": [0.0, 1.145, 2.2]}, # fifth wheel plate, top 1.225
 				{"size": [1.4, 0.1, 0.7], "pos": [0.0, 1.07, 2.95], "tilt": 14.0}, # its ramp
 			],
 			"hitch": {"kind": "fifth_wheel", "pos": [0.0, 1.225, 2.2]},
-			"seat": [-0.55, 1.75, -0.55],
+			"seat": [-0.55, 1.75, -0.57],
 			"wheel_size": 0.23, "wheel_rise": 0.34, "wheel_reach": 0.42, "column_degrees": 34.0,
 			"camera": {"distance": 13.0, "look_height": 2.4},
 			"backup_alarm": true, "air_brakes": true, "horn": "air",
@@ -107,14 +107,14 @@ const MODELS := {
 		},
 	},
 	"rollback": {
-		"brand": "Fjord",
-		"model": "F-550 Rollback",
+		"brand": "Westerly",
+		"model": "Hauler '79 Rollback",
 		"kind": "Tow truck: G/R tilt the deck, T hooks the winch, Y/H winch in and out",
-		"blurb": "A medium-duty chassis with a 20-foot steel deck that tilts and slides back to the road. Hook the winch to a car, pull it up, strap it down (B), and away you go.",
+		"blurb": "The Hauler's long nose on low wheels, with a 20-foot steel deck that tilts and slides back to the road. Hook the winch to a car, pull it up, strap it down (B). Most of what it carries was fine yesterday.",
 		"colours": ["#e9e7e1", "#c22a1f", "#1d2b44", "#e3b21b"],
 		"shape": {
-			"builder": "truck", "look": "rollback",
-			"length": 9.9, "width": 2.4, "height": 2.65,
+			"builder": "truck", "look": "rollback", "handmade": "res://data/vehicles/rollback_body.json",
+			"length": 10.1, "width": 2.4, "height": 2.95,
 			"wheel_radius": 0.42, "wheel_width": 0.24, "track_half": 1.0,
 			"front_axle": -3.5, "rear_axle": 1.35,
 			"axles": [
@@ -122,15 +122,15 @@ const MODELS := {
 				{"z": 1.35, "track_half": 0.86, "dual": true, "driven": true},
 			],
 			"boxes": [
-				{"size": [2.2, 0.85, 1.6], "pos": [0.0, 1.12, -3.75]}, # hood
-				{"size": [2.35, 1.75, 1.7], "pos": [0.0, 1.62, -2.1]}, # cab
+				{"size": [2.4, 1.5, 2.15], "pos": [0.0, 1.17, -3.375]}, # bonnet, fenders and bumper
+				{"size": [2.0, 1.75, 1.45], "pos": [0.0, 1.995, -1.575]}, # cab
 				{"size": [0.95, 0.3, 6.6], "pos": [0.0, 0.8, 0.3]}, # frame
 				{"size": [2.4, 0.12, 6.1], "pos": [0.0, 1.16, 2.5], "deck": true, "part": "deck"},
 				{"size": [2.4, 0.9, 0.1], "pos": [0.0, 1.67, -0.5], "part": "deck"}, # headboard
 			],
 			"rollback": {"pivot": [0.0, 0.95, 3.6], "slide": 3.0, "deck_rear": 5.55, "deck_bottom": 1.1, "winch": [0.0, 1.45, -0.3]},
 			"tool": "rollback",
-			"seat": [-0.5, 1.3, -2.0],
+			"seat": [-0.55, 1.67, -1.37],
 			"wheel_size": 0.2, "wheel_reach": 0.42, "column_degrees": 28.0,
 			"camera": {"distance": 10.0, "look_height": 2.0},
 			"friction": 0.6,

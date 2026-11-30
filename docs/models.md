@@ -99,6 +99,22 @@ numbers (stations, cabin, axles, `door_z`) still place the interior,
 the doors, the wheels and the collision, so keep them matching the file.
 After changing the script, run it, then `tools/model_budget.gd`.
 
+### Trucks modelled in Blender
+
+The Hauler (tractor) and the Rollback (tow truck) share one cab and nose,
+the Westerly long-nose (`tools/blender/westerly_body.py`, `--rollback` for
+the tow truck's lower, light-barred version), after the old square-cab
+long-nose conventionals: a narrow bonnet and tall chrome grille, wide
+fenders, paired round lamps in chrome pods, air cleaners by the cowl. The
+script writes the outside only (cab shell and glass, bonnet and fenders,
+grille, bumper, lamps, mirrors, visor, tanks, steps, stacks, the
+Hauler's sleeper) and a `"cab"` block of numbers; TruckBuilder
+(`_handmade_cab`) lays it in, tints the paint, and places the interior,
+frame, axles and working parts from code off those numbers. The shape's
+`"handmade"` names the file. A truck's lofts are boxier than a car's, so
+flat stretches are merged harder (5 to 6 degrees) and repeated chrome
+(grille bars) is plain boxes; `-- --count` lists what each piece costs.
+
 ### People: a kit modelled in Blender
 
 People are modelled the cars' way (docs/style.md rule 7), as a kit:

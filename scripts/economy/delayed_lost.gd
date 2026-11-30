@@ -50,8 +50,8 @@ const PAINT := {"hauler": "#f2f2ee", "rollback": "#f2f2ee", "flatbed_trailer": "
 ## The logo on each door: model -> [x (out from the middle), y, z] of the
 ## right door's logo (the left is mirrored), and its width in metres.
 const DOOR_LOGO := {
-	"hauler": [1.285, 1.85, -0.68, 1.25],
-	"rollback": [1.19, 1.5, -2.05, 0.95],
+	"hauler": [1.012, 1.64, -0.92, 0.85],
+	"rollback": [1.012, 1.56, -1.72, 0.85],
 }
 ## The retired fleet, for sale at the Surplus counter.
 const SURPLUS := [
