@@ -59,11 +59,18 @@ shot it; full of what the brochure leaves out.
    smirk, worried, angry, shocked, unimpressed). Drawn one way on
    everyone, which is the brand: dark eyes shaped by the lids, brows that
    carry the mood, the nose one painted hook, mouths as shapes. People
-   mean their faces: nobody mugs at the camera (rule 3). **Lots of
-   diversity** (Joe, 2026-11-30): eight bodies (men and women, older,
-   teens, bigger builds), every skin tone, seven hair styles, beards,
-   moustaches, glasses, every garment and uniform, at most 5,000
-   triangles a person. Modelled as a kit in a Blender script like the
+   mean their faces: nobody mugs at the camera (rule 3). **Our own
+   silhouette** (2026-11-30): heads a touch big (5%) and hands and feet a
+   touch big, chunky hands with the fingers in two pairs, a square
+   shoulder line, faces drawn bold enough to read from the street. **Lots
+   of diversity** (Joe, 2026-11-30): ten bodies (men and women, older
+   ones stooping a little and greying at the temples, teens, bigger
+   builds, children), every skin tone, nine hair styles cut into locks
+   (a mullet and a bun among them), beards, moustaches, glasses, every
+   garment and uniform and the Island's work clothes (polo, hockey
+   jersey, hi-vis, scrubs, a fishing slicker, work and rubber boots),
+   and what people carry (a coffee, a phone, groceries, a hockey bag, a
+   stroller), at most 5,000 triangles a person. Modelled as a kit in a Blender script like the
    cars (`tools/blender/people_kit.py`, docs/models.md), never a bought
    pack. (This replaces the 2026-11-29 pick of faceted, flat-shaded
    people.)

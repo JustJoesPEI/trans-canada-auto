@@ -102,15 +102,19 @@ After changing the script, run it, then `tools/model_budget.gd`.
 ### People: a kit modelled in Blender
 
 People are modelled the cars' way (docs/style.md rule 7), as a kit:
-`tools/blender/people_kit.py --all` builds eight bodies (`man`, `woman`,
+`tools/blender/people_kit.py --all` builds ten bodies (`man`, `woman`,
 `older_man`, `older_woman`, `teen_boy`, `teen_girl`, `big_man`,
-`big_woman`) and for each every garment the game dresses people in
-(Outfit's kinds and the uniforms), seven hair styles cut to sit under
-each kind of hat, beards, moustaches, sideburns, glasses, aviators and
-armour, in a few seconds. A garment is a shell lofted from placed rings,
-its hem turned under; collars, cuffs, plackets, pockets, zips, bands
-and soles are laid on; it brings the skin it leaves bare, and there's
-nothing under the clothes (rule 10). `-- --count` lists each part's
+`big_woman`, `boy`, `girl`) and for each every garment the game dresses
+people in (Outfit's kinds and the uniforms), nine hair styles cut to sit
+under each kind of hat, beards, moustaches, sideburns, glasses, aviators,
+armour and what people carry (`carry_*`, weighted to the hand or the
+back; HumanoidModel holds the arm for it), in a few seconds. A garment is
+a shell lofted from placed rings, its hem turned under; collars, cuffs,
+plackets, pockets, zips, bands and soles are laid on; it brings the skin
+it leaves bare, and there's nothing under the clothes (rule 10). The head
+and everything on it are modelled on a standard head and scaled up from
+the jaw (`to_head`), so a bigger head (a child's) grows up and out and
+its hats, hair and painted face stay put. `-- --count` lists each part's
 triangles.
 
 `PeopleKit` joins the parts a person wears into one mesh (one draw
@@ -136,7 +140,8 @@ height (`PeopleKit.skin`).
   comes from the vertex.
 - **Budget:** a person is at most 5,000 triangles up close (the paint
   overlay draws them twice), checked by `tools/model_budget.gd` on the
-  heaviest look (the biggest body in a puffer, toque, beard and glasses)
+  heaviest look (the biggest body in a puffer, toque, beard and glasses,
+  and the same pushing a stroller)
   and the uniforms.
 
 `tools/people_studio.gd` photographs people: the reference pair

@@ -3,6 +3,9 @@
 on a smooth head (tools/blender/person_body.py), with a whole range of
 expressions the game swaps as things happen (HumanoidModel.set_expression).
 
+Drawn bold (thick lids, brows and mouths, the eyes a touch big): the
+faces have to read at street distance, not just close up.
+
 Joe (2026-11-30): the sculpted face "looks like it's trying to be real
 and it sucks"; paint the nose and the rest on. Then: not deadpan any
 more; painted faces can have real expressions, the way printed toy faces
@@ -97,7 +100,7 @@ class Tile:
 def eye(t, s, e, her):
 	"""One eye; s is the side (+1 on +x). The inner corner is toward the nose."""
 	x = EYE_X * s
-	rx, ry = 0.0058, 0.0064
+	rx, ry = 0.0064, 0.007 # a touch big: they read from the street
 	inner = x - 0.0112 * s
 	outer = x + 0.0112 * s
 	if e.get("wide"):
@@ -111,7 +114,7 @@ def eye(t, s, e, her):
 	if e.get("shut") == "happy":
 		# Shut with laughing: an arch, high in the middle.
 		pts = [(x + 0.0098 * math.cos(a), EYE_Y - 0.002 + 0.0055 * math.sin(a)) for a in arc(12)]
-		t.line("r", pts, 0.0022)
+		t.line("r", pts, 0.0029)
 		if her:
 			t.line("r", [pts[0 if s > 0 else -1], (x + 0.0125 * s, EYE_Y - 0.0002)], 0.0012)
 		return
@@ -128,7 +131,7 @@ def eye(t, s, e, her):
 		cut = [(x + rx * 1.4 * math.cos(a), EYE_Y - ry - 0.001 + 2.0 * ry * low * math.sin(a)) for a in arc(12)]
 		t.poly("r", cut + [(x - rx * 1.5, EYE_Y - 0.02), (x + rx * 1.5, EYE_Y - 0.02)], 0)
 	# The lid: a heavy line along its edge, a little past the eye each side.
-	t.line("r", [(inner, yi), (outer, yo)], 0.0021)
+	t.line("r", [(inner, yi), (outer, yo)], 0.0029)
 	if her:
 		t.line("r", [(outer, yo), (outer + 0.0034 * s, yo + 0.003)], 0.0013)
 
@@ -137,7 +140,7 @@ def brow(t, s, e, her):
 	lift, inner_lift, arch = e.get("brow", (0.0, 0.0, 0.0))
 	if e.get("brow_one") and s > 0:
 		lift += e["brow_one"]
-	thick = (0.0026 if her else 0.0039) * e.get("brow_thick", 1.0)
+	thick = (0.0033 if her else 0.0048) * e.get("brow_thick", 1.0)
 	x = EYE_X * s + 0.002 * s
 	hw = 0.0185
 	top, bot = [], []
@@ -155,7 +158,7 @@ def nose(t):
 	# One painted hook down the shaded side and along the base, a soft
 	# shade beside it.
 	t.poly("b", [(-0.0025, 1.664), (-0.0102, 1.637), (-0.0036, 1.632), (0.0012, 1.66)], 130)
-	t.line("r", [(-0.0078, 1.648), (-0.0094, 1.6345), (-0.0042, 1.6302), (0.0058, 1.6308)], 0.0016)
+	t.line("r", [(-0.0078, 1.648), (-0.0094, 1.6345), (-0.0042, 1.6302), (0.0058, 1.6308)], 0.0022)
 
 
 def span(w, n):
@@ -166,11 +169,11 @@ def mouth(t, kind, her):
 	k = kind[0]
 	if k == "curve":
 		w, bend = kind[1], kind[2]
-		t.line("r", [(x, MOUTH_Y + bend * (x / w) ** 2 - bend * 0.3) for x in span(w, 8)], 0.0021)
+		t.line("r", [(x, MOUTH_Y + bend * (x / w) ** 2 - bend * 0.3) for x in span(w, 8)], 0.0028)
 		t.ellipse("b", 0.0, MOUTH_Y - 0.0055 - max(0.0, bend) * 0.2, 0.012, 0.0028, 150 if her else 110)
 	elif k == "smirk":
 		w, up = kind[1], kind[2]
-		t.line("r", [(x, MOUTH_Y + up * max(0.0, x / w) ** 2.2) for x in span(w, 8)], 0.0021)
+		t.line("r", [(x, MOUTH_Y + up * max(0.0, x / w) ** 2.2) for x in span(w, 8)], 0.0028)
 		t.ellipse("b", -0.002, MOUTH_Y - 0.0055, 0.011, 0.0026, 150 if her else 110)
 	elif k == "open":
 		# Open: the top edge bent like a smile (or flat for a snarl), the

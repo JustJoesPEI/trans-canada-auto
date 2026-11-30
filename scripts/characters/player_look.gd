@@ -15,8 +15,9 @@ const SKINS := [Color(0.96, 0.82, 0.71), Color(0.92, 0.75, 0.62), Color(0.87, 0.
 const HAIRS := [Color(0.07, 0.06, 0.05), Color(0.23, 0.16, 0.11), Color(0.4, 0.26, 0.15), Color(0.6, 0.42, 0.24),
 	Color(0.78, 0.62, 0.38), Color(0.62, 0.24, 0.12), Color(0.62, 0.6, 0.58), Color(0.9, 0.88, 0.84)]
 ## In PeopleKit.HAIR's order.
-const HAIR_STYLES := ["Short", "Bob", "Close-cropped", "Long", "Ponytail", "Afro", "Bald"]
-## In PeopleKit.BODIES' order.
+const HAIR_STYLES := ["Short", "Bob", "Close-cropped", "Long", "Ponytail", "Afro", "Bald", "Mullet", "Bun"]
+## In PeopleKit.BODIES' order (the player isn't one of the children, the
+## last two).
 const BODIES := ["Man", "Woman", "Older man", "Older woman", "Teen boy", "Teen girl", "Big man", "Big woman"]
 const FACIAL_HAIR := ["none", "beard", "moustache", "both"]
 const FACIAL_HAIR_NAMES := ["None", "Beard", "Moustache", "Beard and moustache"]

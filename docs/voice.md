@@ -121,6 +121,15 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **New prints on people's clothes (2026-11-30)** (`Outfit.EXTRA_PRINTS`,
+  `tools/make_uniform_prints.py`): a T-shirt "STILL ON THE LIST / FAMILY
+  DOCTOR WAITLIST #4,127" and one "RENT WAS $650 ONCE" (aimed at the
+  system and the landlord, worn by the people living it); "CHARLATOWN
+  PUBLIC WORKS / POTHOLE DIVISION" across a city crew's hi-vis; a
+  "CHARLATOWN MINOR HOCKEY / 50/50 SATURDAY" crest on jerseys; "TWO-TIDE
+  MUSSEL CO. / ROPE-GROWN. WEATHER PERMITTING." on a fishing slicker;
+  the SpudDash courier's polo.
+
 - **Settings, "When it falls behind" (2026-11-30).** "keep it moving":
   "Draws the town a little softer to hold the frame rate. Best for
   chases." "keep it sharp": "Keeps the town crisp and drops to 30 frames

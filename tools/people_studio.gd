@@ -20,10 +20,15 @@ const VIEWS := {
 	"side": [Vector3(2.9, 1.1, 0.0), Vector3(0, 0.92, 0)],
 	"back": [Vector3(1.0, 1.35, 2.6), Vector3(0, 0.98, 0)],
 	"face": [Vector3(-0.22, 1.7, -0.62), Vector3(0, 1.67, 0)],
+	"arm": [Vector3(-0.9, 1.25, -0.9), Vector3(0.2, 1.15, 0)],
+	"arm2": [Vector3(-0.75, 1.2, 0.1), Vector3(-0.2, 1.2, 0)],
 }
 
 ## The reference pair, and the old way in the same clothes to compare.
 const PEOPLE := {
+	"tee": {"body": "man", "carry": "coffee", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.22, 0.15), "height": 1.78,
+		"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83), "print": "doctor_list"},
+			"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "workboots", "color": Color(0.42, 0.29, 0.17)}}},
 	"man": {"body": "man", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.22, 0.15), "height": 1.78,
 		"outfit": {"hat": {"kind": "cap", "color": Color(0.2, 0.3, 0.22), "print": "red_mud"},
 			"top": {"kind": "flannel", "color": Color(0.6, 0.12, 0.12), "trim": Color(0.1, 0.1, 0.1)},
@@ -35,6 +40,41 @@ const PEOPLE := {
 			"bottom": {"kind": "joggers", "color": Color(0.1, 0.1, 0.11)},
 			"shoes": {"kind": "sneakers", "color": Color(0.86, 0.85, 0.82), "trim": Color(0.93, 0.92, 0.9)}}},
 }
+
+## --lineup=island: the Island's work and weekend clothes, prints, hair and
+## what people carry, one of each.
+const ISLAND := [
+	{"body": "man", "hair_style": 7, "carry": "coffee", "outfit": {"hat": {"kind": "none"},
+		"top": {"kind": "polo", "color": Color(0.12, 0.13, 0.16), "print": "spuddash"}, "bottom": {"kind": "trousers", "color": Color(0.33, 0.3, 0.25)},
+		"shoes": {"kind": "sneakers", "color": Color(0.1, 0.1, 0.1)}}},
+	{"body": "teen_boy", "hair_style": 0, "carry": "hockey", "outfit": {"hat": {"kind": "cap", "color": Color(0.12, 0.16, 0.32)},
+		"top": {"kind": "jersey", "color": Color(0.12, 0.16, 0.32), "trim": Color(0.93, 0.91, 0.86), "print": "minor_hockey"},
+		"bottom": {"kind": "joggers", "color": Color(0.12, 0.12, 0.13)}, "shoes": {"kind": "sneakers", "color": Color(0.86, 0.85, 0.82)}}},
+	{"body": "big_man", "hair_style": 2, "facial_hair": "beard", "outfit": {"hat": {"kind": "toque", "color": Color(0.95, 0.45, 0.1)},
+		"top": {"kind": "hivis", "color": Color(0.2, 0.22, 0.26), "trim": Color(0.82, 0.9, 0.12), "back": "public_works"},
+		"bottom": {"kind": "jeans", "color": Color(0.17, 0.2, 0.3)}, "shoes": {"kind": "workboots", "color": Color(0.45, 0.3, 0.16)}}},
+	{"body": "woman", "hair_style": 8, "carry": "phone", "outfit": {"hat": {"kind": "none"},
+		"top": {"kind": "scrubs", "color": Color(0.2, 0.5, 0.55)}, "bottom": {"kind": "scrubs", "color": Color(0.2, 0.5, 0.55)},
+		"shoes": {"kind": "sneakers", "color": Color(0.86, 0.85, 0.82)}}},
+	{"body": "older_man", "hair_style": 6, "facial_hair": "both", "outfit": {"hat": {"kind": "cap", "color": Color(0.2, 0.3, 0.22)},
+		"top": {"kind": "slicker", "color": Color(0.92, 0.72, 0.12), "back": "mussel_co"}, "bottom": {"kind": "trousers", "color": Color(0.2, 0.2, 0.22)},
+		"shoes": {"kind": "rubber", "color": Color(0.1, 0.1, 0.11)}}},
+	{"body": "older_woman", "hair_style": 1, "carry": "bag", "glasses": true, "outfit": {"hat": {"kind": "none"},
+		"top": {"kind": "puffer", "color": Color(0.4, 0.28, 0.42)}, "bottom": {"kind": "trousers", "color": Color(0.15, 0.15, 0.17)},
+		"shoes": {"kind": "boots", "color": Color(0.25, 0.2, 0.16)}}},
+	{"body": "woman", "hair_style": 4, "carry": "stroller", "outfit": {"hat": {"kind": "none"},
+		"top": {"kind": "tshirt", "color": Color(0.25, 0.38, 0.28), "print": "rent_once"}, "bottom": {"kind": "leggings", "color": Color(0.1, 0.1, 0.11)},
+		"shoes": {"kind": "sneakers", "color": Color(0.86, 0.85, 0.82)}}},
+	{"body": "girl", "hair_style": 4, "carry": "hockey", "outfit": {"hat": {"kind": "toque", "color": Color(0.5, 0.12, 0.12)},
+		"top": {"kind": "puffer", "color": Color(0.2, 0.33, 0.45)}, "bottom": {"kind": "leggings", "color": Color(0.12, 0.12, 0.13)},
+		"shoes": {"kind": "rubber", "color": Color(0.55, 0.12, 0.25)}}},
+	{"body": "boy", "hair_style": 0, "outfit": {"hat": {"kind": "cap", "color": Color(0.6, 0.12, 0.12)},
+		"top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83), "print": "spud_kings"}, "bottom": {"kind": "shorts", "color": Color(0.21, 0.25, 0.34)},
+		"shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}},
+	{"body": "man", "hair_style": 0, "outfit": {"hat": {"kind": "none"},
+		"top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83), "print": "doctor_list"}, "bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)},
+		"shoes": {"kind": "workboots", "color": Color(0.45, 0.3, 0.16)}}},
+]
 
 var _args := {}
 
@@ -146,6 +186,9 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(_args["lineup"]))
 	var bodies := str(_args["lineup"]) == "bodies"
+	var island := str(_args["lineup"]) == "island"
+	if island:
+		n = ISLAND.size()
 	if bodies:
 		# Every body in the same T-shirt and jeans, to compare their shapes.
 		n = PeopleKit.BODIES.size()
@@ -154,10 +197,13 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 		var m := HumanoidModel.new()
 		var look := HumanoidModel.random_appearance(rng)
 		if bodies:
-			look.merge({"body": PeopleKit.BODIES[i], "height": 1.75, "facial_hair": "none", "glasses": false,
+			look.merge({"body": PeopleKit.BODIES[i], "height": 1.75 if i < 8 else 1.3, "facial_hair": "none", "glasses": false,
+				"carry": ["", "coffee", "bag", "phone", "hockey", "", "stroller", "bag", "hockey", ""][i],
 				"hair_style": 0 if i % 2 == 0 else 1, "skin": Color(0.87, 0.69, 0.57),
 				"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83)},
 					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
+		if island:
+			look.merge(ISLAND[i], true)
 		m.set_appearance(look)
 		m.position = Vector3((i - (n - 1) * 0.5) * 0.72, 0.0, 0.0)
 		stage.add_child(m)
@@ -174,7 +220,7 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 			m.mesh_instance.lod_bias = float(_args["lod_bias"])
 		people.append(m)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.1
+	cam.size = 2.4 if island else 2.1
 	for view: String in ["front", "back", "side"]:
 		for m: HumanoidModel in people:
 			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5
