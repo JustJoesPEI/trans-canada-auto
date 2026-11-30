@@ -41,6 +41,10 @@ var mesh_cache_key := ""
 ## set_armour_plates (BodyPaint does, as plates are bought and broken).
 var armour_plates := 0
 static var _mesh_cache := {}
+## The painted faces (tools/make_faces.py, in its order), for people
+## modelled in Blender ("handmade" in the look).
+const EXPRESSIONS := ["neutral", "smile", "laugh", "smirk", "worried", "angry", "shocked", "unimpressed"]
+var expression := "neutral"
 
 const LEG := 0.9 # hip to sole, metres, for a 1.75 m person
 ## The crouch: the thighs forward, the knees bent (radians), how far the
@@ -199,9 +203,17 @@ func set_appearance(appearance: Dictionary) -> void:
 	hair_style = appearance.get("hair_style", hair_style)
 	hat = appearance.get("hat", hat)
 	outfit = appearance.get("outfit", outfit)
-	for key: String in ["sideburns", "shades", "handmade", "face"]:
+	for key: String in ["sideburns", "shades", "handmade"]:
 		if appearance.has(key):
 			face_extras[key] = appearance[key]
+
+
+## Change the face (one of EXPRESSIONS): free, any time, on a person
+## modelled in Blender; ignored on the others.
+func set_expression(name: String) -> void:
+	expression = name
+	if mesh_instance != null:
+		mesh_instance.set_instance_shader_parameter("face_expr", float(maxi(0, EXPRESSIONS.find(name))))
 
 
 ## Change clothes. Works before or after the person is in the scene: the
@@ -1394,6 +1406,7 @@ func _build() -> void:
 	else:
 		mesh_instance.mesh = _body_mesh(builder)
 	skeleton.add_child(mesh_instance)
+	set_expression(expression)
 	mesh_instance.skeleton = NodePath("..")
 	mesh_instance.skin = skeleton.create_skin_from_rest_transforms()
 	if draw_distance > 0.0:

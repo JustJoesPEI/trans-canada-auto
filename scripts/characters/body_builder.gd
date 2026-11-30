@@ -1348,11 +1348,11 @@ func _handmade_mesh() -> ArrayMesh:
 	var top_i := slots.find("top")
 	var hat_i := slots.find("hat")
 	# The face is painted on the head's skin (tools/make_faces.py), projected
-	# straight on from the front over 18 cm: one design for everyone (the
-	# look's "face" picks among the candidates), drawn for him or for her.
+	# straight on from the front over 18 cm, drawn for him or for her; the
+	# expression is picked per person in the shader (set_expression).
 	var skin_i := slots.find("skin")
 	var face := _fab(PAT_FACE, _c("hair", Color(0.23, 0.16, 0.11)).darkened(0.3))
-	var face_tile := float(int(look.get("face", 0)) * 2 + (1 if str(look["handmade"]) == "woman" else 0))
+	var face_tile := 1.0 if str(look["handmade"]) == "woman" else 0.0
 	for i in n:
 		var p := Vector3(float(vs[i * 3]), float(vs[i * 3 + 1]), float(vs[i * 3 + 2])) * k
 		var nn := Vector3(float(ns[i * 3]), float(ns[i * 3 + 1]), float(ns[i * 3 + 2]))

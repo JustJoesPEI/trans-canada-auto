@@ -36,10 +36,12 @@ const float CHECK = 6.0;
 // weave (docs/style.md rule 5).
 const float SMOOTH = 7.0;
 // The face, painted on the smooth head (tools/make_faces.py): CUSTOM0.xy
-// where the point is on the face (0..1, projected from the front), .z
-// the face's tile; the second colour is the brows'.
+// where the point is on the face (0..1, projected from the front), .z 0
+// for him, 1 for her; the second colour is the brows'. The expression is
+// the person's own (HumanoidModel.set_expression): changing it is free.
 const float FACE = 8.0;
 uniform sampler2D faces : filter_linear_mipmap, repeat_disable;
+instance uniform float face_expr = 0.0;
 
 void vertex() {
 	v_print = CUSTOM0;
@@ -97,8 +99,8 @@ void fragment() {
 		// skin, alpha the brows in the hair's colour.
 		vec2 f = v_print.xy;
 		if (all(greaterThan(f, vec2(0.0))) && all(lessThan(f, vec2(1.0)))) {
-			float t = round(v_print.z);
-			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.004), vec2(0.996), f)) / vec2(4.0, 2.0);
+			float t = round(v_print.z) + 2.0 * round(face_expr);
+			vec2 at = (vec2(mod(t, 4.0), floor(t / 4.0)) + mix(vec2(0.004), vec2(0.996), f)) / 4.0;
 			vec4 m = texture(faces, at);
 			base *= 1.0 - m.b * 0.24;
 			base = mix(base, vec3(0.9, 0.88, 0.85), m.g);

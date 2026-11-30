@@ -54,8 +54,12 @@ shot it; full of what the brochure leaves out.
    are their own pieces laid on (a car's trim). Skin and hair are clean
    colour and light, no cloth grain. The head is a plain smooth shape and
    the face is painted on, flat, like a car's lettering
-   (`tools/make_faces.py`): one deadpan face the same on everyone (the
-   brand), level brows, a straight closed mouth. Under 10,000 triangles a person. Modelled in a Blender
+   (`tools/make_faces.py`), with real expressions the game swaps as
+   things happen (`HumanoidModel.set_expression`: neutral, smile, laugh,
+   smirk, worried, angry, shocked, unimpressed). Drawn one way on
+   everyone, which is the brand: dark eyes shaped by the lids, brows that
+   carry the mood, the nose one painted hook, mouths as shapes. People
+   mean their faces: nobody mugs at the camera (rule 3). Under 10,000 triangles a person. Modelled in a Blender
    script like the cars (`tools/blender/person_body.py`), for everyone
    (women, older people, teens, every uniform), never a bought pack. A
    reference pair first (an Islander man in flannel, a woman in a
@@ -244,6 +248,7 @@ AI) doing the pass to look for on the tour.
 | Cars: stripes and trim laid with enough points to stay on the paint over every curve (no breaks); the windscreen meets the bonnet | Halfton: the stripe broke over the fender; the windscreen sat up off the bonnet | the studios (close side view) |
 | Models: no triangles where they can't be seen (flat lettering, one-sided hidden sheets, plain hidden surfaces; docs/models.md rule 10) | Joe: "do this for all vehicles and make it a rule when building new" | `style_lint.py` (flat-text, one-sided) |
 | Faces are painted on a smooth head (flat graphic features, `tools/make_faces.py`), never sculpted noses, sockets or lips | The sculpted face "looks like it's trying to be real and it sucks" (Joe, 2026-11-30) | `tools/people_studio.gd` (face view) |
+| Faces are expressive, not deadpan: a set of painted expressions in our own drawing, never a copy of a toy's printed faces | Joe: "I don't think we need to go with dead pan now that we are paint them on" | `tools/people_studio.gd -- --who=man@smile,...` |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 
@@ -254,6 +259,7 @@ AI) doing the pass to look for on the tour.
 | The warm afternoon light and colour grade | The straight face; it made the town feel like a place |
 | Calmer, cleaner textures (the "Painted Island" pass: no grain or grime, lit edges, broad colour drift) | One standard for the town, the cars and the people |
 | Faceted, flat-shaded people at real proportions (reference: a stock ultra-low-poly pack) | Sharp, grown-up, not cartoonish; cheap for crowds. Built ourselves, everyone included |
+| Painted expressive faces on the Blender pair (eight expressions, him and her, `tools/make_faces.py`) | Joe (2026-11-30): "This is good, I think this will help our branding and our own style" |
 | **Approved (2026-11-29, 0.1.155): the Civique hatch and the Fjord Bucko**, the only cars Joe has approved ("getting close to the style I want", then "I approve the civic and the bronco") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
 
 | Didn't land | Lesson |

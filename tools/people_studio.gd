@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 1280x720 \
 ##       --script res://tools/people_studio.gd -- --out=/tmp/people [--who=man,woman,old_man]
 ##       [--walk=0.3] (posed mid-stride, seconds into the walk)
-##       (who: man@1 wears face 1 of tools/make_faces.py)
+##       (who: man@smile wears that expression, HumanoidModel.EXPRESSIONS)
 ##
 ## Saves OUT/WHO_VIEW.png (views: front, side, back, face) and prints each
 ## person's triangle count.
@@ -46,13 +46,13 @@ func _initialize() -> void:
 
 
 func _look(who: String) -> Dictionary:
-	# "old_man" is the man's look built the old way; "man@2" wears face 2
-	# (tools/make_faces.py).
+	# "old_man" is the man's look built the old way; "man@smile" wears that
+	# expression (HumanoidModel.EXPRESSIONS).
 	var parts := who.split("@")
 	var base := parts[0].trim_prefix("old_")
 	var look: Dictionary = (PEOPLE[base] as Dictionary).duplicate(true)
 	if parts.size() > 1:
-		look["face"] = int(parts[1])
+		look["expression"] = parts[1]
 	if who.begins_with("old_"):
 		look.erase("handmade")
 	return look
@@ -108,7 +108,9 @@ func _run() -> void:
 	var views: Array = (str(_args.get("views", "front,side,back,face"))).split(",")
 	for w: String in (str(_args.get("who", "man,woman,old_man,old_woman"))).split(","):
 		var m := HumanoidModel.new()
-		m.set_appearance(_look(w))
+		var look := _look(w)
+		m.set_appearance(look)
+		m.set_expression(look.get("expression", "neutral"))
 		stage.add_child(m)
 		if _args.has("walk"):
 			m.set_motion(1.4)

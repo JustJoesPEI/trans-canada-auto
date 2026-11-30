@@ -1,60 +1,74 @@
 #!/usr/bin/env python3
 """Paint the people's faces: flat, the way a car's lettering is a decal,
-on a smooth head (tools/blender/person_body.py). Joe (2026-11-30): the
-sculpted face "looks like it's trying to be real and it sucks"; paint the
-nose and the rest on.
+on a smooth head (tools/blender/person_body.py), with a whole range of
+expressions the game swaps as things happen (HumanoidModel.set_expression).
 
-One face for everyone, the brand: deadpan, level, looking straight at
-you. Three designs to choose from, each drawn for him and for her, on a
-sheet of 4 x 2 tiles:
+Joe (2026-11-30): the sculpted face "looks like it's trying to be real
+and it sucks"; paint the nose and the rest on. Then: not deadpan any
+more; painted faces can have real expressions, the way printed toy faces
+do ("this will help our branding and our own style"). Ours are drawn our
+own way on real proportions: dark eyes shaped by the lids, brows that
+carry the mood, a nose as one painted hook, mouths as shapes.
 
-    0 A  "lidded":  dark eyes under a heavy flat lid, level brows, the nose
-                    a painted line, a straight mouth
-    1 A  hers
-    2 B  "dots":    dot eyes, thin brows, a shadow under the nose, a short
-                    mouth; the least drawn
-    3 B  hers
-    4 C  "almond":  white almonds with dark irises and a lid line, nostrils,
-                    a straight mouth; the most drawn
-    5 C  hers
+The sheet is 4 x 4 tiles: expression e (EXPRESSIONS, in order) for him
+in tile 2e, for her in 2e + 1. Each tile is a mask, not a picture, so one
+face suits every skin and hair colour (shaders/person.gdshader, FACE):
+red = ink (eyes, lines, an open mouth), green = white (the whites of wide
+eyes, teeth), blue = a shade of the skin (the nose's side, under the lip),
+alpha = the brows, in the hair's colour.
 
-Each tile is a mask, not a picture, so one face suits every skin and hair
-colour (shaders/person.gdshader, FACE): red = ink (eyes, lines), green =
-the whites of the eyes, blue = a shade of the skin (the nose's side, under
-the lip), alpha = the brows, in the hair's colour.
-
-A tile covers the front of the head, 18 cm square: x from -9 to 9 cm
-(the person's right on the left), y from 1.57 to 1.75 m, as projected
-straight on from the front (BodyBuilder._handmade_mesh).
+A tile covers the front of the head, 18 cm square: x from -9 to 9 cm,
+y from 1.57 to 1.75 m, projected straight on from the front
+(BodyBuilder._handmade_mesh).
 
     python3 tools/make_faces.py
 
-Needs Pillow. Writes textures/people/faces.png (2048 x 1024).
+Needs Pillow. Writes textures/people/faces.png (1024 x 1024). The order
+must match HumanoidModel.EXPRESSIONS.
 """
 
+import math
 import os
 
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "textures", "people", "faces.png")
-T = 512  # tile
-SS = 4  # drawn at 4x and scaled down, for clean edges
+T = 256  # tile: 1.4 px a millimetre, plenty at the distances people are seen
+SS = 8  # drawn at 8x and scaled down, for clean edges
 X0, Y0, SIZE = -0.09, 1.75, 0.18
 
 EYE_X, EYE_Y = 0.033, 1.666
 BROW_Y = 1.689
 MOUTH_Y = 1.612
 
+# name: eyes, brows, mouth. Lids: "open" how far down the top lid comes
+# over the eye (0 wide open, 1 shut), "tilt" its slope (+ the inner corner
+# higher: worried; - lower: cross), "low" the bottom lid pushed up by a
+# smile. Brows: lift, the inner end's extra lift, arch.
+EXPRESSIONS = {
+	"neutral": dict(open=0.25, brow=(0.0, 0.0, 0.0), mouth=("curve", 0.017, 0.0007)),
+	"smile": dict(open=0.12, low=0.22, brow=(0.001, 0.0, 0.0015), mouth=("curve", 0.019, 0.0042)),
+	"laugh": dict(shut="happy", brow=(0.003, 0.0, 0.002), mouth=("open", 0.02, 0.0052, 0.0105, True)),
+	"smirk": dict(open=0.35, tilt=-0.1, brow=(0.0, 0.0, 0.0), brow_one=0.004, mouth=("smirk", 0.016, 0.0045)),
+	"worried": dict(open=0.15, tilt=0.6, brow=(0.002, 0.0045, 0.0), mouth=("curve", 0.014, -0.0026)),
+	"angry": dict(open=0.32, tilt=-0.6, brow=(-0.002, -0.0055, 0.0), brow_thick=1.25, mouth=("curve", 0.016, -0.0042)),
+	"shocked": dict(wide=True, brow=(0.007, 0.001, 0.0035), mouth=("o", 0.0068, 0.0095)),
+	"unimpressed": dict(open=0.55, brow=(-0.0005, 0.0, 0.0), mouth=("curve", 0.016, -0.0004)),
+}
+
 
 def px(x, y):
-	"""Metres on the face to pixels on the tile (drawn at SS)."""
-	# u runs with x, as BodyBuilder projects it.
+	"""Metres on the face to pixels on the tile (drawn at SS); u runs with x."""
 	return ((x - X0) / SIZE * T * SS, (Y0 - y) / SIZE * T * SS)
 
 
 def m(d):
 	return d / SIZE * T * SS
+
+
+def arc(n):
+	return [math.pi * i / n for i in range(n + 1)]
 
 
 class Tile:
@@ -66,10 +80,6 @@ class Tile:
 		a, b = px(x - rx, y + ry), px(x + rx, y - ry)
 		self.d[c].ellipse([a, b], fill=v)
 
-	def rect(self, c, x0, y0, x1, y1, v=255):
-		a, b = px(x0, y1), px(x1, y0)
-		self.d[c].rectangle([min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])], fill=v)
-
 	def poly(self, c, pts, v=255):
 		self.d[c].polygon([px(x, y) for x, y in pts], fill=v)
 
@@ -78,108 +88,129 @@ class Tile:
 		for x, y in (pts[0], pts[-1]):  # round ends
 			self.ellipse(c, x, y, w / 2, w / 2, v)
 
-	def clear(self, c, x0, y0, x1, y1):
-		self.rect(c, x0, y0, x1, y1, 0)
-
 	def image(self):
 		# Each mask scaled down on its own (scaling RGBA would multiply the
 		# others by the brows' alpha and lose them).
 		return Image.merge("RGBA", [self.ch[k].resize((T, T), Image.LANCZOS) for k in "rgba"])
 
 
-def brows(t, thick, tilt=0.0):
-	for s in (-1, 1):
-		x = EYE_X * s + 0.002 * s
-		hw = 0.0185
-		# Level, squared off: a bar of hair, the inner end a touch lower
-		# with `tilt` (a little worried, never angry).
-		y_in, y_out = BROW_Y - tilt, BROW_Y + tilt
-		xi, xo = x - hw * s, x + hw * s
-		t.poly("a", [(xi, y_in + thick), (xo, y_out + thick * 0.8), (xo, y_out - thick * 0.8), (xi, y_in - thick)])
-
-
-def lidded(t, her):
-	brows(t, 0.0028 if her else 0.0042)
-	for s in (-1, 1):
-		x = EYE_X * s
-		# The eye: a dark oval, its top cut off flat by the lid.
-		t.ellipse("r", x, EYE_Y, 0.0068, 0.0058)
-		lid = EYE_Y + 0.0018
-		t.clear("r", x - 0.008, lid, x + 0.008, lid + 0.01)
-		# The lid: a heavy flat bar across, a little past the eye each side.
-		t.rect("r", x - 0.0118, lid - 0.0006, x + 0.0118, lid + 0.0016)
+def eye(t, s, e, her):
+	"""One eye; s is the side (+1 on +x). The inner corner is toward the nose."""
+	x = EYE_X * s
+	rx, ry = 0.0058, 0.0064
+	inner = x - 0.0112 * s
+	outer = x + 0.0112 * s
+	if e.get("wide"):
+		# Wide open: white round the dark, the lid an arch clear above it.
+		t.ellipse("g", x, EYE_Y, 0.0088, 0.0092)
+		t.ellipse("r", x, EYE_Y, 0.0042, 0.0042)
+		t.line("r", [(x + 0.0088 * math.cos(a), EYE_Y + 0.0092 * math.sin(a)) for a in arc(12)], 0.0013)
 		if her:
-			# A small flick at the outer corner.
-			t.poly("r", [(x + 0.0118 * s, lid - 0.0006), (x + 0.0152 * s, lid + 0.0036), (x + 0.0108 * s, lid + 0.0016)])
-	# The nose: one line down its shaded side, turning along the base.
-	t.poly("b", [(-0.0025, 1.664), (-0.0105, 1.636), (-0.0035, 1.631), (0.0015, 1.66)], 150)
-	t.line("r", [(-0.007, 1.652), (-0.0095, 1.634), (-0.004, 1.6295), (0.007, 1.6305)], 0.0017)
-	# The mouth: straight, closed; a shade under the lower lip.
-	t.line("r", [(-0.019, MOUTH_Y), (0.019, MOUTH_Y)], 0.0021)
-	t.ellipse("b", 0.0, MOUTH_Y - 0.0055, 0.014, 0.0032, 120 if not her else 170)
+			t.line("r", [(x + 0.0088 * s, EYE_Y + 0.001), (x + 0.0118 * s, EYE_Y + 0.0045)], 0.0012)
+		return
+	if e.get("shut") == "happy":
+		# Shut with laughing: an arch, high in the middle.
+		pts = [(x + 0.0098 * math.cos(a), EYE_Y - 0.002 + 0.0055 * math.sin(a)) for a in arc(12)]
+		t.line("r", pts, 0.0022)
+		if her:
+			t.line("r", [pts[0 if s > 0 else -1], (x + 0.0125 * s, EYE_Y - 0.0002)], 0.0012)
+		return
+	# The dark of the eye, then the lids cut it: the top lid a straight line
+	# from the inner to the outer corner (its slope is the mood), the bottom
+	# lid a curve pushed up by a smile.
+	t.ellipse("r", x, EYE_Y, rx, ry)
+	top = EYE_Y + ry - 2.0 * ry * e.get("open", 0.25)
+	tilt = e.get("tilt", 0.0) * 0.0045
+	yi, yo = top + tilt, top - tilt * 0.4
+	t.poly("r", [(inner, yi), (outer, yo), (outer, yo + 0.03), (inner, yi + 0.03)], 0)
+	low = e.get("low", 0.0)
+	if low > 0.0:
+		cut = [(x + rx * 1.4 * math.cos(a), EYE_Y - ry - 0.001 + 2.0 * ry * low * math.sin(a)) for a in arc(12)]
+		t.poly("r", cut + [(x - rx * 1.5, EYE_Y - 0.02), (x + rx * 1.5, EYE_Y - 0.02)], 0)
+	# The lid: a heavy line along its edge, a little past the eye each side.
+	t.line("r", [(inner, yi), (outer, yo)], 0.0021)
 	if her:
-		t.ellipse("b", 0.0, MOUTH_Y + 0.0032, 0.015, 0.0022, 110)
+		t.line("r", [(outer, yo), (outer + 0.0034 * s, yo + 0.003)], 0.0013)
 
 
-def dots(t, her):
-	brows(t, 0.0022 if her else 0.003, 0.0006)
+def brow(t, s, e, her):
+	lift, inner_lift, arch = e.get("brow", (0.0, 0.0, 0.0))
+	if e.get("brow_one") and s > 0:
+		lift += e["brow_one"]
+	thick = (0.0026 if her else 0.0039) * e.get("brow_thick", 1.0)
+	x = EYE_X * s + 0.002 * s
+	hw = 0.0185
+	top, bot = [], []
+	for i in range(9):
+		f = i / 8.0  # 0 inner, 1 outer
+		xx = x + (-hw + 2.0 * hw * f) * s
+		yy = BROW_Y + lift + inner_lift * (1.0 - f) + arch * math.sin(math.pi * f)
+		w = thick * (1.0 - 0.25 * f)
+		top.append((xx, yy + w))
+		bot.append((xx, yy - w))
+	t.poly("a", top + bot[::-1])
+
+
+def nose(t):
+	# One painted hook down the shaded side and along the base, a soft
+	# shade beside it.
+	t.poly("b", [(-0.0025, 1.664), (-0.0102, 1.637), (-0.0036, 1.632), (0.0012, 1.66)], 130)
+	t.line("r", [(-0.0078, 1.648), (-0.0094, 1.6345), (-0.0042, 1.6302), (0.0058, 1.6308)], 0.0016)
+
+
+def span(w, n):
+	return [w * (i / n * 2 - 1) for i in range(n + 1)]
+
+
+def mouth(t, kind, her):
+	k = kind[0]
+	if k == "curve":
+		w, bend = kind[1], kind[2]
+		t.line("r", [(x, MOUTH_Y + bend * (x / w) ** 2 - bend * 0.3) for x in span(w, 8)], 0.0021)
+		t.ellipse("b", 0.0, MOUTH_Y - 0.0055 - max(0.0, bend) * 0.2, 0.012, 0.0028, 150 if her else 110)
+	elif k == "smirk":
+		w, up = kind[1], kind[2]
+		t.line("r", [(x, MOUTH_Y + up * max(0.0, x / w) ** 2.2) for x in span(w, 8)], 0.0021)
+		t.ellipse("b", -0.002, MOUTH_Y - 0.0055, 0.011, 0.0026, 150 if her else 110)
+	elif k == "open":
+		# Open: the top edge bent like a smile (or flat for a snarl), the
+		# bottom deeper; teeth along the top.
+		w, bend, depth, teeth = kind[1:]
+		top = [(x, MOUTH_Y + bend * (x / w) ** 2 - bend * 0.3) for x in span(w, 10)]
+		bot = [(x, MOUTH_Y - depth * (1.0 - (x / w) ** 2) ** 0.8 + bend * (x / w) ** 2 - bend * 0.3) for x in span(w, 10)]
+		t.poly("r", top + bot[::-1])
+		if teeth:
+			band = [(x * 0.86, y - 0.0003) for x, y in top] + [(x * 0.86, y - min(0.0024, depth * 0.35)) for x, y in top[::-1]]
+			t.poly("g", band)
+			t.poly("r", band, 0)
+		t.ellipse("b", 0.0, min(y for _, y in bot) - 0.0035, 0.011, 0.0024, 140 if her else 100)
+	elif k == "o":
+		rx, ry = kind[1], kind[2]
+		t.ellipse("r", 0.0, MOUTH_Y - 0.002, rx, ry)
+		t.ellipse("b", 0.0, MOUTH_Y - 0.002 - ry - 0.0032, 0.009, 0.0022, 120)
+	if her and k in ("curve", "smirk"):
+		t.ellipse("b", 0.0, MOUTH_Y + 0.0031, 0.0135, 0.002, 100)
+
+
+def face(e, her):
+	t = Tile()
 	for s in (-1, 1):
-		x = EYE_X * s
-		t.ellipse("r", x, EYE_Y - 0.0005, 0.0047, 0.0047)
-		if her:
-			t.line("r", [(x + 0.0058 * s, EYE_Y + 0.0018), (x + 0.0085 * s, EYE_Y + 0.0042)], 0.0013)
-	# A shadow under the nose: a soft wedge, no outline.
-	t.poly("b", [(-0.011, 1.629), (0.011, 1.629), (0.004, 1.6255), (-0.004, 1.6255)], 190)
-	t.poly("b", [(-0.003, 1.662), (-0.0095, 1.632), (-0.004, 1.632)], 110)
-	t.line("r", [(-0.013, MOUTH_Y), (0.013, MOUTH_Y)], 0.0019)
-	t.ellipse("b", 0.0, MOUTH_Y - 0.005, 0.011, 0.0028, 110 if not her else 160)
-
-
-def almond(t, her):
-	brows(t, 0.0026 if her else 0.0038)
-	for s in (-1, 1):
-		x = EYE_X * s
-		# The white: an almond, pointed at the corners.
-		w, h = 0.0125, 0.0055
-		pts = []
-		for i in range(25):
-			f = i / 24.0
-			xx = x - w + 2 * w * f
-			yy = h * (1 - (2 * f - 1) ** 2) ** 0.85
-			pts.append((xx, EYE_Y + yy * 0.9))
-		for i in range(24, -1, -1):
-			f = i / 24.0
-			xx = x - w + 2 * w * f
-			yy = h * (1 - (2 * f - 1) ** 2) ** 0.85
-			pts.append((xx, EYE_Y - yy * 0.75))
-		t.poly("g", pts)
-		# The iris, under the lid; then the lid line along the top.
-		t.ellipse("r", x, EYE_Y - 0.0005, 0.0052, 0.0052)
-		t.clear("r", x - 0.01, EYE_Y + 0.004, x + 0.01, EYE_Y + 0.012)
-		top = [(xx, yy) for xx, yy in pts[:25]]
-		t.line("r", top, 0.0016)
-		if her:
-			t.line("r", [top[-1 if s > 0 else 0], (x + 0.0158 * s, EYE_Y + 0.0035)], 0.0014)
-	t.poly("b", [(-0.003, 1.664), (-0.0105, 1.635), (-0.0035, 1.632)], 120)
-	for s in (-1, 1):
-		t.ellipse("r", 0.0058 * s, 1.6312, 0.0021, 0.0013)
-	t.line("r", [(-0.018, MOUTH_Y), (0.018, MOUTH_Y)], 0.0019)
-	t.ellipse("b", 0.0, MOUTH_Y - 0.0052, 0.0135, 0.003, 130 if not her else 180)
-	if her:
-		t.ellipse("b", 0.0, MOUTH_Y + 0.003, 0.0145, 0.0021, 110)
+		brow(t, s, e, her)
+		eye(t, s, e, her)
+	nose(t)
+	mouth(t, e["mouth"], her)
+	return t.image()
 
 
 def main():
-	sheet = Image.new("RGBA", (T * 4, T * 2), (0, 0, 0, 0))
-	for i, draw in enumerate((lidded, dots, almond)):
+	sheet = Image.new("RGBA", (T * 4, T * 4), (0, 0, 0, 0))
+	for i, (name, e) in enumerate(EXPRESSIONS.items()):
 		for her in (False, True):
-			t = Tile()
-			draw(t, her)
 			n = i * 2 + (1 if her else 0)
-			sheet.paste(t.image(), ((n % 4) * T, (n // 4) * T))
+			sheet.paste(face(e, her), ((n % 4) * T, (n // 4) * T))
 	os.makedirs(os.path.dirname(OUT), exist_ok=True)
 	sheet.save(OUT)
-	print("wrote", OUT)
+	print("wrote", OUT, "expressions:", ", ".join(EXPRESSIONS))
 
 
 if __name__ == "__main__":
