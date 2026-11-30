@@ -124,6 +124,16 @@ cylinders and domes shaded round, ribbons, flat lettering, the export);
 a model's brake and reversing lamps go in the file's `"lamps"` for
 LampGlow.
 
+The loads (`Cargo.KINDS`) are modelled there too
+(`tools/blender/cargo_loads.py`, one `data/vehicles/cargo/KIND.json` each,
+sized from `KINDS` itself: run it again after changing one). A load is one
+mesh of at most four draw calls, so its small trim goes in with the rest.
+Repeated faces (bricks, labels, board ends) are flat quads
+(`Kit.faces`). Keep small wooden pieces square-edged: the automatic LODs
+weld any corner under 60 degrees (`ModelLod.MERGE_ANGLE`), so a 45 degree
+chamfer on a thin board or plank rounds it into a dowel from a few metres
+off.
+
 ### People: a kit modelled in Blender
 
 People are modelled the cars' way (docs/style.md rule 7), as a kit:

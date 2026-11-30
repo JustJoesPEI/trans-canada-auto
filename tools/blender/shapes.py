@@ -294,8 +294,9 @@ class Kit:
 		self.scene.collection.objects.link(o2)
 		return o2
 
-	def block(self, c, size, col, part, rot=(0, 0, 0), bevel=0.006, near=None, segs=1):
-		"""A box, its edges chamfered (bevel, segs)."""
+	def block(self, c, size, col, part, rot=(0, 0, 0), bevel=0.006, near=None, segs=1, smooth=False):
+		"""A box, its edges chamfered (bevel, segs); smooth: shaded round
+		over its bevels (a sack, a cushion)."""
 		bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
 		o = bpy.context.active_object
 		o.scale = size
@@ -308,7 +309,18 @@ class Kit:
 		o.rotation_euler = rot
 		o.location = c
 		bpy.ops.object.transform_apply(location=True, rotation=True)
-		return self._add(o, part, col, False, near)
+		return self._add(o, part, col, smooth, near)
+
+	def faces(self, quads, col, part, near=None):
+		"""Many flat quads in one piece, each [corners, normal]: repeated
+		surface detail (brick faces, labels), two triangles each."""
+		def build(bm2):
+			for pts, n in quads:
+				f = bm2.faces.new([bm2.verts.new(p) for p in pts])
+				f.normal_update()
+				if f.normal.dot(Vector(n)) < 0:
+					f.normal_flip()
+		return self._add(self.mesh_obj('faces', build), part, col, False, near)
 
 	def quad(self, pts, n, col, part, near=None):
 		"""One flat face through the given corners, facing n."""
