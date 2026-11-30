@@ -14,11 +14,11 @@
   },
   {
    "name": "hands",
-   "verts": 300,
-   "indices": 1332,
+   "verts": 208,
+   "indices": 876,
    "lods": [
-    654,
-    534
+    516,
+    468
    ]
   },
   {
@@ -779,11 +779,11 @@
   },
   {
    "name": "carry_stroller",
-   "verts": 272,
-   "indices": 780,
+   "verts": 262,
+   "indices": 720,
    "lods": [
-    630,
-    630
+    600,
+    600
    ]
   }
  ]

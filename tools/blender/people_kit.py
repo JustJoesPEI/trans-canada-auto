@@ -534,23 +534,23 @@ def build_hands():
 		wr = B['wrist'] / 0.027 * 1.1
 		# t down the arm, half thickness (across, toward the body), half
 		# width (front to back), how far the fingers have curled in.
-		rows = [(0.47, 0.02, 0.025, 0.0), (0.52, 0.021, 0.031, 0.0), (0.56, 0.023, 0.039, 0.0), (0.6, 0.023, 0.041, 0.0),
+		rows = [(0.47, 0.02, 0.025, 0.0), (0.56, 0.023, 0.039, 0.0), (0.6, 0.023, 0.041, 0.0),
 			(0.612, 0.0215, 0.04, 0.002), (0.645, 0.019, 0.037, 0.012), (0.675, 0.016, 0.033, 0.026), (0.692, 0.011, 0.026, 0.038),
 			(0.698, 0.005, 0.016, 0.044)]
 		rings = []
 		for t, ru, rv, curl in rows:
 			c, a, u = arm_frame(s, t)
 			c = c - u * curl * wr
-			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 10, 2.5))
-		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH, crease=(4,))
+			rings.append(ring(c, u, Z, ru * wr, rv * wr, rv * 0.92 * wr, 8, 2.5))
+		piece(mirror_rings(rings, s), SKIN, w, cap1=True, levels=0, smooth=60, pat=P_SMOOTH, crease=(3,))
 		# The thumb: short and thick, along the front of the hand, its tip
 		# toward the fingers.
 		c0, a, u = arm_frame(s, 0.535)
 		d = (a * 0.8 + V((0, 0, -1)) * 0.45 - u * 0.25).normalized()
 		tu = d.cross(u).normalized()
 		start = c0 + V((0, 0, -0.024 * wr)) - u * 0.006
-		trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 8, 2.0) for f, r in
-			((0.0, 0.0125), (0.024, 0.012), (0.044, 0.0105), (0.054, 0.006))]
+		trings = [ring(start + d * f, u, tu, r * wr, r * 0.85 * wr, r * 0.85 * wr, 6, 2.0) for f, r in
+			((0.0, 0.0125), (0.03, 0.0115), (0.054, 0.006))]
 		piece(mirror_rings(trings, s), SKIN, w, cap1=True, levels=0, smooth=70, pat=P_SMOOTH)
 
 
@@ -1606,7 +1606,7 @@ def build_carry(kind):
 		tube([V((-0.24, 1.02, -0.42)), V((0.24, 1.02, -0.42))], 0.016, INK, w, n=6, matte=0.5)
 		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 10, 3.0) for y, dz in ((0.34, 0.0), (0.66, -0.02), (0.68, -0.02))]
 		piece(seat, TOP2, w, cap0=True, levels=0, smooth=40, matte=0.8)
-		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 10, 2.0) for dy in (0.0, 0.18, 0.24)]
+		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 10, 2.0) for dy in (0.0, 0.22)]
 		piece(hood, TOP2, w, cap1=True, levels=0, smooth=50, shade=0.85, matte=0.8)
 
 
