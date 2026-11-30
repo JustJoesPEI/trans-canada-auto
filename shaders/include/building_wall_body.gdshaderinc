@@ -460,9 +460,16 @@ void fragment() {
 					}
 				}
 			} else if (casing || sill || hood) {
-				albedo = (sill || hood) && style < 0.5 ? vec3(0.62, 0.58, 0.5) : trim;
-				rough = 0.6; relief = 0.0; tex_k = 0.0;
-				relief = sill || hood ? 0.5 : 0.3; tex_k = 0.0;
+				// Casings, sills and hoods are five centimetres: past a few
+				// centimetres a pixel they're a broken outline that crawls
+				// round every window, so they fade into the wall first, as
+				// the glazing bars do (bars_seen).
+				float trim_seen = 1.0 - smoothstep(0.04, 0.1, px);
+				vec3 t_col = (sill || hood) && style < 0.5 ? vec3(0.62, 0.58, 0.5) : trim;
+				albedo = mix(albedo, t_col, trim_seen);
+				rough = mix(rough, 0.6, trim_seen);
+				relief = (sill || hood ? 0.5 : 0.3) * trim_seen;
+				tex_k *= 1.0 - trim_seen;
 			}
 			// (No rain streaks under the sills: grime for its own sake,
 			// docs/style.md rule 5.)

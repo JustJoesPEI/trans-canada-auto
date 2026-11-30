@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The Settings page of the menu (TitleMenu): the graphics setting (Low,
 ## Medium or High, picked from three, with what each is for), the
 ## brightness (Graphics.set_brightness), the volume,
-## the frame rate counter, and, once developer mode is on (DevMode), the
+## the frame rate counter, what gives when the computer falls behind
+## (Graphics.prefer_sharp: a softer picture or a lower frame rate), and, once developer mode is on (DevMode), the
 ## switch to turn it off. Every change is saved straight away. Works with a
 ## controller: up and down between rows, left and right on the slider and
 ## the graphics row. Same look as AimSettingsPanel beside it: on the menu's paper card
@@ -17,6 +18,12 @@ const LEVEL_NOTES := [
 	"Everything, as far as it goes. Your fan will let you know.",
 ]
 
+## Under the "when it falls behind" switch: smooth (the default), sharp.
+const SHARP_NOTES := [
+	"Draws the town a little softer to hold the frame rate. Best for chases.",
+	"Keeps the town crisp and drops to 30 frames a second when it has to. Best for sightseeing, which is most of the Island.",
+]
+
 var _levels: Array[Button] = []
 var _level_note: Label
 var _restart_note: Label
@@ -25,6 +32,8 @@ var _volume_value: Label
 var _bright: HSlider
 var _bright_value: Label
 var _fps: Button
+var _sharp: Button
+var _sharp_note: Label
 var _dev_title: Label
 var _dev: Button
 ## The graphics level when the game started: Low's plainer buildings are
@@ -66,6 +75,12 @@ func _ready() -> void:
 	bnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bnote.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(bnote)
+	_sharp = _button(_toggle_sharp)
+	add_child(_sharp)
+	_sharp_note = _label("", 18)
+	_sharp_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sharp_note.custom_minimum_size = Vector2(ROW_WIDTH, 0)
+	add_child(_sharp_note)
 	_fps = _button(_toggle_fps)
 	add_child(_fps)
 	add_child(_heading("Sound"))
@@ -92,6 +107,9 @@ func refresh() -> void:
 		_levels[l].set_pressed_no_signal(l == level)
 	_level_note.text = LEVEL_NOTES[level]
 	_restart_note.visible = (level == 0) != _started_low
+	var sharp := g != null and bool(g.get("prefer_sharp"))
+	_sharp.text = "When it falls behind: %s" % ("keep it sharp" if sharp else "keep it moving")
+	_sharp_note.text = SHARP_NOTES[1 if sharp else 0]
 	_fps.text = "Frame rate counter: %s" % ("on" if g != null and bool(g.call("stats_shown")) else "off")
 	var s := get_tree().root.get_node_or_null("Sound") if is_inside_tree() else null
 	var v := float(s.get("volume")) if s != null else 1.0
@@ -133,6 +151,13 @@ func _apply_level(l: int) -> void:
 	var g := _graphics()
 	if g != null:
 		g.call("set_level", l)
+	refresh()
+
+
+func _toggle_sharp() -> void:
+	var g := _graphics()
+	if g != null:
+		g.call("set_prefer_sharp", not bool(g.get("prefer_sharp")))
 	refresh()
 
 

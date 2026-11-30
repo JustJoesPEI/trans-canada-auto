@@ -201,3 +201,11 @@ take a few seconds, a spot across town about a minute. It restarts itself
 when scripts, shaders, scenes or map_config.json change, and picks up
 map editor edits live. `tools/shot.sh --stop` ends it. Use
 `tools/capture.gd` only for frame-time measurements.
+
+What crawls (sparkle, shimmer, lines breaking into dashes) only shows in
+motion. A shot named `name+flicker:...` (`spot+cast+flicker:` with the
+cast) saves eight frames with the camera turning a third of a pixel each
+time; `python3 tools/flicker.py /tmp/tca-shots/name+flicker` scores it
+and paints where it crawls. Measure on Low as a slow laptop draws it,
+`tools/shot.sh --low --scale=0.6 --no-hud`, before and after anything
+thin or finely patterned, at the same spots.

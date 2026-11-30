@@ -17,7 +17,7 @@ void fragment() {
 	ALBEDO = paint.rgb * to_linear(seam_fade(COLOR.rgb, UV));
 	METALLIC = 0.45;
 	SPECULAR = 0.6;
-	ROUGHNESS = 0.3;
+	ROUGHNESS = shine_filtered(0.3, NORMAL);
 	CLEARCOAT = 1.0;
-	CLEARCOAT_ROUGHNESS = 0.04;
+	CLEARCOAT_ROUGHNESS = shine_filtered(0.04, NORMAL);
 }

@@ -109,6 +109,30 @@ var _stats_prev_ms := 0.0
 var _stats_last_us := 0
 
 const SCALE_MIN := 0.6
+## The player's choice when the card falls behind (Settings): false keeps
+## the frame rate and draws smaller (down to SCALE_MIN), true keeps the
+## picture sharp (no lower than SHARP_SCALE_MIN) and drops to a steady
+## 30 frames a second sooner (half_rate) instead.
+var prefer_sharp := false
+const SHARP_SCALE_MIN := 0.85
+
+
+## The smallest the 3D picture may be drawn, by the player's choice.
+func scale_min() -> float:
+	return SHARP_SCALE_MIN if prefer_sharp else SCALE_MIN
+
+
+func set_prefer_sharp(on: bool) -> void:
+	prefer_sharp = on
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("graphics", "prefer_sharp", on)
+	cfg.save(SAVE_PATH)
+	if on and render_scale < SHARP_SCALE_MIN and auto_res:
+		_set_scale(SHARP_SCALE_MIN)
+	_over = 0.0
+	_under = 0.0
+	_pinned = 0.0
 const SCALE_MAX := 1.0
 var auto_res := not OS.get_cmdline_user_args().has("--no-auto-res")
 ## Current 3D render scale (1 = full resolution).
@@ -219,6 +243,7 @@ func _ready() -> void:
 	_stats.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var saved := ConfigFile.new()
 	_stats.visible = saved.load(SAVE_PATH) == OK and bool(saved.get_value("graphics", "stats", false))
+	prefer_sharp = bool(saved.get_value("graphics", "prefer_sharp", false))
 	layer.add_child(_stats)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var vp := get_viewport()
@@ -405,7 +430,7 @@ func _auto_resolution(delta: float) -> void:
 		_first_fit_time += delta
 		if _first_fit_time >= FIRST_FIT_AFTER:
 			_first_fit = false
-			var fit := clampf(floorf(_scale_for(budget * 0.8) / 0.05 + 0.001) * 0.05, SCALE_MIN, SCALE_MAX) # a step under, not over
+			var fit := clampf(floorf(_scale_for(budget * 0.8) / 0.05 + 0.001) * 0.05, scale_min(), SCALE_MAX) # a step under, not over
 			if absf(fit - render_scale) >= 0.05 - 0.001:
 				_set_scale(fit)
 		return
@@ -413,7 +438,7 @@ func _auto_resolution(delta: float) -> void:
 		return
 	if half_rate:
 		budget = 1000.0 / 30.0
-	if gpu_ms > budget * 0.9 and render_scale > SCALE_MIN:
+	if gpu_ms > budget * 0.9 and render_scale > scale_min() + 0.001:
 		_over += delta
 		_under = 0.0
 		if _over > (DROP_AFTER_LOW if level == Level.LOW else DROP_AFTER):
@@ -478,7 +503,7 @@ func _half_rate_check(delta: float, budget: float) -> bool:
 	if budget > 1000.0 / 45.0:
 		return false # a 30-50 Hz screen: the budget is already that long
 	if not half_rate:
-		if render_scale <= SCALE_MIN + 0.001 and gpu_ms > budget * 0.9 and _busy_quiet > 3.0:
+		if render_scale <= scale_min() + 0.001 and gpu_ms > budget * 0.9 and _busy_quiet > 3.0:
 			_pinned += delta
 		else:
 			_pinned = 0.0
@@ -540,7 +565,7 @@ var _swap_frames := 0
 
 func _set_scale(s: float) -> void:
 	var old := render_scale
-	render_scale = clampf(snappedf(s, 0.05), SCALE_MIN, SCALE_MAX)
+	render_scale = clampf(snappedf(s, 0.05), scale_min(), SCALE_MAX)
 	_scale_changes += 1
 	if level != Level.LOW:
 		# Medium and High (cards with memory of their own, as a rule): straight
@@ -689,12 +714,26 @@ func set_level(new_level: Level) -> void:
 
 
 ## How the town is scaled up when it's drawn below full resolution: AMD FSR,
-## which sharpens, on High and Medium; plainly on Low, since FSR keeps its
-## own full-size buffers (about 20 MB of graphics memory at 1080p), and on
-## the Compatibility renderer, which has no FSR.
+## which follows the edges and sharpens, on High and Medium, and on Low with
+## a card of its own (shares_memory); plainly on Low on a chip that shares
+## the computer's memory, since FSR keeps its own full-size buffers (about
+## 20 MB of graphics memory at 1080p), and on the Compatibility renderer,
+## which has no FSR.
 func _apply_scaling_mode() -> void:
-	var plain := level == Level.LOW or RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var plain := (level == Level.LOW and shares_memory()) or RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if plain else Viewport.SCALING_3D_MODE_FSR
+
+
+## True where the graphics share the computer's memory (integrated chips:
+## the 512 MB laptops Low is built for), or it can't tell. A card with
+## memory of its own (a discrete one) has room for FSR's buffers even on
+## Low, and gets its sharper stretch. `-- --graphics-memory=own` or
+## `=shared` says which, to try either here.
+func shares_memory() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--graphics-memory="):
+			return a.get_slice("=", 1) != "own"
+	return RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
 
 
 ## The project's MSAA (High and Medium), read at start-up.
@@ -716,13 +755,19 @@ func _apply_msaa() -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(q)
 
 
-## Low has no MSAA, so brick, window grids and road paint shimmered: FXAA
-## instead, one cheap pass and next to no memory. Only at full resolution:
-## stretched up, the picture is soft at the edges already, and FXAA on top
-## made the whole town look out of focus.
+## Low has no MSAA, so every edge (poles, cars, people, rooflines) stepped
+## and crawled: SMAA instead, at every scale. FXAA was only on at full
+## resolution, since below it, on a picture already soft from the stretch,
+## it made the whole town look out of focus; SMAA finds the edges and
+## smooths only those, so the lettering stays crisp. It cut the crawl a
+## tenth more at every spot tools/flicker.py measured (on top of the
+## thin-line fixes). Its buffers are full screen size (about 14 MB at
+## 1080p), paid back in the shadow map (_apply_to).
 func _apply_fxaa() -> void:
-	var on := level == Level.LOW and render_scale >= SCALE_MAX - 0.001
-	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
+	var aa := Viewport.SCREEN_SPACE_AA_DISABLED
+	if level == Level.LOW:
+		aa = Viewport.SCREEN_SPACE_AA_SMAA
+	get_viewport().screen_space_aa = aa
 
 
 ## How readily the renderer switches a mesh to a simpler automatic LOD

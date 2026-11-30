@@ -159,7 +159,10 @@ static func prepare() -> void:
 	_crossarm = _utility_pole_mesh(mats, false)
 	_wire = BoxMesh.new()
 	_wire.size = Vector3(0.025, 0.025, 1.0)
-	_wire.material = mats.plain(Color(0.06, 0.06, 0.06), 0.7)
+	# Never thinner than a pixel and a half, faded by as much (wire.gdshader).
+	var wire_mat := ShaderMaterial.new()
+	wire_mat.shader = load("res://shaders/wire.gdshader")
+	_wire.material = wire_mat
 	_xwalk_board = QuadMesh.new()
 	_xwalk_board.size = Vector2(XWALK_BOARD_W, XWALK_BOARD_W * 0.25)
 	_xwalk_board.material = _sign_material("res://textures/signs/crosswalk_overhead.png")
