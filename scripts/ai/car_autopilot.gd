@@ -1557,8 +1557,11 @@ func _check_stuck(delta: float) -> void:
 	# (_civil_pedals), and that read as pushing against something, so it
 	# backed up at 15 km/h into whoever was behind (tools/traffic_check.gd
 	# "squeeze"). Nor is rolling back: the throttle is the brake then.
-	var holding := civil != null and civil.holding
-	if holding or car.speed < -0.3:
+	# (Waiting its turn, by what the driver says: held behind something
+	# stopped for no reason, a tow truck working its way round a dead car,
+	# still backs out when it's jammed.)
+	var holding := civil != null and civil.holding and civil.reason in CivilDriving.WAITING
+	if holding or (car.speed < -0.3 and _turning == 0 and civil != null):
 		_stuck = maxf(0.0, _stuck - delta * 2.0)
 		return
 	if (throttle > 0.3 and absf(car.speed) < 0.7 and _turning == 0) or (_turning != 0 and absf(car.speed) < 0.3 and _turn_time > 1.5):
