@@ -7,7 +7,7 @@ extends Node
 ## stopped, so a crash doesn't lose it far.
 ##
 ##   OwnedCars.find(tree)       the one in the game (child of Main's Economy)
-##   adopt(car) -> id           make a car in the town one of yours (bought)
+##   adopt(car, paid) -> id     make a car in the town one of yours (bought)
 ##   car_for(id)                the Car in the town for an owned vehicle
 ##   spawn(id, xform) -> Car    put an owned vehicle in the town (the
 ##                              storage code's "bring it round", say)
@@ -54,8 +54,12 @@ func setup(m: Node, who: Node3D) -> void:
 
 
 ## Makes `car` one of the player's: kept in the save from now on. Its id.
-func adopt(car: Car) -> String:
+## `paid`: what it cost, for what it sells for (UsedLot.sale_value; left
+## out, the dealer's price, which a truck from Surplus hasn't got).
+func adopt(car: Car, paid := -1) -> String:
 	var mods := {"parts": Array(car.parts)} if not car.parts.is_empty() else {}
+	if paid >= 0:
+		mods["paid"] = paid
 	var id: String = _gs().add_vehicle(car.model_id, car.paint, mods)
 	car.garage_id = id
 	_cars[id] = car

@@ -313,8 +313,8 @@ func _work(j: Job, delta: float) -> void:
 	if not is_instance_valid(j.car):
 		_off(j)
 		return
-	if j.car.driver != null:
-		# The player's back in it: tow's off (on the deck already, it's let
+	if j.car.driver != null or (manager.player != null and manager.player.get("vehicle") == j.car):
+		# The player's back in it (either seat): tow's off (on the deck already, it's let
 		# go there, and the deck holds it like any car on it).
 		if j.step >= Step.WINCH:
 			_drop(j)

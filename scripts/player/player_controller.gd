@@ -483,6 +483,11 @@ func enter_vehicle(car: Car, as_passenger := false) -> void:
 	vehicle = car
 	passenger = as_passenger
 	input_enabled = as_passenger
+	# In mid-roll: the roll's over (or the seat would hold its pose).
+	if _roll_t >= 0.0:
+		_roll_t = -1.0
+		model.tuck = 0.0
+		model.transform = Transform3D.IDENTITY
 	crouching = false
 	model.crouch = 0.0
 	_set_capsule(false)

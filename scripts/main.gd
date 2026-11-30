@@ -269,8 +269,12 @@ func _watch_straps(car: Car) -> void:
 func _on_player_out(_by: Node) -> void:
 	if Wanted.level > 0:
 		hud.show_title("You're out", "hands up: the police have you")
-		await get_tree().create_timer(1.2).timeout
-		Wanted.caught()
+		# (Not over the phone or the map: the wait stops with the game.)
+		await get_tree().create_timer(1.2, false).timeout
+		if Wanted.level > 0:
+			Wanted.caught()
+		elif player.body_paint.out:
+			player.body_paint.revive() # they gave up on you in the meantime
 	else:
 		hud.show_title("You're out", "painted: hands up")
 
@@ -471,7 +475,7 @@ func _vehicle_hud(car: Car, delta: float) -> void:
 			_flip_hold = 0.0
 			CarRighting.right(car)
 		else:
-			hud.set_prompt(hud.key_for("flip_car"), "Hold: put it back on its wheels" if _flip_hold <= 0.0 else "Flipping it over...")
+			hud.set_prompt(hud.key_for("flip_car"), "Hold: put it back on its wheels" if _flip_hold <= 0.0 else "Flipping it over\u2026")
 			return
 	else:
 		_flip_hold = 0.0
@@ -665,6 +669,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var as_passenger := car != null and _at_passenger_door(car)
 			if not parked.is_empty() and bool(parked["for_sale"]):
 				car = _buy_parked_car(parked)
+				as_passenger = false # bought: you drive it away
 			elif car == null:
 				car = _take_parked_car()
 			if car != null:
@@ -702,8 +707,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("camera_view") and player.vehicle == null:
 		# On foot: near, far, close in, and round again.
 		camera_rig.set_view_step(camera_rig.view_step() + 1)
-	# A full pause menu arrives with the UI milestone; for now Esc frees the
-	# mouse and a click takes it back.
+	# Esc opens the pause menu (TitleMenu); the mouse is freed here too, and
+	# a click back in the game takes it back.
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -834,11 +839,7 @@ func _buy_parked_car(hit: Dictionary) -> Car:
 	# Yours for keeps: it's where you leave it next time you play.
 	var owned := OwnedCars.find(get_tree())
 	if owned != null:
-		var vid := owned.adopt(car)
-		# What it cost, for what it'll sell for (CustomShop.sale_value).
-		var mods: Dictionary = GameState.vehicle(vid).get("mods", {})
-		mods["paid"] = price
-		GameState.set_vehicle(vid, {"mods": mods})
+		owned.adopt(car, price) # (what it cost: what it'll sell for)
 	return car
 
 
@@ -920,12 +921,19 @@ func _unlock_weapons() -> void:
 	hud.show_title("Every weapon unlocked", "debug key: hold %s for the weapon wheel" % hud.key_for("weapon_wheel"))
 
 
-## Standing nearer the passenger's door than the driver's.
+## Standing nearer the passenger's door than the driver's (and nobody in
+## that seat already: a fare, say).
 func _at_passenger_door(car: Car) -> bool:
-	if not car.drivable or car.tool != null:
+	if not car.drivable or car.tool != null or _seat_taken(car):
 		return false
 	var p := player.global_position
 	return PassengerSeat.door_point(car).distance_to(p) < car.door_point().distance_to(p)
+
+
+## Someone other than the player in the passenger seat.
+func _seat_taken(car: Car) -> bool:
+	var seat := car.get_node_or_null("PassengerSeat") as PassengerSeat
+	return seat != null and is_instance_valid(seat.occupant) and seat.occupant != player
 
 
 ## Driver's seat to passenger seat or back, stopped (not in a working
@@ -936,6 +944,9 @@ func _switch_seat() -> void:
 		return
 	if absf(car.speed) * 3.6 > GET_OUT_SPEED_KMH:
 		hud.show_title("Stop first", "then switch seats")
+		return
+	if not player.passenger and _seat_taken(car):
+		hud.show_title("Seat's taken", "the fare's sitting in it")
 		return
 	player.switch_seat()
 	camera_rig.target = car

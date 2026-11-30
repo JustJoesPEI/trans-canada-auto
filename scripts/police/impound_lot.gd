@@ -66,10 +66,20 @@ func setup(w: WorldBuilder, m: Node, p: PlayerController, h: Node) -> void:
 	global_transform = machine_xform
 
 
+## An owned vehicle's "stored" while it's on the lot (GameState vehicles).
+const STORED := "impound"
+
+
 ## Tow a car in: it's gone from the street and on the lot's list.
 func impound(car: Car) -> void:
-	_gs().impounded.append({"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id,
-		"session": _gs().session, "parts": car.parts})
+	var entry := {"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id,
+		"session": _gs().session, "parts": Array(car.parts)}
+	# One of the player's own (OwnedCars): it's here now, not where it
+	# stalled, so it isn't back on the street next session as well.
+	if car.garage_id != "" and not _gs().vehicle(car.garage_id).is_empty():
+		entry["garage_id"] = car.garage_id
+		_gs().set_vehicle(car.garage_id, {"stored": STORED, "parked": {}}, false)
+	_gs().impounded.append(entry)
 	_gs().save_game()
 	if main != null and main.get("cars") is Array:
 		(main.get("cars") as Array).erase(car)
@@ -134,16 +144,28 @@ func release() -> Car:
 		return null
 	var e: Dictionary = _gs().impounded.pop_front()
 	_gs().save_game()
-	var car := Car.new()
-	car.model_id = str(e["model"]) if CarModels.has_model(str(e["model"])) else "civique"
-	car.paint = Color.html(str(e.get("paint", "#808080")))
-	car.owner_id = str(e.get("owner", ""))
-	car.name = "Released_%s" % car.model_id
-	main.add_child(car)
-	car.global_transform = _release_spot()
-	car.reset_physics_interpolation()
-	if main.get("cars") is Array:
-		(main.get("cars") as Array).append(car)
+	# One of the player's own: back as itself (parts, the custom shop's
+	# work, kept in the save from here on).
+	var gid := str(e.get("garage_id", ""))
+	var owned := OwnedCars.find(get_tree())
+	var car: Car = null
+	if gid != "" and owned != null and not _gs().vehicle(gid).is_empty():
+		car = owned.spawn(gid, _release_spot())
+	if car == null:
+		car = Car.new()
+		car.model_id = str(e["model"]) if CarModels.has_model(str(e["model"])) else "civique"
+		car.paint = Color.html(str(e.get("paint", "#808080")))
+		car.owner_id = str(e.get("owner", ""))
+		var parts: Array[String] = []
+		for part: Variant in e.get("parts", []):
+			parts.append(str(part))
+		car.parts = parts
+		car.name = "Released_%s" % car.model_id
+		main.add_child(car)
+		car.global_transform = _release_spot()
+		car.reset_physics_interpolation()
+		if main.get("cars") is Array:
+			(main.get("cars") as Array).append(car)
 	_title("Released", "Your %s is out front. They've left a parking ticket on it." % CarModels.full_name(car.model_id))
 	return car
 

@@ -361,6 +361,9 @@ func bring_round(vid: String) -> Car:
 	var car := owned.car_for(vid)
 	if car != null and player.get("vehicle") == car:
 		return car
+	if str(v.get("stored", "")) == ImpoundLot.STORED:
+		_say("It's impounded", "The valet doesn't go to the impound lot. Nobody goes to the impound lot on purpose.")
+		return null
 	if int((Engine.get_main_loop() as SceneTree).root.get_node("Wanted").get("level")) > 0:
 		_say("Not now", "No valet will come out while the police are after you.")
 		return null
@@ -634,6 +637,8 @@ func where_text(vid: String) -> String:
 	var stored := str(v.get("stored", ""))
 	if PLACES.has(stored):
 		return "Stored at %s" % str(PLACES[stored]["name"])
+	if stored == ImpoundLot.STORED:
+		return "At the impound lot"
 	var car := economy.owned_cars.car_for(vid)
 	if car != null and player.get("vehicle") == car:
 		return "You're driving it"
