@@ -38,7 +38,7 @@ const BUDGETS := {
 	# Police props (scripts/police/PoliceProps): the OUT vest, paint strips,
 	# the harvester roadblock, the Paint Tank's cannon, the impound machine.
 	"prop": {"no_lods": 0, "calls": 3, "tris": 12000, "rebuild_ms": 0.5},
-	# A person (the player, an officer): one skinned mesh (BodyBuilder),
+	# A person (the player, an officer): one skinned mesh (PeopleKit),
 	# its draw calls and triangles; painted, one more pass over the body.
 	# Measured when it came in: 1 call, 4,746 triangles; painted, 2 and 9,492.
 	"person": {"calls": 2, "tris": 10000, "paint_calls": 1, "paint_tris": 5000},

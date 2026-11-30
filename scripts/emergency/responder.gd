@@ -102,7 +102,6 @@ static func make_model(r: String, i: int) -> HumanoidModel:
 	look["outfit"] = uniform(r)
 	var m := HumanoidModel.new()
 	m.set_appearance(look)
-	m.mesh_cache_key = "responder_%s_%d" % [r, i]
 	m.draw_distance = 160.0
 	return m
 

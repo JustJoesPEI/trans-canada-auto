@@ -139,8 +139,8 @@ height (`PeopleKit.skin`).
 `tools/people_studio.gd` photographs people: the reference pair
 (`--who=man,woman`, `man@smile` for a face), a random crowd
 (`--lineup=SEED --count=N`) and every body in the same clothes
-(`--lineup=bodies`). The old builder (`BodyBuilder`) is left for the
-bronze statues, which have no painted face.
+(`--lineup=bodies`). Statues are kit people too, cast in bronze with no
+face (`set_expression("none")`).
 
 ## Budgets
 

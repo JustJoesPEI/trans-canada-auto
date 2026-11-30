@@ -279,14 +279,13 @@ func setup(m: PedestrianManager, seed_value: int) -> void:
 	_ray.collision_mask = Layers.GROUND
 
 
-## A person of look `i`: the same look always has the same body (one
-## cached mesh per look).
+## A person of look `i`: the same look always has the same body (and the
+## kit shares one mesh among everyone dressed alike).
 static func make_model(i: int) -> HumanoidModel:
 	var r := RandomNumberGenerator.new()
 	r.seed = 90210 + i * 7919
 	var m := HumanoidModel.new()
 	m.set_appearance(HumanoidModel.random_appearance(r))
-	m.mesh_cache_key = "pedestrian_%d" % i
 	m.draw_distance = DRAW_DISTANCE
 	return m
 

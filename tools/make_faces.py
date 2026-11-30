@@ -19,7 +19,7 @@ alpha = the brows, in the hair's colour.
 
 A tile covers the front of the head, 18 cm square: x from -9 to 9 cm,
 y from 1.57 to 1.75 m, projected straight on from the front
-(BodyBuilder._handmade_mesh).
+(PeopleKit, person_kit.gdshader).
 
     python3 tools/make_faces.py
 

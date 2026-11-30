@@ -48,7 +48,6 @@ func setup(look: Dictionary, key: String, tint := Color(1, 0.95, 0.75)) -> void:
 static func make_model(look: Dictionary, key: String) -> HumanoidModel:
 	var m := HumanoidModel.new()
 	m.set_appearance(look)
-	m.mesh_cache_key = key
 	m.draw_distance = 120.0
 	return m
 

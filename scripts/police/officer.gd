@@ -209,20 +209,19 @@ func _ready() -> void:
 	add_child(post)
 
 
-## An officer's body in one of the force's few looks, each built once and
-## shared (by its mesh_cache_key).
+## An officer's body in one of the force's few looks (the kit shares the
+## mesh among them).
 static func make_model(which: String, look: int) -> HumanoidModel:
 	var m := HumanoidModel.new()
 	var look_rng := RandomNumberGenerator.new()
 	look_rng.seed = hash("%s_%d" % [which, look])
 	m.set_appearance(uniform(which, look_rng))
-	m.mesh_cache_key = "officer_%s_%d" % [which, look]
 	return m
 
 
 ## Builds every officer look's body (both forces), one a frame, under
 ## `parent` as the game starts, so the first officers out of a cruiser in a
-## chase don't stop the game while their bodies are built (13-18 ms each).
+## chase don't stop the game while their parts are read from the kit.
 static func warm_looks(parent: Node) -> void:
 	for which: String in ["city", "fip"]:
 		for look in LOOKS:

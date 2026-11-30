@@ -4,7 +4,7 @@ extends RefCounted
 ## shoes), each a kind from the lists below and its colours.
 ##
 ## An outfit is plain data, a Dictionary, so it can be saved, sent over the
-## network or edited in a menu. BodyBuilder makes the clothes part of the
+## network or edited in a menu. PeopleKit makes the clothes part of the
 ## person's single mesh, so whatever they wear they're still one draw call,
 ## nothing pokes through, and the clothes move with the body.
 ##
