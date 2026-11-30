@@ -235,6 +235,7 @@ AI) doing the pass to look for on the tour.
 | Cars: stripes and trim laid with enough points to stay on the paint over every curve (no breaks); the windscreen meets the bonnet | Halfton: the stripe broke over the fender; the windscreen sat up off the bonnet | the studios (close side view) |
 | Models: no triangles where they can't be seen (flat lettering, one-sided hidden sheets, plain hidden surfaces; docs/models.md rule 10) | Joe: "do this for all vehicles and make it a rule when building new" | `style_lint.py` (flat-text, one-sided) |
 | Cars at real size against each other (compare them side-on, one camera, before calling a car done) | "The Civic maybe too small" beside the Bucko and the Halfton: scaled up 5% | the studios (the three side by side) |
+| Cars of one maker and era share one script and one front (the Bucko is the Halfton with a hardtop, `halfton_body.py --bucko`), sized from the real specs (Bronco 104.7 in wheelbase, F-150 short bed 116.8 in) | "The Ford truck we built is far better than the Bucko"; the Bucko "is basically the Ford half-ton with a cab" | the studios (the trucks side by side) |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 

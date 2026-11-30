@@ -28,6 +28,12 @@ from mathutils import Vector, Matrix
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/halfton_body.json'
 PARKED = '--parked' in sys.argv
+# --bucko: the Fjord Bucko, the Bronco of the same years. The same truck
+# from the windscreen forward and through the doors (Joe: "it is basically
+# the Ford half-ton with a cab"); a hardtop instead of the box, a 104.7 in
+# (2.66 m) wheelbase against the F-150 short bed's 116.8 in (2.97 m), so
+# 31 cm shorter, and the XLT two-tone.
+BUCKO = '--bucko' in sys.argv
 LAMPS = []
 
 # Measured off Joe's side-on photo, scaled by the 2.96 m wheelbase.
@@ -39,6 +45,12 @@ ZB_PIL = 0.5 # the door's back edge
 BED0 = 0.64 # the box's front (a narrow gap behind the cab)
 GATE = 0.06 # the tailgate's thickness
 FLOOR = 0.8 # the box's floor
+if BUCKO:
+	RA -= 0.31
+	REAR -= 0.31
+	ZC, ZD = REAR - 0.12, REAR - 0.02 # the hardtop's roof runs back to the tailgate
+	ZW, ZQ = ZB_PIL + 0.1, REAR - 0.22 # the hardtop's long side window
+BW0, BW1 = ZC + 0.035, ZC + 0.105 # the back window (nearly upright)
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
 BLACK = (0.035, 0.035, 0.04, 1.0)
@@ -69,17 +81,21 @@ def lerp(a, b, t):
 
 
 # Half width of the body: square, barely narrower at the nose and tail.
-W = [(FRONT, 0.94), (-2.14, 0.975), (-1.95, 0.985), (2.75, 0.985), (REAR, 0.965)]
+W = [(FRONT, 0.94), (-2.14, 0.975), (-1.95, 0.985), (REAR - 0.13, 0.985), (REAR, 0.965)]
 # The bottom of the body: high, a 4x4's.
-YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (2.4, 0.5), (REAR, 0.58)]
+YB = [(FRONT, 0.62), (-2.1, 0.55), (-1.9, 0.49), (REAR - 0.48, 0.5), (REAR, 0.58)]
 # The shoulder: the bonnet's edge, then the belt along the cab and the box.
 # The top of the side: the fender rising from the nose to the cowl, the
 # cab's belt (high: the door's glass starts at 1.3 m), down to the box's
 # rail behind the cab.
 YS = [(FRONT, 1.19), (-1.4, 1.22), (ZA, 1.24), (ZD, 1.24), (BED0, 1.25), (REAR, 1.25)] # Joe's line: a tall nose, the bonnet near flat, the box's rail level with the door's belt
+if BUCKO:
+	YS = [(FRONT, 1.19), (-1.4, 1.22), (ZA, 1.24), (REAR, 1.24)] # the belt nose to tail
 # The roof: up a fairly upright windscreen, flat, then a short drop to the
 # back glass's foot.
-ROOF = [(ZA, 1.255), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (0.515, 1.8), (0.585, 1.4), (ZD, 1.32)]
+ROOF = [(ZA, 1.255), (ZB, 1.84), (-0.2, 1.865), (0.3, 1.87), (ZC, 1.865), (BW0, 1.8), (BW1, 1.4), (ZD, 1.32)]
+if BUCKO:
+	ROOF.insert(4, (ZC - 0.1, 1.87)) # the hardtop's roof flat to its back
 WT = [(ZA, 0.88), (ZB, 0.88), (ZC, 0.87), (ZD, 0.9)]
 LINE_Y = 0.78
 
@@ -148,11 +164,19 @@ def face_kind(z, seg):
 	"""What the face between point seg and seg + 1 is at z: glass, black,
 	black (the door seal, the windscreen's surround), charcoal (the hardtop and the lower
 	body) or paint."""
+	if BUCKO and seg in (2, 3):
+		return 'charcoal' # the Bucko's lower body, rocker to the chrome strip
 	if cabin(z) == 0.0:
 		return 'paint'
 	if seg == 7: # the side band, from the belt to the top of the glass
 		if ZA + 0.1 < z < ZB_PIL - 0.06:
 			return 'glass' # the door's window
+		if BUCKO:
+			if ZB_PIL - 0.06 <= z <= ZB_PIL + 0.03:
+				return 'black' # the seal where the door meets the hardtop
+			if ZW < z < ZQ:
+				return 'glass' # the hardtop's long side window
+			return 'charcoal' if z > ZB_PIL else 'paint'
 		return 'paint' # the cab's wide back corner
 	if seg in (9, 10, 11) and ZA + 0.01 < z < ZB - 0.04:
 		# The windscreen right down to the bonnet, a thin black surround.
@@ -160,10 +184,10 @@ def face_kind(z, seg):
 			return 'black' # the windscreen's surround, dark (Joe's call)
 		return 'glass'
 	if seg in (8, 9, 10, 11):
-		if 0.515 < z < 0.585:
+		if BW0 < z < BW1:
 			# The back window, nearly upright, in a black surround.
-			return 'black' if seg == 8 or z < 0.525 or z > 0.575 else 'glass'
-		return 'paint'
+			return 'black' if seg == 8 or z < BW0 + 0.01 or z > BW1 - 0.01 else 'glass'
+		return 'charcoal' if BUCKO and z > ZB - 0.04 else 'paint' # the Bucko's hardtop
 	return 'paint'
 
 
@@ -174,7 +198,7 @@ while z < REAR:
 	zs.add(round(z, 4))
 	z += 0.2
 for v in (FRONT, FRONT + 0.025, FRONT + 0.07, FRONT + 0.15, REAR - 0.15, REAR - 0.07, REAR - 0.025, REAR,
-		ZA, ZA + 0.01, ZA + 0.03, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, 0.515, 0.525, 0.575, 0.585,
+		ZA, ZA + 0.01, ZA + 0.03, ZB - 0.075, ZB - 0.04, ZB, ZB_PIL - 0.06, ZB_PIL + 0.03, ZC, BW0, BW0 + 0.01, BW1 - 0.01, BW1,
 		ZD - 0.03, ZD, -0.32, BED0, REAR - GATE):
 	zs.add(round(v, 4))
 for az in (FA, RA):
@@ -227,7 +251,7 @@ for r in range(len(grid) - 1):
 		c, _ = grid[r + 1][j]
 		d, _ = grid[r][j]
 		seg = i if i < half_n - 1 else (np_ - 1 - i)
-		if BED0 < zm < REAR - GATE and 7 <= seg <= 11:
+		if not BUCKO and BED0 < zm < REAR - GATE and 7 <= seg <= 11:
 			continue # the box is open
 		f = bm.faces.new((a, b, c, d))
 		kind = face_kind(zm, seg)
@@ -446,12 +470,17 @@ for s in (-1.0, 1.0):
 	# The mouldings low on the sides: a black band with a chrome line along
 	# its top, between the arches (broken at the door and the box) and
 	# behind the rear one.
-	for z0, z1 in ((FA + ARCH + 0.05, ZA - 0.045), (ZA - 0.015, ZB_PIL - 0.015), (ZB_PIL + 0.015, BED0 - 0.015),
-			(BED0 + 0.02, RA - ARCH - 0.05), (RA + ARCH + 0.05, REAR - 0.12)):
+	for z0, z1 in (() if BUCKO else ((FA + ARCH + 0.05, ZA - 0.045), (ZA - 0.015, ZB_PIL - 0.015), (ZB_PIL + 0.015, BED0 - 0.015),
+			(BED0 + 0.02, RA - ARCH - 0.05), (RA + ARCH + 0.05, REAR - 0.12))):
 		pts = [on_side(lerp(z0, z1, i / 8.0), 0.67, 0.0, s) for i in range(9)]
 		ribbon(pts, 0.02, 0.004, BLACK, 'satin')
 		pts = [on_side(lerp(z0, z1, i / 8.0), 0.692, 0.0, s) for i in range(9)]
 		ribbon(pts, 0.004, 0.006, CHROME, 'chrome')
+	if BUCKO:
+		# The Bucko's chrome strip along the top of the charcoal.
+		for z0, z1 in ((FRONT + 0.04, FA - ARCH - 0.01), (FA + ARCH + 0.01, RA - ARCH - 0.01), (RA + ARCH + 0.01, REAR - 0.04)):
+			pts = [on_side(lerp(z0, z1, i / 12.0), LINE_Y, 0.0, s) for i in range(13)]
+			ribbon(pts, 0.011, 0.004, CHROME, 'chrome')
 	for az in (FA, RA):
 		pts = []
 		ups = []
@@ -469,16 +498,17 @@ for s in (-1.0, 1.0):
 	# The stripe: two light lines nose to tail at the bonnet's height, just
 	# under the fender's top, never up onto the bonnet, stopping short of
 	# the tail lamps.
-	for dy, hh in ((0.0, 0.007),) if PARKED else ((0.0, 0.007), (-0.022, 0.003)): # one line when parked
+	for dy, hh in ((0.0, 0.004),) if BUCKO else ((0.0, 0.007),) if PARKED else ((0.0, 0.007), (-0.022, 0.003)): # one line when parked; the Bucko's red pinstripe
 		pts = []
 		NS = 30 if PARKED else 80 # points along it (dense up close, so it never sinks)
 		for i in range(NS + 1):
 			zz = lerp(FRONT + 0.12, REAR - 0.2, i / float(NS))
 			pts.append(on_side(zz, 1.06 + dy, 0.0, s)) # straight, a hand's width under the top
-		ribbon(pts, hh, 0.004, (0.9, 0.89, 0.86, 1.0), 'lens')
-	# The gap between the cab and the box.
-	pts = [on_side(BED0 - 0.02, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
-	ribbon(pts, 0.006, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
+		ribbon(pts, hh, 0.004, RED if BUCKO else (0.9, 0.89, 0.86, 1.0), 'lens')
+	if not BUCKO:
+		# The gap between the cab and the box.
+		pts = [on_side(BED0 - 0.02, lerp(key(YB, BED0) + 0.03, key(YS, BED0) - 0.01, i / 10.0), 0.0, s) for i in range(11)]
+		ribbon(pts, 0.006, 0.0015, BLACK, 'satin', lambda i: Vector((0, 0, 1)))
 	# The door's gaps, its chrome handle, the big chrome mirror on its arm.
 	for zz in (ZA - 0.03, ZB_PIL):
 		top = key(YS, zz) - 0.015
@@ -549,10 +579,14 @@ for s in (-1.0, 1.0):
 		ribbon(pts3, 0.012, 0.005, BLACK, 'rubber', lambda i: Vector((0, 0, 1)))
 	# The badges: the model's name on the front fender, behind the arch.
 	bc, bn = on_side(FA + ARCH + 0.2, 0.93, 0.0, s)
-	words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
-	# 4X4 on the box's side, behind the rear wheel.
-	dc, dn = on_side(RA + 0.96, 0.95, 0.0, s)
-	words('4X4', dc + dn * 0.002, facing(dn), 0.15, (0.9, 0.89, 0.86, 1.0), 'lens')
+	if BUCKO:
+		words('BUCKO', bc + bn * 0.003, facing(bn), 0.07, CHROME, 'chrome')
+		words('XLT', bc + bn * 0.003 + Vector((0, -0.06, 0)), facing(bn), 0.035, (0.1, 0.1, 0.11, 1.0), 'satin')
+	else:
+		words('HALFTON 150', bc + bn * 0.003, facing(bn), 0.065, CHROME, 'chrome') # under the stripe
+		# 4X4 on the box's side, behind the rear wheel.
+		dc, dn = on_side(RA + 0.96, 0.95, 0.0, s)
+		words('4X4', dc + dn * 0.002, facing(dn), 0.15, (0.9, 0.89, 0.86, 1.0), 'lens')
 	if s < 0:
 		# The fuel filler door, on the driver's side of the box.
 		fc_, fn_ = on_side(RA + 0.72, 0.85, 0.0, s)
@@ -568,45 +602,52 @@ ac2, an2 = on_side(ZA - 0.15, key(YS, ZA - 0.15), 0.0, -1.0)
 block(ac2 + Vector((0.0, 0.42, 0.0)), (0.006, 0.84, 0.006), CHROME, 'chrome', bevel=0.0)
 block((0.62, 0.48, REAR - 0.25), (0.07, 0.07, 0.3), (0.25, 0.25, 0.26, 1.0), 'chrome', bevel=0.02)
 PLATE = [0.6, rb + 0.108] # on the bumper
-# The tailgate: a brushed band across it, a darker band under that with
-# the maker's name, a chrome cap along its top, the handle.
-tg, tn_ = on_back(0.0, 1.0)
-block(tg + tn_ * 0.004, (1.56, 0.12, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.004) # brushed: bright, not a mirror
-block(tg + tn_ * 0.004 + Vector((0, -0.105, 0)), (1.56, 0.075, 0.008), (0.32, 0.04, 0.04, 1.0), 'lens', facing(tn_), 0.004)
-block(tg + tn_ * 0.004 + Vector((0, -0.165, 0)), (1.56, 0.02, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.002)
-words('FJORD', tg + tn_ * 0.01 + Vector((0.5, -0.105, 0)), facing(tn_), 0.06, CHROME, 'chrome')
-block((0, key(YS, REAR) + 0.004, REAR - GATE * 0.5), (1.74, 0.008, GATE + 0.01), CHROME, 'chrome', bevel=0.003)
-hc3, hn3 = on_back(0.0, 1.18)
-block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
-# The third brake lamp on the cab's back, over the window.
-ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.83, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)
-if ok:
-	block(bc3 + bn3 * 0.01, (0.22, 0.04, 0.02), RED, 'lens', facing(bn3), 0.006)
-# Inside the box: the floor with its ribs, the walls, the wheel wells.
-BOX = (0.85, 0.85, 0.85, 1.0)
-zf0, zf1 = BED0 + 0.02, REAR - GATE - 0.005
-def quad(pts, n, col):
-	bm2 = bmesh.new()
-	f = bm2.faces.new([bm2.verts.new(p) for p in pts])
-	f.normal_update()
-	if f.normal.dot(Vector(n)) < 0:
-		f.normal_flip()
-	me2 = bpy.data.meshes.new('box')
-	bm2.to_mesh(me2)
-	bm2.free()
-	o2 = bpy.data.objects.new('box', me2)
-	scene.collection.objects.link(o2)
-	parts.append((o2, 'paint', col))
-xi = key(W, 1.8) - 0.06
-quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, FLOOR, zf1), (-xi, FLOOR, zf1)], (0, 1, 0), (0.7, 0.7, 0.7, 1.0))
-for sx in (-1, 1):
-	quad([(sx * xi, FLOOR, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf1), (sx * xi, FLOOR, zf1)], (-sx, 0, 0), BOX)
-quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, key(YS, BED0) + 0.002, zf0), (-xi, key(YS, BED0) + 0.002, zf0)], (0, 0, 1), BOX)
-quad([(-xi, FLOOR, zf1), (xi, FLOOR, zf1), (xi, key(YS, REAR) + 0.002, zf1), (-xi, key(YS, REAR) + 0.002, zf1)], (0, 0, -1), BOX)
-for k in range(0 if PARKED else 7): # a parked truck's box floor is plain
-	block((-0.6 + k * 0.2, FLOOR + 0.008, (zf0 + zf1) * 0.5), (0.05, 0.016, zf1 - zf0 - 0.02), (0.8, 0.8, 0.8, 1.0), 'paint', bevel=0.004)
-for sx in (-1, 1):
-	block((sx * (xi - 0.14), FLOOR + 0.13, RA), (0.28, 0.26, 0.9), BOX, 'paint', bevel=0.0 if PARKED else 0.05)
+if BUCKO:
+	# The Bucko's tailgate under its back window: the maker's name, the handle.
+	tg, tn_ = on_back(0.0, 1.0)
+	words('FJORD', tg + tn_ * 0.006, facing(tn_), 0.07, CHROME, 'chrome')
+	hc3, hn3 = on_back(0.0, 1.16)
+	block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
+else:
+	# The tailgate: a brushed band across it, a darker band under that with
+	# the maker's name, a chrome cap along its top, the handle.
+	tg, tn_ = on_back(0.0, 1.0)
+	block(tg + tn_ * 0.004, (1.56, 0.12, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.004) # brushed: bright, not a mirror
+	block(tg + tn_ * 0.004 + Vector((0, -0.105, 0)), (1.56, 0.075, 0.008), (0.32, 0.04, 0.04, 1.0), 'lens', facing(tn_), 0.004)
+	block(tg + tn_ * 0.004 + Vector((0, -0.165, 0)), (1.56, 0.02, 0.008), (0.8, 0.8, 0.79, 1.0), 'lens', facing(tn_), 0.002)
+	words('FJORD', tg + tn_ * 0.01 + Vector((0.5, -0.105, 0)), facing(tn_), 0.06, CHROME, 'chrome')
+	block((0, key(YS, REAR) + 0.004, REAR - GATE * 0.5), (1.74, 0.008, GATE + 0.01), CHROME, 'chrome', bevel=0.003)
+	hc3, hn3 = on_back(0.0, 1.18)
+	block(hc3 + hn3 * 0.008, (0.16, 0.04, 0.02), CHROME, 'chrome', facing(hn3), 0.008)
+	# The third brake lamp on the cab's back, over the window.
+	ok, bc3, bn3, _ = body.ray_cast(Vector((0.0, 1.83, BED0 + 0.5)), Vector((0, 0, -1)), distance=1.0)
+	if ok:
+		block(bc3 + bn3 * 0.01, (0.22, 0.04, 0.02), RED, 'lens', facing(bn3), 0.006)
+	# Inside the box: the floor with its ribs, the walls, the wheel wells.
+	BOX = (0.85, 0.85, 0.85, 1.0)
+	zf0, zf1 = BED0 + 0.02, REAR - GATE - 0.005
+	def quad(pts, n, col):
+		bm2 = bmesh.new()
+		f = bm2.faces.new([bm2.verts.new(p) for p in pts])
+		f.normal_update()
+		if f.normal.dot(Vector(n)) < 0:
+			f.normal_flip()
+		me2 = bpy.data.meshes.new('box')
+		bm2.to_mesh(me2)
+		bm2.free()
+		o2 = bpy.data.objects.new('box', me2)
+		scene.collection.objects.link(o2)
+		parts.append((o2, 'paint', col))
+	xi = key(W, 1.8) - 0.06
+	quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, FLOOR, zf1), (-xi, FLOOR, zf1)], (0, 1, 0), (0.7, 0.7, 0.7, 1.0))
+	for sx in (-1, 1):
+		quad([(sx * xi, FLOOR, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf0), (sx * xi, key(YS, 1.8) + 0.002, zf1), (sx * xi, FLOOR, zf1)], (-sx, 0, 0), BOX)
+	quad([(-xi, FLOOR, zf0), (xi, FLOOR, zf0), (xi, key(YS, BED0) + 0.002, zf0), (-xi, key(YS, BED0) + 0.002, zf0)], (0, 0, 1), BOX)
+	quad([(-xi, FLOOR, zf1), (xi, FLOOR, zf1), (xi, key(YS, REAR) + 0.002, zf1), (-xi, key(YS, REAR) + 0.002, zf1)], (0, 0, -1), BOX)
+	for k in range(0 if PARKED else 7): # a parked truck's box floor is plain
+		block((-0.6 + k * 0.2, FLOOR + 0.008, (zf0 + zf1) * 0.5), (0.05, 0.016, zf1 - zf0 - 0.02), (0.8, 0.8, 0.8, 1.0), 'paint', bevel=0.004)
+	for sx in (-1, 1):
+		block((sx * (xi - 0.14), FLOOR + 0.13, RA), (0.28, 0.26, 0.9), BOX, 'paint', bevel=0.0 if PARKED else 0.05)
 # The wheel wells: black liners, a touch bigger than the openings.
 for az in (FA, RA):
 	for s in (-1.0, 1.0):
@@ -708,4 +749,4 @@ out["lamps"] = LAMPS
 for key_, places in (("verts", 4), ("normals", 3), ("colors", 3)):
 	out[key_] = [round(v, places) for v in out[key_]]
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
-print('halfton: %d triangles, %d of them near-only' % (len(out["indices"]) // 3, sum(out["near"])))
+print(('bucko' if BUCKO else 'halfton') + ': %d triangles, %d of them near-only' % (len(out["indices"]) // 3, sum(out["near"])))
