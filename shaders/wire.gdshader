@@ -15,13 +15,29 @@ uniform float max_grow = 12.0;
 
 varying float cover;
 
+vec2 to_px(vec4 clip, vec2 size) {
+	return clip.xy / clip.w * 0.5 * size;
+}
+
 void vertex() {
 	cover = 1.0;
-	float depth = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
-	if (depth > 0.01) {
-		// Metres a pixel spans at this depth.
-		float m_per_px = 2.0 * depth / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-		float need = min_px * m_per_px / thickness;
+	// The wire's thickness on screen, in pixels: its two sides projected,
+	// measured square to the way the wire runs on screen.
+	mat4 mvp = PROJECTION_MATRIX * MODELVIEW_MATRIX;
+	vec4 c = mvp * vec4(VERTEX, 1.0);
+	vec4 cx = mvp * vec4(VERTEX + vec3(thickness, 0.0, 0.0), 1.0);
+	vec4 cy = mvp * vec4(VERTEX + vec3(0.0, thickness, 0.0), 1.0);
+	vec4 cz = mvp * vec4(VERTEX + vec3(0.0, 0.0, 0.1), 1.0);
+	if (c.w > 0.01 && cx.w > 0.01 && cy.w > 0.01 && cz.w > 0.01) {
+		vec2 h = to_px(c, VIEWPORT_SIZE);
+		vec2 run = to_px(cz, VIEWPORT_SIZE) - h;
+		vec2 ax = to_px(cx, VIEWPORT_SIZE) - h;
+		vec2 ay = to_px(cy, VIEWPORT_SIZE) - h;
+		float rl = length(run);
+		float px = rl > 1e-4
+			? max(abs(ax.x * run.y - ax.y * run.x), abs(ay.x * run.y - ay.y * run.x)) / rl
+			: max(length(ax), length(ay));
+		float need = min_px / max(px, 1e-4);
 		if (need > 1.0) {
 			VERTEX.xy *= min(need, max_grow);
 			cover = 1.0 / need;

@@ -26,7 +26,7 @@ from PIL import Image
 
 
 def measure(stem):
-    paths = sorted(glob.glob(stem + "_f*.png"), key=lambda p: int(p.rsplit("_f", 1)[1][:-4]))
+    paths = sorted(glob.glob(stem + "_f[0-9]*.png"), key=lambda p: int(p.rsplit("_f", 1)[1][:-4]))
     if len(paths) < 3:
         sys.exit("flicker.py: need at least 3 frames %s_f*.png" % stem)
     frames = [np.asarray(Image.open(p).convert("RGB"), dtype=np.float32) for p in paths]

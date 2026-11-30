@@ -14,6 +14,11 @@ a `low/` folder beside its original, with the original's import settings
 (VRAM-compressed, mipmapped), and is redrawn from it: run this again after
 remaking an original (tools/make_clothing_prints.py,
 tools/make_uniform_prints.py).
+
+Commit each copy's .import with it (`git add -f`: .gitignore leaves out
+every .import). Without it the build imports the copy with Godot's
+defaults, uncompressed and with no mipmaps: until Nov 2026 the clothing
+prints were 5 MB on Low instead of under 2, and the plaid shimmered.
 """
 import os
 

@@ -714,26 +714,15 @@ func set_level(new_level: Level) -> void:
 
 
 ## How the town is scaled up when it's drawn below full resolution: AMD FSR,
-## which follows the edges and sharpens, on High and Medium, and on Low with
-## a card of its own (shares_memory); plainly on Low on a chip that shares
-## the computer's memory, since FSR keeps its own full-size buffers (about
-## 20 MB of graphics memory at 1080p), and on the Compatibility renderer,
-## which has no FSR.
+## which sharpens, on High and Medium; plainly on Low, since FSR keeps its
+## own full-size buffers (about 20 MB of graphics memory at 1080p), and on
+## the Compatibility renderer, which has no FSR. FSR on Low, even on a card
+## with memory to spare, was tried (Nov 2026) and crawled more, not less,
+## by tools/flicker.py: the big lot 0.49 plain with SMAA, 0.83 with FSR
+## sharpening as on High, 0.60 with no sharpening at all.
 func _apply_scaling_mode() -> void:
-	var plain := (level == Level.LOW and shares_memory()) or RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var plain := level == Level.LOW or RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if plain else Viewport.SCALING_3D_MODE_FSR
-
-
-## True where the graphics share the computer's memory (integrated chips:
-## the 512 MB laptops Low is built for), or it can't tell. A card with
-## memory of its own (a discrete one) has room for FSR's buffers even on
-## Low, and gets its sharper stretch. `-- --graphics-memory=own` or
-## `=shared` says which, to try either here.
-func shares_memory() -> bool:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--graphics-memory="):
-			return a.get_slice("=", 1) != "own"
-	return RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
 
 
 ## The project's MSAA (High and Medium), read at start-up.
@@ -761,8 +750,9 @@ func _apply_msaa() -> void:
 ## it made the whole town look out of focus; SMAA finds the edges and
 ## smooths only those, so the lettering stays crisp. It cut the crawl a
 ## tenth more at every spot tools/flicker.py measured (on top of the
-## thin-line fixes). Its buffers are full screen size (about 14 MB at
-## 1080p), paid back in the shadow map (_apply_to).
+## thin-line fixes). Its buffers are full screen size: about 14 MB at
+## 1080p, which Joe judged fair (Nov 2026; Low peaks about 250 MB of its
+## 320 MB budget).
 func _apply_fxaa() -> void:
 	var aa := Viewport.SCREEN_SPACE_AA_DISABLED
 	if level == Level.LOW:
