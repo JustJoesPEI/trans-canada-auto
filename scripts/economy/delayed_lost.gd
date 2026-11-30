@@ -537,7 +537,7 @@ func _on_job_ended(job: Dictionary, cancelled: bool) -> void:
 		var take_off := mini(RETURN_FEE, int(gs.get("money")))
 		gs.call("add_money", -take_off)
 		if economy.hud != null and economy.hud.has_method("show_title"):
-			economy.hud.call("show_title", "Truck towed back to the yard", "%s: -%s" % [COMPANY, CarModels.dollars(RETURN_FEE)])
+			economy.hud.call("show_title", "Truck towed back to the yard", "%s: -%s" % [COMPANY, CarModels.dollars(take_off)])
 
 
 # --- tows --------------------------------------------------------------------------------------
@@ -730,7 +730,8 @@ func freight_job(s: Dictionary, at: Vector3, self_load: bool) -> Dictionary:
 				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j) and loads_on(j, true) >= int(j["data"]["count"])},
 			{"name": "Deliver to %s" % s["name"], "address": str(s["name"]), "at": at, "radius": 25.0, "wait": 1.5,
 				"hint": "Pull up with the trailer; their forklift takes the loads off",
-				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j),
+				# (Something still on it: an empty trailer isn't a delivery.)
+				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j) and loads_on(j) > 0,
 				"on_reach": func(_s: Dictionary, j: Dictionary) -> void:
 					j["data"]["delivered"] = loads_on(j)
 					for l: Node3D in _job_loads(j):
@@ -836,5 +837,5 @@ func _sell(model: String, price: int) -> String:
 	car.owner_id = str(economy.main.get("LOCAL_PLAYER_ID")) if economy.main != null and economy.main.get("LOCAL_PLAYER_ID") != null else "local"
 	var owned := economy.owned_cars
 	if owned != null:
-		owned.adopt(car)
+		owned.adopt(car, price)
 	return "Sold! It's in bay %d. Keys are in it. Probably." % (bay + 1)

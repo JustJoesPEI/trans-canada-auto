@@ -26,8 +26,8 @@ extends Node
 ##   gps       the GPS help: "route", "directions" or "address" (Gps modes;
 ##             less help pays more: GPS_PAY)
 ##   needs     Callable(player) -> String: "" if the player can do it now,
-##             else why not ("You need a tow truck"); checked at start and
-##             at each stop (optional)
+##             else why not ("You need a tow truck"); checked at the start
+##             (a stop's own `check` holds it there after; optional)
 ##   condition Callable(job) -> float 0..1 (the pay's condition factor;
 ##             optional)
 ##   cargo     what's carried, named on the job panel ("Food"; optional)
@@ -166,6 +166,10 @@ func cancel() -> void:
 	if active.is_empty():
 		return
 	var job := active
+	# A stop's "hold still" bar goes with it (nothing else would end it now).
+	_still = 0.0
+	if _card != null:
+		_card.end_progress("stop%d" % index)
 	active = {}
 	_clear_gps(job)
 	var cb: Variant = job.get("on_cancel")

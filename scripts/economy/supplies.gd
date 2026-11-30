@@ -160,7 +160,7 @@ func make_job(near: Vector3, stores_n := 0, drops_n := 0) -> Dictionary:
 		"needs": needs,
 		"condition": condition,
 		"stops": stops,
-		"data": {"stores": route, "drops": drops, "loads": loads, "spawned": {}},
+		"data": {"stores": route, "drops": drops, "loads": loads, "stocked": {}},
 	}
 
 
@@ -361,9 +361,9 @@ func _on_ended(job: Dictionary) -> void:
 ## Sets out a store's order on its loading spot.
 func spawn_order(job: Dictionary, store: int) -> void:
 	var data: Dictionary = job["data"]
-	if (data["spawned"] as Dictionary).has(store):
+	if (data["stocked"] as Dictionary).has(store):
 		return
-	data["spawned"][store] = true
+	data["stocked"][store] = true
 	var s: Dictionary = data["stores"][store]
 	var row := Vector2.from_angle(deg_to_rad(float(s["row"])))
 	var mine: Array = (data["loads"] as Array).filter(func(l: Dictionary) -> bool: return int(l["store"]) == store)

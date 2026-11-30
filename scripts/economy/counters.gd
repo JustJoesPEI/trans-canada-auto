@@ -21,6 +21,8 @@ extends Node
 ##     items     Callable() -> Array of items, built each time the card
 ##               opens or after a purchase, so it can show what's left
 ##     prompt    the prompt's text (default title)
+##     when      Callable() -> bool, open only while true (optional: a
+##               mission that has the player busy)
 ##   remove(id)
 ##   open_card(id)                 open a counter's card from code
 ##
@@ -137,6 +139,9 @@ func _look(p: Vector3, in_car: Variant) -> void:
 		var s: Dictionary = _counters[id]
 		if (in_car != null and not bool(s["in_car"])) or (in_car == null and not bool(s["on_foot"])):
 			continue
+		var when: Variant = s.get("when")
+		if when is Callable and (when as Callable).is_valid() and not bool((when as Callable).call()):
+			continue # not open just now
 		var d := p.distance_to(s["at"])
 		if d < float(s["reach"]) and d < best:
 			best = d

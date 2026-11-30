@@ -117,7 +117,9 @@ func setup(e: Economy) -> void:
 	_place_board()
 	economy.counters.add({"id": COUNTER_ID, "title": GarageLines.CARD_TITLE, "subtitle": GarageLines.CARD_SUB,
 		"at": tenner.global_position, "reach": 6.0, "on_foot": true, "in_car": true, "kind": "mission",
-		"map_name": "The Garage", "prompt": "Talk to Tenner", "items": _items})
+		"map_name": "The Garage", "prompt": "Talk to Tenner", "items": _items,
+		# Not mid-test: his card's in reach of the aisle you're driving.
+		"when": func() -> bool: return state == State.IDLE})
 	var mm := Minimap.find(get_tree())
 	if mm != null:
 		mm.set_marker(MINIMAP_ID, "mission", tenner.global_position)
@@ -650,7 +652,7 @@ func _end(why: String) -> void:
 		var fine := mini(GarageLines.TICKET_FINE, int(gs.get("money")))
 		if fine > 0:
 			gs.call("add_money", -fine)
-		money = "Parking ticket: -%s" % CarModels.dollars(GarageLines.TICKET_FINE)
+		money = "Parking ticket: -%s" % CarModels.dollars(fine)
 		_kinbook("garage_ticket")
 	var rows: Array = []
 	for it: Array in GarageLines.LIST:

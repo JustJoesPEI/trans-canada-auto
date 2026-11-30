@@ -75,7 +75,7 @@ var _scan := 0.0
 var _pending: Array = []
 var _hits: Array[float] = []
 var _stalled := {} # Car -> seconds left stalled
-var _hosed := {} # Car -> true (done once)
+var _hosed := {} # Car -> true: an engine's on it
 var _messes: Array = [] # {at, since}
 var _ambient_t := 0.0
 var _posted_struck := -INF
@@ -213,6 +213,14 @@ func _count(kind: String, job := "") -> int:
 	return n
 
 
+## An engine's still answering the call for car `c`.
+func _engine_on(c: Car) -> bool:
+	for u: EmergencyUnit in units:
+		if is_instance_valid(u) and u.target_car == c:
+			return true
+	return false
+
+
 func _brigade_near(at: Vector3) -> bool:
 	for u: EmergencyUnit in units:
 		if u.kind == "iwwb" and u.busy_at(at, 45.0):
@@ -293,8 +301,17 @@ func _watch_cars(dt: float) -> void:
 		return
 	var pp := player_point()
 	var pv: Variant = player.get("vehicle") if player != null else null
+	# Going again once it's running (it can stall again), gone, or the
+	# engine sent for it gave up.
+	for c: Variant in _hosed.keys():
+		if not is_instance_valid(c) or not (c as Car).stalled or not _engine_on(c as Car):
+			_hosed.erase(c)
+	for c: Variant in _stalled.keys():
+		if not is_instance_valid(c):
+			_stalled.erase(c)
 	for c: Car in Car.all:
 		if not is_instance_valid(c) or c.owner_id != "local" or not c.stalled or c.driver != null or c == pv or _hosed.has(c):
+			_stalled.erase(c) # (from the start again when it's next left)
 			continue
 		var d := c.global_position.distance_to(pp)
 		if d < 12.0 or d > 160.0:

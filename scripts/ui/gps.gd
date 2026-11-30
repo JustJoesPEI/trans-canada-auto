@@ -102,6 +102,8 @@ func set_waypoint(at: Vector3, name := "", help := "route") -> void:
 	place = name
 	if has_meta("job"):
 		remove_meta("job") # yours now, not a job's (Jobs sets it again after)
+	if has_meta("story"):
+		remove_meta("story") # nor the story's (Story sets it again after)
 	mode = help if help in ["route", "directions", "address"] else "route"
 	_gen += 1
 	_reroute()
@@ -123,6 +125,8 @@ func shows_pin() -> bool:
 func clear() -> void:
 	if has_meta("job"):
 		remove_meta("job")
+	if has_meta("story"):
+		remove_meta("story")
 	_gen += 1
 	if not active:
 		return

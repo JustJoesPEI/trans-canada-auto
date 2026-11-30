@@ -200,6 +200,9 @@ func _talk() -> void:
 			st["stage"] = "on"
 			st["count"] = 0
 			st["level"] = 0
+			# A shift already going counts from here, not from before.
+			var sd := _spuddash()
+			st["base"] = sd.streak if sd != null else 0
 			_save()
 			_say_todo(m)
 		"on":
@@ -251,7 +254,11 @@ func _progress(m: Dictionary, done: bool) -> void:
 		beat.show_beat({"style": "story", "company": str(m["title"]), "head": StoryLines.GO_SEE % str(g.get("name", "")),
 			"quote": str(m.get("done_line", "")), "stamp": "Done", "secs": 5.0})
 	var gps := Gps.find(get_tree())
-	if gps != null and _giver_at != Vector3.INF:
+	# Not over a job's waypoint (a chase job in Federal Overreach, say): the
+	# card says who to go and see.
+	var jobs := Jobs.find(get_tree())
+	var job_on := jobs != null and not jobs.active.is_empty()
+	if gps != null and _giver_at != Vector3.INF and not job_on:
 		gps.set_waypoint(_giver_at, str(g.get("name", "")), "route")
 		gps.set_meta("story", true)
 
@@ -280,7 +287,13 @@ func _on_job_finished(job: Dictionary, _pay: int) -> void:
 				# SpudDash has counted the run into its shift already (its
 				# on_finish runs before Jobs.finished).
 				var sd := _spuddash()
-				var n := sd.streak if sd != null else int(st["count"]) + 1
+				var n := int(st["count"]) + 1
+				if sd != null:
+					# The runs since it was taken on (a new shift starts
+					# from nothing).
+					if sd.streak <= int(st.get("base", 0)):
+						st["base"] = 0
+					n = sd.streak - int(st.get("base", 0))
 				st["count"] = n
 				_progress(m, n >= int(goal.get("count", 1)))
 
