@@ -666,7 +666,11 @@ func drive_modes() -> Array[String]:
 	var t: Dictionary = spec.get("transfer", {})
 	if t.is_empty() or shape.has("axles"):
 		return []
-	return ["2H", "4H", "4L"] if bool(t.get("part_time", false)) else ["4A", "4L"]
+	# Not a ternary: one of two literals comes back untyped, and
+	# `var modes := drive_modes()` then fails (the wheel showed <NULL>).
+	if bool(t.get("part_time", false)):
+		return ["2H", "4H", "4L"]
+	return ["4A", "4L"]
 
 
 ## The mode the next press goes to: round the list, past 4L while moving.
