@@ -9,7 +9,8 @@ extends SceneTree
 ## display (the display shows a number and a record's kept), a run from
 ## its start through each gate to its finish (it starts, ticks each gate,
 ## finishes, keeps a best and a ghost), the practice loop for two laps (it
-## goes straight on into the next lap), and off the Queen Parkade's roof
+## goes straight on into the next lap, the GPS showing the course past
+## each checkpoint), and off the Queen Parkade's roof
 ## jump (it counts). "ACTIVITIES" lines; exits 1 on any failure.
 ##
 ## --only=places  just the places, no driving.
@@ -186,6 +187,11 @@ func _run() -> void:
 				await _load_streets(g, 80.0)
 				for i in 30:
 					await physics_frame
+				# The GPS shows the course on past the checkpoint, so you
+				# know which way it turns before you get there.
+				var gps := Gps.find(self)
+				if lap == 1 and gps != null:
+					_check(gps.active and gps.beyond.size() > 1, "  gate %d: the GPS shows the way on past it (%d points, next: %s)" % [gi, gps.beyond.size(), Gps.turn_text(gps.next_turn) if not gps.next_turn.is_empty() else "-"])
 				_place(car, g - dir * 6.0, dir)
 				car.linear_velocity = Vector3(dir.x, 0, dir.y) * 12.0
 				for i in 60:
