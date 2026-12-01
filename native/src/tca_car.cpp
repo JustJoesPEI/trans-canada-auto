@@ -313,7 +313,10 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	const double engine_rpm = wheel_rpm * ratio;
 	double shift_timer = std::max(0.0, double(car->get(N.shift_timer)) - delta);
 	if (gear > 0 && shift_timer <= 0.0) {
-		if (engine_rpm > redline * 0.94 && gear < int64_t(sp.ratios.size())) {
+		// Up near the redline, or (pushing on) as soon as the next gear pulls as hard (car.gd).
+		const double next_rpm = wheel_rpm * (gear < int64_t(sp.ratios.size()) ? sp.ratios[gear] * sp.final_ratio : 0.0);
+		if (gear < int64_t(sp.ratios.size()) && (engine_rpm > redline * 0.94 || (throttle_in > 0.5 && next_rpm > redline * 0.5
+				&& torque_at(next_rpm) * sp.ratios[gear] >= torque_at(engine_rpm) * sp.ratios[gear - 1]))) {
 			gear += 1;
 			shift_timer = sp.shift_time;
 		} else if (gear > 1 && engine_rpm < redline * 0.45 * (throttle_in > 0.5 ? 1.0 : 0.8)) {

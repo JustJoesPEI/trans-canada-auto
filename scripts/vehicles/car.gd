@@ -2010,10 +2010,14 @@ func _drive_force(delta: float) -> float:
 	var ratio := (float(box["reverse"]) if gear < 0 else float(ratios[gear - 1])) * final
 	var wheel_rpm := absf(speed) / wheel_radius * 60.0 / TAU
 	var engine_rpm := wheel_rpm * ratio
-	# Automatic shifts: up near the redline, down when the revs fall away.
+	# Automatic shifts: up near the redline, or (pushing on) as soon as the
+	# next gear pulls as hard, so a car whose air drag holds it below the
+	# redline still finds top gear; down when the revs fall away.
 	_shift_timer = maxf(0.0, _shift_timer - delta)
 	if gear > 0 and _shift_timer <= 0.0:
-		if engine_rpm > redline * 0.94 and gear < ratios.size():
+		var next_rpm := wheel_rpm * (float(ratios[gear]) * final if gear < ratios.size() else 0.0)
+		if gear < ratios.size() and (engine_rpm > redline * 0.94 or (_throttle > 0.5 and next_rpm > redline * 0.5
+				and _torque_at(next_rpm) * float(ratios[gear]) >= _torque_at(engine_rpm) * float(ratios[gear - 1]))):
 			gear += 1
 			_shift_timer = float(box["shift_time"])
 		elif gear > 1 and engine_rpm < redline * 0.45 * (1.0 if _throttle > 0.5 else 0.8):

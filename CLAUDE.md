@@ -128,6 +128,22 @@ back of the sidewalk, or a roadway's edge) onto the collision and counts
 where a wheel coming off the grass meets a wall instead of a slope
 (`RoadMesher._apron`, the grass sloping up to the street).
 
+## Real cars
+
+Every car drives like the real car it's based on (Joe: "they should be
+real"): its `"real"` entry in `CarModels` names the car, year and trim with
+its real power, torque, weight, drag, tyre, 0-100 and top speed, and its
+`"drive"` is worked out from that the same way for every car (the rules at
+the top of `car_models.gd`). The speedometer tells the truth
+(`main.gd` `SPEEDO_SCALE` 1.0). After changing a car's drive or the engine
+and gearbox code, run
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/car_specs.gd -- --drive
+
+which checks the numbers against the real car and drives each one for its
+0-100 and top speed against the published ones (CI runs it without
+`--drive`).
+
 ## Traffic and car sounds
 
 After changing traffic, `tools/traffic_watch.gd` runs a minute of

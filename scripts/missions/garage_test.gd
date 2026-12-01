@@ -451,7 +451,7 @@ func _check_moves(delta: float) -> void:
 	var dyaw := c.yaw_rate * delta
 	_yaw += dyaw
 	var spd := c.speed ## m/s, + forward
-	var kmh := absf(spd) * 3.6 * 0.8 ## what the dial says (main.gd SPEEDO_SCALE)
+	var kmh := absf(spd) * 3.6 * 1.0 ## what the dial says (main.gd SPEEDO_SCALE)
 	# Burnout: foot down, barely moving, tyres spinning (or the brake held
 	# against the throttle, which is how a car without the power does it).
 	var spinning := c.throttle_input() > 0.6 and kmh < 25.0 and c.skid > 0.45
