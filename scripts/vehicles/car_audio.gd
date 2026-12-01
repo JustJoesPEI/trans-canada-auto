@@ -31,6 +31,12 @@ const ENGINE_DB := 0.0
 const ROAD_DB := -9.0
 const WIND_DB := -13.0
 const SQUEAL_DB := -13.0
+## The squeal's hint: from this `skid` (about nine tenths of the grip) up to
+## this share of it by the tyre's peak (Car.SLIDE_AT_PEAK), then the rest by
+## SQUEAL_FULL (a proper slide).
+const SQUEAL_FROM := 0.1
+const SQUEAL_HINT := 0.22
+const SQUEAL_FULL := 0.65
 const OFFROAD_DB := -8.0
 const MUD_DB := -6.0
 const KNOCK_DB := -1.0
@@ -322,7 +328,16 @@ func _pop_burst(count: int) -> void:
 func _update_motion(delta: float) -> void:
 	var v := car.linear_velocity.length()
 	var on_road := car.wheels_down > 0
-	_skid = lerpf(_skid, car.skid if on_road else 0.0, 1.0 - exp(-delta / 0.07))
+	# How hard the tyres are sliding, each by the weight on it (as the
+	# rumble has it, DriveRumble): a tyre the body's rolled the weight off
+	# slides early in a hard corner without doing much, and isn't the one
+	# you hear.
+	var slid := 0.0
+	if on_road:
+		for i in car._n:
+			if car._hits[i] != null and not car._is_leg[i]:
+				slid = maxf(slid, car._slide[i] * clampf(car._loads[i] / maxf(car._static_load[i], 1.0), 0.0, 1.3))
+	_skid = lerpf(_skid, minf(slid, 1.0), 1.0 - exp(-delta / 0.07))
 	var sp := clampf(v / 30.0, 0.0, 1.0) if on_road else 0.0
 	# Off the pavement the road's hum gives way to grass swishing and
 	# lumps knocking, and in mud to squelching, louder the more the wheels
@@ -347,19 +362,24 @@ func _update_motion(delta: float) -> void:
 	var ws := clampf(v / 45.0, 0.0, 1.4)
 	# (from the seat the glass keeps most of the wind out)
 	_drive_loop(_wind, ws * ws * (1.0 - 0.6 * _inside), 0.8 + 0.4 * ws, WIND_DB)
-	# The squeal: nothing for the tyres just working at their limit (any
-	# brisk corner in town), a soft hiss of a squeal as they start to let go,
-	# and loud only for a real slide: a locked wheel, a spin, a drift. It
-	# builds over a moment and fades quicker, so a twitch of slip on a bump
-	# or a lane change doesn't chirp. Pitched a little low: the clip's
-	# whistle is piercing at its own pitch.
+	# The squeal tells you the limit before your eyes do (docs/feel.md, "What
+	# tells you"): nothing for a brisk corner in town, a soft hiss coming in
+	# from about nine tenths of the grip and up to SQUEAL_HINT by the tyre's
+	# peak (Car.SLIDE_AT_PEAK), so you hear it coming; then past the peak,
+	# where the grip falls away, the real squeal, loud for a proper slide: a
+	# locked wheel, a spin, a drift. It builds over a moment and fades
+	# quicker, so a twitch of slip on a bump or a lane change doesn't chirp.
+	# Pitched a little low (the clip's whistle is piercing at its own pitch),
+	# and up a touch past the peak.
 	#
 	# Slow, it's a scrub, not a squeal (a car crawling round a corner on
 	# full lock); a wheel spinning on the spot still screams.
-	var sk := clampf((_skid - 0.25) / 0.75, 0.0, 1.0)
-	sk = sk * sk * maxf(smoothstep(3.0, 14.0, v), clampf(spin / 10.0, 0.0, 1.0))
+	var peak := Car.SLIDE_AT_PEAK
+	var sk := SQUEAL_HINT * smoothstep(SQUEAL_FROM, peak, _skid) + (1.0 - SQUEAL_HINT) * smoothstep(peak, SQUEAL_FULL, _skid)
+	sk *= maxf(smoothstep(3.0, 14.0, v), clampf(spin / 10.0, 0.0, 1.0))
 	_squeal_gain = move_toward(_squeal_gain, sk, delta / (0.25 if sk > _squeal_gain else 0.12))
-	_drive_loop(_squeal, _squeal_gain, 0.8 + 0.1 * _squeal_gain + 0.04 * clampf(v / 30.0, 0.0, 1.0), SQUEAL_DB)
+	var past := smoothstep(peak, SQUEAL_FULL, _skid)
+	_drive_loop(_squeal, _squeal_gain, 0.78 + 0.08 * past + 0.06 * _squeal_gain + 0.04 * clampf(v / 30.0, 0.0, 1.0), SQUEAL_DB)
 
 
 ## The horn sounds while it's held: in quickly, out with a short tail (an

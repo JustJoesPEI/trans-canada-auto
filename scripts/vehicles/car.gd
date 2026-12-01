@@ -91,9 +91,9 @@ var ai_controls: Object = null
 var speed := 0.0
 ## The player's steering help (_assisted_lock) and traction help
 ## (_traction_help): -1 for whoever drives it from the keyboard or a pad,
-## if they've left it on in the Controls menu (DriveSettings; not the
-## computer drivers, whose driving is tuned to the plain car), 1 always,
-## 0 never.
+## at the level they've picked in the Controls menu (DriveSettings: full,
+## some or off; not the computer drivers, whose driving is tuned to the
+## plain car), 1 always full, 2 always some, 0 never.
 var steer_assist := -1
 ## Steering from a stick (_stick_steer): 1 always, 0 never, -1 (the usual)
 ## when the player drives with a controller. Tools set it.
@@ -2054,8 +2054,9 @@ func _read_controls(delta: float) -> void:
 	# Less lock the faster it goes, down to high_speed_degrees by lock_kmh
 	# (100 km/h for a road vehicle; a forklift's top speed for a forklift).
 	var lock := deg_to_rad(lerpf(float(st["max_degrees"]), float(st["high_speed_degrees"]), smoothstep(0.0, float(st.get("lock_kmh", 100.0)), kmh)))
-	if steer_assist == 1 or (steer_assist < 0 and driver != null and ai_controls == null and DriveSettings.steering_on()):
-		lock = _assisted_lock(lock)
+	var steer_help := _help_level(steer_assist, DriveSettings.steering_level())
+	if steer_help > 0:
+		lock = _assisted_lock(lock, steer_help)
 	steer_angle = _steer_in * lock
 
 	# W/RT drives forward and S/LT brakes; once stopped, S/LT reverses.
@@ -2094,12 +2095,28 @@ func _read_controls(delta: float) -> void:
 		else:
 			_brake = 1.0
 			_handbrake = true
-	if _throttle > 0.0 and (traction_assist == 1 or (traction_assist < 0 and driver != null and ai_controls == null and DriveSettings.traction_on())):
-		_throttle *= _traction_help(delta)
+	var traction_help := _help_level(traction_assist, DriveSettings.traction_level()) if _throttle > 0.0 else 0
+	if traction_help > 0:
+		_throttle *= _traction_help(delta, traction_help)
 	if tool != null and tool.holds_still():
 		_throttle = 0.0
 	brake_applied = _brake
 	handbrake_on = _handbrake
+
+
+## How much help (0 off, 1 some, 2 full) a help set to `forced` (Car's
+## steer_assist or traction_assist) gives: the player's own setting
+## (`chosen`, from DriveSettings) when it's left to them and the player
+## drives, none for the computer drivers.
+func _help_level(forced: int, chosen: int) -> int:
+	match forced:
+		0:
+			return 0
+		1:
+			return 2
+		2:
+			return 1
+	return chosen if driver != null and ai_controls == null else 0
 
 
 ## The weight in the player's steering (seconds the wheel takes to ease
@@ -2146,6 +2163,10 @@ func _stick_steer(x: float) -> float:
 ## held, or for DRIFT_GRACE s after: a drift is meant.
 const TRACTION_FROM := deg_to_rad(5.0)
 const TRACTION_SPAN := deg_to_rad(7.0)
+## "Some" traction help lets a slide you're holding through (the tail out
+## up to here, the power all yours) and only eases off a big one.
+const TRACTION_FROM_SOME := deg_to_rad(9.0)
+const TRACTION_SPAN_SOME := deg_to_rad(10.0)
 const TRACTION_FLOOR := 0.0
 const DRIFT_GRACE := 1.5
 var _since_handbrake := 10.0
@@ -2156,7 +2177,7 @@ var _since_handbrake := 10.0
 ## rear-drive car swaps ends every time (tools/hot_lap.gd): this eases the
 ## power once its tail is well out, the way traction control does, and
 ## lets it back as the car straightens.
-func _traction_help(delta: float) -> float:
+func _traction_help(delta: float, level := 2) -> float:
 	_since_handbrake = 0.0 if _handbrake else _since_handbrake + delta
 	if _since_handbrake < DRIFT_GRACE or speed < 3.0:
 		return 1.0
@@ -2165,13 +2186,19 @@ func _traction_help(delta: float) -> float:
 	if plane_velocity.length() < 3.0 or flat.length() < 0.1:
 		return 1.0
 	var slide := absf(flat.angle_to(plane_velocity))
-	return clampf(1.0 - (slide - TRACTION_FROM) / TRACTION_SPAN * (1.0 - TRACTION_FLOOR), TRACTION_FLOOR, 1.0)
+	var from := TRACTION_FROM if level >= 2 else TRACTION_FROM_SOME
+	var span := TRACTION_SPAN if level >= 2 else TRACTION_SPAN_SOME
+	return clampf(1.0 - (slide - from) / span * (1.0 - TRACTION_FLOOR), TRACTION_FLOOR, 1.0)
 
 
 ## How much of the grip a full turn of the wheel asks for, at speed: a bit
 ## over all of it, so full lock is the tightest the car can go, with the
 ## tyres just past their best (it still squeals and pushes wide).
 const ASSIST_GRIP := 1.2
+## "Some" steering help: a third more, so a hard turn of the wheel
+## can push the tyres past their peak and start a slide, but a tap of the
+## stick at speed still can't throw the car round.
+const ASSIST_GRIP_SOME := 1.6
 ## Below this (m/s) the lock is the car's own (parking, tight turns).
 const ASSIST_FROM := 4.0
 
@@ -2184,13 +2211,13 @@ const ASSIST_FROM := 4.0
 ## (tools/hot_lap.gd). The car's own lock comes back for catching a slide
 ## (steering toward where it's sliding, as far again as it's sideways) and
 ## with the handbrake on (a handbrake turn).
-func _assisted_lock(lock: float) -> float:
+func _assisted_lock(lock: float, level := 2) -> float:
 	var v := absf(speed)
 	if v < ASSIST_FROM or _handbrake:
 		return lock
 	var wb := absf(float(shape.get("rear_axle", 1.3)) - float(shape.get("front_axle", -1.3)))
 	var grip := float((spec["tyres"] as Dictionary).get("grip", 1.0))
-	var grip_lock := atan(wb * 9.81 * grip * ASSIST_GRIP / (v * v))
+	var grip_lock := atan(wb * 9.81 * grip * (ASSIST_GRIP if level >= 2 else ASSIST_GRIP_SOME) / (v * v))
 	# Sliding: the angle from the nose to where it's really going (+ left).
 	var fwd := -global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
@@ -2408,6 +2435,11 @@ const FALLOFF_TO := 5.0
 ## so parking, nudging and a tow truck lining up (tools/traffic_check.gd
 ## "tow") are as they were.
 const FALLOFF_KMH := Vector2(10.0, 30.0)
+## A tyre's `_slide` (0 up to three quarters of its grip, then a fifth for
+## every more of the slip it took to get there) where its grip peaks, with
+## the fall-off above: about 2.4 times the slip to the knee. What the
+## squeal (CarAudio) and the rumble (DriveRumble) build to and go past.
+const SLIDE_AT_PEAK := 0.28
 
 ## The springs, the engine's push, the brakes and the tyres, with the road
 ## under each wheel found (`found`, WheelProbe). The native TcaCar.step

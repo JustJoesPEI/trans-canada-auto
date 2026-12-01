@@ -5,9 +5,13 @@ extends RefCounted
 ##
 ##   steering   full lock at speed is as much as the tyres can use there
 ##              (Car._assisted_lock), with the full lock back for catching
-##              a slide or on the handbrake
+##              a slide or on the handbrake; "some" lets a hard turn push
+##              past the grip
 ##   traction   the throttle eased once the tail is well out
-##              (Car._traction_help), except on the handbrake
+##              (Car._traction_help), except on the handbrake; "some" lets
+##              a held slide through and only eases a big one
+##
+## Each help is FULL, SOME or OFF (a ladder to climb: docs/feel.md).
 ##   manual     the player shifts (Car.manual_gears), the clutch done for
 ##              them: Shift up and Ctrl down, B up and X down on a
 ##              controller (RB stays the handbrake; stopped, X still
@@ -21,8 +25,12 @@ extends RefCounted
 const SAVE_PATH := "user://controls.cfg"
 const SECTION := "driving"
 
-static var steering := true
-static var traction := true
+const OFF := 0
+const SOME := 1
+const FULL := 2
+
+static var steering := FULL
+static var traction := FULL
 static var manual := false
 static var _loaded := false
 
@@ -33,19 +41,35 @@ static func ensure_loaded() -> void:
 	_loaded = true
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
-		steering = bool(cfg.get_value(SECTION, "steering_help", true))
-		traction = bool(cfg.get_value(SECTION, "traction_help", true))
+		# (Saved as on or off before there were three levels.)
+		steering = _level(cfg.get_value(SECTION, "steering_help", FULL))
+		traction = _level(cfg.get_value(SECTION, "traction_help", FULL))
 		manual = bool(cfg.get_value(SECTION, "manual_gears", false))
 
 
-static func steering_on() -> bool:
+static func _level(v: Variant) -> int:
+	if v is bool:
+		return FULL if v else OFF
+	return clampi(int(v), OFF, FULL)
+
+
+static func steering_level() -> int:
 	ensure_loaded()
 	return steering
 
 
-static func traction_on() -> bool:
+static func traction_level() -> int:
 	ensure_loaded()
 	return traction
+
+
+## The next level down, round to full again: the menu's button.
+static func next_level(level: int) -> int:
+	return FULL if level == OFF else level - 1
+
+
+static func level_name(level: int) -> String:
+	return ["off", "some", "full"][clampi(level, OFF, FULL)]
 
 
 static func manual_on() -> bool:
@@ -80,7 +104,7 @@ static func save() -> void:
 
 static func reset_defaults() -> void:
 	_loaded = true
-	steering = true
-	traction = true
+	steering = FULL
+	traction = FULL
 	manual = false
 	apply_buttons()

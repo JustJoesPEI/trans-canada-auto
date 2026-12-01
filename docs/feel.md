@@ -86,10 +86,21 @@ speed. On a keyboard, a tap is a lane change, not a spin. Full lock
 at parking speed, much less at 100.
 
 **Now:** stick shaping by speed (`Car._stick_steer`), keyboard easing by
-weight (`STEER_EASE`), and the steering help in Controls
-(`DriveSettings`: lock limited to what the tyres can use, throttle eased
-once the tail is out). The help only takes away, so off is quicker.
-**Check:** `tools/steer_feel.gd`, `tools/hot_lap.gd -- --pad`.
+weight (`STEER_EASE`), and the driving help in Controls, each **full,
+some or off** (`DriveSettings`, a ladder to climb):
+- steering help, full: the lock at speed is what the tyres can use
+  (`Car.ASSIST_GRIP`); some: a third more (`ASSIST_GRIP_SOME`), so a hard
+  turn can push past the peak and start a slide; off: the car's own lock.
+- traction help, full: eases the power once the tail is 5 degrees out;
+  some: lets you hold a slide and only eases from 9 degrees
+  (`TRACTION_FROM_SOME`); off: all the power.
+Floored out of a slow corner on full lock (the keyboard's worst case),
+the Pony GT holds a 27 degree slide on full, a 42 degree one on some, and
+spins with it off.
+The help only takes away, so with less of it a good driver is quicker.
+**Check:** `tools/steer_feel.gd` (each car with the help off, some and
+full), `tools/hot_lap.gd -- --pad`, `tools/controls_check.gd` (the levels
+save).
 
 ### 4. The engine and the gearbox
 
@@ -137,12 +148,24 @@ stops, launches and tips on real streets.
 ### 7. What tells you
 
 **Right:** sound, camera and controller say what the tyres are doing
-before your eyes do: tyre squeal that rises as you near the limit, the
-camera leaning with the car without making you sick, a rumble when a
-wheel spins or locks.
+before your eyes do: a hiss of squeal and a light buzz as you come up to
+the limit, more at it, and the full squeal with the big motor joining in
+once the tyres are past it and the grip falls away. "Nearly", then
+"gone". A brisk corner in town stays quiet.
 
-**Now:** tyre sounds and marks (`TyreFx`), the driver's head
-(`DriverHead`), the chase camera (`CameraRig`), rumble.
+**Now:** both are built round the tyre's peak (`Car.SLIDE_AT_PEAK`). The
+squeal (`CarAudio`) comes in from about nine tenths of the grip, up to a
+fifth of its loudness by the peak, and the rest past it, each tyre
+counted by the weight on it (an inside wheel the body's lifted slides
+early in a hard corner and isn't the one you hear). The rumble
+(`DriveRumble`): the small motor a hint growing to a third by the peak,
+the big motor only past it. Also tyre smoke and marks (`TyreFx`), the
+driver's head (`DriverHead`), the chase camera (`CameraRig`).
+**Check:** `tools/limit_feel.gd` winds a pad's stick in slowly at 60 km/h
+with no help and says the squeal and the motors at 80, 90 and 95% of the
+grip and past it (the Civique: nothing at 80%, a hint at 90, the full
+squeal and big motor only past). `tools/rumble_drive.gd` for the rest of
+a drive (cruising and swerves stay quiet).
 
 ### 8. Making it yours
 
@@ -154,6 +177,23 @@ differential. A setup is something you work out, keep, and share.
 the custom shop.
 **Open:** gearing and gearbox parts, a differential, and sharing setups
 between players.
+
+## Practice
+
+**Right:** somewhere to learn a car, lap after lap, with a time to beat
+and your own best driving beside you, the way the bike sim's tracks were.
+
+**Now:** a practice loop is a race with `"laps": true` that finishes at
+its start (`data/activities.json`, `ActivityRuns`): over the line the lap
+is scored on the town's board and the next starts at once, your best lap
+the ghost, until you stop it (the phone's Records app), get out or drive
+off. The first: **Laps of Maple Avenue**, about 2.3 km of quiet streets
+(Belvedere Avenue, Mount Edward Road, Woodlawn Drive, Maple Avenue), four
+proper corners and Woodlawn's bends.
+**Check:** `tools/activities_check.gd` (two laps, straight on into the
+next, the best kept with its ghost).
+**Open:** more loops (one with a hill, one in the wet), and lap times you
+can compare with other players once the game's online.
 
 ## For Joe to answer
 
@@ -167,3 +207,6 @@ between players.
 |---|---|---|
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
+| Driving help in three levels (full, some, off) | waiting for his drive | |
+| Laps of Maple Avenue, the practice loop | waiting for his drive | |
+| Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |

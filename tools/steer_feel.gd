@@ -2,7 +2,7 @@ extends SceneTree
 ## How each car takes keyboard steering at speed, on a flat pad: holding the
 ## throttle at 50 and 80 km/h, a quick lane change (a tap one way, then the
 ## other) and a weave (taps back and forth for a few seconds), with the
-## player's steering help (Car.steer_assist) on and off. Prints the most it
+## player's steering and traction help (Car.steer_assist) off, some and full. Prints the most it
 ## yawed, how far its tail stepped out (the slide angle), whether it spun,
 ## and how far sideways a lane change moved it.
 ##
@@ -43,10 +43,10 @@ func _run() -> void:
 	root.add_child(_driver)
 	for id: String in str(args.get("car", "pony_gt,civique,halfton")).split(","):
 		for kmh: float in ([] if args.has("exits") else [50.0, 80.0]):
-			for assist: int in [0, 1]:
+			for assist: int in [0, 2, 1]:
 				await _try(id, kmh, assist, "lane change", [[0.25, 1.0], [0.35, -1.0], [0.2, 0.0]])
 				await _try(id, kmh, assist, "weave", [[0.2, 1.0], [0.3, -1.0], [0.3, 1.0], [0.3, -1.0], [0.3, 1.0], [0.3, -1.0], [0.2, 0.0]])
-		for assist: int in [0, 1]:
+		for assist: int in [0, 2, 1]:
 			# Out of a corner: 30 km/h, full lock and flat out for 1.5 s.
 			await _try(id, 30.0, assist, "corner exit", [[1.5, 1.0], [0.4, 0.0]])
 	quit()
@@ -92,7 +92,7 @@ func _try(id: String, kmh: float, assist: int, what: String, taps: Array) -> voi
 				spun = true # swapped ends (turning a long way isn't spinning)
 	var moved := car.global_position.x - x0
 	print("STEER %-8s %3.0f km/h %-11s %s: yaw up to %3.0f deg/s, tail out up to %2.0f deg, %s, sideways %.1f m, ends at %.0f km/h" % [
-		id, kmh, what, "help on " if assist == 1 else "help off", rad_to_deg(most_yaw), rad_to_deg(most_slide),
+		id, kmh, what, ["help off", "help full", "help some"][assist], rad_to_deg(most_yaw), rad_to_deg(most_slide),
 		"SPUN" if spun else "held it", moved, car.speed * 3.6])
 	_pilot.throttle = 0.0
 	_pilot.steer = 0.0

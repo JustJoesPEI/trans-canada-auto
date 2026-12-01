@@ -156,8 +156,9 @@ then "Change keys..."), along with mouse sensitivity and inverted looking;
 they're saved in `controls.cfg` beside the save. So is the driving help
 (Controls, under Driving): steering help matches full lock at speed to
 what the tyres can take, and traction help eases off the power when the
-tail steps out. Both start on; switch them off for the car's full lock and
-all its power, to catch it yourself. The gearbox is automatic or manual
+tail steps out. Each is full, some or off: both start full; "some" leaves
+room to push the tyres past their grip and hold a slide, and off gives the
+car's full lock and all its power, to catch it yourself. The gearbox is automatic or manual
 (Controls, under Driving): with the manual you shift and the clutch is
 done for you (`docs/feel.md`). All bindings live in `scripts/autoload/input_setup.gd`. The controller
 follows the usual open-world layout: triggers to drive and to aim and

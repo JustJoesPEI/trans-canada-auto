@@ -14,6 +14,11 @@ extends Node
 ## with the run's name; the checkpoints' and finish's posts stand only
 ## while you're running it.
 ##
+## A race with "laps" and its finish at its start is a practice loop
+## (docs/feel.md): over the line it scores the lap and goes straight on
+## into the next, your best lap the ghost, until you stop it (the phone),
+## get out or drive off.
+##
 ## A run doesn't start while you're on a job (Jobs.active), and stops if
 ## you get out, wander far off, take a job, or take so long the town's
 ## slowest would have done it twice.
@@ -37,6 +42,7 @@ var runs: Array[Dictionary] = []
 var running := {} ## the spot being run ({} for none)
 var _t := 0.0
 var _next := 0 ## the gate being driven to
+var _lap := 1 ## which lap, on a practice loop
 var _splits: Array[float] = []
 var _gate_nodes: Array[Node3D] = []
 var _clock: ActivityClock
@@ -216,14 +222,16 @@ func _idle(car: Car) -> void:
 		return
 
 
-## Starts running `s` now, from its start line.
-func start(s: Dictionary, car: Car) -> void:
+## Starts running `s` now, from its start line (`lap` past the first on
+## a practice loop, with no card: the last lap's is up).
+func start(s: Dictionary, car: Car, lap := 1) -> void:
 	running = s
+	_lap = lap
 	_t = 0.0
 	_next = 1
 	_splits.clear()
 	_cool[str(s["id"])] = true
-	_clock.start(str(s.get("name", "")))
+	_clock.start(str(s.get("name", "")) if lap == 1 else ActivityLines.LOOP_LAP % [str(s.get("name", "")), lap])
 	_ghost.begin_recording()
 	_ghost.record(car, 0.0)
 	_ghost.play(str(s["id"]))
@@ -236,11 +244,11 @@ func start(s: Dictionary, car: Car) -> void:
 		_posts(holder, gates[i])
 	_point_gps()
 	var card := BeatCard.find(get_tree())
-	if card != null:
+	if card != null and lap == 1:
 		var b := Activities.board(s)
 		card.show_beat({"style": "challenge", "company": str(ActivityLines.KIND_NAMES[s["kind"]]), "head": ActivityLines.RUN_START,
 			"sub": str(s.get("name", "")), "body": "Town best %s, %s." % [Activities.value_text(str(s["kind"]), float(b[0][1])), str(b[0][0])],
-			"quote": ActivityLines.RUN_GHOST if _ghost.is_playing() else "", "secs": 2.5})
+			"quote": (ActivityLines.LOOP_START if bool(s.get("laps", false)) else ActivityLines.RUN_GHOST if _ghost.is_playing() else ""), "secs": 2.5})
 
 
 func _reached(car: Car) -> void:
@@ -272,14 +280,18 @@ func _finish(car: Car) -> void:
 	var s := running
 	var t := _t
 	var splits := _splits.duplicate()
+	var lap := _lap
 	_end()
-	var res := acts.score(s, t, car)
+	var res := acts.score(s, t, car, str(ActivityLines.LOOP_DONE[mini(lap, ActivityLines.LOOP_DONE.size()) - 1]) % lap if bool(s.get("laps", false)) else "")
 	if bool(res["best"]):
 		_ghost.save(str(s["id"]), car.model_id, car.paint)
 		var recs: Dictionary = Activities._gs().get("records")
 		var r: Dictionary = recs.get(str(s["id"]), {})
 		r["splits"] = splits
 		Activities._gs().call("save_game")
+	if bool(s.get("laps", false)) and is_instance_valid(car):
+		# Straight on into the next lap, from the line you just crossed.
+		start(s, car, lap + 1)
 
 
 ## Gives up the run under way (`why`: a key of ActivityLines.RUN_ABANDONED).
@@ -315,3 +327,7 @@ func next_gate() -> int:
 
 func elapsed() -> float:
 	return _t
+
+
+func lap() -> int:
+	return _lap
