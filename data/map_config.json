@@ -1815,6 +1815,90 @@
         }
       ]
     },
+    "1082453571": {
+      "name": "Sleep Country, Buchanan Drive Plaza Phase II pad -> Sheep Country",
+      "_comment": "Plaza REIT's leasing plans (2026, from Joe): Phase II's plan puts Sleep Country (A, 90 by 80 ft) on its own at the west end of the lot, toward Walmart: this OSM box, the size of it. The chain's look: a light grey box, a navy band across the top, the name in white over a glass corner. Joe's photo should correct it.",
+      "style": "plain",
+      "colour": "#dcdcd8",
+      "roof": "flat",
+      "wall_height": 6.2,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "cap_colour": "#1d3f8f",
+      "cap_height": 1.0,
+      "front_toward_spot": [
+        46.263429,
+        -63.1491019
+      ],
+      "sign": "Sheep Country",
+      "sign_colour": "#1d3f8f",
+      "sign_text": "#ffffff",
+      "sign_height": 1.3
+    },
+    "1082453564": {
+      "name": "Sun Life Financial, Buchanan Drive Plaza Phase II pad -> Moon Life Financial",
+      "_comment": "Plaza REIT's leasing plans (2026, from Joe): Phase II's plan puts Sun Life Financial (B, 75 by 53 ft) beside Sleep Country at the west end of the lot: this OSM box. An office pad: beige panels, a band of windows, the yellow sun on the sign. Stand-in: Moon Life Financial. Joe's photo should correct it.",
+      "style": "modern",
+      "colour": "#d8d0bf",
+      "roof": "flat",
+      "wall_height": 5.6,
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2632941,
+        -63.1491019
+      ],
+      "sign": "Moon Life Financial",
+      "sign_colour": "#f2efe6",
+      "sign_text": "#b8860b",
+      "sign_height": 1.1
+    },
+    "390615848": {
+      "name": "Smitty's and Fat Cat Bakery, University Plaza pad -> Smithy's and Fat Cat Bakeshop",
+      "_comment": "Plaza REIT's leasing plans (2026, from Joe): University Plaza's plan: Smitty's (N) with Fat Cat Bakery (O) at its west end, a pad in the lot toward University Avenue: this OSM box. The photo: cream stucco with salmon trim, a glass solarium across the front, arched windows down the side, BREAKFAST LUNCH DINNER DESSERT along the top, the red oval sign on a pediment over the door. Stand-ins: Smithy's (Smitty's), Fat Cat Bakeshop (Fat Cat Bakery).",
+      "style": "painted",
+      "colour": "#e6dccb",
+      "roof": "flat",
+      "wall_height": 5.4,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "cap_colour": "#c98f7a",
+      "cap_height": 0.6,
+      "front_toward_spot": [
+        46.2484051,
+        -63.1380823
+      ],
+      "front_line": "main",
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.22,
+          "height": 5.8,
+          "band": "#5a3a2a",
+          "sign": "Fat Cat Bakeshop",
+          "sign_colour": "#2b2b2b",
+          "sign_text": "#f2c230",
+          "sign_height": 0.9
+        },
+        {
+          "from": 0.22,
+          "to": 1.0,
+          "colour": "#e6dccb",
+          "height": 7.6,
+          "top_colour": "#c98f7a",
+          "top_height": 0.5,
+          "band": "#c98f7a",
+          "sign": "Smithy's",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.6,
+          "_comment": "the red oval sign on the pediment, the solarium's glass below"
+        }
+      ]
+    },
     "28328415": {
       "name": "Loyalty Crossing (Royalty Crossing, the old Charlottetown Mall), University Avenue",
       "_comment": "From CBC's photos (2020: the University Avenue front with the H&M box and the bus; 2021: the old 'Charlottetown Mall' canopy; 2023: the north side with Winners, the Royalty Crossing doors and Sport Chek). Buff brick all round with a thin grey cap; the University Avenue (west) front clad in beige stucco under a tall brown ribbed-metal fascia, with red-brown tile low down, and a tall white ribbed box over the main doors carrying H&M's name over the old canopy on columns. The north side, facing the Spencer Drive lot, is plain brick: Winners' new entrance (a taupe tower with dark pilasters, its name on a black panel), the mall's own doors in a royal blue box with the name in white, and Sport Chek's black panel. Stand-in names: Loyalty Crossing (Royalty Crossing), H&Hmm (H&M), Eh-B Games (EB Games), Finders (Winners), Sport Cheque (Sport Chek), Dollarish (Dollarama), Reelplex (Cineplex). The footprint is OSM's; the corridor slot in the middle of the west wall, where the lot's main drive ends, is the main doors. Doors and stores placed from the mall's own directory (UPDATE MAP, October 2026, from Joe): its plan matches OSM's footprint turned 335 degrees. Entrances: Winners' store door on the north face; the mall's doors on the west by Winners and Ardene, the main doors opposite H&M (by EB Games, the old canopy), by Showcase at the south-west corner, and by Pikes Pharmacy on the south-west wing; Ardene's, Moores' and Dollarama's own doors; the mall's east door by Pur & Simple, south of the Cineplex. Sport Chek and The Brick face the east lot. The slot half way down the west wall is the Bell kiosk and the washrooms now, not a door. Stand-ins added: Arlene (Ardene), The Bric-a-Brac (The Brick).",
@@ -4285,11 +4369,35 @@
     },
     "727941733": {
       "name": "Montana's -> Wyoming's",
-      "_comment": "Best guess (no photo or article): Rustic wood-board front, metal roof accent. Restaurant by Spencer Drive. Joe's photo should correct it.",
-      "style": "clapboard",
-      "colour": "#7a5a3c",
+      "_comment": "From Plaza REIT's Spencer Drive Plaza sheet (2026, from Joe): the pad west of the strip. Dark stained board-and-batten and black siding, a tall gabled sign front with MONTANA'S in red over a white BBQ & BAR board, a corrugated metal awning over the windows with LOW & SLOW on it, a timber porch with a metal roof at the door. Stand-in: Wyoming's.",
+      "style": "plain",
+      "colour": "#5a3e2b",
       "roof": "flat",
-      "wall_height": 5.5
+      "wall_height": 5.2,
+      "cap_colour": "#1b1b1b",
+      "cap_height": 0.6,
+      "cornice": false,
+      "awning": "none",
+      "shop": true,
+      "entrances": [
+        {
+          "at": 0.6,
+          "shape": "tower",
+          "width": 8.0,
+          "depth": 1.4,
+          "height": 8.4,
+          "doors": 2.6,
+          "cap": 3.4,
+          "cap_colour": "#f2efe6",
+          "glass": "#3a3530",
+          "sign": "Wyoming's\nBBQ & BAR",
+          "sign_colour": "#f2efe6",
+          "sign_text": "#b3121b",
+          "sign_height": 1.8,
+          "sign_y": 5.6,
+          "_comment": "the tall sign front over the porch"
+        }
+      ]
     },
     "255422635": {
       "name": "Boston Pizza -> Bangor Pizza",

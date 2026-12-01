@@ -106,6 +106,7 @@ Baron, Gulf and Budget Lodge all were).
 | Missions are found, never phoned in: a sign out front, someone waiting with a line over their head, the map, a Kinbook post you scroll past | Joe's rule (2026-11-27): the phone buzzing with a job is what people hate in the other series |
 | A mission that's a homage says so, pointedly, without naming the game: Tenner (Tanner, near enough), the list recited the way the game made you learn it, the parking garage nobody got out of | Joe's call: "make sure people know we're referencing it, make it funny". The joke's on the game and the kids it beat (Joe's own: ten years old, pressing triangle by accident and getting out of the car), the last line on the city (the meter, the ticket) |
 | The big boxes' names and banners (2026-12-01): Spud Country Furniture ("NO PAYMENTS TILL HARVEST"), Dollar-ish ("PRICES MAY VARY"), Floor Fair ("CLOSING SALE SINCE 2011"), Mattress Mountain ("EVERYTHING MUST GO. AGAIN."), Party & Seasonal ("CHRISTMAS IN AUGUST"), the walk-in clinic ("NOT ACCEPTING NEW PATIENTS"), the Provincial Services Annex ("TAKE A NUMBER"), Atlantic Contact Centre ("NOW HIRING ALL SHIFTS"), Harbourside Mortgage ("RATES SUBJECT TO EVERYTHING"), Bridgeview Storage ("UNITS AVAILABLE. APARTMENTS AREN'T."), Charlatown Pallet & Crate, Tidewater Refrigeration, Back Forty Seed Potatoes ("CERTIFIED, MOSTLY"), South Shore Fasteners ("BOLTS BY THE POUND") | Joe approved them all. A name on a sign-shop board and the honest line on a vinyl banner; every name searched first (nothing starting "Red": Red Island Storage and Red Isle Produce are real) |
+| The commercial strip's stand-ins (2026-12-01), from the mall's directory and Plaza REIT's plans: BOF, Bank of French (Joe's name); Best Bye and Sheep Country (Joe's pick over Next Best Buy and Sleep Province); Old Army, Michelle's, Hallmarked; Royalty Crossing's Arlene, The Bric-a-Brac, Benjamin More, Messa, Firehall Subs, Tommy Cuts, Bone & Biscotti, Judy's Chicken, Yummy Sushi; Buchanan Drive Plaza's HomeScents, Marcs, Morrices, Global Pet Feeds, The Locale, Moon Life Financial; Buchanan Street Plaza's Rightmans, Pennytons, Fourth Choice Haircutters, Domineer's Pizza, Taco Boiz; Spencer Drive Plaza's Whicker Empire, TK's Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental, Knead Addicts; University Plaza's Medium Tiger, Pet Value, Deluxe Paints, Mucha Burrito, M&N Food Market, Smithy's, Fat Cat Bakeshop; Belvedere's Bulk Barren, Glad Wok; Spring Park's Top Fresher Asian Market, Bombay Bistro | Joe approved them all. Close sound-alikes, a few with the honest line in the name (Fourth Choice, Medium Tiger, Knead Addicts); every one searched first |
 
 | Didn't land | Lesson |
 |---|---|
@@ -203,36 +204,6 @@ moves to a table above.
     my boyfriend's now. Same food.", "My landlord changed the locks. Bring
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
-
-- **Best Bye and Sheep Country: Joe's pick (2026-12-01)** over the
-  pylon's old Next Best Buy and Sleep Province, everywhere. Pending:
-  Old Army (Old Navy; the Gap is
-  already Chasm), Michelle's (Michaels) and Hallmarked (Hallmark).
-  Searched: none is a real business found. BMO is BOF, Bank of French:
-  Joe's name (2026-12-01), so it's in, not pending.
-
-- **Royalty Crossing from its directory (2026-12-01)**: Arlene (Ardene),
-  The Bric-a-Brac (The Brick); Royalty Crossing Plaza's five: Benjamin
-  More (Benjamin Moore), Messa (Mezza), Firehall Subs (Firehouse Subs),
-  Tommy Cuts (Tommy Gun's), Bone & Biscotti (Bone & Biscuit); the pad's
-  Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Not searched yet.
-
-- **From Plaza REIT's property sheets (2026-12-01)**: Marcs (Mark's),
-  Toys Were Us (Toys R Us); Spencer Drive Plaza's Whicker Empire (Wicker
-  Emporium), TK's Windows & Doors (TJ's), Supplement Duke (Supplement
-  King), Supercutz (Supercuts), UPD (UPS), Reactive Dental (Active
-  Dental), Knead Addicts (Massage Addicts). Not searched yet.
-
-- **From Plaza REIT's property sheets (2026-12-01)**, not searched yet:
-  Buchanan Drive Plaza: Marcs (Mark's), Morrices (Maurices), Global Pet
-  Feeds, The Locale (The Local); Buchanan Street Plaza: Rightmans,
-  Pennytons, Fourth Choice Haircutters (First Choice: the honest line),
-  Domineer's Pizza, Taco Boiz. Spencer Drive Plaza: Whicker Empire, TK's
-  Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental,
-  Knead Addicts. University Plaza: Medium Tiger (Giant Tiger), Pet Value,
-  Deluxe Paints, Mucha Burrito, M&N Food Market. Belvedere Plaza: Bulk
-  Barren, Glad Wok. Spring Park Plaza: Top Fresher Asian Market, Bombay
-  Bistro.
 
 ## Where the words live
 
