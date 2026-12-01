@@ -32,3 +32,8 @@ compared against these; replace them only when Joe approves a pass
   `t04_fitzroy_above`, `t06_kensington`, `t07_allen_street`, the four on
   the before/now sheet Joe saw): every wall has a job, windows in the
   gables. Joe: "That looks good".
+
+- **2026-12-01, commit 985cdc2: the whole buildings pass** (all twelve
+  town spots, `t01`-`t12`, and the flicker scores, which went down at
+  every spot): big boxes with a front, rows of windows far off, the
+  sides' and backs' detail. Joe: "approve them all".
