@@ -149,11 +149,25 @@ generic in a few ways, and these rules are against them
   have faded into the wall's colour, so the distant town doesn't carry
   them (`docs/world_art.md`).
 
-Still to do, weakest first: the big boxes (a grey slab with a stripe:
-they're where the signs and the honest lines belong), the plain blocks
-seen from far off (one flat colour, every roof the same height), and the
-backs of buildings (a back door, a meter, a vent, a heat pump: the
-Island's honest line is on the side of the house).
+- **Big boxes have a front.** A store, office or plant that isn't a chain
+  with its own entry gets, on its street side (looked for across its
+  parking lot): a store's or office's glass vestibule in a band of its
+  colour, its name on a sign-shop board from the palette with letters
+  most of the board's height, and on about half a vinyl banner with the
+  honest line (`_big_box_front`, the names in `BIG_BOX_TENANTS`, words
+  per `docs/voice.md`). A big footprint nobody tagged is a warehouse.
+- **From far off, rows of windows and real roofs.** Past where the
+  windows fade, a wall with windows keeps a dark band along each storey
+  that has them (wide and level, so it doesn't crawl) and a wall without
+  stays the wall (`building_wall_body.gdshaderinc`, `far`). Flat roofs
+  are old tar, tar and gravel, a pale membrane or a weathered green-grey
+  (`FLAT_ROOF`), and any flat roof over about 180 m² has its units and
+  hatches on it, not only a store's.
+- **The side and the back tell the truth.** Close up, a house has its
+  heat pump on a pad with the line set up the wall (most of the Island
+  has put one in) or its power meter; a brick or painted block has its
+  steel back door with a step and a light, and its meter. Once a
+  building each, in a bay with no window (`_wall_extras`).
 
 ## The interface
 

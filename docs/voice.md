@@ -193,6 +193,23 @@ moves to a table above.
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
 
+- **The big boxes' names and banners (2026-12-01, buildings pass)**
+  (`BuildingGenerator.BIG_BOX_TENANTS`): the stores, offices and plants
+  that aren't a chain with its own entry get a name on a sign-shop board
+  and, on about half, a vinyl banner with the honest line. Stores: Spud
+  Country Furniture ("NO PAYMENTS TILL HARVEST"), Dollar-ish ("PRICES MAY
+  VARY"), Floor Fair ("CLOSING SALE SINCE 2011"), Mattress Mountain
+  ("EVERYTHING MUST GO. AGAIN."), Party & Seasonal ("CHRISTMAS IN
+  AUGUST"). Offices: the walk-in clinic ("NOT ACCEPTING NEW PATIENTS",
+  aimed at the system), the Provincial Services Annex ("TAKE A NUMBER"),
+  Atlantic Contact Centre ("NOW HIRING ALL SHIFTS"), Harbourside Mortgage
+  ("RATES SUBJECT TO EVERYTHING"). Plants: Bridgeview Storage ("UNITS
+  AVAILABLE. APARTMENTS AREN'T."), Charlatown Pallet & Crate, Tidewater
+  Refrigeration (both "NOW HIRING"), Back Forty Seed Potatoes
+  ("CERTIFIED, MOSTLY"), South Shore Fasteners ("BOLTS BY THE POUND").
+  Searched: none is a real business found (Red Island Storage and Red
+  Isle Produce are real, so nothing here starts with "Red").
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`
