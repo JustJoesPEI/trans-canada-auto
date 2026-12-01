@@ -347,11 +347,13 @@ func _smooth_streets(net: RoadNetwork, t: Terrain) -> void:
 	WorkerThreadPool.wait_for_task_completion(task)
 
 
-## Parking dug into the ground. Not in GroundCache: it also clears props
-## and keeps spots clear in the map data, and it's quick.
+## Parking dug into the ground, and the banks under retaining walls cut
+## into steps (EditLines.shape_ground). Not in GroundCache: it also clears
+## props and keeps spots clear in the map data, and it's quick.
 static func _flatten_garages(net: RoadNetwork, t: Terrain, d: StreetData) -> void:
 	Parkade.flatten(d, net, t)
 	UndergroundGarage.flatten(d, t)
+	EditLines.shape_ground(d, t)
 
 
 func edit_xform(spot: Dictionary, lift: float) -> Transform3D:

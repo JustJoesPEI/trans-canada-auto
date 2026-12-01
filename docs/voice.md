@@ -204,6 +204,36 @@ moves to a table above.
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
 
+- **Best Bye and Sheep Country: Joe's pick (2026-12-01)** over the
+  pylon's old Next Best Buy and Sleep Province, everywhere. Pending:
+  Old Army (Old Navy; the Gap is
+  already Chasm), Michelle's (Michaels) and Hallmarked (Hallmark).
+  Searched: none is a real business found. BMO is BOF, Bank of French:
+  Joe's name (2026-12-01), so it's in, not pending.
+
+- **Royalty Crossing from its directory (2026-12-01)**: Arlene (Ardene),
+  The Bric-a-Brac (The Brick); Royalty Crossing Plaza's five: Benjamin
+  More (Benjamin Moore), Messa (Mezza), Firehall Subs (Firehouse Subs),
+  Tommy Cuts (Tommy Gun's), Bone & Biscotti (Bone & Biscuit); the pad's
+  Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Not searched yet.
+
+- **From Plaza REIT's property sheets (2026-12-01)**: Marcs (Mark's),
+  Toys Were Us (Toys R Us); Spencer Drive Plaza's Whicker Empire (Wicker
+  Emporium), TK's Windows & Doors (TJ's), Supplement Duke (Supplement
+  King), Supercutz (Supercuts), UPD (UPS), Reactive Dental (Active
+  Dental), Knead Addicts (Massage Addicts). Not searched yet.
+
+- **From Plaza REIT's property sheets (2026-12-01)**, not searched yet:
+  Buchanan Drive Plaza: Marcs (Mark's), Morrices (Maurices), Global Pet
+  Feeds, The Locale (The Local); Buchanan Street Plaza: Rightmans,
+  Pennytons, Fourth Choice Haircutters (First Choice: the honest line),
+  Domineer's Pizza, Taco Boiz. Spencer Drive Plaza: Whicker Empire, TK's
+  Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental,
+  Knead Addicts. University Plaza: Medium Tiger (Giant Tiger), Pet Value,
+  Deluxe Paints, Mucha Burrito, M&N Food Market. Belvedere Plaza: Bulk
+  Barren, Glad Wok. Spring Park Plaza: Top Fresher Asian Market, Bombay
+  Bistro.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`

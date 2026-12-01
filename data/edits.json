@@ -8466,30 +8466,6 @@
       }
     },
     {
-      "id": "edit:rcx_drive_thru_menu115",
-      "kind": "point",
-      "pos": [
-        -63.1464053,
-        46.2651293
-      ],
-      "tags": {
-        "type": "prop=drive_thru_menu",
-        "direction": "245.0"
-      }
-    },
-    {
-      "id": "edit:rcx_drive_thru_speaker116",
-      "kind": "point",
-      "pos": [
-        -63.1464377,
-        46.2651653
-      ],
-      "tags": {
-        "type": "prop=drive_thru_speaker",
-        "direction": "245.0"
-      }
-    },
-    {
       "id": "edit:rcx_waste_basket117",
       "kind": "point",
       "pos": [
@@ -17237,13 +17213,13 @@
         "text2": "The House Depot",
         "colour2": "#f96302",
         "text_colour2": "#ffffff",
-        "text3": "Next Best Buy",
+        "text3": "Best Bye",
         "colour3": "#0046be",
         "text_colour3": "#ffe000",
         "text4": "Old Army",
         "colour4": "#1d3557",
         "text_colour4": "#ffffff",
-        "text5": "Sleep Province",
+        "text5": "Sheep Country",
         "colour5": "#0b5ea8",
         "text_colour5": "#ffffff"
       }
@@ -17267,7 +17243,7 @@
         "text2": "The House Depot",
         "colour2": "#f96302",
         "text_colour2": "#ffffff",
-        "text3": "Next Best Buy",
+        "text3": "Best Bye",
         "colour3": "#0046be",
         "text_colour3": "#ffe000"
       }
@@ -19758,6 +19734,46 @@
         ]
       ],
       "height": 5.2
+    },
+    {
+      "id": "edit:smartcentres_retaining_wall",
+      "kind": "retaining_wall",
+      "height": 1.2,
+      "_comment": "The retaining wall between the Buchanan Drive level of SmartCentres (Hallmark's strip, Best Buy) and the Sandstone Road lot below it (Old Navy, Michaels), on the bank the lidar shows (about 9 m down to the west). Traced from the height data; Joe's photo should correct where it runs.",
+      "pts": [
+        [
+          -63.1515003,
+          46.2646165
+        ],
+        [
+          -63.1512669,
+          46.2646615
+        ],
+        [
+          -63.1511243,
+          46.2645266
+        ],
+        [
+          -63.1510854,
+          46.2642836
+        ],
+        [
+          -63.1510465,
+          46.2640137
+        ],
+        [
+          -63.1509947,
+          46.2637439
+        ],
+        [
+          -63.150904,
+          46.263537
+        ],
+        [
+          -63.1507743,
+          46.263411
+        ]
+      ]
     }
   ]
 }
