@@ -194,6 +194,11 @@ moves to a table above.
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
 
+- **Three new stand-ins at SmartCentres (2026-12-01)**: Best Bye (Best
+  Buy, in the old Future Shop's box), Sheep Country (Sleep Country:
+  counting them is the product) and Old Army (Old Navy; the Gap is
+  already Chasm). Searched: none is a real business found.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`

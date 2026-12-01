@@ -4085,12 +4085,16 @@
     },
     "260924444": {
       "name": "Shoppers Drug Mart, University Avenue at Buchanan Drive -> Stoppers Drug Mart",
-      "_comment": "Best guess (no photo or article): The chain's corner store: tan brick/stucco, red sign, glass corner entrance. Corner store at University and Buchanan. Joe's photo should correct it.",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub: a low box of light grey-beige panels and brown brick, the red band across the top with the name in white, glass at the corner; the new BMO in front of it (a blue tower, dark brick) isn't in the map yet. Joe's photo should correct it.",
       "style": "painted",
-      "colour": "#cdbca0",
+      "colour": "#cfc8bb",
       "roof": "flat",
       "wall_height": 6.0,
-      "shop": true
+      "shop": true,
+      "cap_colour": "#cc0033",
+      "cap_height": 1.3,
+      "cornice": false,
+      "awning": "none"
     },
     "1430111448": {
       "name": "Roof/canopy on Buchanan Drive (unnamed)",
@@ -4107,13 +4111,101 @@
       "wall_height": 7.5
     },
     "34954371": {
-      "name": "Strip of big-box units beside Staples (unnamed 5,737 m2)",
-      "_comment": "Best guess (no photo or article): A row of four or five box units, beige and grey stucco, each with its own parapet and sign. Long building (129x48 m) between Buchanan Drive and University Avenue; tenants unknown. Joe's photo should correct it.",
+      "name": "The old Canadian Tire, Buchanan Drive at University Avenue: HomeSense and Sleep Country",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Long low beige box, blank but for the stores' glass entrances, with a brown band; HomeSense's red board at the east end (the end seen from the mall), Sleep Country at the west end. Stand-ins: HomeScents (HomeSense), Sheep Country (Sleep Country).",
       "style": "painted",
-      "colour": "#d3c8b2",
+      "colour": "#d3c4a6",
       "roof": "flat",
       "wall_height": 7.0,
-      "shop": true
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2636519,
+        -63.1483248
+      ],
+      "front_line": "main",
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.4,
+          "colour": "#d8cbb0",
+          "height": 8.6,
+          "band": "#6b5a4a",
+          "_comment": "HomeSense, the main tenant, at the east end",
+          "glass": false
+        },
+        {
+          "from": 0.4,
+          "to": 0.62,
+          "colour": "#d3c4a6",
+          "height": 7.6,
+          "band": "#6b5a4a",
+          "glass": false
+        },
+        {
+          "from": 0.62,
+          "to": 0.84,
+          "colour": "#cfc0a2",
+          "height": 7.6,
+          "band": "#6b5a4a",
+          "glass": false
+        },
+        {
+          "from": 0.84,
+          "to": 1.0,
+          "colour": "#d8cbb0",
+          "height": 7.8,
+          "band": "#6b5a4a",
+          "_comment": "Sleep Country, at the west end by Buchanan Drive's bend",
+          "glass": false
+        }
+      ],
+      "windows": false,
+      "entrances": [
+        {
+          "spot": [
+            46.2637464,
+            -63.1477977
+          ],
+          "facing": 336,
+          "shape": "tower",
+          "width": 13.0,
+          "depth": 2.6,
+          "height": 9.6,
+          "doors": 3.2,
+          "cap": 3.6,
+          "cap_colour": "#d8cbb0",
+          "glass": "#4f6470",
+          "sign": "HomeScents",
+          "sign_colour": "#b3121b",
+          "sign_text": "#ffffff",
+          "sign_height": 1.8,
+          "sign_y": 6.6,
+          "_comment": "HomeSense's doors: glass under its red board"
+        },
+        {
+          "spot": [
+            46.2634188,
+            -63.1488377
+          ],
+          "facing": 336,
+          "shape": "tower",
+          "width": 7.0,
+          "depth": 2.6,
+          "height": 8.2,
+          "doors": 3.2,
+          "cap": 3.0,
+          "cap_colour": "#d8cbb0",
+          "glass": "#4f6470",
+          "sign": "Sheep Country",
+          "sign_colour": "#1d3f8f",
+          "sign_text": "#ffffff",
+          "sign_height": 1.2,
+          "sign_y": 5.6,
+          "_comment": "Sleep Country's door"
+        }
+      ]
     },
     "34954386": {
       "name": "Small power-centre strip on Buchanan Drive (unnamed)",
@@ -4125,42 +4217,112 @@
       "shop": true
     },
     "34954384": {
-      "name": "Power-centre box, SmartCentres (unnamed 2,698 m2)",
-      "_comment": "Best guess (no photo or article): As 34954379, one or two units. Mid-size unit beside 34954379. Joe's photo should correct it.",
+      "name": "Best Buy (the old Future Shop), SmartCentres, Buchanan Drive -> Best Bye",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. A Future Shop-sized box (about 2,700 m2) facing the lot toward Buchanan Drive: the chain's dark blue entrance box with the yellow tag. Which box Best Buy is in is a guess from its size.",
       "style": "painted",
-      "colour": "#d3c8b2",
+      "colour": "#cfcbc2",
       "roof": "flat",
       "wall_height": 7.5,
-      "shop": true
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2642173,
+        -63.1496242
+      ],
+      "units": [
+        {
+          "from": 0.0,
+          "to": 1.0,
+          "glass": false,
+          "height": 8.2,
+          "band": "#1d2a4a"
+        }
+      ],
+      "windows": false,
+      "entrances": [
+        {
+          "spot": [
+            46.2643909,
+            -63.1499227
+          ],
+          "facing": 156,
+          "shape": "tower",
+          "width": 13.0,
+          "depth": 2.6,
+          "height": 10.2,
+          "doors": 3.2,
+          "cap": 4.4,
+          "cap_colour": "#1d2a4a",
+          "glass": "#3f5260",
+          "sign": "Best Bye",
+          "sign_colour": "#ffe000",
+          "sign_text": "#1d2a4a",
+          "sign_height": 2.2,
+          "sign_y": 6.9,
+          "_comment": "the dark blue entrance box with the yellow tag"
+        }
+      ]
     },
     "34954379": {
-      "name": "Power-centre big box, SmartCentres (unnamed 5,899 m2)",
-      "_comment": "Best guess (no photo or article): Beige stucco box (#d3c8b2) with a raised entrance parapet, a dark band, signs of two or three anchors. Big unnamed retail box between Buchanan Drive and University Avenue; likely HomeSense/Winners-type or similar anchor (a 2021 directory lists HomeSense and Gap among Charlottetown stores; which box is which is unconfirmed). Joe's photo should correct it.",
+      "name": "Power-centre big box north of Buchanan Drive, SmartCentres: Old Navy and others",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Beige stucco box with raised parapets over each unit and a dark band; Old Navy's navy board (the map puts it north of Buchanan Drive). Sport Chek is in the mall (CBC 2023), not here. Stand-in: Old Army (Old Navy, the Gap's sister store, as Chasm is the Gap).",
       "style": "painted",
       "colour": "#d3c8b2",
       "roof": "flat",
       "wall_height": 8.0,
-      "shop": true,
+      "shop": false,
       "cornice": false,
       "awning": "none",
+      "front_toward_spot": [
+        46.2643304,
+        -63.1488121
+      ],
       "units": [
         {
           "from": 0.0,
-          "to": 0.5,
-          "height": 9.5,
+          "to": 0.34,
+          "height": 9.6,
           "band": "#2e2a28",
-          "sign": "HomeScents",
-          "sign_colour": "#1d1d1d",
-          "sign_text": "#ffffff"
+          "glass": false
         },
         {
-          "from": 0.5,
-          "to": 1.0,
+          "from": 0.34,
+          "to": 0.68,
           "height": 9.0,
           "band": "#2e2a28",
-          "sign": "Sport Chalk",
-          "sign_colour": "#c8102e",
-          "sign_text": "#ffffff"
+          "glass": false
+        },
+        {
+          "from": 0.68,
+          "to": 1.0,
+          "height": 9.2,
+          "band": "#2e2a28",
+          "glass": false
+        }
+      ],
+      "windows": false,
+      "entrances": [
+        {
+          "spot": [
+            46.2646568,
+            -63.1489889
+          ],
+          "facing": 156,
+          "shape": "tower",
+          "width": 11.0,
+          "depth": 2.6,
+          "height": 10.0,
+          "doors": 3.2,
+          "cap": 3.8,
+          "cap_colour": "#d9d2c4",
+          "glass": "#4f6470",
+          "sign": "Old Army",
+          "sign_colour": "#0b2a5b",
+          "sign_text": "#ffffff",
+          "sign_height": 1.8,
+          "sign_y": 7.0,
+          "_comment": "Old Navy's doors"
         }
       ]
     },

@@ -2386,7 +2386,10 @@ func _name_board(walls: MeshKit, text: String, p0: Vector2, p1: Vector2, y: floa
 	walls.uv2 = save_uv
 	walls.color = save_c
 	# Letters sized to fill most of the board.
-	var pixel := clampf(width * 0.85 / maxf(1.0, text.length() * 64.0 * 0.55), 0.004, 0.012)
+	# (A store's big board, over 1.2 m, lets its letters grow to most of
+	# its height; under that, a shop's board over the door, as before.)
+	var pixel := clampf(width * 0.85 / maxf(1.0, text.length() * 64.0 * 0.55), 0.004,
+		0.012 if h <= 1.2 else maxf(0.012, 0.62 * h / 64.0))
 	return {"text": text, "pos": MeshKit.v3(mid + out * 0.09, y + h * 0.5), "yaw": StreetProps.yaw_facing(out), "pixel": pixel}
 
 
