@@ -130,6 +130,10 @@ where a wheel coming off the grass meets a wall instead of a slope
 
 ## Real cars
 
+Driving is the first pillar (`docs/design.md`). What good driving feels
+like, and how each piece is checked, is `docs/feel.md`: read it before
+changing how a car drives, and add to its "Tried with Joe" table.
+
 Every car drives like the real car it's based on (Joe: "they should be
 real"): its `"real"` entry in `CarModels` names the car, year and trim with
 its real power, torque, weight, drag, tyre, 0-100 and top speed, and its
