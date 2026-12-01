@@ -97,7 +97,88 @@ func build() -> Dictionary:
 		var m := LampGlow.build(lamps, kind)
 		if m != null:
 			glow[kind] = m
-	return {"body": _commit(""), "detail": _commit(DETAIL), "parts": parts, "lamps": glow}
+	return {"body": _commit(""), "detail": _commit(DETAIL), "parts": parts, "lamps": glow, "distant": _distant()}
+
+
+## The stand-in drawn past Car.DISTANT_FROM, as a car's parked mesh is:
+## the body and the working parts (at rest) in one surface, the glass
+## opaque, plain wheels from the axles, no interior. A truck's colours are
+## in its vertex colours, so one material does all of it: one draw call,
+## where the full model is 18 even at its simplest LODs (the Hauler, the
+## Rollback) and its trailer 14 more (tools/model_budget.gd).
+func _distant() -> ArrayMesh:
+	var k := MeshKit.new()
+	k.use_color = true
+	for part: String in _kits:
+		if part == DETAIL:
+			continue
+		var kits: Dictionary = _kits[part]
+		for s: String in SURFACES:
+			if not kits.has(s):
+				continue
+			var src: MeshKit = kits[s]
+			var from := k.verts.size()
+			k.verts.append_array(src.verts)
+			k.normals.append_array(src.normals)
+			k.colors.append_array(src.colors)
+			k.uvs.resize(k.verts.size())
+			# The finish, in the alpha (shaders/truck_distant.gdshader).
+			var finish: float = DISTANT_FINISH.get(s, 0.0)
+			# The glass as it looks with what's behind it: a cab's dark,
+			# a bus's light (its seats and walls through big windows).
+			var glass := Color(0.55, 0.58, 0.61) if str(shape.get("look", "")) == "bus" else Color(0.07, 0.085, 0.1)
+			for i in range(from, k.verts.size()):
+				var c := glass if s == "glass" else k.colors[i]
+				k.colors[i] = Color(c.r, c.g, c.b, finish)
+	for a: Dictionary in shape.get("axles", []):
+		if bool(a.get("leg", false)):
+			continue # the trailer's legs: their feet are its own mesh
+		var r := float(a.get("radius", shape.get("wheel_radius", 0.5)))
+		var width := float(a.get("width", shape.get("wheel_width", 0.2)))
+		var th := float(a.get("track_half", shape.get("track_half", 0.8)))
+		var dual := bool(a.get("dual", false))
+		for side: float in [-1.0, 1.0]:
+			# Duals sit either side of the track, as Car mounts them.
+			for off: float in ([0.56, -0.56] if dual else [0.0]):
+				_plain_wheel(k, Vector3((th + width * off) * side, r, float(a["z"])), r, width, side)
+	k.uvs.resize(k.verts.size())
+	if _distant_material == null:
+		_distant_material = ShaderMaterial.new()
+		_distant_material.shader = load("res://shaders/truck_distant.gdshader")
+	return ModelLod.finish_kits([[k, _distant_material]])
+
+
+## Each surface's finish on the stand-in (the vertex alpha it gets).
+const DISTANT_FINISH := {"paint": 1.0, "metal": 0.67, "glass": 0.33, "gloss": 0.33}
+static var _distant_material: ShaderMaterial
+
+
+## A tyre seen from far off: twelve sides, both walls, a grey hub on the
+## outside face (`side`: -1 the left of the truck, 1 the right).
+static func _plain_wheel(k: MeshKit, c: Vector3, r: float, width: float, side: float) -> void:
+	const N := 12
+	var hub := Color(0.45, 0.46, 0.47, 0.0)
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var p0 := Vector3(0, sin(a0), cos(a0)) * r
+		var p1 := Vector3(0, sin(a1), cos(a1)) * r
+		var tread := Vector3(0, sin((a0 + a1) * 0.5), cos((a0 + a1) * 0.5))
+		var o := Vector3(width * 0.5, 0, 0)
+		k.color = Color(RUBBER, 0.0)
+		k.quad(c + p0 - o, c + p1 - o, c + p1 + o, c + p0 + o, tread)
+		for f: float in [-1.0, 1.0]:
+			var fc := c + o * f
+			var face := Vector3(f, 0, 0)
+			if f * side > 0.0:
+				# The outside: the tyre's wall, then the hub.
+				k.color = Color(RUBBER, 0.0)
+				k.quad(fc + p0, fc + p1, fc + p1 * 0.6, fc + p0 * 0.6, face)
+				k.color = hub
+				k.tri(fc, fc + p0 * 0.6, fc + p1 * 0.6, face)
+			else:
+				k.color = Color(RUBBER, 0.0)
+				k.tri(fc, fc + p0, fc + p1, face)
 
 
 func _commit(part: String) -> ArrayMesh:
