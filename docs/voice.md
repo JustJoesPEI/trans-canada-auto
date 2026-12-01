@@ -107,6 +107,7 @@ Baron, Gulf and Budget Lodge all were).
 | A mission that's a homage says so, pointedly, without naming the game: Tenner (Tanner, near enough), the list recited the way the game made you learn it, the parking garage nobody got out of | Joe's call: "make sure people know we're referencing it, make it funny". The joke's on the game and the kids it beat (Joe's own: ten years old, pressing triangle by accident and getting out of the car), the last line on the city (the meter, the ticket) |
 | The big boxes' names and banners (2026-12-01): Spud Country Furniture ("NO PAYMENTS TILL HARVEST"), Dollar-ish ("PRICES MAY VARY"), Floor Fair ("CLOSING SALE SINCE 2011"), Mattress Mountain ("EVERYTHING MUST GO. AGAIN."), Party & Seasonal ("CHRISTMAS IN AUGUST"), the walk-in clinic ("NOT ACCEPTING NEW PATIENTS"), the Provincial Services Annex ("TAKE A NUMBER"), Atlantic Contact Centre ("NOW HIRING ALL SHIFTS"), Harbourside Mortgage ("RATES SUBJECT TO EVERYTHING"), Bridgeview Storage ("UNITS AVAILABLE. APARTMENTS AREN'T."), Charlatown Pallet & Crate, Tidewater Refrigeration, Back Forty Seed Potatoes ("CERTIFIED, MOSTLY"), South Shore Fasteners ("BOLTS BY THE POUND") | Joe approved them all. A name on a sign-shop board and the honest line on a vinyl banner; every name searched first (nothing starting "Red": Red Island Storage and Red Isle Produce are real) |
 | The commercial strip's stand-ins (2026-12-01), from the mall's directory and Plaza REIT's plans: BOF, Bank of French (Joe's name); Best Bye and Sheep Country (Joe's pick over Next Best Buy and Sleep Province); Old Army, Michelle's, Hallmarked; Royalty Crossing's Arlene, The Bric-a-Brac, Benjamin More, Messa, Firehall Subs, Tommy Cuts, Bone & Biscotti, Judy's Chicken, Yummy Sushi; Buchanan Drive Plaza's HomeScents, Marcs, Morrices, Global Pet Feeds, The Locale, Moon Life Financial; Buchanan Street Plaza's Rightmans, Pennytons, Fourth Choice Haircutters, Domineer's Pizza, Taco Boiz; Spencer Drive Plaza's Whicker Empire, TK's Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental, Knead Addicts; University Plaza's Medium Tiger, Pet Value, Deluxe Paints, Mucha Burrito, M&N Food Market, Smithy's, Fat Cat Bakeshop; Belvedere's Bulk Barren, Glad Wok; Spring Park's Top Fresher Asian Market, Bombay Bistro | Joe approved them all. Close sound-alikes, a few with the honest line in the name (Fourth Choice, Medium Tiger, Knead Addicts); every one searched first |
+| The plaza signs (2026-12-01): Harvest's and Swiss Chateau (Harvey's, Swiss Chalet), Sobeys' loyalty board "Collect Here! AIR METRES" (Air Miles; in metres, it's Canada), PetSpend's GROOMING, and the area's pylons listing the approved stand-ins | Joe approved them all. The honest line in the metric joke; every name searched first |
 
 | Didn't land | Lesson |
 |---|---|
@@ -204,14 +205,6 @@ moves to a table above.
     my boyfriend's now. Same food.", "My landlord changed the locks. Bring
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
-
-### Pending Joe (2026-12-01, the plaza signs)
-
-- Harvest's and Swiss Chateau (Harvey's, Swiss Chalet), searched: none
-  real. Sobeys' loyalty board: "Collect Here! AIR METRES" (Air Miles; in
-  metres, it's Canada). PetSpend's GROOMING. The plaza pylons now list
-  the approved stand-ins; University Plaza's older, unapproved ones
-  (Giant Lynx, Loonierama, Second Coat Paints...) are gone.
 
 ## Where the words live
 
