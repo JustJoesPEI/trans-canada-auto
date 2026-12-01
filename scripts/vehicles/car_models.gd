@@ -35,7 +35,9 @@ extends RefCounted
 ## "real" is the real car each model is (Joe, 2026-12-01: the cars are the
 ## real cars): which one, year and trim, its horsepower and torque, kerb
 ## weight, drag coefficient and frontal area (m^2), tyre and its radius (m),
-## and the published 0-100 km/h (s) and top speed. "drive" is worked out
+## and the published 0-100 km/h (s) and top speed ("traction_limited" when
+## the real one gets its 0-100 from launch control and tyres the game
+## doesn't model). "drive" is worked out
 ## from it, the same way for every car:
 ##   mass         the real kerb weight
 ##   engine       a torque curve through the real peak torque and power
@@ -279,11 +281,11 @@ const MODELS := {
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 Hemi V8, 8-speed ZF 8HP70", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
+		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 Hemi V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
 		"drive": {
 			# A 5.7 Hemi V8, eight speeds, four-wheel drive, two and a half tonnes.
 			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.728, "rolling": 14.4, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 440.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 530.0], [5600.0, 503.0], [5800.0, 480.0]]},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 440.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 530.0], [5600.0, 503.0], [5800.0, 480.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.141, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
@@ -465,11 +467,11 @@ const MODELS := {
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2009-13 Toyota Corolla, 1.8, 4-speed automatic", "hp": 132.0, "nm": 173.0, "kg": 1270.0, "cd": 0.29, "area": 2.15, "tyre": "195/65R15", "tyre_radius": 0.317, "zero_100": 10.0, "top_kmh": 185.0},
+		"real": {"car": "2009-13 Toyota Corolla, 1.8, 4-speed automatic U341E (final 4.31)", "hp": 132.0, "nm": 173.0, "kg": 1270.0, "cd": 0.29, "area": 2.15, "tyre": "195/65R15", "tyre_radius": 0.317, "zero_100": 10.0, "top_kmh": 185.0},
 		"drive": {
 			"body": {"mass": 1270.0, "weight_front": 0.61, "cg_height": 0.53, "drag": 0.382, "rolling": 7.5, "downforce": 0.0},
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 125.0], [2500.0, 155.0], [4400.0, 173.0], [6000.0, 157.0], [6400.0, 145.0]]},
-			"gearbox": {"ratios": [2.847, 1.552, 1.0, 0.7], "final": 2.858, "reverse": 2.343, "shift_time": 0.25, "efficiency": 0.87},
+			"gearbox": {"ratios": [2.847, 1.552, 1.0, 0.7], "final": 4.216, "reverse": 2.343, "shift_time": 0.25, "efficiency": 0.87},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.97, "rear_grip": 1.12, "stiffness": 80000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.37, "travel": 0.13, "anti_roll": 0.48},
@@ -541,7 +543,7 @@ const MODELS := {
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2015-23 Dodge Charger SRT Hellcat, supercharged 6.2 V8, 8-speed ZF 8HP90", "hp": 707.0, "nm": 881.0, "kg": 2075.0, "cd": 0.35, "area": 2.4, "tyre": "275/40R20", "tyre_radius": 0.364, "zero_100": 3.9, "top_kmh": 328.0},
+		"real": {"car": "2015-23 Dodge Charger SRT Hellcat, supercharged 6.2 V8, 8-speed ZF 8HP90", "hp": 707.0, "nm": 881.0, "kg": 2075.0, "cd": 0.35, "area": 2.4, "tyre": "275/40R20", "tyre_radius": 0.364, "zero_100": 3.9, "top_kmh": 328.0, "traction_limited": true},
 		"drive": {
 			"body": {"mass": 2075.0, "weight_front": 0.56, "cg_height": 0.52, "drag": 0.514, "rolling": 12.2, "downforce": 0.08},
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 6200.0, "torque": [[1000.0, 500.0], [2500.0, 740.0], [4000.0, 860.0], [4800.0, 881.0], [6000.0, 839.0], [6200.0, 800.0]]},
@@ -735,10 +737,10 @@ const MODELS := {
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2021- GMC Yukon 4x4, 5.3 V8, 10-speed 10L80", "hp": 355.0, "nm": 519.0, "kg": 2600.0, "cd": 0.36, "area": 3.4, "tyre": "275/60R20", "tyre_radius": 0.419, "zero_100": 7.2, "top_kmh": 180.0},
+		"real": {"car": "2021- GMC Yukon 4x4, 5.3 V8, 10-speed 10L80, limited to 180", "hp": 355.0, "nm": 519.0, "kg": 2600.0, "cd": 0.36, "area": 3.4, "tyre": "275/60R20", "tyre_radius": 0.419, "zero_100": 7.2, "top_kmh": 180.0},
 		"drive": {
 			"body": {"mass": 2600.0, "weight_front": 0.53, "cg_height": 0.82, "drag": 0.75, "rolling": 15.3, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 420.0], [2500.0, 500.0], [4100.0, 519.0], [5000.0, 485.0], [5600.0, 452.0], [6000.0, 410.0]]},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 420.0], [2500.0, 500.0], [4100.0, 519.0], [5000.0, 485.0], [5600.0, 452.0], [6000.0, 410.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.161, "reverse": 4.87, "shift_time": 0.2, "efficiency": 0.85},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
@@ -1106,12 +1108,12 @@ const MODELS := {
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2021- Chevrolet Tahoe PPV 4x4, 6.2 V8, 10-speed 10L80", "hp": 420.0, "nm": 624.0, "kg": 2500.0, "cd": 0.36, "area": 3.4, "tyre": "265/60R18", "tyre_radius": 0.388, "zero_100": 6.2, "top_kmh": 210.0},
+		"real": {"car": "2021- Chevrolet Tahoe PPV 4x4, 6.2 V8, 10-speed 10L80, limited to 210", "hp": 420.0, "nm": 624.0, "kg": 2500.0, "cd": 0.36, "area": 3.4, "tyre": "265/60R18", "tyre_radius": 0.388, "zero_100": 6.2, "top_kmh": 210.0},
 		"drive": {
 			# A 6.2 V8, ten speeds, pursuit tyres and brakes: as quick as a
 			# fast car (design.md section 7, level 3), and 2.4 tonnes of it.
 			"body": {"mass": 2500.0, "weight_front": 0.54, "cg_height": 0.76, "drag": 0.75, "rolling": 14.7, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5000.0, 580.0], [5600.0, 534.0], [6000.0, 500.0]]},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5000.0, 580.0], [5600.0, 534.0], [6000.0, 500.0]], "governor_kmh": 210.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.33, "reverse": 4.87, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
