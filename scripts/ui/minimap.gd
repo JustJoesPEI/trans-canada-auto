@@ -425,6 +425,10 @@ func _draw_route() -> void:
 	if pts.size() < 2:
 		return
 	var px := range_m / (size.x * 0.5)
+	# The course on past the waypoint (a race's next leg), fainter, under it.
+	if gps.beyond.size() > 1:
+		_route.draw_polyline(gps.beyond, Color(HudStyle.WAYPOINT_EDGE, 0.5), 8.0 * px, true)
+		_route.draw_polyline(gps.beyond, Color(HudStyle.WAYPOINT, 0.55), 4.5 * px, true)
 	_route.draw_polyline(pts, HudStyle.WAYPOINT_EDGE, 10.0 * px, true)
 	_route.draw_polyline(pts, HudStyle.WAYPOINT, 6.0 * px, true)
 

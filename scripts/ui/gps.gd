@@ -27,6 +27,13 @@ extends Node
 ##                               "right", "sharp left", "sharp right",
 ##                               "u-turn", "roundabout", "continue" (nothing
 ##                               within TURN_LOOK) or "arrive"
+##   set_beyond(pts)             the way on past the waypoint (a race's
+##                               course after its next checkpoint): drawn
+##                               fainter on the minimap and map, and the
+##                               turns look through the waypoint into it,
+##                               so you see which way the course goes
+##                               before you get there. Set after
+##                               set_waypoint, which clears it.
 ##
 ## The route is the shortest along RoadNetwork's streets (A* over its
 ## junctions), one-way streets kept to while you drive and lanes and
@@ -67,6 +74,7 @@ var place := ""
 var route := PackedVector2Array()
 var remaining := 0.0
 var next_turn := {}
+var beyond := PackedVector2Array()
 
 var world: Node
 var player: Node3D
@@ -104,9 +112,19 @@ func set_waypoint(at: Vector3, name := "", help := "route") -> void:
 		remove_meta("job") # yours now, not a job's (Jobs sets it again after)
 	if has_meta("story"):
 		remove_meta("story") # nor the story's (Story sets it again after)
+	if has_meta("run"):
+		remove_meta("run") # nor a run's (ActivityRuns sets it again after)
+	beyond = PackedVector2Array()
 	mode = help if help in ["route", "directions", "address"] else "route"
 	_gen += 1
 	_reroute()
+
+
+## The way on past the waypoint (see the top); empty for none.
+func set_beyond(pts: PackedVector2Array) -> void:
+	beyond = pts
+	next_turn = find_turn(_ahead_and_beyond(), world.get("network") if world != null else null, remaining)
+	changed.emit()
 
 
 ## What the mode shows: the way drawn, the turns, the pin and distance.
@@ -128,6 +146,7 @@ func clear() -> void:
 	if has_meta("story"):
 		remove_meta("story")
 	_gen += 1
+	beyond = PackedVector2Array()
 	if not active:
 		return
 	active = false
@@ -162,8 +181,9 @@ func _process(delta: float) -> void:
 	var p := player.global_position
 	var here := Vector2(p.x, p.z)
 	var straight := here.distance_to(Vector2(target.x, target.z))
-	# A job's stop (Jobs) isn't done just by getting near: the job says when.
-	if straight < (ARRIVE_CAR if _driving() else ARRIVE_FOOT) and not has_meta("job"):
+	# A job's stop (Jobs) or a run's checkpoint (ActivityRuns) isn't done
+	# just by getting near: the job or the run says when.
+	if straight < (ARRIVE_CAR if _driving() else ARRIVE_FOOT) and not has_meta("job") and not has_meta("run"):
 		var was := place
 		clear()
 		arrived.emit(was)
@@ -190,7 +210,7 @@ func _process(delta: float) -> void:
 	var old := _head
 	_head = best_i
 	remaining = _cum[_cum.size() - 1] - (_cum[best_i] + route[best_i].distance_to(best_q)) + sqrt(best)
-	next_turn = find_turn(route_ahead(), world.get("network") if world != null else null, remaining)
+	next_turn = find_turn(_ahead_and_beyond(), world.get("network") if world != null else null, remaining)
 	if _head != old:
 		changed.emit()
 
@@ -205,6 +225,19 @@ func route_ahead() -> PackedVector2Array:
 		var p := player.global_position
 		out.append(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), route[_head], route[mini(_head + 1, route.size() - 1)]))
 	out.append_array(route.slice(_head + 1))
+	return out
+
+
+## The route ahead and on into `beyond`, for the turns: a turn at the
+## waypoint itself, onto the course past it, shows as you come up to it.
+func _ahead_and_beyond() -> PackedVector2Array:
+	var out := route_ahead()
+	if beyond.size() < 2 or out.size() < 2:
+		return out
+	var from := 0
+	while from < beyond.size() - 1 and beyond[from].distance_to(out[-1]) < 1.0:
+		from += 1
+	out.append_array(beyond.slice(from))
 	return out
 
 
@@ -267,7 +300,7 @@ func _use_route(found: PackedVector2Array) -> void:
 	if player != null and is_instance_valid(player):
 		var p := player.global_position
 		remaining = total if route.size() > 1 else Vector2(p.x, p.z).distance_to(Vector2(target.x, target.z))
-	next_turn = find_turn(route_ahead(), world.get("network") if world != null else null, remaining)
+	next_turn = find_turn(_ahead_and_beyond(), world.get("network") if world != null else null, remaining)
 	changed.emit()
 
 
