@@ -1910,7 +1910,8 @@ func _read_controls(delta: float) -> void:
 		accel = Input.get_action_strength("accelerate")
 		brake_in = Input.get_action_strength("brake_reverse")
 		steer_target = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
-		_handbrake = Input.is_action_pressed("handbrake")
+		# (RB is the handbrake, but in a forklift held RB works the forks.)
+		_handbrake = Input.is_action_pressed("handbrake") and not (tool != null and tool.levers_held())
 	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
 	if stick:
 		steer_target = _stick_steer(steer_target)

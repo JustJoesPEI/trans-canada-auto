@@ -2,7 +2,7 @@ class_name CraneTool
 extends VehicleTool
 ## A crane truck's knuckle-boom crane ("picker", TruckModels "crane_truck").
 ##
-## Stopped, the stabiliser legs go down first (work_down): their beams
+## Stopped, the stabiliser legs go down first (hitch): their beams
 ## slide out of the box under the column and the jacks push the pads onto
 ## the ground, taking the truck's weight off its springs. The legs are real
 ## collision, so they're what keeps the truck from tipping when a load
@@ -10,12 +10,18 @@ extends VehicleTool
 ## while they're down the truck can't drive: the driving controls work the
 ## crane instead, as a crane's own control stand would.
 ##
-## The crane: the column slews round on its turntable (steering), the
-## inner boom luffs up and down (throttle and brake), the outer boom
-## unfolds at the knuckle and then telescopes out (aux_in / aux_out), and
-## the hook goes up and down on its rope (work_up / work_down). "hitch"
-## hooks a load under the hook or lets it go; "handbrake" folds everything
-## away and brings the legs up.
+## The crane is worked by where the hook goes, not joint by joint: the
+## column slews round on its turntable (steering: the left stick's left
+## and right, A / D), and the left stick's up and down (W / S) reach out
+## and in, one movement that unfolds the outer boom at the knuckle, lowers
+## the inner boom and telescopes out (auto_boom: the inner boom's angle
+## follows the reach). The hook goes up and down on its rope on the
+## triggers (RT / LT, R / G). For clearing something tall the boom can be
+## raised or lowered from where the reach puts it (boom_trim): held RB and
+## the right stick, or Y / H. "hitch" hooks a load under the hook or lets
+## it go; the handbrake, held (FOLD_HOLD), folds everything away and brings
+## the legs up. The right stick is the camera's, and the view stays where
+## it's looked while the legs are down.
 ##
 ## The rope is a TowLine from the boom's tip to the top of the load, so the
 ## load hangs, swings and sets down by real physics, and its weight pulls
@@ -42,6 +48,16 @@ const KNUCKLE_FOLDED := deg_to_rad(-158.0) ## the outer boom folded back down be
 const HOOK_MIN := 0.35 ## m of rope below the tip, hook all the way up
 const HOOK_MAX := 12.0
 const HOOK_REACH := 0.9 ## m from the hook to a load's lifting point to hook it
+## The inner boom's angle with the knuckle straight, and telescoped all the
+## way (auto_boom): the tip stays about the same height as it reaches out.
+## (Worked out so the tip goes steadily further out all the way, about 4 m
+## up: see "reaching out goes steadily further" in tools/supplies_check.gd.)
+const BOOM_OUT := deg_to_rad(24.0)
+const BOOM_FAR := deg_to_rad(17.0)
+## The outer boom starts telescoping at this reach, a little before the
+## knuckle's straight, so the tip doesn't pause there as it lifts.
+const TELESCOPE_FROM := 0.4
+const FOLD_HOLD := 0.8 ## s the handbrake is held to fold the crane away
 const G := 9.81
 
 enum Mode { STOWED, LEGS_OUT, WORKING, FOLDING, LEGS_IN }
@@ -50,8 +66,11 @@ var mode := Mode.STOWED
 var legs := 0.0 ## 0 stowed .. 1 down on the ground
 var slew := 0.0 ## radians, 0 with the boom back over the deck, + anticlockwise from above (as steering left turns)
 var boom := 0.0 ## the inner boom's angle above level (radians)
-var reach := 0.0 ## 0 folded .. 0.5 the knuckle straight .. 1 telescoped all the way
+var reach := 0.0 ## 0 folded .. 0.5 the knuckle straight (telescoping from 0.4) .. 1 telescoped all the way
 var hook_len := HOOK_MIN ## rope below the tip while nothing's hooked (m)
+## How far the boom has been raised (+) or lowered from where the reach puts
+## it (radians): boom = auto_boom(reach) + boom_trim.
+var boom_trim := 0.0
 ## The hoist rope while it's hooked to a load.
 var line: TowLine = null
 var hooked: RigidBody3D:
@@ -73,6 +92,7 @@ var _boom_rate := 0.0
 var _reach_rate := 0.0
 var _hoist_rate := 0.0
 var _held := false # we're holding the car's driving controls
+var _fold_held := 0.0 # s the handbrake's been held
 var _hook: MeshInstance3D
 var _rope: MeshInstance3D
 static var _rope_material: StandardMaterial3D
@@ -129,7 +149,16 @@ func knuckle_angle(r: float) -> float:
 
 
 func extension(r: float) -> float:
-	return _extend * clampf((r - 0.5) / 0.5, 0.0, 1.0)
+	return _extend * clampf((r - TELESCOPE_FROM) / (1.0 - TELESCOPE_FROM), 0.0, 1.0)
+
+
+## The inner boom's angle for a reach of r with no trim: up at its stowed
+## angle folded, coming down as the outer boom unfolds, and a little more as
+## it telescopes, so reaching out takes the hook out, not up.
+func auto_boom(r: float) -> float:
+	if r <= 0.5:
+		return lerpf(_stow, BOOM_OUT, pow(r / 0.5, 1.2))
+	return lerpf(BOOM_OUT, BOOM_FAR, clampf((r - 0.5) / 0.5, 0.0, 1.0))
 
 
 func _about(p: Vector3, b: Basis) -> Transform3D:
@@ -198,6 +227,7 @@ func set_pose(new_legs: float, slew_degrees: float, boom_degrees: float, new_rea
 	slew = deg_to_rad(slew_degrees)
 	boom = clampf(deg_to_rad(boom_degrees), BOOM_MIN, BOOM_MAX)
 	reach = clampf(new_reach, 0.0, 1.0)
+	boom_trim = boom - auto_boom(reach)
 	hook_len = clampf(rope, HOOK_MIN, HOOK_MAX)
 	mode = Mode.WORKING if legs >= 1.0 else Mode.STOWED
 	_place()
@@ -213,8 +243,7 @@ func physics(delta: float) -> void:
 	var stopped := absf(car.speed) < 0.5
 	match mode:
 		Mode.STOWED:
-			if _axis("work_up", "work_down") > 0.5 and stopped:
-				mode = Mode.LEGS_OUT
+			pass # (the hitch key puts the legs down: hitch_action)
 		Mode.LEGS_OUT:
 			legs = minf(1.0, legs + LEGS_SPEED * delta)
 			if legs >= 1.0:
@@ -222,7 +251,10 @@ func physics(delta: float) -> void:
 				stops += 1
 		Mode.WORKING:
 			_work(delta)
-			if _pressed("handbrake") and line == null:
+			var folding := car.driver != null and Input.is_action_pressed("handbrake") and not levers_held()
+			_fold_held = _fold_held + delta if folding else 0.0
+			if _fold_held >= FOLD_HOLD and line == null:
+				_fold_held = 0.0
 				mode = Mode.FOLDING
 		Mode.FOLDING:
 			if _fold(delta):
@@ -233,6 +265,7 @@ func physics(delta: float) -> void:
 				mode = Mode.STOWED
 				stops += 1
 	if mode != Mode.WORKING:
+		_fold_held = 0.0
 		_slew_rate = 0.0
 		_boom_rate = 0.0
 		_reach_rate = 0.0
@@ -247,41 +280,53 @@ func physics(delta: float) -> void:
 	_hoist(delta)
 
 
+func uses_levers() -> bool:
+	return mode == Mode.WORKING
+
+
 func _work(delta: float) -> void:
 	var sw := 0.0
-	var up := 0.0
+	var out := 0.0
 	if car.driver != null:
-		sw = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
-		up = Input.get_action_strength("accelerate") - Input.get_action_strength("brake_reverse")
+		# Squared: a small push of the stick is a slow, careful swing.
+		sw = fine(Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right"))
+		out = fine(Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
+	var up := clampf(_axis("aux_out", "aux_in") + lever_stick().y, -1.0, 1.0)
 	_slew_rate = ease_rate(_slew_rate, sw * SLEW_SPEED, SLEW_SPEED, delta)
 	_boom_rate = ease_rate(_boom_rate, up * BOOM_SPEED, BOOM_SPEED, delta)
-	_reach_rate = ease_rate(_reach_rate, _axis("aux_out", "aux_in") * REACH_SPEED, REACH_SPEED, delta)
+	_reach_rate = ease_rate(_reach_rate, out * REACH_SPEED, REACH_SPEED, delta)
 	slew = wrapf(slew + _slew_rate * delta, -PI, PI)
-	var b := boom + _boom_rate * delta
-	boom = clampf(b, BOOM_MIN, BOOM_MAX)
-	if boom != b and _boom_rate != 0.0:
-		_boom_rate = 0.0
-		stops += 1
 	var r := reach + _reach_rate * delta
 	reach = clampf(r, 0.0, 1.0)
 	if reach != r and _reach_rate != 0.0:
 		_reach_rate = 0.0
 		stops += 1
+	boom_trim += _boom_rate * delta
+	var b := auto_boom(reach) + boom_trim
+	boom = clampf(b, BOOM_MIN, BOOM_MAX)
+	if boom != b:
+		boom_trim = boom - auto_boom(reach)
+		if _boom_rate != 0.0 and signf(_boom_rate) == signf(b - boom):
+			_boom_rate = 0.0
+			stops += 1
 
 
 ## Moves everything toward its stowed place; true once it's there.
 func _fold(delta: float) -> bool:
 	hook_len = move_toward(hook_len, HOOK_MIN, HOIST_UP * delta)
 	reach = move_toward(reach, 0.0, REACH_SPEED * delta)
+	boom_trim = move_toward(boom_trim, 0.0, BOOM_SPEED * delta)
 	if reach < 0.35:
 		slew = move_toward(slew, 0.0, SLEW_SPEED * delta)
-	if absf(slew) < 0.01:
-		boom = move_toward(boom, _stow, BOOM_SPEED * delta)
-	return hook_len <= HOOK_MIN and reach <= 0.0 and absf(slew) <= 0.0 and is_equal_approx(boom, _stow)
+	boom = clampf(auto_boom(reach) + boom_trim, BOOM_MIN, BOOM_MAX)
+	return hook_len <= HOOK_MIN and reach <= 0.0 and absf(slew) <= 0.0 and boom_trim == 0.0
 
 
 func _hoist(delta: float) -> void:
-	var lever := _axis("work_down", "work_up") if mode == Mode.WORKING else 0.0
+	var lever := 0.0
+	if mode == Mode.WORKING and car.driver != null:
+		var trig := Input.get_action_strength("hook_up") - Input.get_action_strength("hook_down")
+		lever = clampf(_axis("work_down", "work_up") + fine(trig), -1.0, 1.0)
 	if line != null:
 		if not line.valid():
 			_let_go()
@@ -419,14 +464,30 @@ func _name_of(b: RigidBody3D) -> String:
 func controls() -> Array:
 	match mode:
 		Mode.STOWED:
-			return [[["work_down"], "stabiliser legs down (stopped)"], [["strap"], "strap the load / undo"], [["horn"], "horn", "pad"]]
+			return [[["hitch"], "set up the crane: legs down (stopped)"], [["strap"], "strap the load / undo"], [["horn"], "horn", "pad"]]
 		Mode.WORKING:
-			return [[["steer_left", "steer_right"], "swing the crane"], [["accelerate", "brake_reverse"], "boom up / down"],
-				[["aux_in", "aux_out"], "boom out / in"], [["work_up", "work_down"], "hook up / down"],
+			return [["L-stick", "swing, reach out / in", "pad"], [["steer_left", "steer_right"], "swing", "keys"],
+				[["move_forward", "move_back"], "reach out / in", "keys"],
+				[["hook_up", "hook_down"], "hook up / down", "pad"], [["work_up", "work_down"], "hook up / down", "keys"],
+				["RB + R-stick", "boom higher / lower", "pad"], [["aux_in", "aux_out"], "boom higher / lower", "keys"],
 				[["hitch"], "let go of the load" if line != null else "hook the load"],
-				[["handbrake"], "fold up and raise the legs" if line == null else "(let go first to fold up)"],
+				["Hold B" if _pad() else "Hold " + _key("handbrake"), "fold up, legs up" if line == null else "let go first, then fold up"],
 				[["strap"], "strap the load / undo"]]
 	return [[["strap"], "strap the load / undo"]]
+
+
+## Whether a controller's in use (InputDevice), and a key's name on the
+## keyboard, for the card's "Hold" row.
+func _pad() -> bool:
+	return InputDevice.controller
+
+
+func _key(action: String) -> String:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
+	return action
 
 
 func status() -> String:
@@ -439,6 +500,8 @@ func status() -> String:
 			return "Folding the crane away"
 		Mode.LEGS_IN:
 			return "Legs coming up"
+	if _fold_held > 0.0:
+		return "Keep holding to fold it away" if line == null else "Let go of the load first, then fold it away"
 	var cap := capacity()
 	var s := "Reach %.1f m, lifts %s kg" % [reach_m(), ForkliftTool._thousands(cap)]
 	if line != null:

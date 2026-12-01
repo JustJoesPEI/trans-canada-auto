@@ -5,9 +5,11 @@ extends Node
 ## (Car.set_part_transform), so whatever sits on a deck or a pair of forks
 ## is carried by the physics, not stuck on.
 ##
-## The driver works it with the actions work_up / work_down (R / G, the
-## bumpers) and aux_in / aux_out (Y / H, the d-pad), and "hitch" (T) for
-## anything that hooks on.
+## The driver works it with the actions work_up / work_down (R / G, d-pad
+## up / down) and aux_in / aux_out (Y / H, d-pad right / left), and "hitch"
+## (T, X) for anything that hooks on. A tool that uses_levers() also takes
+## the right stick while RB ("work_levers") is held: the camera stays still
+## and the handbrake (also on RB) is let be.
 
 var car: Car
 ## Counts each time a moving part runs up against the end of its travel
@@ -77,6 +79,31 @@ func controls() -> Array:
 ## Moves a rate toward what the lever asks for at the hydraulics' pace.
 static func ease_rate(rate: float, want: float, full: float, delta: float) -> float:
 	return move_toward(rate, want, full / EASE_TIME * delta)
+
+
+## Whether this tool works off the right stick while RB is held.
+func uses_levers() -> bool:
+	return false
+
+
+## RB is held: the right stick is on the tool's levers, not the camera.
+func levers_held() -> bool:
+	return uses_levers() and car != null and car.driver != null and Input.is_action_pressed("work_levers")
+
+
+## The right stick as the tool's levers (x right, y up), -1..1 each, only
+## while levers_held(); squared, so a small push is a slow, fine movement.
+func lever_stick() -> Vector2:
+	if not levers_held():
+		return Vector2.ZERO
+	var v := Vector2(Input.get_action_strength("camera_right") - Input.get_action_strength("camera_left"),
+		Input.get_action_strength("camera_up") - Input.get_action_strength("camera_down"))
+	return Vector2(fine(v.x), fine(v.y))
+
+
+## A stick's -1..1 squared (keeping its sign): fine control near the middle.
+static func fine(x: float) -> float:
+	return x * absf(x)
 
 
 ## -1..1 from a pair of actions, only while someone is driving.

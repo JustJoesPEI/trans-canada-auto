@@ -179,22 +179,52 @@ func _crane_checks(cam: Camera3D) -> void:
 	Input.action_press("work_down")
 	await _seconds(0.3)
 	Input.action_release("work_down")
+	_check(tool.stowed(), "the hook-down key alone doesn't put the legs down")
+	var said := tool.hitch_action()
 	await _seconds(4.0)
-	_check(tool.mode == CraneTool.Mode.WORKING and tool.legs >= 1.0 and car.tool.holds_still(), "stopped, work_down puts the legs down (%s)" % tool.status())
+	_check(tool.mode == CraneTool.Mode.WORKING and tool.legs >= 1.0 and car.tool.holds_still(), "stopped, the hitch key puts the legs down (\"%s\"; %s)" % [said, tool.status()])
 	_check(car.global_position.y > y0 + 0.01 and car.global_basis.y.y > 0.995, "the legs take the weight: the truck rises %.2f m, level" % (car.global_position.y - y0))
+	Input.action_press("aux_in")
+	await _seconds(1.0)
+	Input.action_release("aux_in")
+	_check(tool.boom > deg_to_rad(68.0) + 0.1, "aux_in raises the boom (boom %.0f°)" % rad_to_deg(tool.boom))
 	Input.action_press("accelerate")
+	Input.action_press("hook_up")
 	await _seconds(1.0)
 	Input.action_release("accelerate")
-	_check(absf(car.speed) < 0.05 and tool.boom > deg_to_rad(68.0) + 0.1, "the throttle raises the boom and doesn't drive (boom %.0f°)" % rad_to_deg(tool.boom))
+	Input.action_release("hook_up")
+	_check(absf(car.speed) < 0.05, "the throttle and RT don't drive it off its legs")
 	Input.action_press("steer_left")
 	await _seconds(1.0)
 	Input.action_release("steer_left")
 	_check(tool.slew > 0.15 and absf(car.steer_angle) < 0.01, "steering swings the crane (%.0f°), not the wheels" % rad_to_deg(tool.slew))
-	Input.action_press("aux_in")
+	var r0 := tool.reach_m()
+	Input.action_press("move_forward")
 	await _seconds(1.5)
-	Input.action_release("aux_in")
+	Input.action_release("move_forward")
 	var r := tool.reach_m()
-	_check(tool.reach > 0.2, "aux_in unfolds the boom (reach %.1f m)" % r)
+	_check(tool.reach > 0.2 and r > r0 + 0.5, "the stick forward reaches out (%.1f m to %.1f m)" % [r0, r])
+	# Reaching out with no trim takes the hook out, not up and down much.
+	var keep := [tool.reach, tool.boom_trim]
+	var prev := -1.0
+	var tops: Array[float] = []
+	var outs: Array[float] = []
+	var steady := true
+	for i in 11:
+		tool.boom_trim = 0.0
+		tool.reach = i / 10.0
+		tool.boom = tool.auto_boom(tool.reach)
+		var m := tool.reach_m()
+		if m < prev - 0.05:
+			steady = false
+		prev = m
+		outs.append(m)
+		tops.append(tool.tip_local().y)
+	tool.reach = keep[0]
+	tool.boom_trim = keep[1]
+	tool.boom = clampf(tool.auto_boom(tool.reach) + tool.boom_trim, CraneTool.BOOM_MIN, CraneTool.BOOM_MAX)
+	var fmt := func(v: float) -> String: return "%.1f" % v
+	_check(steady and prev > 6.0, "reaching out goes steadily further (%s m out; tip heights %s)" % [", ".join(outs.map(fmt)), ", ".join(tops.map(fmt))])
 
 	# A pallet of bricks on the ground off the right side, level with the
 	# column.
@@ -242,11 +272,16 @@ func _crane_checks(cam: Camera3D) -> void:
 	await physics_frame
 	await physics_frame
 	Input.action_release("handbrake")
+	await _seconds(0.5)
+	_check(tool.mode == CraneTool.Mode.WORKING, "a tap of the handbrake doesn't fold it")
+	Input.action_press("handbrake")
+	await _seconds(CraneTool.FOLD_HOLD + 0.2)
+	Input.action_release("handbrake")
 	for i in 30 * 60:
 		await physics_frame
 		if tool.stowed():
 			break
-	_check(tool.stowed() and tool.legs == 0.0 and not car.tool.holds_still() and not car.controls_held, "the handbrake folds it away and brings the legs up")
+	_check(tool.stowed() and tool.legs == 0.0 and not car.tool.holds_still() and not car.controls_held, "the handbrake, held, folds it away and brings the legs up")
 	car.driver = null
 	driver.queue_free()
 	bricks.queue_free()

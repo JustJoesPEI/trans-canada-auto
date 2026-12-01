@@ -398,8 +398,9 @@ const CARD_PER_LINE := 2
 
 ## The key hints for a working vehicle: rows of [actions, what they do]
 ## (two actions read "R / G"), or [actions, what, "pad"] for a row shown
-## only to controller players, and a status line under them. An empty list
-## hides it.
+## only to controller players ("keys": only on the keyboard), and a status
+## line under them. In place of the actions, a String is shown as it is
+## ("L-stick", "RB + R-stick"). An empty list hides it.
 func set_controls(rows: Array, status := "") -> void:
 	_card.visible = not rows.is_empty()
 	if rows.is_empty():
@@ -412,6 +413,11 @@ func set_controls(rows: Array, status := "") -> void:
 		for r: Array in rows:
 			if r.size() > 2 and str(r[2]) == "pad" and not pad:
 				continue # on the keyboard that key does something else here
+			if r.size() > 2 and str(r[2]) == "keys" and pad:
+				continue
+			if r[0] is String:
+				hints.append(_hint(str(r[0]), str(r[1])))
+				continue
 			var keys: Array = r[0]
 			var names: Array[String] = []
 			for a: String in keys:

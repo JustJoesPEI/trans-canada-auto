@@ -673,9 +673,17 @@ or less) × the paint (none at 35% coverage).
 
 *As built (building supplies, `supplies.gd`, `crane_tool.gd`):* the
 order waits on the ground in each store's lot and goes on the deck with
-the crane (legs down first; then the driving controls work it: steer
-swings, throttle and brake luff the boom, Y/H fold it out and telescope,
-R/G the hook, T hooks or lets go, Space folds up). Each house has a 2.5 m
+the crane (legs down first, T / X; then it's worked by where the hook
+goes: the left stick or A/D swings it, the left stick or W/S reaches out
+and in, unfolding and telescoping in one move with the boom's angle
+following, RT/LT or R/G the hook, RB and the right stick or Y/H the boom
+higher or lower to clear something tall, T / X hooks or lets go, Space / B
+held folds up). The right stick stays the camera, and it stays where you
+looked while the legs are down. The forklift's forks are on RB and the
+right stick (or the d-pad, R/G), and its mast tilts itself: back to
+cradle a load as it lifts, level near the floor for the next pallet.
+Stopped or crawling in any vehicle, the view stays where you look until
+you drive off. Each house has a 2.5 m
 ring on the ground, 5–8.5 m in from the middle of the street (in reach
 of a truck at the curb); the drop counts once the right load sits in it,
 upright and off the hook. Condition: −12% a hard knock (a drop, a load

@@ -86,7 +86,8 @@ func _hold(action: String, on: bool, strength := 1.0) -> void:
 
 
 func _release_all() -> void:
-	for a in ["accelerate", "brake_reverse", "steer_left", "steer_right", "handbrake", "work_up", "work_down", "aux_in", "aux_out"]:
+	for a in ["accelerate", "brake_reverse", "steer_left", "steer_right", "handbrake", "work_up", "work_down", "aux_in", "aux_out",
+			"work_levers", "camera_up", "camera_down", "camera_left", "camera_right"]:
 		Input.action_release(a)
 
 
@@ -477,15 +478,26 @@ func _forklift_test() -> void:
 		await physics_frame
 	_release_all()
 	var depth := (fl.global_transform * Vector3(0, 0, -1.06)).z - pallet.global_position.z
-	# Lift 0.3 m and tilt back.
-	_hold("work_up", true)
-	_hold("aux_in", true)
+	# Lift 0.3 m on RB and the right stick (a controller's levers): the mast
+	# tilts back by itself to cradle the load, and RB doesn't put the
+	# handbrake on.
+	_hold("work_levers", true)
+	_hold("handbrake", true)
+	_hold("camera_up", true)
+	var levers := tool.levers_held()
 	t = 0.0
-	while tool.lift < 0.3:
+	var hb := false
+	while tool.lift < 0.3 and t < 10.0:
 		_follow(fl)
 		await physics_frame
 		t += 1.0 / 60.0
+		hb = hb or fl._handbrake
 	_release_all()
+	for i in 90:
+		_follow(fl)
+		await physics_frame
+	print("TRUCKTEST forklift on RB + right stick: levers %s, forks %.2f m in %.1f s, handbrake on %s, mast tilted back %.1f° by itself (%s)" % [
+		levers, tool.lift, t, hb, rad_to_deg(tool.tilt), "ok" if levers and tool.lift >= 0.3 and not hb and tool.tilt > deg_to_rad(2.0) else "FAIL"])
 	for i in 60:
 		_follow(fl)
 		await physics_frame

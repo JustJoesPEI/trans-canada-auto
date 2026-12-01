@@ -82,6 +82,22 @@ var auto_follow_yaw := false
 var follow_yaw := 0.0
 ## How quickly it swings round to follow_yaw (per second).
 var follow_rate := 2.5
+## In a vehicle, stopped or crawling: once you look round, the view stays
+## where you left it (a picture, a look at the town, the front of a forklift
+## as it lines up on a pallet) and only comes round behind again once you
+## drive off (DRIVE_OFF_SPEED for DRIVE_OFF_TIME) or reset the camera.
+const FREE_LOOK_SPEED := 2.8 ## m/s (10 km/h): looking round below this keeps the view
+const DRIVE_OFF_SPEED := 3.4 ## m/s (12 km/h)
+const DRIVE_OFF_TIME := 1.0 ## s over DRIVE_OFF_SPEED before it comes round behind
+## Set by the vehicle while its tool holds it still (a crane's legs down):
+## the view stays put however long it's left, and isn't let go by speed.
+var hold_look := false
+## Set while the right stick works a vehicle's tool instead (RB held in a
+## forklift or a crane): the view stays still.
+var stick_taken := false
+var _free_look := false
+var _driving_off := 0.0
+var _mouse_looked := false # the mouse moved the view since last frame
 
 @export_group("Driving")
 @export var drive_distance := 7.0
@@ -251,6 +267,10 @@ func set_vehicle_mode(on: bool) -> void:
 			_pitch_offset = _on_foot["pitch_offset"]
 			_on_foot = {}
 		auto_follow_yaw = false
+		hold_look = false
+		stick_taken = false
+	_free_look = false
+	_driving_off = 0.0
 	# Pick up the new target smoothly rather than jumping.
 	if target != null:
 		_last_target_pos = target.global_position
@@ -400,15 +420,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var mm := event as InputEventMouseMotion
 			_look_idle = 0.0
+			_mouse_looked = true
 			var ms := mouse_sensitivity * AimSettings.mouse_sensitivity
 			_look.x = clampf(_look.x - mm.relative.x * ms, -1.9, 1.9)
 			_look.y = clampf(_look.y - mm.relative.y * ms * AimSettings.y_sign(), -0.5, 0.35)
 		elif event.is_action_pressed("camera_reset"):
 			_look = Vector2.ZERO
+			_free_look = false
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := event as InputEventMouseMotion
 		_idle = 0.0
+		_mouse_looked = true
 		var sens := mouse_sensitivity * AimSettings.mouse_sensitivity * lerpf(1.0, aim_sensitivity, _aim_t) * _scope_slow()
 		_yaw_goal -= m.relative.x * sens
 		_pitch_offset += m.relative.y * sens * AimSettings.y_sign()
@@ -420,6 +443,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_user_distance = minf(max_distance, _user_distance * zoom_step)
 		_clamp_offset()
 	elif event.is_action_pressed("camera_reset"):
+		_free_look = false
 		if target != null:
 			_yaw_goal = target.global_rotation.y
 		_pitch_offset = 0.0
@@ -441,10 +465,14 @@ func _process(delta: float) -> void:
 	# Raw stick (no deadzone: deadzone 0 here), shaped by StickFeel.
 	var stick := StickFeel.shape_with_settings(Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down", 0.0))
 	stick.y *= AimSettings.y_sign() # inverted looking (the Controls menu)
+	if stick_taken:
+		stick = Vector2.ZERO
 	if cockpit:
 		_process_cockpit(stick, delta)
+		_update_free_look(stick.length() > 0.0 or _mouse_looked, delta)
 		return
 	_stick_look(stick, delta)
+	_update_free_look(stick.length() > 0.0 or _mouse_looked, delta)
 	var aim_v: Variant = target.get("aim_amount")
 	var was_aiming := _aim_t > 0.0
 	_aim_t = float(aim_v) if aim_v != null else 0.0
@@ -492,9 +520,9 @@ func _process(delta: float) -> void:
 
 	# Heading: mouse and stick set the goal directly; when left alone while
 	# moving, the goal eases round behind the way the target is going.
-	if auto_follow_yaw and _idle > 0.3:
+	if auto_follow_yaw and _idle > 0.3 and not _free_look:
 		_yaw_goal = lerp_angle(_yaw_goal, follow_yaw, 1.0 - exp(-follow_rate * delta))
-	elif _idle > recenter_delay and moving > 0.6:
+	elif not auto_follow_yaw and _idle > recenter_delay and moving > 0.6:
 		var behind := atan2(-_target_vel.x, -_target_vel.z)
 		var gap := angle_difference(_yaw_goal, behind)
 		# Walking straight at the camera is left alone, so it doesn't spin round.
@@ -616,6 +644,32 @@ func _target_riding() -> bool:
 
 ## Down a scope, turning slows by the zoom, so the view moves the same
 ## across the screen.
+## Driving: keeps the view where it was looked while stopped or crawling,
+## and lets it go once the vehicle drives off (`looked`: the mouse or stick
+## moved the view this frame).
+func _update_free_look(looked: bool, delta: float) -> void:
+	_mouse_looked = false
+	if not auto_follow_yaw:
+		_free_look = false
+		_driving_off = 0.0
+		return
+	var sp_v: Variant = target.get("speed")
+	var sp := absf(float(sp_v)) if sp_v is float else _target_vel.length()
+	if looked and (sp < FREE_LOOK_SPEED or hold_look):
+		_free_look = true
+	if hold_look or sp < DRIVE_OFF_SPEED:
+		_driving_off = 0.0
+	else:
+		_driving_off += delta
+		if _driving_off > DRIVE_OFF_TIME:
+			_free_look = false
+
+
+## Whether the view is being left where it was looked (stopped in a vehicle).
+func free_looking() -> bool:
+	return _free_look
+
+
 func _scope_slow() -> float:
 	return lerpf(1.0, _scope_fov / aim_fov, scope_amount)
 
@@ -683,7 +737,7 @@ func _process_cockpit(stick: Vector2, delta: float) -> void:
 		_look.y = clampf(_look.y - stick.y * stick_speed * 0.6 * sens * delta, -0.5, 0.35)
 	else:
 		_look_idle += delta
-		if _look_idle > cockpit_look_back:
+		if _look_idle > cockpit_look_back and not _free_look:
 			_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-4.0 * delta))
 	var xf := car.get_global_transform_interpolated()
 	var body := seat.get_parent() as Node3D

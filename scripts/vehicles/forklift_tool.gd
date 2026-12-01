@@ -9,6 +9,13 @@ extends VehicleTool
 ## underneath, sits on the forks by friction, and its weight bears on the
 ## front axle. Lift too much and the counterweight can't hold it: the back
 ## wheels go light and it noses over, as a real one would.
+##
+## On a controller, held RB puts the right stick on the forks (up and down,
+## left and right tilts), or the d-pad; R / G and Y / H on the keyboard. The
+## mast tilts itself as the forks move (_auto_tilt): back to cradle a load
+## lifted off the floor, level again near the floor so the tines slide in
+## under the next pallet. Tilt it by hand and it leaves it alone until the
+## forks are next set down.
 
 var lift := 0.0 ## m the forks are above their lowest
 var tilt := 0.0 ## radians, + is tilted back
@@ -24,6 +31,16 @@ var _lift_rate := 0.0 # m/s the forks are moving now (eased)
 var _tilt_rate := 0.0
 ## Lowering is quicker than lifting: the load's weight pushes the oil out.
 const LOWER_SPEED := 1.3
+## The forks are "near the floor" below this (m): lowering through it, the
+## mast levels.
+const FLOOR_ZONE := 0.25
+## How far back (of its full back tilt) it cradles a load.
+const CRADLE := 0.6
+
+var _manual_tilt := false # tilted by hand since the forks were last on the floor
+var _load_check := 0.0 # s until the next look at what's on the forks
+var _loaded := false
+var _auto_goal := NAN # the tilt the mast is going to by itself (NAN: none)
 
 
 func setup(owner_car: Car) -> void:
@@ -43,9 +60,20 @@ func mast_xform() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, _pivot) * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -_pivot)
 
 
+func uses_levers() -> bool:
+	return true
+
+
 func physics(delta: float) -> void:
-	var up := _axis("work_down", "work_up")
-	var back := _axis("aux_out", "aux_in")
+	var stick := lever_stick()
+	var up := clampf(_axis("work_down", "work_up") + stick.y, -1.0, 1.0)
+	# (Stick left tilts back toward the driver, right tilts forward.)
+	var back := clampf(_axis("aux_out", "aux_in") - stick.x, -1.0, 1.0)
+	if absf(back) > 0.05:
+		_manual_tilt = true
+		_auto_goal = NAN
+	else:
+		back = _auto_tilt(up, delta)
 	var want_lift := up * _lift_speed * (LOWER_SPEED if up < 0.0 else 1.0)
 	_lift_rate = ease_rate(_lift_rate, want_lift, _lift_speed, delta)
 	_tilt_rate = ease_rate(_tilt_rate, back * _tilt_speed, _tilt_speed, delta)
@@ -62,7 +90,36 @@ func physics(delta: float) -> void:
 		stops += 1
 	lift = new_lift
 	tilt = new_tilt
+	if lift <= 0.0:
+		_manual_tilt = false
 	_place()
+
+
+## The tilt lever the mast works itself (-1..1, + back): the forks moving
+## set where it goes, and it carries on there after they stop. A load lifted
+## off the floor tilts back into its cradle; lowering near the floor it
+## comes level. Nothing once it's been tilted by hand.
+func _auto_tilt(up: float, delta: float) -> float:
+	if _manual_tilt:
+		return 0.0
+	if up != 0.0:
+		_load_check -= delta
+		if _load_check <= 0.0:
+			_load_check = 0.25
+			_loaded = int(load_on_forks()["count"]) > 0
+		if up < 0.0 and lift < FLOOR_ZONE + 0.15:
+			_auto_goal = 0.0
+		elif up > 0.0 and _loaded and lift > 0.04:
+			_auto_goal = _tilt_back * CRADLE
+		elif up > 0.0 and lift < FLOOR_ZONE and not _loaded:
+			_auto_goal = 0.0
+	if is_nan(_auto_goal):
+		return 0.0
+	var gap := _auto_goal - tilt
+	if absf(gap) < 0.003:
+		_auto_goal = NAN
+		return 0.0
+	return clampf(gap / (_tilt_speed * 0.4), -1.0, 1.0)
 
 
 func _place() -> void:
@@ -128,7 +185,8 @@ func capacity() -> float:
 
 
 func controls() -> Array:
-	return [[["work_up", "work_down"], "forks up / down"], [["aux_in", "aux_out"], "tilt back / forward"], [["horn"], "horn", "pad"]]
+	return [["RB + R-stick", "forks up / down, tilt", "pad"], [["work_up", "work_down"], "forks up / down"],
+		[["aux_in", "aux_out"], "tilt back / forward (it tilts itself)", "keys"], [["horn"], "horn", "pad"]]
 
 
 func status() -> String:

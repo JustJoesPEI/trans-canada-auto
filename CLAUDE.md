@@ -197,7 +197,12 @@ are `Car.eye_point`, the head on them `DriverHead` (leaning on a spring,
 the steadied horizon, looking into turns, kerbs through the seat),
 both scaled by the player's Settings (`SeatSettings`); after changing
 them, `tools/head_drive.gd` drives the same test strip and checks what
-the head did in each part (`--head=0` as bolted down). The dials' needles
+the head did in each part (`--head=0` as bolted down). Looking round from a
+vehicle stays put while it's stopped or crawling and comes round behind
+once it drives off (`CameraRig._update_free_look`; a crane's legs down hold
+it, RB on a forklift's or crane's levers takes the right stick); after
+changing that, `godot --headless --fixed-fps 60 --path . --script
+res://tools/look_check.gd`. The dials' needles
 are `Car.show_gauges`, the working mirrors `CarMirrors` (one small view
 behind the car for all three; `tools/view_budget.gd -- --mirrors` says
 what they add to a frame). `tools/shot.sh` shots with `+seat` in the

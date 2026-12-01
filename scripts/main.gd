@@ -381,6 +381,10 @@ func _process(delta: float) -> void:
 			heading = lerp_angle(heading, atan2(-v.x, -v.z), slide)
 		camera_rig.follow_yaw = heading
 		camera_rig.follow_rate = clampf(1.4 + absf(car.speed) * 0.12, 1.4, 4.5)
+		# A crane with its legs down: the view stays where it's looked. RB
+		# held in a forklift or crane: the right stick works the tool.
+		camera_rig.hold_look = car.tool != null and car.tool.holds_still()
+		camera_rig.stick_taken = car.tool != null and car.tool.levers_held()
 		camera_rig.drive_turn = car.speed * car.yaw_rate
 		hud.set_speed(absf(car.speed) * 3.6 * SPEEDO_SCALE, _gear_text(car))
 		hud.set_crosshair(0.0)

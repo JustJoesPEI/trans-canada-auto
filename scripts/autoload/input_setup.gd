@@ -69,6 +69,12 @@ var _bindings := {
 	"work_down": [{"key": KEY_G}, {"key": KEY_PAGEDOWN}, {"joy_button": JOY_BUTTON_DPAD_DOWN}],
 	"aux_in": [{"key": KEY_Y}, {"joy_button": JOY_BUTTON_DPAD_RIGHT}],
 	"aux_out": [{"key": KEY_H}, {"joy_button": JOY_BUTTON_DPAD_LEFT}],
+	# Held in a forklift or a crane (legs down): the right stick works the
+	# forks or the boom instead of the camera. (RB is the handbrake in a car;
+	# in those, B is.) The crane's hook on the triggers, which drive a car.
+	"work_levers": [{"joy_button": JOY_BUTTON_RIGHT_SHOULDER}],
+	"hook_up": [{"joy_axis": JOY_AXIS_TRIGGER_RIGHT, "dir": 1.0}],
+	"hook_down": [{"joy_axis": JOY_AXIS_TRIGGER_LEFT, "dir": 1.0}],
 	"emergency_lights": [{"key": KEY_L}], # a police car's lights, then siren, then off (controller: the vehicle wheel)
 	# Held in a car on its roof or side, come to rest: puts it back on its
 	# wheels (CarRighting). R and A do nothing else in a car that's over.
@@ -119,10 +125,10 @@ const REBIND := [
 	["lights", "Police lights and siren", ["emergency_lights"]],
 	["hitch", "Hitch, winch hook, tow strap", ["hitch"]],
 	["strap", "Strap the load", ["strap"]],
-	["work_up", "Deck or forks up", ["work_up"]],
-	["work_down", "Deck or forks down", ["work_down"]],
-	["aux_in", "Winch in, mast back", ["aux_in"]],
-	["aux_out", "Winch out, mast forward", ["aux_out"]],
+	["work_up", "Deck, forks or crane hook up", ["work_up"]],
+	["work_down", "Deck, forks or crane hook down", ["work_down"]],
+	["aux_in", "Winch in, mast back, boom up", ["aux_in"]],
+	["aux_out", "Winch out, mast forward, boom down", ["aux_out"]],
 	["camera_reset", "Reset the camera", ["camera_reset"]],
 	["camera_view", "Driver's seat or chase view", ["camera_view"]],
 	["map", "Town map", ["map"]],
