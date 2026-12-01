@@ -194,9 +194,9 @@ moves to a table above.
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
 
-- **Three new stand-ins at SmartCentres (2026-12-01)**: Best Bye (Best
-  Buy, in the old Future Shop's box), Sheep Country (Sleep Country:
-  counting them is the product) and Old Army (Old Navy; the Gap is
+- **Best Bye and Sheep Country: Joe's pick (2026-12-01)** over the
+  pylon's old Next Best Buy and Sleep Province, everywhere. Pending:
+  Old Army (Old Navy; the Gap is
   already Chasm), Michelle's (Michaels) and Hallmarked (Hallmark).
   Searched: none is a real business found. BMO is BOF, Bank of French:
   Joe's name (2026-12-01), so it's in, not pending.
