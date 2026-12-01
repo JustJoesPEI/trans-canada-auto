@@ -7,10 +7,13 @@ extends RefCounted
 ## when the tyres are really at their limit, a light texture off the road,
 ## and the strong stuff kept for kerbs and crashes, short.
 ##
-##   grip     a buzz (the small motor) once the tyres are at their limit and
-##            past it: a slide, a handbrake turn, the front washing wide, a
-##            locked wheel. Not ordinary cornering, or full lock with the
-##            steering help on (just a hint there). Strongest with the
+##   grip     a buzz (the small motor) as the tyres come up to their limit,
+##            a hint that grows to the tyre's peak (Car.SLIDE_AT_PEAK), and
+##            the big motor joining in as it goes past and the grip falls
+##            away: a slide, a handbrake turn, the front washing wide, a
+##            locked wheel. So the pad says "nearly" and then "gone"
+##            (docs/feel.md). Not ordinary cornering, or full lock with the
+##            full steering help on (just a hint there). Strongest with the
 ##            weight on it; a wheel the body's rolled the weight off hardly
 ##            counts (as with the smoke, Car._tyre_fx). Wheelspin going
 ##            straight only for a real burnout, not pulling away hard.
@@ -31,11 +34,16 @@ extends RefCounted
 
 const GRIP := 0.4
 ## Car._slide is 0 up to the knee of the tyre's grip (about three quarters
-## of it), 0.1 at about nine tenths (where the steering help holds full
-## lock at speed), and more as it lets go: the buzz starts there, a hint,
-## and is all of it by GRIP_FULL (a proper slide).
+## of it), 0.1 at about nine tenths (where the full steering help holds
+## full lock at speed), Car.SLIDE_AT_PEAK at the peak, and more as it lets
+## go: the buzz starts at GRIP_FROM, a hint, is GRIP_AT_PEAK of it by the
+## peak and all of it by GRIP_FULL (a proper slide). The big motor joins
+## from the peak, all of STRONG_SHARE of the buzz by STRONG_FULL.
 const GRIP_FROM := 0.08
+const GRIP_AT_PEAK := 0.35
 const GRIP_FULL := 0.5
+const STRONG_SHARE := 0.4
+const STRONG_FULL := 0.55
 const SPIN_FROM := 2.5 ## m/s a driven tyre turns faster than the road, going straight
 const SPIN_FULL := 8.0
 const GROUND := 0.16
@@ -109,7 +117,8 @@ static func step(car: Car, delta: float, jolt: float) -> void:
 		# pulling away flat out spins its tyres a little (about 2.5 m/s) and
 		# that's left alone. Sideways, or the front washing wide, it counts.
 		gate = minf(gate, smoothstep(SPIN_FROM, SPIN_FULL, spin))
-	var grip := GRIP * smoothstep(GRIP_FROM, GRIP_FULL, slide) * gate
+	var peak := Car.SLIDE_AT_PEAK
+	var grip := GRIP * (GRIP_AT_PEAK * smoothstep(GRIP_FROM, peak, slide) + (1.0 - GRIP_AT_PEAK) * smoothstep(peak, GRIP_FULL, slide)) * gate
 	var rough_share := 0.0
 	if down > 0:
 		rough_share = clampf(rough / down / GROUND_BUMP, 0.0, 1.2)
@@ -124,7 +133,7 @@ static func step(car: Car, delta: float, jolt: float) -> void:
 		_thud = maxf(_thud, clampf((jolt - CRASH_FROM) / CRASH_SPAN, 0.25, 1.0) * CRASH_MAX)
 
 	weak = grip + _kick_w + _thud * 0.4
-	strong = ground + grip * 0.25 * smoothstep(0.6, 1.0, slide) + _kick_s + _thud
+	strong = ground + grip * STRONG_SHARE * smoothstep(peak, STRONG_FULL, slide) + _kick_s + _thud
 	if record:
 		parts = {"grip": grip, "ground": ground, "kick": maxf(_kick_w, _kick_s), "thud": _thud, "slide": slide}
 	var decay := exp(-delta * KICK_DECAY)

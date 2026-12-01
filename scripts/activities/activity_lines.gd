@@ -51,6 +51,17 @@ const RUN_ABANDONED := {
 	"job": "Run off: you've a job on.",
 	"cancel": "Run off.",
 }
+## A practice loop (a race with "laps"): the clock's title from the second
+## lap on, the start card's line, and the line on each lap's card.
+const LOOP_LAP := "%s, lap %d"
+const LOOP_START := "It keeps going until you do. Your best lap is the faded one."
+## (By lap: the last one for every lap after.)
+const LOOP_DONE := [
+	"Lap %d.",
+	"Lap %d. A curtain moved on Maple Avenue.",
+	"Lap %d. That's on Kinbook now.",
+	"Lap %d. Maple Avenue has stopped looking up.",
+]
 ## A run waiting while you're on a job (said once a job).
 const RUN_ON_JOB := "Start line. You're on a job; it'll be here after."
 

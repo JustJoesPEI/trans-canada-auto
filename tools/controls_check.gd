@@ -95,19 +95,37 @@ func _run() -> void:
 	_check(AimSettings.mouse_sensitivity == AimSettings.MOUSE_MAX, "mouse sensitivity stays in range")
 
 	# The driving help: saved, and with it off a player's car gets its full
-	# lock at speed back.
-	DriveSettings.steering = false
-	DriveSettings.traction = false
+	# lock at speed back; "some" sits between.
+	DriveSettings.steering = DriveSettings.OFF
+	DriveSettings.traction = DriveSettings.OFF
 	DriveSettings.save()
 	DriveSettings._loaded = false
 	DriveSettings.ensure_loaded()
-	_check(not DriveSettings.steering_on() and not DriveSettings.traction_on(), "driving help off saves")
+	_check(DriveSettings.steering_level() == DriveSettings.OFF and DriveSettings.traction_level() == DriveSettings.OFF, "driving help off saves")
 	var off_lock: float = await _lock_at_speed()
-	DriveSettings.steering = true
-	DriveSettings.traction = true
+	DriveSettings.steering = DriveSettings.SOME
+	DriveSettings.save()
+	DriveSettings._loaded = false
+	DriveSettings.ensure_loaded()
+	_check(DriveSettings.steering_level() == DriveSettings.SOME, "some driving help saves")
+	var some_lock: float = await _lock_at_speed()
+	DriveSettings.steering = DriveSettings.FULL
+	DriveSettings.traction = DriveSettings.FULL
 	DriveSettings.save()
 	var on_lock: float = await _lock_at_speed()
-	_check(off_lock > on_lock * 1.5, "steering help off: the full lock at 80 km/h (%.1f deg, against %.1f deg with it on)" % [rad_to_deg(off_lock), rad_to_deg(on_lock)])
+	_check(off_lock > on_lock * 1.5, "steering help off: the full lock at 80 km/h (%.1f deg, against %.1f deg with it full)" % [rad_to_deg(off_lock), rad_to_deg(on_lock)])
+	_check(some_lock > on_lock * 1.15 and some_lock < off_lock, "some steering help: between (%.1f deg at 80 km/h)" % rad_to_deg(some_lock))
+	# A file from before the levels (on or off) still reads.
+	var old := ConfigFile.new()
+	old.load(DriveSettings.SAVE_PATH)
+	old.set_value(DriveSettings.SECTION, "steering_help", false)
+	old.set_value(DriveSettings.SECTION, "traction_help", true)
+	old.save(DriveSettings.SAVE_PATH)
+	DriveSettings._loaded = false
+	DriveSettings.ensure_loaded()
+	_check(DriveSettings.steering_level() == DriveSettings.OFF and DriveSettings.traction_level() == DriveSettings.FULL, "an old on/off setting reads as off/full")
+	DriveSettings.reset_defaults()
+	DriveSettings.save()
 
 	if kept != "":
 		var f := FileAccess.open(path, FileAccess.WRITE)

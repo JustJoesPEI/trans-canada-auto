@@ -17,6 +17,12 @@ static const double SINK_DRAG = 0.5;
 static const double DIG_RATE = 0.09;
 static const double CLIMB_OUT = 0.05;
 static const double SPIN_LOSS = 0.35;
+// A tyre's grip lets go a little past its peak (car.gd TYRE_FALLOFF).
+static const double TYRE_FALLOFF = 0.15;
+static const double FALLOFF_FROM = 2.0;
+static const double FALLOFF_TO = 5.0;
+static const double FALLOFF_KMH_FROM = 10.0;
+static const double FALLOFF_KMH_TO = 30.0;
 static const double CRAWL_RESERVE = 0.6;
 static const int64_t PAVED = 0;
 static const int64_t FIELD = 4;
@@ -46,14 +52,14 @@ namespace {
 struct Names {
 	StringName spec, tyres, brakes, body, engine, gearbox;
 	StringName speed, steer_angle, throttle, brake, handbrake, abs, grip_factor, power_factor, stalled, has_engine;
-	StringName gear, shift_timer, rpm, wheel_radius, tool, driver, age, wheels_down, skid, anti_roll, belly;
+	StringName gear, shift_timer, manual_gears, shift_request, rpm, wheel_radius, tool, driver, age, wheels_down, skid, anti_roll, belly;
 	StringName ground, ground_soft, bogged, dirt, dirt_colour;
 	StringName position, normal, collider, bumped, jolt_camera, tyre_fx, full_top_speed, motion, ground_map, kind_at;
 	Names() :
 			spec("spec"), tyres("tyres"), brakes("brakes"), body("body"), engine("engine"), gearbox("gearbox"),
 			speed("speed"), steer_angle("steer_angle"), throttle("_throttle"), brake("_brake"), handbrake("_handbrake"), abs("_abs"),
 			grip_factor("grip_factor"), power_factor("power_factor"), stalled("stalled"), has_engine("_has_engine"),
-			gear("gear"), shift_timer("_shift_timer"), rpm("rpm"), wheel_radius("wheel_radius"), tool("tool"), driver("driver"),
+			gear("gear"), shift_timer("_shift_timer"), manual_gears("manual_gears"), shift_request("shift_request"), rpm("rpm"), wheel_radius("wheel_radius"), tool("tool"), driver("driver"),
 			age("_age"), wheels_down("wheels_down"), skid("skid"), anti_roll("_anti_roll"), belly("_belly"),
 			ground("ground"), ground_soft("ground_soft"), bogged("bogged"), dirt("dirt"), dirt_colour("dirt_colour"),
 			position("position"), normal("normal"), collider("collider"), bumped("bumped"), jolt_camera("_jolt_camera"),
@@ -94,6 +100,7 @@ void TcaCar::bind(RigidBody3D *p_car, const Array &p_kinds) {
 	sp.rear_stiffness = dget(tyres, "rear_stiffness");
 	sp.spin_grip = dget(tyres, "spin_grip");
 	sp.offroad = dget(tyres, "offroad", 0.0);
+	sp.falloff = dget(tyres, "falloff", TYRE_FALLOFF);
 	sp.brake_force = dget(brakes, "force");
 	sp.handbrake_rear_grip = dget(brakes, "handbrake_rear_grip");
 	sp.downforce = dget(body, "downforce");
@@ -312,7 +319,26 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	const double wheel_rpm = std::abs(speed) / wheel_radius * 60.0 / Math_TAU;
 	const double engine_rpm = wheel_rpm * ratio;
 	double shift_timer = std::max(0.0, double(car->get(N.shift_timer)) - delta);
-	if (gear > 0 && shift_timer <= 0.0) {
+	if (bool(car->get(N.manual_gears))) {
+		// The player's own shifts, the clutch done for them (car.gd).
+		int64_t request = car->get(N.shift_request);
+		if (gear > 1 && std::abs(speed) < 0.5) {
+			gear = 1;
+		}
+		if (gear < 1) {
+			request = 0;
+		} else if (request != 0 && shift_timer <= 0.0) {
+			if (request > 0 && gear < int64_t(sp.ratios.size())) {
+				gear += 1;
+				shift_timer = sp.shift_time;
+			} else if (request < 0 && gear > 1 && wheel_rpm * sp.ratios[gear - 2] * sp.final_ratio < redline * 1.02) {
+				gear -= 1;
+				shift_timer = sp.shift_time * 0.6;
+			}
+			request = 0;
+		}
+		car->set(N.shift_request, request);
+	} else if (gear > 0 && shift_timer <= 0.0) {
 		// Up at the redline, or (pushing on) as soon as the next gear pulls as hard;
 		// floored, kickdown when the gear below pulls a tenth harder (car.gd).
 		const double next_rpm = wheel_rpm * (gear < int64_t(sp.ratios.size()) ? sp.ratios[gear] * sp.final_ratio : 0.0);
@@ -620,7 +646,9 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 			if (spinning) {
 				side_cap = std::min(side_cap, sp.spin_grip * cap * 1.6);
 			}
-			fy = -side_cap * std::tanh(stiff * slip / std::max(side_cap, 1.0));
+			const double over = stiff * slip / std::max(side_cap, 1.0);
+			const double gone = sp.falloff * smoothstep(FALLOFF_FROM, FALLOFF_TO, std::abs(over)) * smoothstep(FALLOFF_KMH_FROM, FALLOFF_KMH_TO, v.length() * 3.6);
+			fy = -side_cap * std::tanh(over) * (1.0 - gone);
 			const double crawl = 1.0 - smoothstep(0.5, 3.0, std::abs(vl));
 			const double hold = clampf(-vs * gm_i / delta * 0.5, -side_cap, side_cap);
 			fy = lerpf(fy, hold, crawl);

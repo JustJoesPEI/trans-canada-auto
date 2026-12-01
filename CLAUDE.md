@@ -130,6 +130,10 @@ where a wheel coming off the grass meets a wall instead of a slope
 
 ## Real cars
 
+Driving is the first pillar (`docs/design.md`). What good driving feels
+like, and how each piece is checked, is `docs/feel.md`: read it before
+changing how a car drives, and add to its "Tried with Joe" table.
+
 Every car drives like the real car it's based on (Joe: "they should be
 real"): its `"real"` entry in `CarModels` names the car, year and trim with
 its real power, torque, weight, drag, tyre, 0-100 and top speed, and its
@@ -199,7 +203,9 @@ springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
 (kerbs, a swerve, gravel, grass, a handbrake turn, a wall) and says what
 each motor got and how often it went out to the controller, with no
 controller needed (`--physics=30` as Low; `--car=` for a bus or a
-truck). The driver's-seat view (`CameraRig._process_cockpit`): the eyes
+truck). After changing the tyres' grip, the squeal or the rumble round the
+limit, `tools/limit_feel.gd` winds a pad's stick in slowly and checks you
+hear and feel the limit coming before you're past it (`docs/feel.md`). The driver's-seat view (`CameraRig._process_cockpit`): the eyes
 are `Car.eye_point`, the head on them `DriverHead` (leaning on a spring,
 the steadied horizon, looking into turns, kerbs through the seat),
 both scaled by the player's Settings (`SeatSettings`); after changing

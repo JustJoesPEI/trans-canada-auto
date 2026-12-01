@@ -27,7 +27,7 @@ class TcaCar : public RefCounted {
 	// The car's settings (its spec, which doesn't change: new parts make a
 	// new car), read once.
 	struct Spec {
-		double grip, rear_grip, stiffness, rear_stiffness, spin_grip, offroad;
+		double grip, rear_grip, stiffness, rear_stiffness, spin_grip, offroad, falloff;
 		double brake_force, handbrake_rear_grip;
 		double downforce, drag, rolling;
 		bool has_engine_spec;

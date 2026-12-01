@@ -32,6 +32,7 @@ const ROWS := [
 	["Go, brake and reverse", "@accelerate+brake_reverse", "@accelerate+brake_reverse"],
 	["Steer", "@steer_left+steer_right", "Left stick"],
 	["Handbrake", "@handbrake", "@handbrake"],
+	["Shift up, down (manual gearbox, in Controls)", "@shift_up+shift_down", "@shift_up+shift_down"],
 	["Horn", "@horn", "@horn"],
 	["Lights, wipers, 4x4, seats (hold)", "@weapon_wheel", "@weapon_wheel"],
 	["Driver's seat or chase view", "@camera_view", "@camera_view"],

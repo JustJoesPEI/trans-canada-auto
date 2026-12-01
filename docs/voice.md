@@ -122,6 +122,16 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **Driving settings and the practice loop (2026-12-01)**
+  (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
+  "automatic (it shifts, you take the credit)" and "manual (you shift; the
+  clutch is on us)"; the help levels, "some (room to overdo it)" and
+  traction "some (a little slide is your business)"; the practice loop
+  "Laps of Maple Avenue", its start card "It keeps going until you do.
+  Your best lap is the faded one.", and each lap's line, by lap: "Lap 1.",
+  "Lap 2. A curtain moved on Maple Avenue.", "Lap 3. That's on Kinbook
+  now.", then "Maple Avenue has stopped looking up."
+
 - **New prints on people's clothes (2026-11-30)** (`Outfit.EXTRA_PRINTS`,
   `tools/make_uniform_prints.py`): a T-shirt "STILL ON THE LIST / FAMILY
   DOCTOR WAITLIST #4,127" and one "RENT WAS $650 ONCE" (aimed at the

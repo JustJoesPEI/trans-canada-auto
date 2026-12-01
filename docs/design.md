@@ -11,6 +11,12 @@ marked where it lives in code once it's built.
 
 ## What the game is
 
+**Trans-Canada Auto is a driving game first: every car feels like the
+real one, in a real town that looks sharp and is honest about itself.
+Everything else is something to do between drives.** (Joe, 2026-12-01.)
+What "feels like the real one" means, and how we check it, is
+`docs/feel.md`.
+
 A driving sandbox in a real town, with the town's humour and a send-up of
 a certain crime-sandbox series, where 40 to 48 people share the map at
 once and keep running into each other. You can compete when you want, but
@@ -19,16 +25,26 @@ a paintball marker. Nobody dies, you get painted.
 
 **The pillars, in order. When two pull against each other, the higher one wins:**
 
-1. **The town is the star.** Real streets, real buildings, real addresses.
+1. **Driving feels right.** Every car feels like the real one, on a pad
+   and on a keyboard. Everything else happens around the cars: if a
+   feature doesn't make driving feel better or give you a reason to drive
+   somewhere, it waits. The model is a sim people play for years for the
+   feel alone, ugly or not (Joe's hundreds of hours in a dirt-bike sim).
+2. **The town is the star.** Real streets, real buildings, real addresses.
    Someone who plays for a week should know Charlottetown better. A new
    delivery driver could learn their routes here.
-2. **Other people are always nearby.** The map is small and full. Events
+3. **Other people are always nearby.** The map is small and full. Events
    pull people together so you keep running into them.
-3. **Driving feels good.** Everything else happens around the cars.
 4. **Funny, not kiddy.** Adult humour that's local and political, with
    made-up stand-ins. It should look cool to teenagers and adults alike.
 5. **Competitive when you want it, never forced.** Every competitive
    thing is opt-in: you show up to an event to join it.
+
+The jobs that suit the game best are driving problems: towing someone
+out of a field, getting a load across town in one piece, off-road. The
+test for a new one is whether it's hard because of the car or hard
+because of a menu. Paintball and the police stay, as the side dish (a
+chase is a driving problem anyway).
 
 **It is not a paintball sim.** The marker is your on-foot weapon, the
 way guns are in the other series: you can buy bigger and sillier ones
@@ -1574,7 +1590,7 @@ What we took from other games, and why (the reasons, not the content):
   through it and you're doing it (Burnout's freeburn, Forza's speed
   traps). Never a lobby, a loading screen or a confirm box.
 - **The town is the leaderboard.** Every street can hold a record
-  (Burnout's Road Rules). It's the first pillar again: someone chasing
+  (Burnout's Road Rules). It's the town pillar again: someone chasing
   a record learns the streets.
 - **Jobs that are better with two, not just possible with two.** A
   second person makes the job easier or better paid, with a role of

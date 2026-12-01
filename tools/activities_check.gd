@@ -8,7 +8,8 @@ extends SceneTree
 ## length and par and the town's board. Then drives: a car past a speed
 ## display (the display shows a number and a record's kept), a run from
 ## its start through each gate to its finish (it starts, ticks each gate,
-## finishes, keeps a best and a ghost), and off the Queen Parkade's roof
+## finishes, keeps a best and a ghost), the practice loop for two laps (it
+## goes straight on into the next lap), and off the Queen Parkade's roof
 ## jump (it counts). "ACTIVITIES" lines; exits 1 on any failure.
 ##
 ## --only=places  just the places, no driving.
@@ -157,6 +158,46 @@ func _run() -> void:
 		_check(not acts.runs.is_running() and not r.is_empty(), "%s finished: %s" % [kind, r])
 		_check((r.get("splits", []) as Array).size() == gates.size() - 1, "  splits kept: %s" % [r.get("splits", [])])
 		_check(FileAccess.file_exists(ActivityGhost.path_for(str(run["id"]))), "  ghost saved")
+	# --- a practice loop: over the line it goes straight into the next lap ---
+	var loop: Dictionary = {}
+	for s in acts.runs.runs:
+		if bool(s.get("laps", false)):
+			loop = s
+			break
+	_check(not loop.is_empty(), "a practice loop placed")
+	if not loop.is_empty():
+		var lg: Array = loop["gates"]
+		var l0: Vector2 = lg[0]["at"]
+		var ld0: Vector2 = lg[0]["dir"]
+		await _load_streets(l0, 120.0)
+		d.brake = 0.0
+		_place(car, l0 - ld0 * 22.0, ld0)
+		car.linear_velocity = Vector3(ld0.x, 0, ld0.y) * 14.0
+		d.throttle = 0.6
+		for i in 120:
+			await physics_frame
+			if acts.runs.is_running():
+				break
+		_check(acts.runs.is_running() and acts.runs.lap() == 1, "practice loop %s started, lap 1" % loop["name"])
+		for lap in [1, 2]:
+			for gi in range(1, lg.size()):
+				var g: Vector2 = lg[gi]["at"]
+				var dir: Vector2 = lg[gi]["dir"]
+				await _load_streets(g, 80.0)
+				for i in 30:
+					await physics_frame
+				_place(car, g - dir * 6.0, dir)
+				car.linear_velocity = Vector3(dir.x, 0, dir.y) * 12.0
+				for i in 60:
+					await physics_frame
+					if acts.runs.lap() > lap or acts.runs.next_gate() > gi:
+						break
+			_check(acts.runs.is_running() and acts.runs.lap() == lap + 1, "  lap %d done, straight on into lap %d (running: %s, lap %d)" % [lap, lap + 1, acts.runs.is_running(), acts.runs.lap()])
+		var lr := Activities.record(str(loop["id"]))
+		_check(not lr.is_empty() and FileAccess.file_exists(ActivityGhost.path_for(str(loop["id"]))), "  best lap kept with its ghost: %s" % [lr])
+		_check(acts.runs._ghost.is_playing(), "  the best lap drives beside you")
+		acts.runs.abandon("cancel")
+		_check(not acts.runs.is_running(), "  stopping the loop stops it")
 	# Going again shows the ghost.
 	var again: Dictionary = acts.runs.runs[0]
 	var ga: Vector2 = again["gates"][0]["at"]

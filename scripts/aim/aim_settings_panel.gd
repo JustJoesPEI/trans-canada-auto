@@ -2,7 +2,8 @@ class_name AimSettingsPanel
 extends VBoxContainer
 ## The settings in the Controls menu: the mouse (sensitivity, inverted
 ## looking), the way to the keyboard page (KeyBindsPanel), the driving
-## help (DriveSettings: steering and traction, on or off), and the
+## help (DriveSettings: steering and traction, full, some or off), the gearbox
+## (automatic or manual), and the
 ## controller: aim assist, response curve, vibration, look and aim sensitivity, and the
 ## deadzones (AimSettings). Every change is saved straight away. Works with
 ## a controller: up and down move between rows, left and right move a slider.
@@ -15,6 +16,7 @@ const ROW_WIDTH := 560.0
 var _invert: Button
 var _steer_help: Button
 var _traction_help: Button
+var _gearbox: Button
 var _keys: Button
 var _assist: Button
 var _curve: Button
@@ -35,12 +37,17 @@ func _ready() -> void:
 	var driving := HudStyle.menu_heading("Driving")
 	add_child(driving)
 	_steer_help = _button(func() -> void:
-		DriveSettings.steering = not DriveSettings.steering_on()
+		DriveSettings.steering = DriveSettings.next_level(DriveSettings.steering_level())
 		DriveSettings.save()
 		refresh())
 	_traction_help = _button(func() -> void:
-		DriveSettings.traction = not DriveSettings.traction_on()
+		DriveSettings.traction = DriveSettings.next_level(DriveSettings.traction_level())
 		DriveSettings.save()
+		refresh())
+	_gearbox = _button(func() -> void:
+		DriveSettings.manual = not DriveSettings.manual_on()
+		DriveSettings.save()
+		DriveSettings.apply_buttons()
 		refresh())
 	var title := HudStyle.menu_heading("Controller")
 	add_child(title)
@@ -61,8 +68,9 @@ func _ready() -> void:
 ## Show the current values.
 func refresh() -> void:
 	_invert.text = "Look up and down: %s" % ("inverted" if AimSettings.invert_y else "normal")
-	_steer_help.text = "Steering help: %s" % ("on (lock matched to the grip)" if DriveSettings.steering_on() else "off (the car's full lock)")
-	_traction_help.text = "Traction help: %s" % ("on (eases off when the tail steps out)" if DriveSettings.traction_on() else "off (all the power, all the time)")
+	_steer_help.text = "Steering help: " + ["off (the car's full lock)", "some (room to overdo it)", "full (lock matched to the grip)"][DriveSettings.steering_level()]
+	_traction_help.text = "Traction help: " + ["off (all the power, all the time)", "some (a little slide is your business)", "full (eases off when the tail steps out)"][DriveSettings.traction_level()]
+	_gearbox.text = "Gearbox: %s" % ("manual (you shift; the clutch is on us)" if DriveSettings.manual_on() else "automatic (it shifts, you take the credit)")
 	_assist.text = "Aim assist: %s" % AimSettings.assist_label()
 	_curve.text = "Response curve: %s" % AimSettings.curve_label()
 	_vibration.text = "Vibration: %s" % ("on" if AimSettings.vibration else "off")
