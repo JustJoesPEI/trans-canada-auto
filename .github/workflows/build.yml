@@ -100,6 +100,9 @@ jobs:
       - name: Check no car's LODs join a door to the body (tools/door_check.gd)
         run: ./godot --headless --path . --script res://tools/door_check.gd
 
+      - name: Check every car is the real car it's based on (tools/car_specs.gd)
+        run: ./godot --headless --path . --script res://tools/car_specs.gd
+
       - name: Check the town's drawing cost (docs/world_art.md)
         run: ./godot --headless --path . --script res://tools/world_budget.gd
 

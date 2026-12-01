@@ -7,11 +7,11 @@ extends Node3D
 
 const GET_IN_DISTANCE := 2.4 ## metres from the driver's door
 const GET_OUT_SPEED_KMH := 8.0 ## slow down below this to get out
-## The speedometer reads a little under the car's true speed. The town stays
-## 1:1, but driving "the limit" covers ground faster, so trips feel less long.
-## 0.8: the dial says 50 at a true 62 km/h, and a 10-minute drive takes about 8.
-## 1.0 is an honest dial.
-const SPEEDO_SCALE := 0.8
+## The speedometer tells the truth (Joe, 2026-12-01): the cars are the real
+## cars, so 160 on the dial is a real 160 and should feel it. (It read 0.8
+## of true speed before, to make trips feel shorter; traffic drove the true
+## limits, so a car doing 50 showed 40.) Activities and the Garage read it.
+const SPEEDO_SCALE := 1.0
 ## Who the player at this machine is, for car ownership (Car.owner_id).
 ## Cars nobody owns, and this player's own, can be got into; another
 ## player's can't.

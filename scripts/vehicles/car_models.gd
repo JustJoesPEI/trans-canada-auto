@@ -32,6 +32,23 @@ extends RefCounted
 ## and "side_stripe" [y0, y1, colour]; "exhaust" none. "winch": a winch
 ## on the front bumper (Car.line_action), on the big four-by-fours.
 ##
+## "real" is the real car each model is (Joe, 2026-12-01: the cars are the
+## real cars): which one, year and trim, its horsepower and torque, kerb
+## weight, drag coefficient and frontal area (m^2), tyre and its radius (m),
+## and the published 0-100 km/h (s) and top speed ("traction_limited" when
+## the real one gets its 0-100 from launch control and tyres the game
+## doesn't model). "drive" is worked out
+## from it, the same way for every car:
+##   mass         the real kerb weight
+##   engine       a torque curve through the real peak torque and power
+##   gearbox      the real ratios; the real final drive times this model's
+##                wheel radius over the real tyre's, so km/h per rpm are real
+##   drag         half the air's density (0.6125) x drag coefficient x area
+##   rolling      tyres at a rolling resistance of 0.012 of the weight, given
+##                as N per m/s at 72 km/h (0.0059 x mass)
+## tools/car_specs.gd checks every model against its "real" (and with
+## --drive, drives each one for its 0-100 and top speed).
+##
 ## "drive" is how it drives, in parts, so performance parts can change any
 ## of it (see CarParts):
 ##   body        mass (kg), weight_front (share on the front axle), cg_height
@@ -80,12 +97,13 @@ const MODELS := {
 			"antenna": "fender", "drive": "rwd", "plate": "PNY 347",
 			"interior": {"seat": "#1d1d20", "insert": "#7a1c17", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"}, "wheel_size": 0.18, "wheel_rise": 0.35,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1985 Ford Mustang GT 5.0 HO, 5-speed (the last quad-lamp year)", "hp": 210.0, "nm": 366.0, "kg": 1390.0, "cd": 0.38, "area": 1.95, "tyre": "P225/60VR15", "tyre_radius": 0.326, "zero_100": 6.8, "top_kmh": 215.0},
 		"drive": {
 			# Light, loud and rear-driven: a big V8 and short gearing.
-			"body": {"mass": 1480.0, "weight_front": 0.53, "cg_height": 0.46, "drag": 0.38, "rolling": 14.0, "downforce": 0.12},
-			"engine": {"idle_rpm": 850.0, "redline_rpm": 7000.0,
-				"torque": [[1000.0, 330.0], [2500.0, 430.0], [4500.0, 520.0], [6000.0, 480.0], [7000.0, 420.0]]},
-			"gearbox": {"ratios": [3.6, 2.4, 1.75, 1.36, 1.12, 1.0], "final": 3.55, "reverse": 3.2, "shift_time": 0.2, "efficiency": 0.86},
+			"body": {"mass": 1390.0, "weight_front": 0.53, "cg_height": 0.46, "drag": 0.454, "rolling": 8.2, "downforce": 0.12},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0, "torque": [[1000.0, 270.0], [2000.0, 330.0], [3200.0, 366.0], [4400.0, 340.0], [5200.0, 280.0], [5800.0, 240.0]]},
+			"gearbox": {"ratios": [3.35, 1.93, 1.29, 1.0, 0.68], "final": 3.118, "reverse": 3.15, "shift_time": 0.2, "efficiency": 0.86},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 1.02, "rear_grip": 1.06, "stiffness": 90000.0, "rear_stiffness": 1.25, "spin_grip": 0.4},
 			"suspension": {"spring_hz": 1.9, "damping": 0.42, "travel": 0.12, "anti_roll": 0.55},
@@ -127,12 +145,13 @@ const MODELS := {
 			"drive": "fwd", "plate": "RCL 902",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1992-95 Honda Civic DX hatch, 1.5 (D15B7), 5-speed", "hp": 102.0, "nm": 133.0, "kg": 1000.0, "cd": 0.33, "area": 1.85, "tyre": "175/70R13", "tyre_radius": 0.288, "zero_100": 10.0, "top_kmh": 178.0},
 		"drive": {
 			# The sensible one: a small four, five speeds, front-wheel drive.
-			"body": {"mass": 1350.0, "weight_front": 0.6, "cg_height": 0.52, "drag": 0.42, "rolling": 15.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 800.0, "redline_rpm": 6600.0,
-				"torque": [[1000.0, 125.0], [2500.0, 160.0], [4300.0, 178.0], [5800.0, 168.0], [6600.0, 145.0]]},
-			"gearbox": {"ratios": [3.3, 1.95, 1.36, 1.03, 0.8], "final": 4.1, "reverse": 3.2, "shift_time": 0.25, "efficiency": 0.88},
+			"body": {"mass": 1000.0, "weight_front": 0.6, "cg_height": 0.52, "drag": 0.374, "rolling": 5.9, "downforce": 0.0},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 95.0], [2500.0, 115.0], [4000.0, 128.0], [5000.0, 133.0], [5900.0, 123.0], [6500.0, 108.0]]},
+			"gearbox": {"ratios": [3.25, 1.894, 1.259, 0.937, 0.771], "final": 4.438, "reverse": 3.153, "shift_time": 0.25, "efficiency": 0.88},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 1.0, "rear_grip": 1.12, "stiffness": 82000.0, "rear_stiffness": 1.3, "spin_grip": 0.4},
 			"suspension": {"spring_hz": 1.6, "damping": 0.38, "travel": 0.13, "anti_roll": 0.5},
@@ -174,12 +193,13 @@ const MODELS := {
 			"interior": {"seat": "#7d7466", "insert": "#8f8676", "dash": "#3b342b", "lower": "#4a4339", "carpet": "#3d3b33", "trim": "wood"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1987-91 Ford F-150 regular cab 4x4, 5.0 EFI V8, 4-speed AOD automatic (driven in 2H)", "hp": 185.0, "nm": 366.0, "kg": 2000.0, "cd": 0.48, "area": 3.1, "tyre": "P235/75R15", "tyre_radius": 0.367, "zero_100": 11.5, "top_kmh": 160.0},
 		"drive": {
 			# Heavy, tall and soft, with a big lazy V8 and a light back end.
-			"body": {"mass": 2150.0, "weight_front": 0.56, "cg_height": 0.78, "drag": 0.75, "rolling": 22.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0,
-				"torque": [[1000.0, 420.0], [2500.0, 520.0], [3800.0, 545.0], [5000.0, 500.0], [5800.0, 430.0]]},
-			"gearbox": {"ratios": [4.2, 2.8, 2.05, 1.6, 1.3], "final": 3.73, "reverse": 3.3, "shift_time": 0.3, "efficiency": 0.85},
+			"body": {"mass": 2000.0, "weight_front": 0.56, "cg_height": 0.78, "drag": 0.911, "rolling": 11.8, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 300.0], [2400.0, 366.0], [3200.0, 360.0], [3800.0, 347.0], [4400.0, 300.0], [4800.0, 265.0]]},
+			"gearbox": {"ratios": [2.4, 1.47, 1.0, 0.67], "final": 3.772, "reverse": 2.0, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 115000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.33, "travel": 0.18, "anti_roll": 0.35},
@@ -217,12 +237,13 @@ const MODELS := {
 			"interior": {"seat": "#2a2b2e", "insert": "#3e3f44", "dash": "#1d1e21", "lower": "#2e2f33", "carpet": "#1f1f22", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 24.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2011-20 Dodge Journey AWD, 3.6 Pentastar V6, 6-speed 62TE", "hp": 283.0, "nm": 353.0, "kg": 1960.0, "cd": 0.37, "area": 2.65, "tyre": "225/55R19", "tyre_radius": 0.365, "zero_100": 7.8, "top_kmh": 195.0},
 		"drive": {
 			# A 3.6 V6, six speeds, all-wheel drive, and nearly two tonnes.
-			"body": {"mass": 1950.0, "weight_front": 0.58, "cg_height": 0.64, "drag": 0.52, "rolling": 18.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0,
-				"torque": [[1000.0, 240.0], [2500.0, 300.0], [4300.0, 353.0], [5600.0, 335.0], [6400.0, 300.0]]},
-			"gearbox": {"ratios": [4.46, 2.51, 1.56, 1.14, 0.85, 0.67], "final": 3.83, "reverse": 3.2, "shift_time": 0.25, "efficiency": 0.85},
+			"body": {"mass": 1960.0, "weight_front": 0.58, "cg_height": 0.64, "drag": 0.601, "rolling": 11.5, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6600.0, "torque": [[1000.0, 250.0], [2500.0, 315.0], [4400.0, 353.0], [5500.0, 340.0], [6350.0, 317.0], [6600.0, 295.0]]},
+			"gearbox": {"ratios": [4.13, 2.84, 2.28, 1.45, 1.0, 0.69], "final": 3.117, "reverse": 3.2, "shift_time": 0.25, "efficiency": 0.85},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.45},
@@ -259,12 +280,13 @@ const MODELS := {
 			"interior": {"seat": "#25262a", "insert": "#3a3b40", "dash": "#1b1c1f", "lower": "#2a2b2f", "carpet": "#1d1d20", "trim": "metal"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 Hemi V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
 		"drive": {
 			# A 5.7 Hemi V8, eight speeds, four-wheel drive, two and a half tonnes.
-			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.78, "rolling": 24.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0,
-				"torque": [[1000.0, 430.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 520.0], [5800.0, 450.0]]},
-			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.21, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
+			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.728, "rolling": 14.4, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 440.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 530.0], [5600.0, 503.0], [5800.0, 480.0]], "governor_kmh": 180.0},
+			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.141, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.35, "damping": 0.35, "travel": 0.18, "anti_roll": 0.38},
@@ -296,10 +318,12 @@ const MODELS := {
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 			"wheel_size": 0.18, "wheel_rise": 0.34,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1988-89 Honda Prelude Si, 2.0 PGM-FI, 5-speed", "hp": 135.0, "nm": 172.0, "kg": 1170.0, "cd": 0.34, "area": 1.8, "tyre": "195/60R14", "tyre_radius": 0.295, "zero_100": 8.3, "top_kmh": 200.0},
 		"drive": {
-			"body": {"mass": 1180.0, "weight_front": 0.62, "cg_height": 0.48, "drag": 0.38, "rolling": 14.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 850.0, "redline_rpm": 7200.0, "torque": [[1000.0, 130.0], [3000.0, 165.0], [5000.0, 185.0], [6500.0, 175.0], [7200.0, 155.0]]},
-			"gearbox": {"ratios": [3.17, 1.86, 1.26, 0.97, 0.78], "final": 4.27, "reverse": 3.0, "shift_time": 0.22, "efficiency": 0.88},
+			"body": {"mass": 1170.0, "weight_front": 0.62, "cg_height": 0.48, "drag": 0.375, "rolling": 6.9, "downforce": 0.0},
+			"engine": {"idle_rpm": 800.0, "redline_rpm": 6800.0, "torque": [[1000.0, 125.0], [3000.0, 155.0], [4500.0, 172.0], [6000.0, 160.0], [6800.0, 138.0]]},
+			"gearbox": {"ratios": [3.166, 1.857, 1.259, 0.935, 0.742], "final": 4.194, "reverse": 3.0, "shift_time": 0.22, "efficiency": 0.88},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 1.0, "rear_grip": 1.08, "stiffness": 85000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.8, "damping": 0.4, "travel": 0.12, "anti_roll": 0.55},
@@ -332,10 +356,12 @@ const MODELS := {
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2017-22 Honda CR-V AWD, 1.5 turbo, CVT (as seven steps)", "hp": 190.0, "nm": 243.0, "kg": 1620.0, "cd": 0.33, "area": 2.6, "tyre": "235/60R18", "tyre_radius": 0.37, "zero_100": 8.4, "top_kmh": 200.0},
 		"drive": {
-			"body": {"mass": 1620.0, "weight_front": 0.6, "cg_height": 0.6, "drag": 0.5, "rolling": 17.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 6200.0, "torque": [[1000.0, 160.0], [1700.0, 240.0], [4500.0, 240.0], [5600.0, 215.0], [6200.0, 185.0]]},
-			"gearbox": {"ratios": [3.4, 2.1, 1.5, 1.15, 0.9, 0.72], "final": 4.0, "reverse": 3.1, "shift_time": 0.18, "efficiency": 0.86},
+			"body": {"mass": 1620.0, "weight_front": 0.6, "cg_height": 0.6, "drag": 0.526, "rolling": 9.5, "downforce": 0.0},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 170.0], [2000.0, 243.0], [5000.0, 243.0], [5600.0, 242.0], [6500.0, 195.0]]},
+			"gearbox": {"ratios": [2.645, 1.935, 1.415, 1.035, 0.757, 0.554, 0.405], "final": 5.186, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.97, "rear_grip": 1.1, "stiffness": 92000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.45},
@@ -368,10 +394,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 30.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1985-88 Toyota Hilux 4x4, 2.4 22R-E, 5-speed W56", "hp": 116.0, "nm": 190.0, "kg": 1420.0, "cd": 0.48, "area": 2.55, "tyre": "225/75R15", "tyre_radius": 0.359, "zero_100": 14.5, "top_kmh": 145.0},
 		"drive": {
-			"body": {"mass": 1450.0, "weight_front": 0.57, "cg_height": 0.72, "drag": 0.62, "rolling": 20.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 5200.0, "torque": [[1000.0, 150.0], [2400.0, 188.0], [3400.0, 192.0], [4600.0, 170.0], [5200.0, 150.0]]},
-			"gearbox": {"ratios": [3.93, 2.33, 1.45, 1.0, 0.85], "final": 4.1, "reverse": 4.2, "shift_time": 0.3, "efficiency": 0.86},
+			"body": {"mass": 1420.0, "weight_front": 0.57, "cg_height": 0.72, "drag": 0.75, "rolling": 8.4, "downforce": 0.0},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 5200.0, "torque": [[1000.0, 140.0], [2400.0, 180.0], [3600.0, 190.0], [4800.0, 172.0], [5200.0, 155.0]]},
+			"gearbox": {"ratios": [3.954, 2.141, 1.384, 1.0, 0.85], "final": 4.226, "reverse": 4.091, "shift_time": 0.3, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.92, "rear_grip": 1.08, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.4, "damping": 0.32, "travel": 0.18, "anti_roll": 0.3},
@@ -402,9 +430,11 @@ const MODELS := {
 			"exhaust": "single", "antenna": "fin", "drive": "fwd", "plate": "ECO 404",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2004-09 Toyota Prius, 1.5 and electric motor (110 hp together), power-split CVT", "hp": 110.0, "nm": 300.0, "kg": 1310.0, "cd": 0.26, "area": 2.2, "tyre": "185/65R15", "tyre_radius": 0.315, "zero_100": 10.9, "top_kmh": 170.0},
 		"drive": {
-			"body": {"mass": 1330.0, "weight_front": 0.6, "cg_height": 0.52, "drag": 0.36, "rolling": 12.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 1000.0, "redline_rpm": 5200.0, "torque": [[1000.0, 300.0], [2000.0, 270.0], [3200.0, 210.0], [4400.0, 170.0], [5200.0, 150.0]]},
+			"body": {"mass": 1310.0, "weight_front": 0.6, "cg_height": 0.52, "drag": 0.35, "rolling": 7.7, "downforce": 0.0},
+			"engine": {"idle_rpm": 1000.0, "redline_rpm": 5200.0, "torque": [[1000.0, 300.0], [2000.0, 270.0], [3200.0, 210.0], [4400.0, 170.0], [5200.0, 150.0]], "governor_kmh": 170.0},
 			"gearbox": {"ratios": [2.8, 1.9, 1.4, 1.05, 0.8], "final": 3.27, "reverse": 3.0, "shift_time": 0.12, "efficiency": 0.9},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.94, "rear_grip": 1.12, "stiffness": 78000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
@@ -436,10 +466,12 @@ const MODELS := {
 			"handles": "body", "exhaust": "single", "antenna": "fin", "drive": "fwd", "plate": "CRL 115",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2009-13 Toyota Corolla, 1.8, 4-speed automatic U341E (final 4.31)", "hp": 132.0, "nm": 173.0, "kg": 1270.0, "cd": 0.29, "area": 2.15, "tyre": "195/65R15", "tyre_radius": 0.317, "zero_100": 10.0, "top_kmh": 185.0},
 		"drive": {
-			"body": {"mass": 1300.0, "weight_front": 0.61, "cg_height": 0.53, "drag": 0.4, "rolling": 14.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 6400.0, "torque": [[1000.0, 120.0], [2500.0, 155.0], [4400.0, 173.0], [5600.0, 162.0], [6400.0, 140.0]]},
-			"gearbox": {"ratios": [3.6, 2.1, 1.42, 1.0, 0.8, 0.66], "final": 4.0, "reverse": 3.2, "shift_time": 0.25, "efficiency": 0.87},
+			"body": {"mass": 1270.0, "weight_front": 0.61, "cg_height": 0.53, "drag": 0.382, "rolling": 7.5, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 125.0], [2500.0, 155.0], [4400.0, 173.0], [6000.0, 157.0], [6400.0, 145.0]]},
+			"gearbox": {"ratios": [2.847, 1.552, 1.0, 0.7], "final": 4.216, "reverse": 2.343, "shift_time": 0.25, "efficiency": 0.87},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.97, "rear_grip": 1.12, "stiffness": 80000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.37, "travel": 0.13, "anti_roll": 0.48},
@@ -472,10 +504,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2001-07 Dodge Grand Caravan, 3.3 V6, 4-speed 41TE", "hp": 180.0, "nm": 285.0, "kg": 1950.0, "cd": 0.35, "area": 2.85, "tyre": "P215/65R16", "tyre_radius": 0.343, "zero_100": 11.0, "top_kmh": 180.0},
 		"drive": {
-			"body": {"mass": 2000.0, "weight_front": 0.6, "cg_height": 0.66, "drag": 0.6, "rolling": 19.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0, "torque": [[1000.0, 240.0], [2500.0, 290.0], [3800.0, 305.0], [5000.0, 270.0], [5800.0, 230.0]]},
-			"gearbox": {"ratios": [2.84, 1.57, 1.0, 0.69], "final": 3.62, "reverse": 2.2, "shift_time": 0.35, "efficiency": 0.84},
+			"body": {"mass": 1950.0, "weight_front": 0.6, "cg_height": 0.66, "drag": 0.611, "rolling": 11.5, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0, "torque": [[1000.0, 215.0], [2500.0, 265.0], [4000.0, 285.0], [5000.0, 257.0], [5800.0, 220.0]]},
+			"gearbox": {"ratios": [2.84, 1.57, 1.0, 0.69], "final": 3.588, "reverse": 2.21, "shift_time": 0.35, "efficiency": 0.84},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.93, "rear_grip": 1.12, "stiffness": 90000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.2, "damping": 0.3, "travel": 0.15, "anti_roll": 0.35},
@@ -508,10 +542,12 @@ const MODELS := {
 			"plate": "SRT 707",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2015-23 Dodge Charger SRT Hellcat, supercharged 6.2 V8, 8-speed ZF 8HP90", "hp": 707.0, "nm": 881.0, "kg": 2075.0, "cd": 0.35, "area": 2.4, "tyre": "275/40R20", "tyre_radius": 0.364, "zero_100": 3.9, "top_kmh": 328.0, "traction_limited": true},
 		"drive": {
-			"body": {"mass": 2000.0, "weight_front": 0.56, "cg_height": 0.52, "drag": 0.42, "rolling": 16.0, "downforce": 0.08},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 6200.0, "torque": [[1000.0, 430.0], [2500.0, 680.0], [4000.0, 820.0], [5200.0, 790.0], [6200.0, 700.0]]},
-			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 2.62, "reverse": 3.3, "shift_time": 0.15, "efficiency": 0.86},
+			"body": {"mass": 2075.0, "weight_front": 0.56, "cg_height": 0.52, "drag": 0.514, "rolling": 12.2, "downforce": 0.08},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 6200.0, "torque": [[1000.0, 500.0], [2500.0, 740.0], [4000.0, 860.0], [4800.0, 881.0], [6000.0, 839.0], [6200.0, 800.0]]},
+			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 2.519, "reverse": 3.3, "shift_time": 0.15, "efficiency": 0.86},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 1.04, "rear_grip": 1.04, "stiffness": 105000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.7, "damping": 0.42, "travel": 0.13, "anti_roll": 0.5},
@@ -543,10 +579,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2003-11 Ford Crown Victoria Police Interceptor (P71), 4.6 V8, 4-speed 4R70W", "hp": 250.0, "nm": 403.0, "kg": 1860.0, "cd": 0.34, "area": 2.35, "tyre": "P235/55R17", "tyre_radius": 0.345, "zero_100": 8.2, "top_kmh": 208.0},
 		"drive": {
-			"body": {"mass": 1880.0, "weight_front": 0.55, "cg_height": 0.55, "drag": 0.5, "rolling": 17.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 5600.0, "torque": [[1000.0, 330.0], [2500.0, 390.0], [4000.0, 405.0], [5000.0, 370.0], [5600.0, 320.0]]},
-			"gearbox": {"ratios": [2.84, 1.55, 1.0, 0.7], "final": 3.27, "reverse": 2.3, "shift_time": 0.3, "efficiency": 0.85},
+			"body": {"mass": 1860.0, "weight_front": 0.55, "cg_height": 0.55, "drag": 0.489, "rolling": 10.9, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 300.0], [2500.0, 380.0], [4000.0, 403.0], [4900.0, 363.0], [5800.0, 300.0]], "governor_kmh": 208.0},
+			"gearbox": {"ratios": [2.84, 1.55, 1.0, 0.7], "final": 3.223, "reverse": 2.32, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.95, "rear_grip": 1.02, "stiffness": 88000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.1, "damping": 0.28, "travel": 0.17, "anti_roll": 0.32},
@@ -586,10 +624,12 @@ const MODELS := {
 			"interior": {"seat": "#4a4f57", "insert": "#5d636c", "dash": "#2a2d32", "lower": "#34373d", "carpet": "#2a2c30", "trim": "black"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1988-91 Ford Bronco, 5.8 EFI V8, 4-speed E4OD", "hp": 210.0, "nm": 427.0, "kg": 2150.0, "cd": 0.52, "area": 3.2, "tyre": "P235/75R15", "tyre_radius": 0.367, "zero_100": 11.0, "top_kmh": 160.0},
 		"drive": {
-			"body": {"mass": 2100.0, "weight_front": 0.55, "cg_height": 0.82, "drag": 0.78, "rolling": 24.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0, "torque": [[1000.0, 380.0], [2500.0, 540.0], [3500.0, 540.0], [4800.0, 470.0], [5800.0, 400.0]]},
-			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.73, "reverse": 4.9, "shift_time": 0.2, "efficiency": 0.84},
+			"body": {"mass": 2150.0, "weight_front": 0.55, "cg_height": 0.82, "drag": 1.019, "rolling": 12.7, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 340.0], [2000.0, 410.0], [2800.0, 427.0], [3800.0, 393.0], [4400.0, 340.0], [4800.0, 300.0]]},
+			"gearbox": {"ratios": [2.71, 1.54, 1.0, 0.71], "final": 3.772, "reverse": 2.18, "shift_time": 0.2, "efficiency": 0.84},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 100000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.3, "travel": 0.2, "anti_roll": 0.28},
@@ -620,10 +660,12 @@ const MODELS := {
 			"handles": "black", "exhaust": "single", "antenna": "fender", "drive": "fwd", "plate": "CAV 095",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1995-2002 Chevrolet Cavalier coupe, 2.2, 5-speed", "hp": 120.0, "nm": 176.0, "kg": 1200.0, "cd": 0.38, "area": 1.95, "tyre": "195/70R14", "tyre_radius": 0.315, "zero_100": 10.5, "top_kmh": 175.0},
 		"drive": {
-			"body": {"mass": 1220.0, "weight_front": 0.62, "cg_height": 0.5, "drag": 0.42, "rolling": 14.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 800.0, "redline_rpm": 5800.0, "torque": [[1000.0, 140.0], [2500.0, 175.0], [3600.0, 183.0], [4800.0, 168.0], [5800.0, 140.0]]},
-			"gearbox": {"ratios": [3.58, 2.02, 1.35, 0.98, 0.69], "final": 3.94, "reverse": 3.3, "shift_time": 0.28, "efficiency": 0.87},
+			"body": {"mass": 1200.0, "weight_front": 0.62, "cg_height": 0.5, "drag": 0.454, "rolling": 7.1, "downforce": 0.0},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 5800.0, "torque": [[1000.0, 140.0], [2500.0, 168.0], [4000.0, 176.0], [5000.0, 171.0], [5800.0, 145.0]]},
+			"gearbox": {"ratios": [3.58, 2.02, 1.35, 0.98, 0.69], "final": 3.752, "reverse": 3.31, "shift_time": 0.28, "efficiency": 0.87},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.95, "rear_grip": 1.12, "stiffness": 78000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.34, "travel": 0.13, "anti_roll": 0.4},
@@ -657,10 +699,12 @@ const MODELS := {
 			"interior": {"seat": "#5a1c1c", "insert": "#7a2a28", "dash": "#3a1414", "lower": "#4e1a1a", "carpet": "#2e1010", "trim": "black"},
 			"wheel_size": 0.18, "wheel_rise": 0.33,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1988 Chevrolet Camaro IROC-Z, 5.0 TPI V8, 5-speed T-5", "hp": 215.0, "nm": 400.0, "kg": 1500.0, "cd": 0.34, "area": 1.95, "tyre": "245/50VR16", "tyre_radius": 0.326, "zero_100": 7.0, "top_kmh": 225.0},
 		"drive": {
-			"body": {"mass": 1530.0, "weight_front": 0.56, "cg_height": 0.46, "drag": 0.4, "rolling": 15.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 5600.0, "torque": [[1000.0, 330.0], [2400.0, 440.0], [3200.0, 455.0], [4400.0, 410.0], [5600.0, 330.0]]},
-			"gearbox": {"ratios": [2.95, 1.94, 1.34, 1.0, 0.73], "final": 3.42, "reverse": 2.9, "shift_time": 0.25, "efficiency": 0.86},
+			"body": {"mass": 1500.0, "weight_front": 0.56, "cg_height": 0.46, "drag": 0.406, "rolling": 8.8, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 5500.0, "torque": [[1000.0, 310.0], [2200.0, 375.0], [3200.0, 400.0], [4400.0, 348.0], [5000.0, 300.0], [5500.0, 265.0]]},
+			"gearbox": {"ratios": [2.95, 1.94, 1.34, 1.0, 0.73], "final": 3.387, "reverse": 2.76, "shift_time": 0.25, "efficiency": 0.86},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.98, "rear_grip": 1.04, "stiffness": 88000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.7, "damping": 0.36, "travel": 0.12, "anti_roll": 0.5},
@@ -692,10 +736,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2021- GMC Yukon 4x4, 5.3 V8, 10-speed 10L80, limited to 180", "hp": 355.0, "nm": 519.0, "kg": 2600.0, "cd": 0.36, "area": 3.4, "tyre": "275/60R20", "tyre_radius": 0.419, "zero_100": 7.2, "top_kmh": 180.0},
 		"drive": {
-			"body": {"mass": 2600.0, "weight_front": 0.53, "cg_height": 0.82, "drag": 0.8, "rolling": 25.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 400.0], [2500.0, 490.0], [4100.0, 519.0], [5000.0, 480.0], [5800.0, 420.0]]},
-			"gearbox": {"ratios": [4.56, 2.97, 2.08, 1.69, 1.27, 1.0, 0.85, 0.69, 0.64, 0.6], "final": 3.23, "reverse": 4.0, "shift_time": 0.2, "efficiency": 0.85},
+			"body": {"mass": 2600.0, "weight_front": 0.53, "cg_height": 0.82, "drag": 0.75, "rolling": 15.3, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 420.0], [2500.0, 500.0], [4100.0, 519.0], [5000.0, 485.0], [5600.0, 452.0], [6000.0, 410.0]], "governor_kmh": 180.0},
+			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.161, "reverse": 4.87, "shift_time": 0.2, "efficiency": 0.85},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.34, "travel": 0.18, "anti_roll": 0.38},
@@ -727,10 +773,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1994-96 Buick Roadmaster Estate, 5.7 LT1 V8, 4-speed 4L60-E (limited to 108 mph)", "hp": 260.0, "nm": 447.0, "kg": 2060.0, "cd": 0.36, "area": 2.6, "tyre": "P235/70R15", "tyre_radius": 0.355, "zero_100": 8.5, "top_kmh": 174.0},
 		"drive": {
-			"body": {"mass": 2050.0, "weight_front": 0.54, "cg_height": 0.58, "drag": 0.55, "rolling": 18.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 5500.0, "torque": [[1000.0, 340.0], [2400.0, 430.0], [3200.0, 450.0], [4400.0, 400.0], [5500.0, 320.0]]},
-			"gearbox": {"ratios": [3.06, 1.63, 1.0, 0.7], "final": 2.93, "reverse": 2.3, "shift_time": 0.32, "efficiency": 0.85},
+			"body": {"mass": 2060.0, "weight_front": 0.54, "cg_height": 0.58, "drag": 0.573, "rolling": 12.1, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 5500.0, "torque": [[1000.0, 350.0], [2400.0, 430.0], [3200.0, 447.0], [4200.0, 420.0], [5000.0, 370.0], [5500.0, 330.0]], "governor_kmh": 174.0},
+			"gearbox": {"ratios": [3.06, 1.63, 1.0, 0.7], "final": 2.806, "reverse": 2.29, "shift_time": 0.32, "efficiency": 0.85},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.94, "rear_grip": 1.04, "stiffness": 88000.0, "rear_stiffness": 1.24, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.05, "damping": 0.27, "travel": 0.17, "anti_roll": 0.3},
@@ -763,10 +811,12 @@ const MODELS := {
 			"interior": {"seat": "#2e3a55", "insert": "#45557a", "dash": "#232b3e", "lower": "#2e3a52", "carpet": "#1e2536", "trim": "metal"},
 			"wheel_size": 0.18, "wheel_rise": 0.34,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1991-94 Nissan 240SX (S13), 2.4 KA24DE, 5-speed", "hp": 155.0, "nm": 217.0, "kg": 1250.0, "cd": 0.31, "area": 1.85, "tyre": "205/60R15", "tyre_radius": 0.314, "zero_100": 8.0, "top_kmh": 210.0},
 		"drive": {
-			"body": {"mass": 1250.0, "weight_front": 0.54, "cg_height": 0.46, "drag": 0.4, "rolling": 14.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 800.0, "redline_rpm": 6500.0, "torque": [[1000.0, 160.0], [2500.0, 200.0], [4400.0, 210.0], [5600.0, 195.0], [6500.0, 165.0]]},
-			"gearbox": {"ratios": [3.32, 1.9, 1.31, 1.0, 0.76], "final": 4.08, "reverse": 3.38, "shift_time": 0.2, "efficiency": 0.87},
+			"body": {"mass": 1250.0, "weight_front": 0.54, "cg_height": 0.46, "drag": 0.351, "rolling": 7.4, "downforce": 0.0},
+			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 165.0], [2500.0, 200.0], [4400.0, 217.0], [5600.0, 197.0], [6500.0, 165.0]]},
+			"gearbox": {"ratios": [3.321, 1.902, 1.308, 1.0, 0.759], "final": 3.901, "reverse": 3.382, "shift_time": 0.2, "efficiency": 0.87},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 1.0, "rear_grip": 1.03, "stiffness": 86000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.8, "damping": 0.4, "travel": 0.12, "anti_roll": 0.55},
@@ -799,10 +849,12 @@ const MODELS := {
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2021- Nissan Rogue AWD, 2.5, CVT (as seven steps)", "hp": 181.0, "nm": 245.0, "kg": 1640.0, "cd": 0.33, "area": 2.6, "tyre": "225/60R18", "tyre_radius": 0.364, "zero_100": 8.8, "top_kmh": 190.0},
 		"drive": {
-			"body": {"mass": 1640.0, "weight_front": 0.6, "cg_height": 0.62, "drag": 0.5, "rolling": 17.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 180.0], [2500.0, 230.0], [4000.0, 245.0], [5400.0, 225.0], [6400.0, 190.0]]},
-			"gearbox": {"ratios": [3.6, 2.2, 1.55, 1.15, 0.9, 0.72], "final": 4.0, "reverse": 3.1, "shift_time": 0.18, "efficiency": 0.86},
+			"body": {"mass": 1640.0, "weight_front": 0.6, "cg_height": 0.62, "drag": 0.526, "rolling": 9.7, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 180.0], [2400.0, 230.0], [3600.0, 245.0], [5000.0, 232.0], [6000.0, 215.0], [6400.0, 200.0]]},
+			"gearbox": {"ratios": [2.63, 1.903, 1.378, 0.997, 0.722, 0.522, 0.378], "final": 5.627, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 92000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.44},
@@ -837,10 +889,12 @@ const MODELS := {
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "column_degrees": 28.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "1984-87 Hyundai Pony, 1.4, 4-speed", "hp": 68.0, "nm": 108.0, "kg": 900.0, "cd": 0.42, "area": 1.8, "tyre": "155SR13", "tyre_radius": 0.292, "zero_100": 15.5, "top_kmh": 145.0},
 		"drive": {
-			"body": {"mass": 900.0, "weight_front": 0.53, "cg_height": 0.5, "drag": 0.45, "rolling": 12.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 850.0, "redline_rpm": 5800.0, "torque": [[1000.0, 80.0], [2400.0, 100.0], [3500.0, 106.0], [4800.0, 96.0], [5800.0, 80.0]]},
-			"gearbox": {"ratios": [3.79, 2.17, 1.41, 1.0], "final": 3.91, "reverse": 3.7, "shift_time": 0.3, "efficiency": 0.87},
+			"body": {"mass": 900.0, "weight_front": 0.53, "cg_height": 0.5, "drag": 0.463, "rolling": 5.3, "downforce": 0.0},
+			"engine": {"idle_rpm": 800.0, "redline_rpm": 5800.0, "torque": [[1000.0, 80.0], [2500.0, 100.0], [3500.0, 108.0], [5000.0, 97.0], [5800.0, 82.0]]},
+			"gearbox": {"ratios": [3.525, 2.193, 1.442, 1.0], "final": 3.748, "reverse": 3.867, "shift_time": 0.3, "efficiency": 0.87},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 62000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.4, "damping": 0.3, "travel": 0.13, "anti_roll": 0.3},
@@ -870,10 +924,12 @@ const MODELS := {
 			"exhaust": "none", "antenna": "fin", "drive": "awd", "plate": "EV 0005",
 			"interior": {"seat": "#cfcbc2", "insert": "#a8a49b", "dash": "#3a3a3c", "lower": "#bcb8ae", "carpet": "#2e2e30", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2022 Hyundai Ioniq 5 AWD Long Range, two motors (239 kW, 605 Nm), one speed, limited to 185", "hp": 320.0, "nm": 605.0, "kg": 2100.0, "cd": 0.288, "area": 2.6, "tyre": "255/45R20", "tyre_radius": 0.369, "zero_100": 5.2, "top_kmh": 185.0},
 		"drive": {
-			"body": {"mass": 2100.0, "weight_front": 0.5, "cg_height": 0.5, "drag": 0.42, "rolling": 13.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 1.0, "redline_rpm": 15500.0, "torque": [[0.0, 600.0], [4500.0, 600.0], [8000.0, 380.0], [12000.0, 245.0], [15500.0, 170.0]], "launch_rpm": 1.0},
-			"gearbox": {"ratios": [1.0], "final": 10.65, "reverse": 10.65, "shift_time": 0.0, "efficiency": 0.92},
+			"body": {"mass": 2100.0, "weight_front": 0.5, "cg_height": 0.5, "drag": 0.459, "rolling": 12.4, "downforce": 0.0},
+			"engine": {"idle_rpm": 1.0, "redline_rpm": 15500.0, "torque": [[0.0, 605.0], [3770.0, 605.0], [4400.0, 518.0], [5000.0, 456.0], [6000.0, 380.0], [7000.0, 326.0], [8000.0, 285.0], [10000.0, 228.0], [12000.0, 190.0], [15500.0, 147.0]], "launch_rpm": 1.0, "governor_kmh": 185.0},
+			"gearbox": {"ratios": [1.0], "final": 10.679, "reverse": 10.679, "shift_time": 0.0, "efficiency": 0.92},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.98, "rear_grip": 1.08, "stiffness": 98000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.14, "anti_roll": 0.5},
@@ -904,10 +960,12 @@ const MODELS := {
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.35,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2020- Kia Soul, 2.0, IVT (as seven steps)", "hp": 147.0, "nm": 179.0, "kg": 1300.0, "cd": 0.35, "area": 2.5, "tyre": "205/60R16", "tyre_radius": 0.326, "zero_100": 9.6, "top_kmh": 185.0},
 		"drive": {
-			"body": {"mass": 1300.0, "weight_front": 0.61, "cg_height": 0.58, "drag": 0.5, "rolling": 15.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 140.0], [2500.0, 175.0], [4700.0, 190.0], [5800.0, 178.0], [6500.0, 155.0]]},
-			"gearbox": {"ratios": [4.65, 2.83, 1.84, 1.39, 1.0, 0.77], "final": 3.51, "reverse": 3.4, "shift_time": 0.25, "efficiency": 0.87},
+			"body": {"mass": 1300.0, "weight_front": 0.61, "cg_height": 0.58, "drag": 0.536, "rolling": 7.7, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6700.0, "torque": [[1000.0, 140.0], [2500.0, 165.0], [4500.0, 179.0], [6200.0, 169.0], [6700.0, 150.0]]},
+			"gearbox": {"ratios": [2.63, 1.903, 1.378, 0.997, 0.722, 0.522, 0.378], "final": 5.466, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.87},
 			"drivetrain": "fwd",
 			"tyres": {"grip": 0.96, "rear_grip": 1.12, "stiffness": 80000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.14, "anti_roll": 0.42},
@@ -939,10 +997,12 @@ const MODELS := {
 			"exhaust": "dual", "antenna": "fin", "drive": "awd", "plate": "GT 3300",
 			"interior": {"seat": "#6a1e1e", "insert": "#1d1d20", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2018-23 Kia Stinger GT AWD, 3.3 twin-turbo V6, 8-speed", "hp": 365.0, "nm": 510.0, "kg": 1830.0, "cd": 0.3, "area": 2.25, "tyre": "255/35R19", "tyre_radius": 0.331, "zero_100": 4.9, "top_kmh": 270.0},
 		"drive": {
-			"body": {"mass": 1830.0, "weight_front": 0.54, "cg_height": 0.5, "drag": 0.4, "rolling": 15.0, "downforce": 0.05},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 6500.0, "torque": [[1000.0, 330.0], [1800.0, 510.0], [4500.0, 510.0], [5800.0, 450.0], [6500.0, 390.0]]},
-			"gearbox": {"ratios": [4.8, 2.9, 1.86, 1.38, 1.0, 0.8, 0.65, 0.53], "final": 3.73, "reverse": 3.4, "shift_time": 0.15, "efficiency": 0.86},
+			"body": {"mass": 1830.0, "weight_front": 0.54, "cg_height": 0.5, "drag": 0.413, "rolling": 10.8, "downforce": 0.05},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 420.0], [1300.0, 510.0], [4500.0, 510.0], [6000.0, 433.0], [6400.0, 395.0]]},
+			"gearbox": {"ratios": [3.665, 2.396, 1.61, 1.19, 1.0, 0.826, 0.643, 0.556], "final": 3.287, "reverse": 3.2, "shift_time": 0.15, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 1.04, "rear_grip": 1.03, "stiffness": 100000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.75, "damping": 0.44, "travel": 0.12, "anti_roll": 0.55},
@@ -974,10 +1034,12 @@ const MODELS := {
 			"handles": "body", "exhaust": "dual", "antenna": "fin", "drive": "awd", "plate": "WRZ 555",
 			"interior": {"seat": "#1d1d20", "insert": "#2a3a6a", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2004-07 Subaru Impreza WRX STI, 2.5 turbo flat-four, 6-speed", "hp": 300.0, "nm": 407.0, "kg": 1495.0, "cd": 0.35, "area": 2.1, "tyre": "225/45R17", "tyre_radius": 0.317, "zero_100": 5.1, "top_kmh": 255.0},
 		"drive": {
-			"body": {"mass": 1500.0, "weight_front": 0.58, "cg_height": 0.5, "drag": 0.42, "rolling": 15.0, "downforce": 0.06},
-			"engine": {"idle_rpm": 850.0, "redline_rpm": 7000.0, "torque": [[1000.0, 180.0], [2800.0, 330.0], [4000.0, 400.0], [5600.0, 360.0], [7000.0, 290.0]]},
-			"gearbox": {"ratios": [3.64, 2.24, 1.52, 1.13, 0.92, 0.78], "final": 3.9, "reverse": 3.55, "shift_time": 0.18, "efficiency": 0.86},
+			"body": {"mass": 1495.0, "weight_front": 0.58, "cg_height": 0.5, "drag": 0.45, "rolling": 8.8, "downforce": 0.06},
+			"engine": {"idle_rpm": 800.0, "redline_rpm": 7000.0, "torque": [[1000.0, 180.0], [2500.0, 330.0], [4000.0, 407.0], [5000.0, 390.0], [6000.0, 356.0], [7000.0, 290.0]]},
+			"gearbox": {"ratios": [3.636, 2.235, 1.59, 1.137, 0.891, 0.707], "final": 3.937, "reverse": 3.545, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 1.06, "rear_grip": 1.04, "stiffness": 98000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.75, "damping": 0.42, "travel": 0.14, "anti_roll": 0.55},
@@ -1009,10 +1071,12 @@ const MODELS := {
 			"drive": "awd", "plate": "OBK 250",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2020- Subaru Outback, 2.5 flat-four, Lineartronic CVT (as seven steps)", "hp": 182.0, "nm": 239.0, "kg": 1660.0, "cd": 0.33, "area": 2.6, "tyre": "225/65R17", "tyre_radius": 0.362, "zero_100": 9.2, "top_kmh": 200.0},
 		"drive": {
-			"body": {"mass": 1650.0, "weight_front": 0.59, "cg_height": 0.6, "drag": 0.5, "rolling": 17.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 700.0, "redline_rpm": 6200.0, "torque": [[1000.0, 180.0], [2500.0, 225.0], [4400.0, 240.0], [5400.0, 225.0], [6200.0, 195.0]]},
-			"gearbox": {"ratios": [3.6, 2.2, 1.55, 1.15, 0.9, 0.72], "final": 3.9, "reverse": 3.1, "shift_time": 0.18, "efficiency": 0.86},
+			"body": {"mass": 1660.0, "weight_front": 0.59, "cg_height": 0.6, "drag": 0.526, "rolling": 9.8, "downforce": 0.0},
+			"engine": {"idle_rpm": 700.0, "redline_rpm": 6200.0, "torque": [[1000.0, 180.0], [2500.0, 225.0], [4400.0, 239.0], [5800.0, 223.0], [6200.0, 205.0]]},
+			"gearbox": {"ratios": [3.6, 2.591, 1.864, 1.342, 0.965, 0.695, 0.5], "final": 3.975, "reverse": 3.0, "shift_time": 0.08, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 1.0, "rear_grip": 1.06, "stiffness": 92000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.16, "anti_roll": 0.42},
@@ -1047,12 +1111,14 @@ const MODELS := {
 			"interior": {"seat": "#1d1d20", "insert": "#2a2b2f", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "2021- Chevrolet Tahoe PPV 4x4, 6.2 V8, 10-speed 10L80, limited to 210", "hp": 420.0, "nm": 624.0, "kg": 2500.0, "cd": 0.36, "area": 3.4, "tyre": "265/60R18", "tyre_radius": 0.388, "zero_100": 6.2, "top_kmh": 210.0},
 		"drive": {
 			# A 6.2 V8, ten speeds, pursuit tyres and brakes: as quick as a
 			# fast car (design.md section 7, level 3), and 2.4 tonnes of it.
-			"body": {"mass": 2400.0, "weight_front": 0.54, "cg_height": 0.76, "drag": 0.7, "rolling": 22.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5200.0, 590.0], [6000.0, 520.0]]},
-			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.77, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.23, "reverse": 4.0, "shift_time": 0.18, "efficiency": 0.86},
+			"body": {"mass": 2500.0, "weight_front": 0.54, "cg_height": 0.76, "drag": 0.75, "rolling": 14.7, "downforce": 0.0},
+			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5000.0, 580.0], [5600.0, 534.0], [6000.0, 500.0]], "governor_kmh": 210.0},
+			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.33, "reverse": 4.87, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
 			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.16, "anti_roll": 0.55},
@@ -1090,12 +1156,14 @@ const MODELS := {
 			"wheel_size": 0.22, "wheel_rise": 0.38, "column_degrees": 30.0,
 			"camera": {"distance": 10.0, "look_height": 2.2},
 		},
+		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
+		"real": {"car": "Lenco BearCat G2 on a Ford F-550, 6.7 Power Stroke diesel, 6-speed 6R140", "hp": 330.0, "nm": 1017.0, "kg": 7700.0, "cd": 0.7, "area": 6.0, "tyre": "37 in", "tyre_radius": 0.47, "zero_100": 25.0, "top_kmh": 130.0},
 		"drive": {
 			# Slow on the straights (design.md section 7, level 4): a diesel,
 			# seven tonnes, and the drag of a garden shed.
-			"body": {"mass": 7000.0, "weight_front": 0.55, "cg_height": 1.05, "drag": 1.6, "rolling": 60.0, "downforce": 0.0},
-			"engine": {"idle_rpm": 600.0, "redline_rpm": 3200.0, "torque": [[800.0, 900.0], [1400.0, 1250.0], [2000.0, 1300.0], [2700.0, 1150.0], [3200.0, 950.0]]},
-			"gearbox": {"ratios": [3.1, 1.81, 1.41, 1.0, 0.71, 0.61], "final": 4.3, "reverse": 4.5, "shift_time": 0.35, "efficiency": 0.84},
+			"body": {"mass": 7700.0, "weight_front": 0.55, "cg_height": 1.05, "drag": 2.573, "rolling": 45.3, "downforce": 0.0},
+			"engine": {"idle_rpm": 600.0, "redline_rpm": 3500.0, "torque": [[800.0, 600.0], [1400.0, 950.0], [2000.0, 1017.0], [2600.0, 904.0], [3500.0, 620.0]], "governor_kmh": 130.0},
+			"gearbox": {"ratios": [3.974, 2.318, 1.516, 1.149, 0.858, 0.674], "final": 5.503, "reverse": 3.12, "shift_time": 0.35, "efficiency": 0.84},
 			"drivetrain": "awd",
 			"tyres": {"grip": 0.95, "rear_grip": 1.08, "stiffness": 260000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.3, "damping": 0.45, "travel": 0.2, "anti_roll": 0.6},

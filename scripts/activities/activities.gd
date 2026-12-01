@@ -23,7 +23,7 @@ extends Node
 ## as a map editor spot), where there's no street to name.
 
 const DATA := "res://data/activities.json"
-const SPEEDO_SCALE := 0.8 ## main.gd's: what the dial says
+const SPEEDO_SCALE := 1.0 ## main.gd's: what the dial says (the true speed)
 
 ## A go at a speed display counts within this of the sign's line across
 ## the road, either way (m, past the curb).
