@@ -47,7 +47,10 @@ void fragment() {
 	// faded out by a few metres a pixel, so only worked out where it shows.
 	float grain = 0.5;
 	if (fine_ok > 0.0) {
-		grain = d_noise(p * 45.0);
+		// The stones are a couple of centimetres: shown only where a pixel
+		// is under a centimetre or so, or they alias into a grain.
+		float stones_ok = 1.0 - smoothstep(0.006, 0.016, px);
+		grain = mix(0.5, d_noise(p * 45.0), stones_ok);
 		c *= mix(1.0, 0.97 + 0.06 * grain, fine_ok * 0.7);
 		// (Hairline cracks went with the calmer style: docs/style.md.)
 	}

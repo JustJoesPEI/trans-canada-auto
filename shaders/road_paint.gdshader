@@ -62,8 +62,15 @@ void fragment() {
 	float px = length(fwidth(p));
 	float fine_ok = 1.0 - smoothstep(0.02, 0.08, px);
 	float wear = smoothstep(0.35, 0.8, d_fbm(p * 1.4)) * 0.75;
+	// Worn specks, a couple of centimetres: only where a pixel is under a
+	// centimetre or so; farther out, their average, a slightly worn film.
+	// Kept on (they were to 8 cm a pixel) each speck hit a pixel or missed
+	// it, a stipple that stretched up from Low's 80% into a screen door
+	// (Joe, the red crosswalks by the war memorial, 2026-12-01).
 	float grain = d_noise(p * 45.0);
-	wear = max(wear, step(0.75, grain) * 0.6 * fine_ok);
+	float speck_ok = 1.0 - smoothstep(0.006, 0.016, px);
+	wear = max(wear, mix(0.14, smoothstep(0.72, 0.78, grain), speck_ok) * 0.6 * fine_ok);
+	grain = mix(0.5, grain, speck_ok);
 	vec3 c = mix(paint_color * (0.9 + 0.1 * d_noise(p * 3.0)), under_color * (0.8 + 0.3 * grain), wear);
 	ALBEDO = mix(under_color, c, cover);
 	ROUGHNESS = mix(0.9, mix(0.6, 0.9, wear), cover);

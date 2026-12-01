@@ -46,14 +46,24 @@ vec4 gn(vec2 p) {
 	return texture(ground_noise, p * (1.0 / 32.0));
 }
 
-// Running-bond pavers of a given size, with joints.
-vec3 pavers(vec2 m, vec3 col, vec3 joint, float len, float wid) {
+// Running-bond pavers of a given size, with joints. `px` is metres a
+// pixel. The joints (about 2 cm on a flag, 6 mm on a brick) are drawn at
+// least a pixel wide but only as dark as the share of the pixel they cover,
+// and the pattern fades to its average once a paver is a few pixels: drawn
+// hard-edged at any distance, every joint hit a pixel or missed it, and
+// the squares round Province House were a grain that Low's stretch from
+// 80% laid out as a screen door (Joe, 2026-12-01).
+vec3 pavers(vec2 m, vec3 col, vec3 joint, float len, float wid, float px) {
 	float row = floor(m.y / wid);
 	float x = m.x / len + mod(row, 2.0) * 0.5;
 	float bx = fract(x);
 	float by = fract(m.y / wid);
-	float j = max(step(bx, 0.03), step(by, 0.06)) * 0.6;
-	vec3 c = col * (0.88 + 0.18 * hash(vec2(floor(x), row)));
+	float near = 1.0 - smoothstep(wid * 0.25, wid * 0.8, px);
+	float jm = wid * 0.06; // the joint, metres
+	vec2 to_joint = vec2(min(bx, 1.0 - bx) * len, min(by, 1.0 - by) * wid);
+	float ink = clamp(jm / max(px, 1e-5), 0.0, 1.0);
+	float j = (1.0 - smoothstep(0.0, jm * 0.5 + px * 0.5, min(to_joint.x, to_joint.y))) * ink * 0.6 * near;
+	vec3 c = col * (0.97 + 0.18 * (hash(vec2(floor(x), row)) - 0.5) * near);
 	return mix(c, joint, j);
 }
 
@@ -193,7 +203,7 @@ void fragment() {
 		c = mix(c, parking, w.g);
 	}
 	if (w.b > 0.0) {
-		vec3 plaza = lin(pavers(wpos.xz, vec3(0.58, 0.55, 0.5), vec3(0.45, 0.43, 0.4), 0.6, 0.4));
+		vec3 plaza = lin(pavers(wpos.xz, vec3(0.58, 0.55, 0.5), vec3(0.45, 0.43, 0.4), 0.6, 0.4, px));
 		c = mix(c, plaza, w.b);
 	}
 	// The path channel: 255 is a brick footpath, about 100 a gravel trail.
@@ -205,7 +215,7 @@ void fragment() {
 		c = mix(c, gravel, trail);
 	}
 	if (brick > 0.0) {
-		vec3 path = lin(pavers(wpos.xz, vec3(0.55, 0.4, 0.35), vec3(0.55, 0.52, 0.48), 0.2, 0.1));
+		vec3 path = lin(pavers(wpos.xz, vec3(0.55, 0.4, 0.35), vec3(0.55, 0.52, 0.48), 0.2, 0.1, px));
 		c = mix(c, path, brick);
 	}
 	ALBEDO = c;
