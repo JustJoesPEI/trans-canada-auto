@@ -33,7 +33,7 @@ const ROWS := [
 	["Steer", "@steer_left+steer_right", "Left stick"],
 	["Handbrake", "@handbrake", "@handbrake"],
 	["Horn", "@horn", "@horn"],
-	["Lights, wipers, seats (hold)", "@weapon_wheel", "@weapon_wheel"],
+	["Lights, wipers, 4x4, seats (hold)", "@weapon_wheel", "@weapon_wheel"],
 	["Driver's seat or chase view", "@camera_view", "@camera_view"],
 	["Put the car back on its wheels (hold)", "@flip_car", "@flip_car"],
 	["Anywhere"],
