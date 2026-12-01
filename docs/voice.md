@@ -205,6 +205,14 @@ moves to a table above.
     it to my mom's.", "Shift over. The app noticed before you did."
   - The story's lines are all marked PLACEHOLDER: Joe writes them.
 
+### Pending Joe (2026-12-01, the plaza signs)
+
+- Harvest's and Swiss Chateau (Harvey's, Swiss Chalet), searched: none
+  real. Sobeys' loyalty board: "Collect Here! AIR METRES" (Air Miles; in
+  metres, it's Canada). PetSpend's GROOMING. The plaza pylons now list
+  the approved stand-ins; University Plaza's older, unapproved ones
+  (Giant Lynx, Loonierama, Second Coat Paints...) are gone.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`

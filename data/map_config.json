@@ -1899,6 +1899,50 @@
         }
       ]
     },
+    "404085937": {
+      "name": "Harvey's and Swiss Chalet, Spring Park Plaza pad on University Avenue -> Harvest's and Swiss Chateau",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Spring Park Plaza's plan has a Harvey's / Swiss Chalet pad at the University Avenue edge of the lot, past the family restaurant (Papa Joe's): this OSM box, its size. The pair's usual look: a red-roofed chalet front for the chicken half, the burger half in red with a yellow band. Stand-ins: Harvest's (Harvey's), Swiss Chateau (Swiss Chalet). Joe's photo should correct it.",
+      "style": "painted",
+      "colour": "#e6dccb",
+      "roof": "flat",
+      "wall_height": 5.4,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2432771,
+        -63.1333503
+      ],
+      "front_line": "main",
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.5,
+          "colour": "#b3121b",
+          "height": 6.4,
+          "top_colour": "#f2c230",
+          "top_height": 0.5,
+          "band": "#2e2a28",
+          "sign": "Harvest's",
+          "sign_colour": "#b3121b",
+          "sign_text": "#f2c230",
+          "sign_height": 1.2
+        },
+        {
+          "from": 0.5,
+          "to": 1.0,
+          "colour": "#e6dccb",
+          "height": 7.0,
+          "top_colour": "#8a2a1e",
+          "top_height": 1.4,
+          "band": "#2e2a28",
+          "sign": "Swiss Chateau",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.2
+        }
+      ]
+    },
     "28328415": {
       "name": "Loyalty Crossing (Royalty Crossing, the old Charlottetown Mall), University Avenue",
       "_comment": "From CBC's photos (2020: the University Avenue front with the H&M box and the bus; 2021: the old 'Charlottetown Mall' canopy; 2023: the north side with Winners, the Royalty Crossing doors and Sport Chek). Buff brick all round with a thin grey cap; the University Avenue (west) front clad in beige stucco under a tall brown ribbed-metal fascia, with red-brown tile low down, and a tall white ribbed box over the main doors carrying H&M's name over the old canopy on columns. The north side, facing the Spencer Drive lot, is plain brick: Winners' new entrance (a taupe tower with dark pilasters, its name on a black panel), the mall's own doors in a royal blue box with the name in white, and Sport Chek's black panel. Stand-in names: Loyalty Crossing (Royalty Crossing), H&Hmm (H&M), Eh-B Games (EB Games), Finders (Winners), Sport Cheque (Sport Chek), Dollarish (Dollarama), Reelplex (Cineplex). The footprint is OSM's; the corridor slot in the middle of the west wall, where the lot's main drive ends, is the main doors. Doors and stores placed from the mall's own directory (UPDATE MAP, October 2026, from Joe): its plan matches OSM's footprint turned 335 degrees. Entrances: Winners' store door on the north face; the mall's doors on the west by Winners and Ardene, the main doors opposite H&M (by EB Games, the old canopy), by Showcase at the south-west corner, and by Pikes Pharmacy on the south-west wing; Ardene's, Moores' and Dollarama's own doors; the mall's east door by Pur & Simple, south of the Cineplex. Sport Chek and The Brick face the east lot. The slot half way down the west wall is the Bell kiosk and the washrooms now, not a door. Stand-ins added: Arlene (Ardene), The Bric-a-Brac (The Brick).",
@@ -2905,14 +2949,21 @@
       "front_street": "University Avenue"
     },
     "404085941": {
-      "name": "Commercial block on the University Avenue side of Spring Park Plaza (Papa Joe's block)",
-      "_comment": "Best guess (no photo or article): One storey, beige stucco/brick with a green or brown fascia like the plaza, shop glass facing University Avenue. Unnamed 1710 m² flat-roofed commercial building between Papa Joe's and the plaza. Joe's photo should correct it.",
-      "wall_height": 5.6,
-      "style": "brick",
+      "name": "PEI Liquor, Spring Park Plaza -> Island Liquor & Lottery",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Spring Park Plaza's plan has PEI Liquor in its own building by Pond Street, past Value Village: this OSM block (it was guessed as a strip of shops before). A plain beige box with a dark band and the store's black board, glass at the door. Stand-in: Island Liquor & Lottery, as elsewhere in town. Joe's photo should correct it.",
+      "style": "painted",
       "colour": "#d3c4a6",
       "roof": "flat",
-      "shop": true,
-      "awning": "none"
+      "wall_height": 5.6,
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "cap_colour": "#2e2a28",
+      "cap_height": 0.6,
+      "sign": "Island Liquor & Lottery",
+      "sign_colour": "#1d1d1d",
+      "sign_text": "#e2b23a",
+      "sign_height": 1.4
     },
     "28331770": {
       "name": "Spring Park Plaza, 339 University Avenue",
@@ -4439,23 +4490,37 @@
     },
     "260924448": {
       "name": "Subway -> SubPar",
-      "_comment": "Best guess (no photo or article): Small one-storey pad. Pad/unit on University Avenue. Joe's photo should correct it.",
+      "_comment": "Joe (2026-12-01): Subway is its own building, TD to its right as you face them from University Avenue, north of Shoppers: as OSM maps them. A small pad: beige stucco, the yellow-on-green name, glass to the lot.",
       "style": "painted",
       "colour": "#d6ccb8",
       "roof": "flat",
-      "wall_height": 4.5
+      "wall_height": 4.5,
+      "shop": true,
+      "awning": "none",
+      "cornice": false,
+      "sign": "SubPar",
+      "sign_colour": "#008c15",
+      "sign_text": "#ffc600"
     },
     "260924449": {
       "name": "TD, University Avenue -> Dominion Trust",
-      "_comment": "Best guess (no photo or article): One-storey pad, grey and green, ATM vestibule. Bank pad. Joe's photo should correct it.",
+      "_comment": "Joe (2026-12-01): Subway is its own building, TD to its right as you face them from University Avenue, north of Shoppers: as OSM maps them. A bank pad: grey panels, a green band and the green board, an ATM vestibule.",
       "style": "modern",
       "colour": "#d6d6d2",
       "roof": "flat",
-      "wall_height": 5.0
+      "wall_height": 5.0,
+      "cap_colour": "#008a00",
+      "cap_height": 0.7,
+      "sign": "Dominion Trust",
+      "sign_colour": "#008a00",
+      "sign_text": "#ffffff",
+      "shop": false,
+      "awning": "none",
+      "cornice": false
     },
     "260924444": {
       "name": "Shoppers Drug Mart, University Avenue at Buchanan Drive -> Stoppers Drug Mart",
-      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub: a low box of light grey-beige panels and brown brick, the red band across the top with the name in white, glass at the corner; the new BMO in front of it (a blue tower, dark brick) isn't in the map yet. Joe's photo should correct it.",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub: a low box of light grey-beige panels and brown brick, the red band across the top with the name in white, glass at the corner; the new BMO in front of it (a blue tower, dark brick) isn't in the map yet. Joe's photo should correct it. Plaza REIT's aerial (2026, from Joe) labels it LJAS Plaza with TD and Subway, which are their own buildings beside it (260924448, 260924449).",
       "style": "painted",
       "colour": "#cfc8bb",
       "roof": "flat",
@@ -4684,8 +4749,8 @@
       "shopfront": "front"
     },
     "34954384": {
-      "name": "Power-centre box west of Buchanan Street Plaza, SmartCentres (tenants unknown)",
-      "_comment": "Best Buy isn't in Plaza REIT's Buchanan Drive Plaza plans (2026); who's in this box isn't known. Blank stucco, one store's glass entrance. Joe's photo should correct it.",
+      "name": "Best Buy (the old Future Shop), 191 Buchanan Drive, SmartCentres -> Best Bye",
+      "_comment": "Not in Plaza REIT's Buchanan Drive Plaza plans (2026); store listings give 191 Buchanan Drive, which is this box beside Buchanan Street Plaza, a Future Shop's size (about 2,700 m2). Blank stucco with the chain's dark blue entrance box and the yellow tag. Joe's photo should correct it.",
       "style": "painted",
       "colour": "#cfcbc2",
       "roof": "flat",
@@ -4720,9 +4785,14 @@
           "height": 10.2,
           "doors": 3.2,
           "cap": 4.4,
-          "cap_colour": "#d9d2c4",
-          "glass": "#4f6470",
-          "_comment": "a store's glass entrance"
+          "cap_colour": "#1d2a4a",
+          "glass": "#3f5260",
+          "sign": "Best Bye",
+          "sign_colour": "#ffe000",
+          "sign_text": "#1d2a4a",
+          "sign_height": 2.0,
+          "sign_y": 6.9,
+          "_comment": "the dark blue entrance box with the yellow tag"
         }
       ]
     },
@@ -10770,7 +10840,7 @@
     },
     "255422625": {
       "name": "Sobeys, Babineau Avenue (Spencer Drive Plaza)",
-      "_comment": "From Joe's photo from beside Princess Auto, looking across the lot at the backs of Sobeys and PetSmart: Sobeys is the big tan-brown block. CBC's 2025 photo down Spencer Drive shows the plaza's front from afar: red-brown brick under a green band. The front faces the plaza lot (south); its two vestibules are the doors, green towers with the name; docks at the back toward St Dunstan Street.",
+      "_comment": "From Joe's photo from beside Princess Auto, looking across the lot at the backs of Sobeys and PetSmart: Sobeys is the big tan-brown block. CBC's 2025 photo down Spencer Drive shows the plaza's front from afar: red-brown brick under a green band. The front faces the plaza lot (south); its two vestibules are the doors, green towers with the name; docks at the back toward St Dunstan Street. Plaza REIT's photo (2026): the doors under a tall red brick front with the green script name and a long green canopy, the purple Pharmacy panel to the right, a blue Air Miles board to the left.",
       "colour": "#b3a28a",
       "front_toward_spot": [
         46.2678372,
@@ -10812,18 +10882,25 @@
           ],
           "facing": 155,
           "shape": "tower",
-          "width": 10.0,
-          "depth": 2.4,
-          "height": 9.4,
+          "width": 20.0,
+          "depth": 2.6,
+          "height": 12.0,
           "doors": 3.2,
-          "cap": 3.4,
-          "cap_colour": "#006341",
+          "cap": 6.8,
+          "cap_colour": "#8a4b3b",
           "glass": "#5c707b",
           "sign": "SoBuys",
-          "sign_colour": "#006341",
-          "sign_text": "#ffffff",
-          "sign_height": 1.8,
-          "sign_y": 6.5
+          "sign_colour": "#8a4b3b",
+          "sign_text": "#00843d",
+          "sign_height": 3.0,
+          "sign_y": 7.6,
+          "band": {
+            "colour": "#00843d",
+            "reach": 2.6,
+            "height": 0.9,
+            "extra": 5.0
+          },
+          "_comment": "Plaza REIT's photo (2026, from Joe): the red brick front over the doors, the big green script name on the brick, the long green canopy over the glass"
         },
         {
           "spot": [
@@ -10837,13 +10914,14 @@
           "height": 8.6,
           "doors": 3.2,
           "cap": 2.6,
-          "cap_colour": "#006341",
+          "cap_colour": "#8a4b3b",
           "glass": "#5c707b",
           "sign": "Pharmacy",
-          "sign_colour": "#006341",
+          "sign_colour": "#4b2c74",
           "sign_text": "#ffffff",
           "sign_height": 1.1,
-          "sign_y": 6.4
+          "sign_y": 6.4,
+          "_comment": "the purple Pharmacy panel"
         }
       ],
       "wall_signs": [
@@ -10855,6 +10933,19 @@
           "sign_text": "#ffffff",
           "sign_height": 2.2,
           "_comment": "toward University Avenue"
+        },
+        {
+          "spot": [
+            46.2686271,
+            -63.1482268
+          ],
+          "facing": 155,
+          "sign": "Collect Here!|AIR METRES",
+          "sign_colour": "#1f5aa6",
+          "sign_text": "#ffffff",
+          "sign_height": 1.8,
+          "sign_y": 4.6,
+          "_comment": "the blue loyalty board left of the doors (Air Miles); in metres, it's Canada"
         }
       ],
       "doors": [
@@ -10925,6 +11016,16 @@
           "sign_text": "#2a5db0",
           "sign_height": 1.8,
           "_comment": "the blue name on the back, toward the left (east) end as seen from Princess Auto's lot"
+        },
+        {
+          "facing": 155,
+          "at": 0.22,
+          "sign": "GROOMING",
+          "sign_colour": "wall",
+          "sign_text": "#c8102e",
+          "sign_height": 0.8,
+          "sign_y": 5.4,
+          "_comment": "under PetSmart's name (Plaza REIT's photo)"
         }
       ],
       "doors": [
