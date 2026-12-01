@@ -74,6 +74,10 @@ extends Node
 ## and every car's springs are worked out for the step it runs at
 ## (Car._bump_k). Like the facades, it's chosen at start-up: switching to
 ## or from Low changes it at the next start. `-- --physics-60` keeps 60.
+## Medium and High drop to 30 steps a second too while they're at the
+## steady 30 fps (half_rate), and go back to 60 with the frame rate: at the
+## cap, 60 steps a second is two a frame, and a laptop's processor couldn't
+## fit two busy steps and the drawing in 33 ms (24 fps at the spawn).
 ## FXAA (Low) is only on at full resolution: a stretched-up picture is
 ## already soft at the edges, and FXAA on top of it blurred everything.
 ##
@@ -532,6 +536,23 @@ func _set_half_rate(on: bool) -> void:
 	_fits_60 = 0.0
 	Engine.max_fps = 30 if on else 0
 	print("Graphics: %s" % ("steady 30 fps (the card can't make the screen's rate)" if on else "back to the screen's rate"))
+	# The physics at 30 steps a second with the frames, as Low runs it:
+	# at 60, every frame at the cap ran two steps, and on a laptop's
+	# processor two steps at a busy spot are 26 ms of the 33 (Medium at the
+	# spawn: 12.9 ms a step, 24 fps).
+	if level != Level.LOW and not OS.get_cmdline_user_args().has("--physics-60"):
+		_set_physics_hz(LOW_PHYSICS_HZ if on else 60)
+
+
+## The physics steps a second, changed in the middle of the game: every
+## car's springs fitted to the new step (Car.physics_rate_changed).
+func _set_physics_hz(hz: int) -> void:
+	if Engine.physics_ticks_per_second == hz:
+		return
+	Engine.physics_ticks_per_second = hz
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		if n is Car:
+			(n as Car).physics_rate_changed()
 
 
 ## Whether the town is built (the loading screen is gone).

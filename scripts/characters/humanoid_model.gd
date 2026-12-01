@@ -648,6 +648,16 @@ static func _bouncy(x: float, v: float, goal: float, freq: float, damping: float
 	return [x, v]
 
 
+## Sits them down now, wherever the camera is (seated, grips and feet
+## set first): for someone posed once and then held (TrafficOccupants),
+## who'd otherwise keep the standing pose, legs through the car's floor,
+## if they were sat down out past draw_distance, where _process poses
+## nobody.
+func pose_seated() -> void:
+	if skeleton != null and seated:
+		_seated_pose()
+
+
 ## Hips and knees bent at right angles, back against the seat, hands on
 ## the wheel and turning it a little with the steering.
 func _seated_pose() -> void:

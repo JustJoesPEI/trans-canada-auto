@@ -731,6 +731,9 @@ func _draw_route() -> void:
 		return
 	var px := 1.0 / maxf(zoom, 0.0001)
 	var pts := gps.route_ahead()
+	if gps.beyond.size() > 1:
+		_route.draw_polyline(gps.beyond, Color(HudStyle.INK, 0.2), 7.0 * px, true)
+		_route.draw_polyline(gps.beyond, Color(HudStyle.WAYPOINT, 0.5), 4.0 * px, true)
 	if pts.size() > 1:
 		_route.draw_polyline(pts, Color(HudStyle.INK, 0.35), 8.5 * px, true)
 		_route.draw_polyline(pts, HudStyle.WAYPOINT, 5.5 * px, true)

@@ -193,6 +193,13 @@ var _travel_of: Array[float] = []
 var _k_of: Array[float] = []
 var _c_of: Array[float] = []
 var _bump_k: Array[float] = []
+## Each wheel's spring, damper and bump stop as designed, before they're
+## fitted to the physics step (_limit_springs), and the share of the body
+## each wheel carries: kept to fit them again when the step changes
+## (physics_rate_changed).
+var _k_design: Array[float] = []
+var _c_design: Array[float] = []
+var _corner_mass: Array[float] = []
 var _half_tread: Array[float] = [] # half the width of the tyre (or pair of duals)
 var _limited := false # spring limits worked out (see _limit_springs)
 var _grip_m: Array[float] = [] # mass a tyre's grip can stop in one step without rocking the body
@@ -564,10 +571,11 @@ func _ready() -> void:
 			_static_load.append(mass * g * share)
 			_k_of.append(k * (3.0 if leg else 1.0))
 			_c_of.append(c * (2.0 if leg else 1.0))
-			# The bump stop: much stiffer than the spring, but never stiffer
-			# than one physics step can follow without bouncing.
+			_k_design.append(_k_of[_k_of.size() - 1])
+			_c_design.append(_c_of[_c_of.size() - 1])
 			var corner := mass * share
-			_bump_k.append(minf(_k_of[_k_of.size() - 1] * 8.0, corner * pow(1.2 * Engine.physics_ticks_per_second, 2.0)))
+			_corner_mass.append(corner)
+			_bump_k.append(_bump_for(_bump_k.size()))
 			_stiff_mul.append(1.6 if dual else 1.0)
 			_half_tread.append(width * (1.06 if dual else 0.5))
 			# The ray starts where the wheel centre sits at full bump.
@@ -678,7 +686,11 @@ func drive_modes() -> Array[String]:
 	var t: Dictionary = spec.get("transfer", {})
 	if t.is_empty() or shape.has("axles"):
 		return []
-	return ["2H", "4H", "4L"] if bool(t.get("part_time", false)) else ["4A", "4L"]
+	# Not a ternary: one of two literals comes back untyped, and
+	# `var modes := drive_modes()` then fails (the wheel showed <NULL>).
+	if bool(t.get("part_time", false)):
+		return ["2H", "4H", "4L"]
+	return ["4A", "4L"]
 
 
 ## The mode the next press goes to: round the list, past 4L while moving.
@@ -1143,6 +1155,21 @@ func cabin_fill(on: bool) -> void:
 		_cabin_light = l
 	if _cabin_light != null:
 		_cabin_light.visible = on
+	_seat_glass(on)
+
+
+## The glass seen from the seat: clear (CarBuilder "glass_inside") while
+## you're in it, the shared tinted glass again when you're not.
+func _seat_glass(on: bool) -> void:
+	var outside := CarBuilder.material("glass")
+	var inside := CarBuilder.material("glass_inside") if on else null
+	for n: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			if mi.mesh.surface_get_material(si) == outside:
+				mi.set_surface_override_material(si, inside)
 
 
 ## Where the driver's eyes are at rest, in the vehicle's own space: over
@@ -1355,13 +1382,31 @@ func model_point(key: String) -> Variant:
 	return null
 
 
+## The bump stop: much stiffer than the spring, but never stiffer than one
+## physics step can follow without bouncing.
+func _bump_for(i: int) -> float:
+	return minf(_k_design[i] * 8.0, _corner_mass[i] * pow(1.2 * Engine.physics_ticks_per_second, 2.0))
+
+
+## The physics now runs a different number of steps a second (Graphics, at
+## the 30 fps cap): the springs as designed again, fitted to the new step
+## on the next one (_limit_springs).
+func physics_rate_changed() -> void:
+	for i in mini(_n, _k_design.size()):
+		_k_of[i] = _k_design[i]
+		_c_of[i] = _c_design[i]
+		_bump_k[i] = _bump_for(i)
+		_grip_m[i] = _wheel_mass
+	_limited = false
+
+
 ## Springs sized for a full payload can be too much for the empty body: a
 ## light, narrow trailer would over-correct every physics step and shake
 ## itself round. So each wheel's spring, damper and bump stop are kept to
 ## what the body itself (its mass and inertia as felt at that wheel) can
 ## follow in one step. Far below these limits for a car, so cars are
-## unchanged. Done once, on the first physics step, when the engine knows
-## the body's inertia.
+## unchanged. Done on the first physics step, when the engine knows the
+## body's inertia, and again when the step changes (physics_rate_changed).
 func _limit_springs(delta: float) -> void:
 	var state := PhysicsServer3D.body_get_direct_state(get_rid())
 	var inv_i: Basis = state.inverse_inertia_tensor

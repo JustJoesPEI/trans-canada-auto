@@ -44,8 +44,11 @@ static func seat(car: Car, look: int, rest_face: String) -> HumanoidModel:
 		m.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.rest_face = rest_face
 	m.set_expression(rest_face)
-	# Posed on its first frames, then held: the seat moves with the car's
-	# body, and a face changes without the pose.
+	# Posed now, then held: the seat moves with the car's body, and a face
+	# changes without the pose. (Posed here, not left to its first frames:
+	# a car seated out past DRAW was held standing, its driver's feet
+	# through the floor and out under the car.)
+	m.pose_seated()
 	m.get_tree().create_timer(0.25, false).timeout.connect(func() -> void:
 		if is_instance_valid(m):
 			m.set_process(false))

@@ -36,6 +36,9 @@ const START_FROM := 4.0
 const OFF_BY := 450.0
 ## How far the start's posts and board show (they're the only ones always up).
 const START_SEEN := 220.0
+## How much of the course past the next gate the GPS shows (m): enough to
+## see which way it goes from there before you reach it.
+const BEYOND := 700.0
 
 var acts: Activities
 var runs: Array[Dictionary] = []
@@ -102,6 +105,7 @@ func _add(d: Dictionary, kind: String) -> void:
 		for k in range(1, way.size()):
 			l += way[k - 1].distance_to(way[k])
 		length += l if l > 0.0 else a.distance_to(b) * 1.3
+		gates[i]["way"] = way if way.size() >= 2 else PackedVector2Array([a, b])
 		# Posts square to the way you arrive.
 		var tail := (way[-1] - way[-2]).normalized() if way.size() >= 2 else Vector2.ZERO
 		gates[i]["dir"] = tail if tail != Vector2.ZERO else (b - a).normalized()
@@ -274,6 +278,34 @@ func _point_gps() -> void:
 	if gps != null:
 		gps.set_waypoint(acts.ground(gates[_next]["at"]), ActivityLines.RUN_FINISH if last else ActivityLines.RUN_CHECKPOINT % [_next, gates.size() - 2], "route")
 		gps.set_meta("run", true)
+		gps.set_beyond(_beyond())
+
+
+## The course past the gate being driven to, BEYOND metres of it: the next
+## legs, and on a practice loop on round into the next lap.
+func _beyond() -> PackedVector2Array:
+	var gates: Array = running["gates"]
+	var loop := bool(running.get("laps", false))
+	var out := PackedVector2Array()
+	var left := BEYOND
+	var i := _next + 1
+	while left > 0.0:
+		if i >= gates.size():
+			if not loop:
+				break
+			i = 1
+		if i == _next:
+			break
+		var way: PackedVector2Array = gates[i]["way"]
+		for k in way.size():
+			if k > 0:
+				left -= way[k - 1].distance_to(way[k])
+			if out.is_empty() or out[-1].distance_to(way[k]) > 0.5:
+				out.append(way[k])
+			if left <= 0.0:
+				break
+		i += 1
+	return out
 
 
 func _finish(car: Car) -> void:
