@@ -508,8 +508,20 @@ void fragment() {
 	// sooner when the picture is drawn smaller. About 120-300 m at 1080p.
 	float far = smoothstep(0.12, 0.3, px_far);
 	if (far > 0.0 && style < 6.5) {
+		// Not one flat colour: the windows go to a dark band along each
+		// storey that has them (a far-off block reads as rows of windows),
+		// and to their average once a storey is under a couple of pixels
+		// (horizontal and wide, so it doesn't crawl). A wall with no
+		// windows (a party wall, a gable, a plain bay) stays the wall.
 		float glazed = shop_building ? 0.3 : 0.18;
-		vec3 avg = mix(wall, mix(trim, vec3(0.03, 0.035, 0.04), 0.7), glazed);
+		bool win_ok = p.x >= 0.0 && p.y > 0.0 && fi < floors - 0.5 && style < 5.5;
+		float fw_y = max(fwidth(fy), 1e-4);
+		float lo_y = (shop_building && fi < 0.5) ? 0.1 : 0.25;
+		float hi_y = 0.8;
+		float in_band = clamp(min(fy - lo_y, hi_y - fy) / fw_y + 0.5, 0.0, 1.0);
+		float band_v = mix(in_band, hi_y - lo_y, smoothstep(0.2, 0.5, fw_y));
+		float share = win_ok ? band_v * glazed / (hi_y - lo_y) : 0.0;
+		vec3 avg = mix(wall, mix(trim, vec3(0.03, 0.035, 0.04), 0.7), share);
 		albedo = mix(albedo, avg, far);
 		glow *= 1.0 - far;
 		rough = mix(rough, 0.85, far);
