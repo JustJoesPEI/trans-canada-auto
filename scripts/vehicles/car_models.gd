@@ -292,7 +292,7 @@ const MODELS := {
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 Hemi V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
+		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
 		"drive": {
 			# A 5.7 Hemi V8, eight speeds, four-wheel drive, two and a half tonnes.
 			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.728, "rolling": 14.4, "downforce": 0.0},
