@@ -8466,30 +8466,6 @@
       }
     },
     {
-      "id": "edit:rcx_drive_thru_menu115",
-      "kind": "point",
-      "pos": [
-        -63.1464053,
-        46.2651293
-      ],
-      "tags": {
-        "type": "prop=drive_thru_menu",
-        "direction": "245.0"
-      }
-    },
-    {
-      "id": "edit:rcx_drive_thru_speaker116",
-      "kind": "point",
-      "pos": [
-        -63.1464377,
-        46.2651653
-      ],
-      "tags": {
-        "type": "prop=drive_thru_speaker",
-        "direction": "245.0"
-      }
-    },
-    {
       "id": "edit:rcx_waste_basket117",
       "kind": "point",
       "pos": [
@@ -19758,6 +19734,46 @@
         ]
       ],
       "height": 5.2
+    },
+    {
+      "id": "edit:smartcentres_retaining_wall",
+      "kind": "retaining_wall",
+      "height": 1.2,
+      "_comment": "The retaining wall between the Buchanan Drive level of SmartCentres (Hallmark's strip, Best Buy) and the Sandstone Road lot below it (Old Navy, Michaels), on the bank the lidar shows (about 9 m down to the west). Traced from the height data; Joe's photo should correct where it runs.",
+      "pts": [
+        [
+          -63.15113,
+          46.2649011
+        ],
+        [
+          -63.151117,
+          46.264675
+        ],
+        [
+          -63.151091,
+          46.2644488
+        ],
+        [
+          -63.151091,
+          46.2642227
+        ],
+        [
+          -63.151065,
+          46.2639965
+        ],
+        [
+          -63.1510391,
+          46.2638156
+        ],
+        [
+          -63.1509871,
+          46.2636346
+        ],
+        [
+          -63.1509352,
+          46.2635442
+        ]
+      ]
     }
   ]
 }

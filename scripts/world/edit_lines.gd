@@ -1,7 +1,7 @@
 class_name EditLines
 extends RefCounted
-## Fences, walls, hedges, guardrails and banks of armour stone drawn as
-## lines in the map editor (edits.json "lines", loaded by StreetData into
+## Fences, walls, hedges, guardrails, banks of armour stone and retaining
+## walls drawn as lines in the map editor (edits.json "lines", loaded by StreetData into
 ## `lines`). Built by StreetProps in full-detail chunks: each chunk builds
 ## the 3 m pieces whose middles are inside it, so a line crossing several
 ## chunks is built once. Fences and walls leave a gap where they cross a
@@ -13,6 +13,7 @@ const KINDS := {
 	"split_rail": 1.1, "hedge": 1.3, "stone_wall": 1.0, "brick_wall": 1.8, "concrete_wall": 2.4,
 	"guardrail": 0.75, "armour_stone": 0.9,
 	"patio_rail": 1.0, "string_lights": 5.0,
+	"retaining_wall": 1.2,
 }
 const PIECE := 3.0
 
@@ -224,6 +225,8 @@ func _piece(kind: String, q0: Vector2, q1: Vector2, h: float, u0: float, first: 
 				var a := q0.lerp(q1, float(j) / maxi(1, int(round(length / 1.9))))
 				_post(a + Vector2(n3.x, n3.z) * 0.12, t.h2(a), top - 0.05, 0.075)
 			_wall_faces(q0, q1, g0, g1, top)
+		"retaining_wall":
+			_retaining(q0, q1, h, first, last)
 		"armour_stone":
 			var length := q0.distance_to(q1)
 			var count := maxi(1, int(length / 1.1))
@@ -235,6 +238,163 @@ func _piece(kind: String, q0: Vector2, q1: Vector2, h: float, u0: float, first: 
 				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(1.0, 1.4), s, s))
 				_rocks.append(Transform3D(basis, MeshKit.v3(a, t.h2(a) + 0.1 * s)))
 			_wall_faces(q0, q1, g0, g1, h * 0.8)
+
+
+# --- retaining walls ----------------------------------------------------------------------
+
+## A retaining wall is drawn along the top of a bank. At startup the bank is
+## cut into a step (shape_ground): the high ground right up to the line, the
+## low ground from RW_SPLIT below it. The wall stands in front of the step:
+## a battered face of concrete block courses from the foot (RW_FACE in front
+## of the line) to a cap level with the high ground, its top running back to
+## RW_BACK over where the ground steps down, and a chain-link fence of the
+## line's height along the top. Which side is high is read off the land.
+const RW_SPLIT := 0.5
+const RW_FACE := 3.4
+const RW_BACK := 2.4
+## How far each side of the line the ground is levelled (m): wide enough
+## that a bank 20 m across is all taken up.
+const RW_BAND := 12.0
+const RW_COURSE := 0.6
+
+
+## The bank's high side for the line from p0 to p1 (a unit vector), from the
+## ground RW_BAND either side of its middle.
+static func _high_side(t: Terrain, p0: Vector2, p1: Vector2) -> Vector2:
+	var d := (p1 - p0).normalized()
+	var n := Vector2(d.y, -d.x)
+	var m := (p0 + p1) * 0.5
+	return n if t.h2(m + n * RW_BAND) >= t.h2(m - n * RW_BAND) else -n
+
+
+## Cuts the ground under every retaining wall into a step, before any chunk
+## is built (WorldBuilder, as Parkade.flatten): grid points on the high side
+## of a wall are raised to the plateau's height there, those on the low side
+## lowered to the foot's. Heights are read from the land RW_BAND out each side,
+## before anything is moved.
+static func shape_ground(data: StreetData, t: Terrain) -> void:
+	if t.is_flat():
+		return
+	var plan := []
+	for line: Dictionary in data.lines:
+		if str(line["kind"]) != "retaining_wall":
+			continue
+		var pts: PackedVector2Array = line["pts"]
+		var hs := _high_side(t, pts[0], pts[pts.size() - 1])
+		for i in pts.size() - 1:
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			var length := p0.distance_to(p1)
+			if length < 0.5:
+				continue
+			var d := (p1 - p0) / length
+			var n := Vector2(d.y, -d.x)
+			if n.dot(hs) < 0.0:
+				n = -n
+			plan.append([p0, d, n, length, t.h2(p0 + n * RW_BAND), t.h2(p1 + n * RW_BAND), t.h2(p0 - n * RW_BAND), t.h2(p1 - n * RW_BAND)])
+	for seg: Array in plan:
+		var p0: Vector2 = seg[0]
+		var d: Vector2 = seg[1]
+		var n: Vector2 = seg[2]
+		var length: float = seg[3]
+		var r := length + RW_BAND + t.spacing
+		var c := p0 + d * length * 0.5
+		var ix0 := floori((c.x - r - t.origin.x) / t.spacing)
+		var iz0 := floori((c.y - r - t.origin.y) / t.spacing)
+		var cells := ceili(r * 2.0 / t.spacing) + 1
+		for iz in range(iz0, iz0 + cells):
+			for ix in range(ix0, ix0 + cells):
+				var q := t.origin + Vector2(ix, iz) * t.spacing - p0
+				var a := q.dot(d)
+				var off := q.dot(n)
+				if a < -1.0 or a > length + 1.0 or absf(off) > RW_BAND:
+					continue
+				var f := clampf(a / length, 0.0, 1.0)
+				if off >= -RW_SPLIT:
+					t.raise_grid(ix, iz, lerpf(float(seg[4]), float(seg[5]), f))
+				else:
+					t.lower_grid(ix, iz, lerpf(float(seg[6]), float(seg[7]), f))
+
+
+## One 3 m piece of retaining wall (see RW_FACE): the ground's already
+## stepped, so the top is the ground just behind the line and the foot the
+## ground well out in front of the face.
+func _retaining(q0: Vector2, q1: Vector2, fence: float, first: bool, last: bool) -> void:
+	var t := props.terrain
+	var hs := Vector2.ZERO
+	for l: Dictionary in props.data.lines:
+		if str(l["kind"]) == "retaining_wall":
+			var pts: PackedVector2Array = l["pts"]
+			if StreetProps._line_distance((q0 + q1) * 0.5, pts) < 0.5:
+				hs = _high_side(t, pts[0], pts[pts.size() - 1])
+				break
+	var d := (q1 - q0).normalized()
+	var n := Vector2(d.y, -d.x)
+	if hs != Vector2.ZERO and n.dot(hs) < 0.0:
+		n = -n
+	var top0 := t.h2(q0 + n * 1.5) + 0.05
+	var top1 := t.h2(q1 + n * 1.5) + 0.05
+	var foot0 := t.h2(q0 - n * (RW_FACE + 1.5))
+	var foot1 := t.h2(q1 - n * (RW_FACE + 1.5))
+	var out3 := Vector3(-n.x, 0.0, -n.y)
+	var d3 := Vector3(d.x, 0.0, d.y)
+	# The face: courses of block, each set back a little (battered), two
+	# shades so the courses read, and a lit ledge where each steps back.
+	var hmax := maxf(top0 - foot0, top1 - foot1)
+	var courses := maxi(1, ceili(hmax / RW_COURSE))
+	for k in courses:
+		var face := RW_FACE - 0.03 * k
+		var a := q0 - n * face
+		var b := q1 - n * face
+		var y0a := minf(foot0 - 0.3 + (0.3 if k > 0 else 0.0) + RW_COURSE * k, top0)
+		var y0b := minf(foot1 - 0.3 + (0.3 if k > 0 else 0.0) + RW_COURSE * k, top1)
+		var y1a := minf(foot0 + RW_COURSE * (k + 1), top0)
+		var y1b := minf(foot1 + RW_COURSE * (k + 1), top1)
+		if y1a <= y0a and y1b <= y0b:
+			continue
+		_colour(Color(0.64, 0.62, 0.58) if k % 2 == 0 else Color(0.6, 0.58, 0.54))
+		_solid.quad(MeshKit.v3(a, y0a), MeshKit.v3(b, y0b), MeshKit.v3(b, y1b), MeshKit.v3(a, y1a), out3)
+		if k < courses - 1:
+			var a2 := a + n * 0.03
+			var b2 := b + n * 0.03
+			_colour(Color(0.72, 0.7, 0.66))
+			_solid.quad(MeshKit.v3(a, y1a), MeshKit.v3(b, y1b), MeshKit.v3(b2, y1b), MeshKit.v3(a2, y1a), Vector3.UP)
+	# The cap, and the top back over the step to the high ground.
+	var face_top := RW_FACE - 0.03 * courses
+	var ca := q0 - n * (face_top + 0.05)
+	var cb := q1 - n * (face_top + 0.05)
+	_colour(Color(0.74, 0.72, 0.68))
+	_solid.quad(MeshKit.v3(ca, top0 - 0.15), MeshKit.v3(cb, top1 - 0.15), MeshKit.v3(cb, top1 + 0.05), MeshKit.v3(ca, top0 + 0.05), out3)
+	var ba := q0 + n * RW_BACK
+	var bb := q1 + n * RW_BACK
+	_solid.quad(MeshKit.v3(ca, top0 + 0.05), MeshKit.v3(cb, top1 + 0.05), MeshKit.v3(cb + n * 0.45, top1 + 0.05), MeshKit.v3(ca + n * 0.45, top0 + 0.05), Vector3.UP)
+	_colour(Color(0.42, 0.42, 0.41))
+	_solid.quad(MeshKit.v3(ca + n * 0.45, top0 + 0.02), MeshKit.v3(cb + n * 0.45, top1 + 0.02), MeshKit.v3(bb, top1 + 0.02), MeshKit.v3(ba, top0 + 0.02), Vector3.UP)
+	# Ends: the wall's side where the line starts or stops.
+	_colour(Color(0.6, 0.58, 0.54))
+	if first:
+		_solid.quad(MeshKit.v3(q0 - n * RW_FACE, foot0 - 0.3), MeshKit.v3(ba, foot0 - 0.3), MeshKit.v3(ba, top0 + 0.05), MeshKit.v3(q0 - n * RW_FACE, top0 + 0.05), -d3)
+	if last:
+		_solid.quad(MeshKit.v3(bb, foot1 - 0.3), MeshKit.v3(q1 - n * RW_FACE, foot1 - 0.3), MeshKit.v3(q1 - n * RW_FACE, top1 + 0.05), MeshKit.v3(bb, top1 + 0.05), d3)
+	# The fence along the top, a little back from the edge.
+	if fence > 0.0:
+		var fa := q0 - n * (face_top - 0.35)
+		var fb := q1 - n * (face_top - 0.35)
+		var u0 := 0.0
+		var u1 := q0.distance_to(q1)
+		_wire.quad(MeshKit.v3(fa, top0 + 0.05), MeshKit.v3(fb, top1 + 0.05), MeshKit.v3(fb, top1 + fence), MeshKit.v3(fa, top0 + fence), out3,
+			Vector2(u0, 0.05), Vector2(u1, 0.05), Vector2(u1, fence), Vector2(u0, fence))
+		_colour(Color(0.46, 0.48, 0.48))
+		for q: Array in [[fa, top0], [fb, top1]]:
+			StreetProps._bar(_solid, MeshKit.v3(q[0], q[1]), MeshKit.v3(q[0], q[1] + fence + 0.05), 0.03)
+		StreetProps._bar(_solid, MeshKit.v3(fa, top0 + fence), MeshKit.v3(fb, top1 + fence), 0.02)
+	# Solid: the face from the foot to the fence's top, and the top to stand on.
+	var fa3 := q0 - n * RW_FACE
+	var fb3 := q1 - n * RW_FACE
+	_faces.append_array(PackedVector3Array([MeshKit.v3(fa3, foot0 - 0.3), MeshKit.v3(fb3, foot1 - 0.3), MeshKit.v3(fb3, top1 + fence),
+		MeshKit.v3(fa3, foot0 - 0.3), MeshKit.v3(fb3, top1 + fence), MeshKit.v3(fa3, top0 + fence)]))
+	_faces.append_array(PackedVector3Array([MeshKit.v3(fa3, top0 + 0.05), MeshKit.v3(fb3, top1 + 0.05), MeshKit.v3(bb, top1 + 0.05),
+		MeshKit.v3(fa3, top0 + 0.05), MeshKit.v3(bb, top1 + 0.05), MeshKit.v3(ba, top0 + 0.05)]))
 
 
 func _colour(c: Color) -> void:

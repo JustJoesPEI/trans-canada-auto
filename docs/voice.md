@@ -197,7 +197,9 @@ moves to a table above.
 - **Three new stand-ins at SmartCentres (2026-12-01)**: Best Bye (Best
   Buy, in the old Future Shop's box), Sheep Country (Sleep Country:
   counting them is the product) and Old Army (Old Navy; the Gap is
-  already Chasm). Searched: none is a real business found.
+  already Chasm), Michelle's (Michaels) and Hallmarked (Hallmark).
+  Searched: none is a real business found. BMO is BOF, Bank of French:
+  Joe's name (2026-12-01), so it's in, not pending.
 
 ## Where the words live
 

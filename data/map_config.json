@@ -4103,12 +4103,62 @@
       "colour": "#e6e6e3"
     },
     "260924452": {
-      "name": "Box store on Sandstone Road (unnamed 3,725 m2)",
-      "_comment": "Best guess (no photo or article): Plain box, grey and beige panels, flat roof, one entrance canopy. Big unnamed commercial box by Sandstone Road/Thompson Drive. Joe's photo should correct it.",
-      "style": "plain",
-      "colour": "#cfcac0",
+      "name": "Old Navy and Michaels, 80 Sandstone Road (SmartCentres, building H1) -> Old Army and Michelle's",
+      "_comment": "Old Navy's store finder: 80 Sandstone Road, Building H1; Michaels is in the same SmartCentres. Joe: Old Navy and Michaels are below the hill, under Hallmark (161A Buchanan Drive, unit K4), with a retaining wall between (edits.json, 'edit:smartcentres_retaining_wall'; the lidar shows the bank, about 9 m). The box faces Sandstone Road across its lot (south-south-east); its back is to the wall. Blank stucco with each store's glass entrance tower. Which half is which is a guess; Joe's photo should correct it. Stand-ins: Old Army (Old Navy), Michelle's (Michaels).",
+      "style": "painted",
+      "colour": "#d6ccb8",
       "roof": "flat",
-      "wall_height": 7.5
+      "wall_height": 7.5,
+      "cornice": false,
+      "awning": "none",
+      "shop": false,
+      "windows": false,
+      "base_colour": "#8f8b85",
+      "base_height": 0.9,
+      "entrances": [
+        {
+          "spot": [
+            46.2638789,
+            -63.1519027
+          ],
+          "facing": 156,
+          "shape": "tower",
+          "width": 12.0,
+          "depth": 2.6,
+          "height": 9.6,
+          "doors": 3.2,
+          "cap": 3.6,
+          "cap_colour": "#e6e2d8",
+          "glass": "#4f6470",
+          "sign": "Michelle's",
+          "sign_colour": "#d52b1e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.8,
+          "sign_y": 6.6,
+          "_comment": "Michaels: the red letters on the cream tower"
+        },
+        {
+          "spot": [
+            46.2639513,
+            -63.1515585
+          ],
+          "facing": 156,
+          "shape": "tower",
+          "width": 11.0,
+          "depth": 2.6,
+          "height": 9.4,
+          "doors": 3.2,
+          "cap": 3.4,
+          "cap_colour": "#d9d2c4",
+          "glass": "#4f6470",
+          "sign": "Old Army",
+          "sign_colour": "#0b2a5b",
+          "sign_text": "#ffffff",
+          "sign_height": 1.8,
+          "sign_y": 6.6,
+          "_comment": "Old Navy's doors"
+        }
+      ]
     },
     "34954371": {
       "name": "The old Canadian Tire, Buchanan Drive at University Avenue: HomeSense and Sleep Country",
@@ -4208,13 +4258,44 @@
       ]
     },
     "34954386": {
-      "name": "Small power-centre strip on Buchanan Drive (unnamed)",
-      "_comment": "Best guess (no photo or article): Beige stucco strip of 3-4 small shops, dark canopy band. 1,053 m2 strip. Joe's photo should correct it.",
+      "name": "Strip on Buchanan Drive at the top of the bank (SmartCentres): Hallmark and others",
+      "_comment": "Hallmark's store finder: 161A Buchanan Drive, unit K4, SmartCentres Charlottetown; Joe puts Hallmark above Old Navy and Michaels, at the top of the retaining wall, which is this strip (its west wall stands over the bank). Small shops facing the Buchanan Drive lot. Which unit is Hallmark is a guess; Joe's photo should correct it. Stand-in: Hallmarked (Hallmark).",
       "style": "painted",
       "colour": "#d3c8b2",
       "roof": "flat",
       "wall_height": 5.5,
-      "shop": true
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2640417,
+        -63.1499871
+      ],
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.34,
+          "height": 6.4,
+          "band": "#2e2a28",
+          "sign": "Hallmarked",
+          "sign_colour": "#4b2c74",
+          "sign_text": "#f2c230",
+          "sign_height": 1.2,
+          "_comment": "Hallmark, unit K4: the purple board with the gold crown's colour"
+        },
+        {
+          "from": 0.34,
+          "to": 0.67,
+          "height": 6.0,
+          "band": "#2e2a28"
+        },
+        {
+          "from": 0.67,
+          "to": 1.0,
+          "height": 6.2,
+          "band": "#2e2a28"
+        }
+      ]
     },
     "34954384": {
       "name": "Best Buy (the old Future Shop), SmartCentres, Buchanan Drive -> Best Bye",
@@ -4265,8 +4346,8 @@
       ]
     },
     "34954379": {
-      "name": "Power-centre big box north of Buchanan Drive, SmartCentres: Old Navy and others",
-      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Beige stucco box with raised parapets over each unit and a dark band; Old Navy's navy board (the map puts it north of Buchanan Drive). Sport Chek is in the mall (CBC 2023), not here. Stand-in: Old Army (Old Navy, the Gap's sister store, as Chasm is the Gap).",
+      "name": "Power-centre big box north of Buchanan Drive, SmartCentres (tenants unknown)",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Beige stucco box with raised parapets over each unit and a dark band; Old Navy is below the hill on Sandstone Road (260924452), not here; who's in this box isn't known. Sport Chek is in the mall (CBC 2023), not here.",
       "style": "painted",
       "colour": "#d3c8b2",
       "roof": "flat",
@@ -4317,12 +4398,7 @@
           "cap": 3.8,
           "cap_colour": "#d9d2c4",
           "glass": "#4f6470",
-          "sign": "Old Army",
-          "sign_colour": "#0b2a5b",
-          "sign_text": "#ffffff",
-          "sign_height": 1.8,
-          "sign_y": 7.0,
-          "_comment": "Old Navy's doors"
+          "_comment": "a store's glass entrance; who's in this box isn't known"
         }
       ]
     },
@@ -9675,29 +9751,39 @@
       "_comment": "The oldest building on campus (1854, CBC): red brick, cream trim, a slate roof. The portico and its sign over the quad are a guess; correct against Joe's photo."
     },
     "1270254776": {
-      "name": "The new drive-through in the mall's lot, University Avenue",
-      "_comment": "OSM maps it with a drive-through lane round it but no name, and the 2020 lidar has no height for it, so it's newer than that: the pad CBC (2023) said was coming to the mall's lot. Who's in it isn't known (a 2024 report had the owners in talks with Taco Bell); built as a Sixbucks for now: a dark modern box, the menu board, speaker and height bar along its lane (edits.json).",
-      "brand": "Sixbucks",
-      "style": "modern",
-      "colour": "#4a4038",
+      "name": "BMO, 684 University Avenue, in the mall's lot -> BOF, Bank of French",
+      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub: a new BMO in front of Shoppers, dark brown-grey brick with big glass, a royal blue tower with the name in white. OSM maps a drive-through lane round this pad (the drive-up ATM) and the 2020 lidar has no height for it, and a BMO job posting gives 684 University Avenue, the mall's side: so it's this pad, not the drive-through coffee shop guessed here before. Joe named it: BOF, Bank of French. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#5e5550",
       "roof": "flat",
       "wall_height": 5.6,
       "cornice": false,
       "awning": "none",
-      "cap_colour": "#2a2522",
+      "shop": false,
+      "windows": true,
+      "cap_colour": "#3a3532",
       "cap_height": 0.5,
-      "front_toward_spot": [
-        46.2654082,
-        -63.1470924
-      ],
-      "wall_signs": [
+      "entrances": [
         {
-          "facing": 65,
-          "at": 0.5,
-          "sign_colour": "wall",
+          "spot": [
+            46.265021,
+            -63.1468053
+          ],
+          "facing": 245,
+          "shape": "tower",
+          "width": 8.0,
+          "depth": 2.6,
+          "height": 8.6,
+          "doors": 3.2,
+          "cap": 3.2,
+          "cap_colour": "#0079c1",
+          "glass": "#3f5a6a",
+          "sign": "BOF\nBank of French",
+          "sign_colour": "#0079c1",
           "sign_text": "#ffffff",
-          "sign_height": 1.2,
-          "_comment": "toward the lane and the mall"
+          "sign_height": 1.8,
+          "sign_y": 5.6,
+          "_comment": "the blue glass tower at the corner toward University Avenue"
         }
       ]
     },
