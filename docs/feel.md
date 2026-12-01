@@ -74,9 +74,30 @@ broken loose keeps sliding further: the Civique's handbrake turn went from
 194 to 221 degrees. With the traction help on, the Pony GT out of a slow
 corner now slides 27 degrees, not 19, and comes out at 28 km/h, not 50.
 That's the point, but Joe needs to drive it to say if it's too much.
-**Check:** `tools/steer_feel.gd` (lane change, weave, slide angle, spins),
-`tools/car_test.gd` (cornering, handbrake turn), `tools/hot_lap.gd`
-(`--pad`).
+
+**Wheelspin (2026-12-01).** A driven tyre can spin faster than the road
+(`Car._wheel_push`, the same in `TcaCar`): past its grip the engine's push
+that the road doesn't take spins the wheel and the engine up, the revs
+climb with it, and a spinning tread pushes with less (`SPIN_KEEP`, 85%
+rolling along, less again spinning on the spot, `SPIN_STILL`), so once a
+strong car's tyres are lit they stay lit. A cornering tyre has less left
+to push with, so power in a hard corner breaks it loose sooner. The driven
+tyres turn together (`_driven_spin`: a limited-slip axle, and a
+four-by-four's centre coupling). Pulling away floored, the clutch (or a
+torque converter) gives half as much again as the engine's steady pull
+until the wheels catch up (`LAUNCH_BITE`). On the handbrake, floored, the
+revs are held up to three quarters of the redline and the back wheels hold
+with all their grip at a crawl: a front-driver spins its fronts where it
+stands (Joe: "fwd cars with the hand brake on should do a burnout").
+On soft ground `SPIN_LOSS` is what a spinning tyre loses instead.
+With the help off, from a standstill flat out: the Pony GT's rear tyres
+spin up to 14 m/s ahead of the road and smoke to about 55 km/h; the
+Civique chirps for a second; on the handbrake the Civique sits at about
+4,900 rpm with its fronts 10 m/s ahead, creeping to 4 km/h in 1.5 s.
+**Check:** `tools/launch_check.gd` (`--car=pony_gt --help=0`,
+`--handbrake=2`, `--corner`), `tools/steer_feel.gd` (lane change, weave,
+slide angle, spins; `--kmh=140 --swerve`), `tools/car_test.gd`
+(cornering, handbrake turn), `tools/hot_lap.gd` (`--pad`).
 
 ### 3. Steering
 
@@ -90,13 +111,20 @@ weight (`STEER_EASE`), and the driving help in Controls, each **full,
 some or off** (`DriveSettings`, a ladder to climb):
 - steering help, full: the lock at speed is what the tyres can use
   (`Car.ASSIST_GRIP`); some: a third more (`ASSIST_GRIP_SOME`), so a hard
-  turn can push past the peak and start a slide; off: the car's own lock.
-- traction help, full: eases the power once the tail is 5 degrees out;
-  some: lets you hold a slide and only eases from 9 degrees
-  (`TRACTION_FROM_SOME`); off: all the power.
+  turn can push past the peak and start a slide; off: the car's own lock,
+  falling with speed to twice its `high_speed_degrees`
+  (`OFF_LOCK_AT_SPEED`; it was once, and at 140 the Civique couldn't be
+  made to let go).
+- traction help, full: eases the power once the tail is 5 degrees out,
+  or the driven tyres spin 0.4 m/s ahead of the road (`SPIN_HELP`); some:
+  lets you hold a slide and only eases from 9 degrees
+  (`TRACTION_FROM_SOME`) or 1.8 m/s of spin; off: all the power. (Not the
+  spin part in mud or sand, where the tyres have to spin to dig through.)
 Floored out of a slow corner on full lock (the keyboard's worst case),
-the Pony GT holds a 27 degree slide on full, a 42 degree one on some, and
-spins with it off.
+the Pony GT holds a 40 degree slide on full, a 52 degree one on some, and
+spins with it off (and so does the Halfton). Swerving full lock at 140
+with the help off, the Civique's tail steps out 43 degrees on the
+throttle (held, just), the Pony GT and the Halfton spin.
 The help only takes away, so with less of it a good driver is quicker.
 **Check:** `tools/steer_feel.gd` (each car with the help off, some and
 full), `tools/hot_lap.gd -- --pad`, `tools/controls_check.gd` (the levels
@@ -111,7 +139,14 @@ gear you're in without looking. The real numbers (power, torque, weight,
 
 **Now:** torque curves and the gearbox from the real specs
 (`CarModels` "real", `tools/car_specs.gd -- --drive`); each car has its
-own sounds (`CarAudio`). **Gearbox: automatic or manual** (Controls,
+own sounds (`CarAudio`). The wheels and the engine have their own turning
+weight (`Car.WHEEL_ROT_MASS`, `ENGINE_INERTIA`): through a low gear the
+engine weighs a lot at the tyres, so first and second pull a little less
+hard than the car's weight alone would say, and top gear barely
+differently (Joe, 2026-12-01: "second gear seems too quick"). The
+Civique's second now lasts 4.8 s (53 to 91 km/h), was 4.3; its 0-100 is
+10.5 s against the real one's 10.0 (was 9.6), and the other cars' times
+moved toward their real ones (the Imprezzo 4.5 to 5.1 s, real 5.1). **Gearbox: automatic or manual** (Controls,
 Driving; `DriveSettings.manual`, `Car.manual_gears`). With the manual you shift
 (Shift up and Ctrl down on a keyboard, B up and X down on a pad, where RB
 stays the handbrake and X still hitches once stopped), and the clutch is
@@ -210,3 +245,8 @@ can compare with other players once the game's online.
 | Driving help in three levels (full, some, off) | waiting for his drive | |
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
+| Driving overall, 2026-12-01 | "driving feels good" | yes |
+| Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |
+| Civique at 140, help off, swerving full lock | "I cannot make the car break traction": twice the lock at speed with the help off, the back's grip 1.12 to 1.02 of the front; now a 43 degree slide on the throttle (waiting for his drive). The squeal now has a hint at 80% of the grip (`limit_feel.gd`), the back tyres working nearer their limit | |
+| Pony GT | "good"; "I should be able to do a burnout from a dead stop with full throttle... it feels like there is some traction control on": real wheelspin, the launch bite; it lights them to 55 km/h with the help off (waiting for his drive) | |
+| Front-drivers on the handbrake | "should do a burnout, since the hand brake is rear brakes": revs held up, the back wheels hold at a crawl (waiting for his drive) | |

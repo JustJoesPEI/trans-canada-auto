@@ -39,7 +39,7 @@ class TcaCar : public RefCounted {
 	// Each wheel: what doesn't change, and what it remembers between steps.
 	struct Wheel {
 		bool leg, front;
-		double travel, radius, static_load, k, c, bump_k, steer_factor, drive_share, brake_share, grip_m, stiff_mul, half_tread;
+		double travel, radius, static_load, k, c, bump_k, steer_factor, drive_share, brake_share, grip_m, stiff_mul, half_tread, wheel_rot;
 		Vector3 mount;
 		Variant hit, anchor, anchor_on;
 		double load = 0.0, compress = 0.0, wheel_drop = 0.0, ground_y = NAN, sink = 0.0, wheel_spin = 0.0, slide = 0.0;
@@ -63,6 +63,10 @@ class TcaCar : public RefCounted {
 	void push_central(const Vector3 &f);
 
 	double drive_force(double delta, double speed, double throttle);
+	// Wheelspin (car.gd _driven_spin, _wheel_push).
+	double engine_inertia = 0.0, wheels_rot = 0.0, rot_mass = 0.0, held_back = 0.0;
+	double driven_spin() const;
+	double wheel_push(int64_t i, double push, double cap, double slid, double still_keep, double delta, double speed, double throttle_in, double mass);
 	double torque_at(double at_rpm) const;
 	PackedFloat32Array soft_ground(double delta, double speed, double throttle);
 	void dig(int64_t i, bool spinning, double asked, double load, double vl, double delta, double belly);

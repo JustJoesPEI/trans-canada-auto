@@ -159,7 +159,10 @@ const MODELS := {
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 95.0], [2500.0, 115.0], [4000.0, 128.0], [5000.0, 133.0], [5900.0, 123.0], [6500.0, 108.0]]},
 			"gearbox": {"ratios": [3.25, 1.894, 1.259, 0.937, 0.771], "final": 4.438, "reverse": 3.153, "shift_time": 0.25, "efficiency": 0.88},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 1.0, "rear_grip": 1.12, "stiffness": 82000.0, "rear_stiffness": 1.3, "spin_grip": 0.4},
+			# The same tyres all round; the back barely surer than the front
+			# (1.02, was 1.12: Joe couldn't make it let go swerving at 140),
+			# so a hard swerve steps the tail out, as the real one does.
+			"tyres": {"grip": 1.0, "rear_grip": 1.02, "stiffness": 82000.0, "rear_stiffness": 1.3, "spin_grip": 0.4},
 			"suspension": {"spring_hz": 1.6, "damping": 0.38, "travel": 0.13, "anti_roll": 0.5},
 			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},

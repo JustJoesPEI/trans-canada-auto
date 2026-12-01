@@ -204,6 +204,11 @@ var _hits: Array = []
 var _loads: Array[float] = []
 var _n := 4
 var _wheel_mass := 300.0 # each wheel's share of the mass, for the brakes and the hold at a crawl
+var _wheel_rot: Array[float] = [] # each wheel and tyre's own turning weight, as kg at the tread (WHEEL_ROT_MASS)
+var _wheels_rot := 0.0 # all of them together
+var _engine_inertia := 0.0 # the engine's turning parts, kg m^2 (ENGINE_INERTIA)
+var _rot_mass := 0.0 # the engine's turning weight through the gear it's in, as kg at the tread (0 with the clutch out)
+var _held_back := 0.0 # the air and the rolling tyres holding the car back this step (N)
 var _ray := PhysicsRayQueryParameters3D.new()
 ## The wheels' mounts, half treads and ray lengths, for WheelProbe (made on
 ## the first step), and which wheels (landing legs folded up) it skips.
@@ -381,6 +386,11 @@ func _ready() -> void:
 	var sus: Dictionary = spec["suspension"]
 	mass = float(body_spec["mass"])
 	max_steer_degrees = float(spec["steering"]["max_degrees"])
+	if _has_engine:
+		var peak := 0.0
+		for pt: Array in spec["engine"]["torque"]:
+			peak = maxf(peak, float(pt[1]))
+		_engine_inertia = float(spec["engine"].get("inertia", clampf(peak * ENGINE_INERTIA, ENGINE_INERTIA_RANGE.x, ENGINE_INERTIA_RANGE.y)))
 	_abs = bool(spec["brakes"].get("abs", false))
 	collision_layer = Layers.VEHICLES
 	collision_mask = Layers.SOLID | Layers.BOUNDARY | Layers.VEHICLES | Layers.GROUND | Layers.CARGO
@@ -618,6 +628,8 @@ func _ready() -> void:
 		_kind.append(GroundMap.PAVED)
 		_sink.append(0.0)
 		_wheel_spin.append(0.0)
+		_wheel_rot.append(WHEEL_ROT_MASS * _radius[i] * _radius[i] / 0.09 if not _is_leg[i] else 0.0)
+		_wheels_rot += _wheel_rot[i]
 		_fx_key.append("%d/%d" % [get_instance_id(), i])
 	wheels_down = _n
 	_add_distant()
@@ -2053,8 +2065,13 @@ func _read_controls(delta: float) -> void:
 	var kmh := absf(speed) * 3.6
 	# Less lock the faster it goes, down to high_speed_degrees by lock_kmh
 	# (100 km/h for a road vehicle; a forklift's top speed for a forklift).
-	var lock := deg_to_rad(lerpf(float(st["max_degrees"]), float(st["high_speed_degrees"]), smoothstep(0.0, float(st.get("lock_kmh", 100.0)), kmh)))
 	var steer_help := _help_level(steer_assist, DriveSettings.steering_level())
+	var fast_lock := float(st["high_speed_degrees"])
+	if steer_help == 0 and (steer_assist == 0 or (driver != null and ai_controls == null)):
+		# The help off: more of the wheel at speed (OFF_LOCK_AT_SPEED), the
+		# player's, not the computer drivers'.
+		fast_lock = minf(fast_lock * OFF_LOCK_AT_SPEED, float(st["max_degrees"]))
+	var lock := deg_to_rad(lerpf(float(st["max_degrees"]), fast_lock, smoothstep(0.0, float(st.get("lock_kmh", 100.0)), kmh)))
 	if steer_help > 0:
 		lock = _assisted_lock(lock, steer_help)
 	steer_angle = _steer_in * lock
@@ -2169,6 +2186,12 @@ const TRACTION_FROM_SOME := deg_to_rad(9.0)
 const TRACTION_SPAN_SOME := deg_to_rad(10.0)
 const TRACTION_FLOOR := 0.0
 const DRIFT_GRACE := 1.5
+## And the driven tyres spinning (m/s of tread ahead of the road): full
+## help eases the power from SPIN_HELP.x, so a launch just chirps them;
+## some lets them spin to SPIN_HELP.y first; off, a strong car lights them
+## up from a standstill (a burnout).
+const SPIN_HELP := Vector2(0.4, 1.8)
+const SPIN_HELP_SPAN := 2.0
 var _since_handbrake := 10.0
 
 
@@ -2179,16 +2202,23 @@ var _since_handbrake := 10.0
 ## lets it back as the car straightens.
 func _traction_help(delta: float, level := 2) -> float:
 	_since_handbrake = 0.0 if _handbrake else _since_handbrake + delta
-	if _since_handbrake < DRIFT_GRACE or speed < 3.0:
+	if _since_handbrake < DRIFT_GRACE:
 		return 1.0
+	var spin_from := SPIN_HELP.x if level >= 2 else SPIN_HELP.y
+	var spun := clampf(1.0 - (_driven_spin() - spin_from) / SPIN_HELP_SPAN, 0.0, 1.0)
+	# Not in the mud or sand: there the tyres have to spin to dig through
+	# (the traction help would bog the car down where it stands).
+	spun = lerpf(spun, 1.0, smoothstep(0.3, 0.8, ground_soft))
+	if speed < 3.0:
+		return spun
 	var fwd := -global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
 	if plane_velocity.length() < 3.0 or flat.length() < 0.1:
-		return 1.0
+		return spun
 	var slide := absf(flat.angle_to(plane_velocity))
 	var from := TRACTION_FROM if level >= 2 else TRACTION_FROM_SOME
 	var span := TRACTION_SPAN if level >= 2 else TRACTION_SPAN_SOME
-	return clampf(1.0 - (slide - from) / span * (1.0 - TRACTION_FLOOR), TRACTION_FLOOR, 1.0)
+	return minf(spun, clampf(1.0 - (slide - from) / span * (1.0 - TRACTION_FLOOR), TRACTION_FLOOR, 1.0))
 
 
 ## How much of the grip a full turn of the wheel asks for, at speed: a bit
@@ -2201,6 +2231,14 @@ const ASSIST_GRIP := 1.2
 const ASSIST_GRIP_SOME := 1.6
 ## Below this (m/s) the lock is the car's own (parking, tight turns).
 const ASSIST_FROM := 4.0
+
+
+## With the steering help off, full lock at speed is this many times the
+## model's high_speed_degrees: enough to push the front tyres well past
+## their grip at 140, so a hard swerve, and above all lifting off in one,
+## can throw the back out (Joe, 2026-12-01: "going 140 with all assists
+## off and swerving full lock I cannot make the car break traction").
+const OFF_LOCK_AT_SPEED := 2.0
 
 
 ## The player's steering at speed: full lock is as much as the tyres can
@@ -2242,10 +2280,91 @@ func _torque_at(at_rpm: float) -> float:
 	return float(curve[curve.size() - 1][1])
 
 
+## The turning weight of the wheels and the engine (docs/feel.md, "The
+## engine and the gearbox"). A wheel and tyre of 0.3 m is this many kg at
+## its tread (bigger ones go with the square of their size), and an
+## engine's turning parts (crank, flywheel) are this many kg m^2 for each
+## N m of its peak torque, within ENGINE_INERTIA_RANGE ("inertia" in a
+## model's engine sets its own). Through a low gear the engine weighs a lot
+## at the tyres: in first a car pulls away about a fifth slower than its
+## weight alone would, in top barely at all. It's also what a spinning
+## tyre has to spin up.
+const WHEEL_ROT_MASS := 14.0
+const ENGINE_INERTIA := 0.0005
+const ENGINE_INERTIA_RANGE := Vector2(0.08, 0.6)
+## A driven tyre spinning on pavement pushes with this share of its grip:
+## past the peak the tread slides and gives less, so once the tyres are
+## lit, a strong car keeps them lit (a burnout) and it takes less throttle
+## to catch them. (Soft ground takes SPIN_LOSS off as well.)
+const SPIN_KEEP := 0.85
+## The tread running this far (m/s) ahead of the road counts as spinning:
+## the squeal, the smoke, digging in. A tyre just spinning still grips
+## nearly all it can (the traction help holds it there); by SPIN_SLIDE
+## it's down to SPIN_KEEP.
+const SPIN_FROM := 0.5
+const SPIN_SLIDE := 3.0
+## However hard it's cornering, a tyre has at least this share of its grip
+## to push with before it spins.
+const SPIN_ROOM := 0.3
+## A tyre spinning where it stands (its tread all slip) keeps this share of
+## what a spinning one rolling along does.
+const SPIN_STILL := 0.85
+## Pulling away floored, the push at the wheels is this many times the
+## engine's own torque from a standstill, falling to the engine's as the
+## wheels catch up with the revs: the flywheel's spin let in by the clutch,
+## or a torque converter's multiplication. It's what lights a V8's tyres
+## from a dead stop (with the traction help off) and gets a small car
+## smartly off the line.
+const LAUNCH_BITE := 1.5
+## On the handbrake below HELD_KMH, the launch revs come up to this share of
+## the redline.
+const HELD_REVS := 0.75
+const HELD_KMH := 15.0
+
+
+## How far the driven tyres' treads run ahead of the road (m/s), on
+## average: what the engine turns with, through the differential (the
+## inside one can spin up on its own in a corner).
+func _driven_spin() -> float:
+	var sum := 0.0
+	for i in _n:
+		if _drive_share[i] > 0.0:
+			sum += _wheel_spin[i] * _drive_share[i]
+	return sum
+
+
+## What the road takes from a driven tyre (N, along the road; `push` is the
+## engine's at this tyre, `cap` what the tyre grips with, `slid` what it
+## grips with spinning). Gripping, the engine's push less what goes into
+## turning the wheels and the engine faster; past the grip the tyre spins
+## up (_wheel_spin) on what the road doesn't take, and spins down again
+## when the push falls below what the sliding tread gives.
+func _wheel_push(i: int, push: float, cap: float, slid: float, still_keep: float, delta: float) -> float:
+	var d := -1.0 if _throttle < 0.0 else 1.0
+	var ahead := push * d
+	var spin := _wheel_spin[i]
+	if spin <= 0.0:
+		# (Only what speeds the car up spins the wheels and the engine up
+		# too: at a steady speed it all reaches the road.)
+		var turning := _rot_mass + _wheels_rot
+		var gripping := (ahead * mass + turning * _held_back * _drive_share[i]) / (mass + turning)
+		if ahead <= 0.0 or gripping <= cap:
+			_wheel_spin[i] = 0.0
+			return clampf(gripping, -cap, cap) * d
+	var share := _drive_share[i]
+	# Spinning on the spot (all slip, no roll) grips least (SPIN_STILL).
+	var still := spin / (spin + absf(speed) + 0.1)
+	var road := lerpf(cap, slid * lerpf(1.0, still_keep, still), smoothstep(SPIN_FROM, SPIN_SLIDE, spin))
+	spin += ((ahead - road) / (_rot_mass * share + _wheel_rot[i]) - road / (mass * share)) * delta
+	_wheel_spin[i] = maxf(spin, 0.0)
+	return road * d
+
+
 ## The engine and gearbox: rpm from the driven wheels' speed, an automatic
 ## shift (or the player's, with `manual_gears`), and the push at the wheels
 ## (N, all driven wheels together).
 func _drive_force(delta: float) -> float:
+	_rot_mass = 0.0
 	if not _has_engine or stalled:
 		# No engine, or one stalled by paint: nothing drives the wheels and
 		# the revs fall to nothing.
@@ -2264,6 +2383,11 @@ func _drive_force(delta: float) -> float:
 	var ratio := (float(box["reverse"]) if gear < 0 else float(ratios[gear - 1])) * final
 	var wheel_rpm := absf(speed) / wheel_radius * 60.0 / TAU
 	var engine_rpm := wheel_rpm * ratio
+	# The engine turns with the driven wheels, and a spinning tyre turns
+	# faster than the road (_wheel_push): the revs climb in a burnout. The
+	# automatic shifts by the road's speed, so it holds first and bounces
+	# off the limiter rather than running up the gears standing still.
+	var turning_rpm := (absf(speed) + _driven_spin()) / wheel_radius * 60.0 / TAU * ratio
 	# Automatic shifts: up at the redline, or (pushing on) as soon as the
 	# next gear pulls as hard, so a car whose air drag holds it below the
 	# redline still finds top gear; floored, down (kickdown) when the gear
@@ -2301,8 +2425,18 @@ func _drive_force(delta: float) -> float:
 				gear -= 1
 				_shift_timer = float(box["shift_time"]) * 0.6
 	# Pulling away the clutch slips, so the engine sits above idle.
-	var slip_rpm := float(eng.get("launch_rpm", idle + 1800.0))
-	rpm = clampf(maxf(engine_rpm, lerpf(idle, slip_rpm, absf(_throttle))), idle, redline + 200.0)
+	var launch := float(eng.get("launch_rpm", idle + 1800.0))
+	if _handbrake and absf(speed) < HELD_KMH / 3.6:
+		# Held on the handbrake (the back wheels), floored: the revs held up
+		# on the clutch, as for a burnout. A front-driver spins its fronts
+		# where it stands; a rear-driver fights its own brake.
+		launch = maxf(launch, redline * HELD_REVS)
+	var slip_rpm := lerpf(idle, launch, absf(_throttle))
+	rpm = clampf(maxf(turning_rpm, slip_rpm), idle, redline + 200.0)
+	if _shift_timer <= 0.0:
+		# Clutch in: the engine's own turning weight, felt at the tyres
+		# through the gear (the lower the gear, the more).
+		_rot_mass = _engine_inertia * ratio * ratio * float(box["efficiency"]) / (wheel_radius * wheel_radius)
 	if tool != null and driver != null:
 		# The hydraulic pump runs off the engine: working the forks or the
 		# deck brings the revs up, as a real operator's foot does.
@@ -2310,7 +2444,7 @@ func _drive_force(delta: float) -> float:
 	if _throttle == 0.0:
 		# Lifting off: the engine holds the car back a little.
 		return -signf(speed) * minf(absf(speed) * 40.0 * maxf(1.0, mass / 2500.0), _torque_at(rpm) * 0.15 * ratio / wheel_radius)
-	if _shift_timer > 0.0 or engine_rpm > redline:
+	if _shift_timer > 0.0 or turning_rpm > redline:
 		return 0.0
 	var throttle := absf(_throttle)
 	if eng.has("governor_kmh") and _throttle > 0.0:
@@ -2322,6 +2456,11 @@ func _drive_force(delta: float) -> float:
 		# about a sixth), eased off over the last 1 m/s like the governor.
 		throttle *= clampf((full_top_speed() * power_factor - speed) / 1.0, 0.0, 1.0)
 	var torque := _torque_at(rpm) * throttle * power_factor
+	if turning_rpm < slip_rpm:
+		# Pulling away: the clutch let in on the engine's revs (or the torque
+		# converter, in an automatic) gives more than the engine's steady
+		# pull until the wheels catch up (LAUNCH_BITE).
+		torque *= lerpf(LAUNCH_BITE, 1.0, turning_rpm / slip_rpm)
 	return signf(_throttle) * torque * ratio * float(box["efficiency"]) / wheel_radius
 
 
@@ -2522,6 +2661,7 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 
 	# --- the engine's push and the brakes ------------------------------------------
 	var drive := _drive_force(delta)
+	_held_back = float(body_spec["drag"]) * speed * speed + float(body_spec["rolling"]) * absf(speed)
 	var downforce := float(body_spec["downforce"]) * speed * speed
 	var resist := _soft_ground(delta, tyres)
 
@@ -2557,10 +2697,25 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 		var b := 0.0
 		if not _is_leg[i]:
 			if rear and _handbrake:
-				mu *= float(brakes["handbrake_rear_grip"])
+				# A locked tyre slides with less grip (what swings the back
+				# round in a handbrake turn); at a crawl it holds with all of
+				# it, so floored on the handbrake a front-driver stays put
+				# and spins its fronts.
+				mu *= lerpf(1.0, float(brakes["handbrake_rear_grip"]), smoothstep(HELD_KMH * 0.3, HELD_KMH, absf(vl) * 3.6))
 			var cap := mu * load
 			# Along the road: engine and brakes, no more than the tyre can grip.
 			fx = drive * _drive_share[i]
+			var soft := float(GroundMap.KINDS[_kind[i]]["soft"])
+			var stiff := float(tyres["stiffness"]) * 0.5 * (float(tyres["rear_stiffness"]) if rear else 1.0) * _stiff_mul[i]
+			var slip := atan2(vs, maxf(absf(vl), 2.0))
+			if _drive_share[i] > 0.0:
+				# What the tyre has left to push with once it's cornering
+				# (the grip is shared both ways): in a hard corner the power
+				# breaks a driven tyre loose much sooner.
+				var cornering := cap * absf(tanh(stiff * slip / maxf(cap, 1.0)))
+				var room := sqrt(maxf(cap * cap - cornering * cornering, pow(SPIN_ROOM * cap, 2.0)))
+				# (On soft ground SPIN_LOSS is what a spinning tyre loses instead.)
+				fx = _wheel_push(i, fx, room, room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft), lerpf(SPIN_STILL, 1.0, soft), delta)
 			b = _brake * float(brakes["force"]) * _brake_share[i]
 			if rear and _handbrake:
 				b = maxf(b, cap * 0.9)
@@ -2569,12 +2724,16 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 				b = minf(b, cap * 0.92)
 			# Brakes stop the wheel, never push it backwards.
 			fx -= signf(vl) * minf(b, absf(vl) * _grip_m[i] / delta)
+			# Pushed past its grip (a locked wheel), or a driven one spinning.
 			var spinning := absf(fx) > cap
 			var asked := absf(fx) / maxf(cap, 1.0)
+			if _wheel_spin[i] > SPIN_FROM and _drive_share[i] > 0.0:
+				spinning = true
+				asked = maxf(asked, 1.0 + _wheel_spin[i] / 3.0)
 			if spinning:
 				# A tyre spinning in mud packs its tread and polishes the
 				# rut: it pushes less than one just gripping.
-				cap *= 1.0 - SPIN_LOSS * float(GroundMap.KINDS[_kind[i]]["soft"])
+				cap *= 1.0 - SPIN_LOSS * soft
 			fx = clampf(fx, -cap, cap)
 			# Soft ground: pushing through it, and up out of the rut.
 			fx -= signf(vl) * minf(resist[i], absf(vl) * _grip_m[i] / delta)
@@ -2582,8 +2741,6 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 			# Across the road: the tyre's grip builds with how far it's slipping
 			# sideways up to what the road allows, then lets go a little past
 			# that (TYRE_FALLOFF): the limit you feel and catch.
-			var stiff := float(tyres["stiffness"]) * 0.5 * (float(tyres["rear_stiffness"]) if rear else 1.0) * _stiff_mul[i]
-			var slip := atan2(vs, maxf(absf(vl), 2.0))
 			var side_cap := sqrt(maxf(cap * cap - fx * fx, pow(float(tyres["spin_grip"]) * cap, 2.0)))
 			if spinning:
 				side_cap = minf(side_cap, float(tyres["spin_grip"]) * cap * 1.6)
@@ -2649,6 +2806,16 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 		if on != null and not on.freeze:
 			# What pushes the wheel pushes the deck back.
 			_push_on(on, -total, p - on.global_position)
+
+	# The driven tyres turn together (a limited-slip axle, and a four-by-
+	# four's centre coupling): both light up in a burnout, power in a
+	# corner breaks the loaded outside one loose too, not just the light
+	# inside one, and one end of a four-by-four can't run away in the mud
+	# while the other grips.
+	var together := _driven_spin()
+	for i in _n:
+		if _drive_share[i] > 0.0:
+			_wheel_spin[i] = together
 
 	if _forces_out == null:
 		_tyre_fx()
@@ -2730,8 +2897,10 @@ func _soft_ground(delta: float, tyres: Dictionary) -> PackedFloat32Array:
 func _dig(i: int, spinning: bool, asked: float, load: float, vl: float, delta: float) -> void:
 	var gk: Dictionary = GroundMap.KINDS[_kind[i]]
 	var moved := absf(vl) * delta
-	var spin_v := clampf(asked - 1.0, 0.0, 2.0) * 3.0 if spinning else 0.0
-	_wheel_spin[i] = move_toward(_wheel_spin[i], spin_v, delta * 20.0)
+	if _drive_share[i] <= 0.0:
+		# (A driven tyre's spin is its own: _wheel_push.)
+		var spin_v := clampf(asked - 1.0, 0.0, 2.0) * 3.0 if spinning else 0.0
+		_wheel_spin[i] = move_toward(_wheel_spin[i], spin_v, delta * 20.0)
 	if float(gk["sink"]) <= 0.0:
 		_sink[i] = move_toward(_sink[i], 0.0, delta * 0.3 + moved * 0.5)
 		return

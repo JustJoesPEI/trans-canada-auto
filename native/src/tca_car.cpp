@@ -24,6 +24,15 @@ static const double FALLOFF_TO = 5.0;
 static const double FALLOFF_KMH_FROM = 10.0;
 static const double FALLOFF_KMH_TO = 30.0;
 static const double CRAWL_RESERVE = 0.6;
+// Wheelspin (car.gd SPIN_KEEP and the rest, _wheel_push).
+static const double SPIN_KEEP = 0.85;
+static const double SPIN_FROM = 0.5;
+static const double SPIN_SLIDE = 3.0;
+static const double SPIN_ROOM = 0.3;
+static const double SPIN_STILL = 0.85;
+static const double LAUNCH_BITE = 1.5;
+static const double HELD_REVS = 0.75;
+static const double HELD_KMH = 15.0;
 static const int64_t PAVED = 0;
 static const int64_t FIELD = 4;
 
@@ -161,6 +170,9 @@ void TcaCar::bind(RigidBody3D *p_car, const Array &p_kinds) {
 	const Array brake_share = car->get("_brake_share");
 	const Array stiff_mul = car->get("_stiff_mul");
 	const Array half_tread = car->get("_half_tread");
+	const Array wheel_rot = car->get("_wheel_rot");
+	engine_inertia = car->get("_engine_inertia");
+	wheels_rot = car->get("_wheels_rot");
 	n = mounts.size();
 	w.assign(n, Wheel());
 	for (int64_t i = 0; i < n; i++) {
@@ -176,6 +188,7 @@ void TcaCar::bind(RigidBody3D *p_car, const Array &p_kinds) {
 		x.brake_share = brake_share[i];
 		x.stiff_mul = stiff_mul[i];
 		x.half_tread = half_tread[i];
+		x.wheel_rot = wheel_rot[i];
 		// What it remembers, as it stands (a car can be handed over mid-life).
 		x.hit = a_hits[i];
 		x.anchor = a_anchor[i];
@@ -300,8 +313,40 @@ double TcaCar::torque_at(double at_rpm) const {
 	return sp.torque_nm[m - 1];
 }
 
+double TcaCar::driven_spin() const {
+	double sum = 0.0;
+	for (int64_t i = 0; i < n; i++) {
+		if (w[i].drive_share > 0.0) {
+			sum += w[i].wheel_spin * w[i].drive_share;
+		}
+	}
+	return sum;
+}
+
+double TcaCar::wheel_push(int64_t i, double push, double cap, double slid, double still_keep, double delta, double speed, double throttle_in, double mass) {
+	Wheel &x = w[i];
+	const double d = throttle_in < 0.0 ? -1.0 : 1.0;
+	const double ahead = push * d;
+	double spin = x.wheel_spin;
+	if (spin <= 0.0) {
+		const double turning = rot_mass + wheels_rot;
+		const double gripping = (ahead * mass + turning * held_back * x.drive_share) / (mass + turning);
+		if (ahead <= 0.0 || gripping <= cap) {
+			x.wheel_spin = 0.0;
+			return clampf(gripping, -cap, cap) * d;
+		}
+	}
+	const double share = x.drive_share;
+	const double still = spin / (spin + std::abs(speed) + 0.1);
+	const double road = lerpf(cap, slid * lerpf(1.0, still_keep, still), smoothstep(SPIN_FROM, SPIN_SLIDE, spin));
+	spin += ((ahead - road) / (rot_mass * share + x.wheel_rot) - road / (mass * share)) * delta;
+	x.wheel_spin = std::max(spin, 0.0);
+	return road * d;
+}
+
 double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	const Names &N = *names;
+	rot_mass = 0.0;
 	if (!bool(car->get(N.has_engine)) || bool(car->get(N.stalled))) {
 		car->set(N.rpm, 0.0);
 		return 0.0;
@@ -318,6 +363,7 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	const double ratio = (gear < 0 ? sp.reverse : sp.ratios[gear - 1]) * sp.final_ratio;
 	const double wheel_rpm = std::abs(speed) / wheel_radius * 60.0 / Math_TAU;
 	const double engine_rpm = wheel_rpm * ratio;
+	const double turning_rpm = (std::abs(speed) + driven_spin()) / wheel_radius * 60.0 / Math_TAU * ratio;
 	double shift_timer = std::max(0.0, double(car->get(N.shift_timer)) - delta);
 	if (bool(car->get(N.manual_gears))) {
 		// The player's own shifts, the clutch done for them (car.gd).
@@ -362,7 +408,15 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	car->set(N.gear, gear);
 	car->set(N.shift_timer, shift_timer);
 	// (`ratio` stays the gear it started the step in, as in car.gd.)
-	double rpm = clampf(std::max(engine_rpm, lerpf(idle, sp.launch_rpm, std::abs(throttle_in))), idle, redline + 200.0);
+	double launch = sp.launch_rpm;
+	if (bool(car->get(N.handbrake)) && std::abs(speed) < HELD_KMH / 3.6) {
+		launch = std::max(launch, redline * HELD_REVS);
+	}
+	const double slip_rpm = lerpf(idle, launch, std::abs(throttle_in));
+	double rpm = clampf(std::max(turning_rpm, slip_rpm), idle, redline + 200.0);
+	if (shift_timer <= 0.0) {
+		rot_mass = engine_inertia * ratio * ratio * sp.efficiency / (wheel_radius * wheel_radius);
+	}
 	// (Validated, as GDScript's `!= null`: one that's been freed is null.)
 	Object *tool = car->get(N.tool).get_validated_object();
 	if (tool != nullptr && car->get(N.driver).get_validated_object() != nullptr) {
@@ -372,7 +426,7 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	if (throttle_in == 0.0) {
 		return -signf(speed) * std::min(std::abs(speed) * 40.0 * std::max(1.0, double(car->get_mass()) / 2500.0), torque_at(rpm) * 0.15 * ratio / wheel_radius);
 	}
-	if (shift_timer > 0.0 || engine_rpm > redline) {
+	if (shift_timer > 0.0 || turning_rpm > redline) {
 		return 0.0;
 	}
 	double throttle = std::abs(throttle_in);
@@ -383,7 +437,10 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	if (power_factor < 1.0 && throttle_in > 0.0) {
 		throttle *= clampf((double(car->call(N.full_top_speed)) * power_factor - speed) / 1.0, 0.0, 1.0);
 	}
-	const double torque = torque_at(rpm) * throttle * power_factor;
+	double torque = torque_at(rpm) * throttle * power_factor;
+	if (turning_rpm < slip_rpm) {
+		torque *= lerpf(LAUNCH_BITE, 1.0, turning_rpm / slip_rpm);
+	}
 	return signf(throttle_in) * torque * ratio * sp.efficiency / wheel_radius;
 }
 
@@ -462,8 +519,10 @@ void TcaCar::dig(int64_t i, bool spinning, double asked, double load, double vl,
 	Wheel &x = w[i];
 	const Kind &gk = kinds[x.kind];
 	const double moved = std::abs(vl) * delta;
-	const double spin_v = spinning ? clampf(asked - 1.0, 0.0, 2.0) * 3.0 : 0.0;
-	x.wheel_spin = move_toward(x.wheel_spin, spin_v, delta * 20.0);
+	if (x.drive_share <= 0.0) {
+		const double spin_v = spinning ? clampf(asked - 1.0, 0.0, 2.0) * 3.0 : 0.0;
+		x.wheel_spin = move_toward(x.wheel_spin, spin_v, delta * 20.0);
+	}
 	if (gk.sink <= 0.0) {
 		x.sink = move_toward(x.sink, 0.0, delta * 0.3 + moved * 0.5);
 		return;
@@ -498,6 +557,7 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 	const double throttle = car->get(N.throttle);
 	const double brake = car->get(N.brake);
 	const bool handbrake = car->get(N.handbrake);
+	const double mass = car->get_mass();
 	const bool abs_on = car->get(N.abs);
 	const double grip_factor = car->get(N.grip_factor);
 	const double anti_roll = car->get(N.anti_roll);
@@ -579,6 +639,7 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 
 	// --- the engine's push and the brakes ---
 	const double drive = drive_force(delta, speed, throttle);
+	held_back = sp.drag * speed * speed + sp.rolling * std::abs(speed);
 	const double downforce = sp.downforce * speed * speed;
 	const PackedFloat32Array resist = soft_ground(delta, speed, throttle);
 
@@ -621,10 +682,18 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 		const double gm_i = x.grip_m;
 		if (!leg) {
 			if (rear && handbrake) {
-				mu *= sp.handbrake_rear_grip;
+				mu *= lerpf(1.0, sp.handbrake_rear_grip, smoothstep(HELD_KMH * 0.3, HELD_KMH, std::abs(vl) * 3.6));
 			}
 			double cap = mu * load;
 			fx = drive * x.drive_share;
+			const double soft = kinds[x.kind].soft;
+			const double stiff = sp.stiffness * 0.5 * (rear ? sp.rear_stiffness : 1.0) * x.stiff_mul;
+			const double slip = std::atan2(vs, std::max(std::abs(vl), 2.0));
+			if (x.drive_share > 0.0) {
+				const double cornering = cap * std::abs(std::tanh(stiff * slip / std::max(cap, 1.0)));
+				const double room = std::sqrt(std::max(cap * cap - cornering * cornering, std::pow(SPIN_ROOM * cap, 2.0)));
+				fx = wheel_push(i, fx, room, room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft), lerpf(SPIN_STILL, 1.0, soft), delta, speed, throttle, mass);
+			}
 			b = brake * sp.brake_force * x.brake_share;
 			if (rear && handbrake) {
 				b = std::max(b, cap * 0.9);
@@ -632,16 +701,18 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 				b = std::min(b, cap * 0.92);
 			}
 			fx -= signf(vl) * std::min(b, std::abs(vl) * gm_i / delta);
-			const bool spinning = std::abs(fx) > cap;
-			const double asked = std::abs(fx) / std::max(cap, 1.0);
+			bool spinning = std::abs(fx) > cap;
+			double asked = std::abs(fx) / std::max(cap, 1.0);
+			if (x.wheel_spin > SPIN_FROM && x.drive_share > 0.0) {
+				spinning = true;
+				asked = std::max(asked, 1.0 + x.wheel_spin / 3.0);
+			}
 			if (spinning) {
-				cap *= 1.0 - SPIN_LOSS * kinds[x.kind].soft;
+				cap *= 1.0 - SPIN_LOSS * soft;
 			}
 			fx = clampf(fx, -cap, cap);
 			fx -= signf(vl) * std::min(double(resist[i]), std::abs(vl) * gm_i / delta);
 			dig(i, spinning, asked, load, vl, delta, belly);
-			const double stiff = sp.stiffness * 0.5 * (rear ? sp.rear_stiffness : 1.0) * x.stiff_mul;
-			const double slip = std::atan2(vs, std::max(std::abs(vl), 2.0));
 			double side_cap = std::sqrt(std::max(cap * cap - fx * fx, std::pow(sp.spin_grip * cap, 2.0)));
 			if (spinning) {
 				side_cap = std::min(side_cap, sp.spin_grip * cap * 1.6);
@@ -713,6 +784,13 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 		}
 	}
 	car->set(N.skid, skid);
+	// The driven tyres turn together (car.gd).
+	const double together = driven_spin();
+	for (int64_t i = 0; i < n; i++) {
+		if (w[i].drive_share > 0.0) {
+			w[i].wheel_spin = together;
+		}
+	}
 
 	// Back to the car's arrays, for what reads them (TyreFx first).
 	for (int64_t i = 0; i < n; i++) {

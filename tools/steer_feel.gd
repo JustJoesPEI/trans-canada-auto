@@ -8,6 +8,11 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tools/steer_feel.gd -- [--car=pony_gt,civique,halfton]
 ##
+## `--kmh=140` drives those speeds instead of 50 and 80, `--help=0` only that
+## help level (0 off, 2 full, 1 some), and `--swerve` adds a swerve: full
+## lock one way and the other for half a second each, three times (Joe's
+## test: 140 km/h, the help off, swerving full lock, it should let go).
+##
 ## One "STEER" line per run.
 
 var _driver := Node3D.new()
@@ -42,17 +47,24 @@ func _run() -> void:
 	root.add_child(pad)
 	root.add_child(_driver)
 	for id: String in str(args.get("car", "pony_gt,civique,halfton")).split(","):
-		for kmh: float in ([] if args.has("exits") else [50.0, 80.0]):
-			for assist: int in [0, 2, 1]:
+		var speeds: Array = [50.0, 80.0]
+		if args.has("kmh"):
+			speeds = Array(str(args["kmh"]).split(",")).map(func(k: String) -> float: return float(k))
+		var helps: Array = [int(args["help"])] if args.has("help") else [0, 2, 1]
+		for kmh: float in ([] if args.has("exits") else speeds):
+			for assist: int in helps:
 				await _try(id, kmh, assist, "lane change", [[0.25, 1.0], [0.35, -1.0], [0.2, 0.0]])
 				await _try(id, kmh, assist, "weave", [[0.2, 1.0], [0.3, -1.0], [0.3, 1.0], [0.3, -1.0], [0.3, 1.0], [0.3, -1.0], [0.2, 0.0]])
-		for assist: int in [0, 2, 1]:
+				if args.has("swerve"):
+					await _try(id, kmh, assist, "swerve", [[0.5, 1.0], [0.5, -1.0], [0.5, 1.0], [0.5, -1.0], [0.5, 1.0], [0.5, -1.0], [0.2, 0.0]])
+					await _try(id, kmh, assist, "swerve lift", [[0.5, 1.0], [0.5, -1.0], [0.5, 1.0], [0.5, -1.0], [0.5, 1.0], [0.5, -1.0], [0.2, 0.0]], 0.0)
+		for assist: int in helps:
 			# Out of a corner: 30 km/h, full lock and flat out for 1.5 s.
 			await _try(id, 30.0, assist, "corner exit", [[1.5, 1.0], [0.4, 0.0]])
 	quit()
 
 
-func _try(id: String, kmh: float, assist: int, what: String, taps: Array) -> void:
+func _try(id: String, kmh: float, assist: int, what: String, taps: Array, throttle := 1.0) -> void:
 	var car := Car.new()
 	car.model_id = id
 	root.add_child(car)
@@ -76,7 +88,7 @@ func _try(id: String, kmh: float, assist: int, what: String, taps: Array) -> voi
 	var most_yaw := 0.0
 	var most_slide := 0.0
 	var spun := false
-	_pilot.throttle = 1.0 # flat out, the way it's driven
+	_pilot.throttle = throttle # flat out, the way it's driven (or lifted off)
 	var steps: Array = taps.duplicate()
 	steps.append([1.5, 0.0]) # then straight, to see it settle
 	for s: Array in steps:

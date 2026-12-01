@@ -146,7 +146,9 @@ and gearbox code, run
 
 which checks the numbers against the real car and drives each one for its
 0-100 and top speed against the published ones (CI runs it without
-`--drive`).
+`--drive`). `tools/launch_check.gd` pulls away flat out and prints the
+gears, revs and wheelspin (`--help=0` for a burnout, `--handbrake=2`
+on the handbrake first).
 
 The four-by-fours have their real transfer cases (`"transfer"`,
 `Car.drive_modes`): the old trucks and the Ram run 2H, 4H and 4L, picked
