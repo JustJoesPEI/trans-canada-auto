@@ -33,6 +33,9 @@ const BUDGETS := {
 	# simplest LOD matters most.
 	"parked": {"no_lods": 0, "calls": 2, "tris": 10000, "low_tris": 2500},
 	"cargo": {"no_lods": 0, "calls": 4, "tris": 6000, "rebuild_ms": 3.0},
+	# A truck's stand-in past Car.DISTANT_FROM (TruckBuilder._distant): one
+	# surface, seen from 100 m on, so its simplest LOD is what's drawn.
+	"distant": {"no_lods": 0, "calls": 1, "low_tris": 5000},
 	# Held in the hands (the paintball marker): small, one surface.
 	"held": {"calls": 1, "tris": 1000, "rebuild_ms": 0.5},
 	# Police props (scripts/police/PoliceProps): the OUT vest, paint strips,
@@ -91,6 +94,10 @@ func _run() -> void:
 		r["ms"] = times[0]
 		r["rebuild_ms"] = times[1]
 		_report(id, "truck" if truck else "car", r)
+		var dm := car.get_node_or_null("Distant") as MeshInstance3D
+		if dm != null and dm.mesh != null:
+			var dlt := _lowest_lod_tris(dm.mesh)
+			_report(id + " (distant)", "distant", {"calls": dm.mesh.get_surface_count(), "tris": _tris(dm.mesh), "low_tris": dlt, "no_lods": 1 if dlt < 0 else 0})
 		_paint_car(car)
 		_report(id + " (painted)", "truck" if truck else "car", _measure(car), PAINT_PASS["truck" if truck else "car"])
 		car.free()
@@ -213,6 +220,8 @@ func _measure(n: Node) -> Dictionary:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not _visible(mi):
 			continue
+		if str(mi.name) == "Distant":
+			continue # a truck's stand-in: drawn instead of the rest, past 100 m (reported on its own)
 		var t := _tris(mi.mesh)
 		var sc := mi.mesh.get_surface_count()
 		if mi.material_overlay != null and mi.visibility_range_begin <= NEAR:

@@ -447,6 +447,7 @@ func _ready() -> void:
 	_body.name = "Body"
 	add_child(_body)
 	var meshes := _make_meshes()
+	_truck_distant = meshes.get("distant")
 	var mi := MeshInstance3D.new()
 	mi.mesh = meshes["body"]
 	_body.add_child(mi)
@@ -753,11 +754,23 @@ const DISTANT_FROM := 100.0
 ## The stand-in drawn past DISTANT_FROM: a one-car MultiMesh of the parked
 ## mesh (its paint goes in the custom data, as the far traffic's does), the
 ## visibility parent of everything else the car draws, so they hide as it
-## shows (a hierarchical LOD). Only for plain cars with a parked mesh: a
-## livery's words, a police or emergency vehicle's lights and a tow truck's
-## gear are worth the full model.
+## shows (a hierarchical LOD). For plain cars with a parked mesh, and
+## trucks, trailers and forklifts with their own (TruckBuilder._distant,
+## its working parts at rest: _distant_follows_parts). A livery's words and
+## a police or emergency vehicle's lights are worth the full model.
 func _add_distant() -> void:
 	if TrafficDensity.server or livery != "" or police != null or tool != null:
+		return
+	if _truck_distant != null:
+		# A truck's own stand-in (TruckBuilder._distant): one draw call.
+		var tmi := MeshInstance3D.new()
+		tmi.name = "Distant"
+		tmi.mesh = _truck_distant
+		tmi.visibility_range_begin = DISTANT_FROM
+		tmi.visibility_range_begin_margin = 4.0
+		add_child(tmi)
+		_distant = tmi
+		_hang_under(self, tmi, "Distant")
 		return
 	var v := StreetProps.PARKED_MODELS.find(model_id)
 	if v < 0 or v >= StreetProps._parked.size():
@@ -775,7 +788,30 @@ func _add_distant() -> void:
 	far.visibility_range_begin = DISTANT_FROM
 	far.visibility_range_begin_margin = 4.0
 	add_child(far)
+	_distant = far
 	_hang_under(self, far, "Distant")
+
+
+## A truck's stand-in has its working parts at rest: while one is out (a
+## rollback's deck tilted, a crane's boom up, a forklift's forks raised),
+## the full model is drawn at any distance. The trailer's landing legs
+## don't count: wound up or down, it's a few centimetres of leg at 100 m.
+func _distant_follows_parts() -> void:
+	if _distant == null:
+		return
+	var out := false
+	for pname: String in _part_out:
+		out = true
+		break
+	var begin := 1.0e9 if out else DISTANT_FROM
+	if _distant.has_meta("lod_raw") and Vector2(_distant.get_meta("lod_raw")).x == begin:
+		return
+	if not _distant.has_meta("lod_raw") and is_equal_approx(_distant.visibility_range_begin, begin):
+		return
+	_distant.remove_meta("lod_raw")
+	_distant.remove_meta("lod_set")
+	_distant.visibility_range_begin = begin
+	WorldLod.apply(_distant)
 
 
 ## Gives every mesh under `n` (but the lamps' glow, which may show alone
@@ -799,6 +835,11 @@ func _hang_under(n: Node, far: Node, path: String) -> void:
 ## truck's paint is in its vertex colours, so a truck's look is its paint.
 static var _mesh_cache := {}
 var _paint_surfaces := {}
+## The stand-in past DISTANT_FROM (_add_distant), a truck's own mesh for
+## it, and the working parts that are out (not at rest) now.
+var _distant: GeometryInstance3D
+var _truck_distant: Mesh
+var _part_out := {}
 
 
 func _make_meshes() -> Dictionary:
@@ -907,6 +948,15 @@ func _part_pivot(pname: String) -> Node3D:
 func set_part_transform(pname: String, xform: Transform3D) -> void:
 	if _part_pivots.has(pname):
 		(_part_pivots[pname] as Node3D).transform = xform
+	if _distant != null and not pname.begins_with("leg"):
+		var was := _part_out.has(pname)
+		var now := not xform.is_equal_approx(Transform3D.IDENTITY)
+		if now != was:
+			if now:
+				_part_out[pname] = true
+			else:
+				_part_out.erase(pname)
+			_distant_follows_parts()
 	var shapes: Array = _part_shapes.get(pname, [])
 	for entry: Array in shapes:
 		(entry[0] as CollisionShape3D).transform = xform * (entry[1] as Transform3D)

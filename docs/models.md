@@ -69,7 +69,13 @@ helpers.
    (parked cars) get their own reduced build (`CarBuilder.make_parked`),
    with their finishes merged into one surface and shader
    (`_commit_parked`: two draw calls, not six), and go in a MultiMesh per
-   50 m tile (`TiledMulti`).
+   50 m tile (`TiledMulti`). A driven car past `Car.DISTANT_FROM`
+   (100 m) is drawn as its parked mesh; a truck, trailer, bus or forklift
+   as its own stand-in (`TruckBuilder._distant`): the body and working
+   parts in one surface, the finishes in the vertex alpha
+   (`truck_distant.gdshader`), plain wheels, one draw call instead of
+   14 to 18. A working part out of its rest (a tilted deck) keeps the full
+   model at any distance.
 10. **No triangles where they can't be seen.** Spend them on what shows
    and nowhere else. Lettering (tyre sidewalls, badges, decals) is flat,
    sitting just off the surface: never extruded, its sides would be a
@@ -211,6 +217,7 @@ far away means past every visibility range (200 m).
 | Car (driven) | 40 | 70,000 | 20,000 | 45,000 | 15 ms |
 | Truck, trailer, forklift | 60 | 110,000 | 30,000 | 60,000 | 15 ms |
 | Parked car (MultiMesh) | 2 | 10,000 | simplest LOD 2,500 | | |
+| Truck's stand-in (past 100 m) | 1 | | simplest LOD 5,000 | | |
 | Load | 4 | 6,000 | | | 3 ms |
 | Held (paintball marker) | 1 | 1,000 | | | 0.5 ms |
 | Person | 2 | 10,000 | | | |
