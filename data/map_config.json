@@ -2396,13 +2396,99 @@
       "front_street": "North River Road"
     },
     "390615846": {
-      "name": "Commercial building in the Superstore plaza (unnamed, 5820 m²)",
-      "_comment": "Best guess (no photo or article): One-storey big-box, same beige/brown cladding as the strip. Sits against the strip plaza beside the Superstore (28331677, already done); probably part of the same plaza (University Plaza tenants such as Giant Tiger/Dollarama per plaza.ca). Leave to whoever finishes the Superstore plaza. Joe's photo should correct it.",
-      "wall_height": 5.3,
-      "style": "brick",
-      "colour": "#c9b28c",
+      "name": "University Plaza, 447-449 University Avenue: Giant Tiger, Dollarama, Pet Valu, Dulux",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): University Plaza's leasing plan and photos: an L of shops facing its lot toward University Avenue; west to east Giant Tiger (yellow letters on a dark band), Dollarama (green), a row of small shops (H&R Block, Loved Again, The Spice Store, Mucho Burrito, Princess Nails, GV Hair, Mobile Klinik, Co-operators, M&M Food Market) under brown and beige fronts, Pet Valu, and Dulux Paints in a tall royal blue box at the east end. Smitty's and Fat Cat Bakery are a pad in the lot (not in the map data). Stand-ins: Medium Tiger (Giant Tiger), Dollarish, Pet Value (Pet Valu), Deluxe Paints (Dulux), M&N Food Market (M&M), Mucha Burrito (Mucho Burrito).",
+      "style": "painted",
+      "colour": "#cfc6b6",
       "roof": "flat",
-      "shop": true
+      "wall_height": 5.6,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2484817,
+        -63.1384288
+      ],
+      "front_line": "main",
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.3,
+          "colour": "#d6cdbd",
+          "height": 7.2,
+          "band": "#2e2a28",
+          "sign": "Medium Tiger",
+          "sign_colour": "#2b2b2b",
+          "sign_text": "#f6d22c",
+          "sign_height": 1.6
+        },
+        {
+          "from": 0.3,
+          "to": 0.44,
+          "colour": "#d6cdbd",
+          "height": 6.8,
+          "band": "#2e2a28",
+          "sign": "Dollarish",
+          "sign_colour": "#1c7a3e",
+          "sign_text": "#f6d22c",
+          "sign_height": 1.3
+        },
+        {
+          "from": 0.44,
+          "to": 0.52,
+          "colour": "#7a5a44",
+          "height": 6.2,
+          "band": "#2e2a28",
+          "sign": "Mucha Burrito",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.0
+        },
+        {
+          "from": 0.52,
+          "to": 0.6,
+          "colour": "#cfc6b6",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "The Spice Store",
+          "sign_colour": "#7a5a44",
+          "sign_text": "#f2efe6",
+          "sign_height": 1.0
+        },
+        {
+          "from": 0.6,
+          "to": 0.68,
+          "colour": "#7a5a44",
+          "height": 6.2,
+          "band": "#2e2a28",
+          "sign": "M&N Food Market",
+          "sign_colour": "#1f4fa0",
+          "sign_text": "#ffffff",
+          "sign_height": 1.0
+        },
+        {
+          "from": 0.68,
+          "to": 0.84,
+          "colour": "#2b2b2b",
+          "height": 6.8,
+          "band": "#2e2a28",
+          "sign": "Pet Value",
+          "sign_colour": "#2b2b2b",
+          "sign_text": "#f2efe6",
+          "sign_height": 1.3
+        },
+        {
+          "from": 0.84,
+          "to": 1.0,
+          "colour": "#1d3f9e",
+          "height": 8.0,
+          "band": "#1d3f9e",
+          "sign": "Deluxe Paints",
+          "sign_colour": "#1d3f9e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.5
+        }
+      ]
     },
     "390620596": {
       "name": "Apartment building west of University Avenue near Belvedere (unnamed, 1926 m²)",
@@ -2746,7 +2832,7 @@
     },
     "28331770": {
       "name": "Spring Park Plaza, 339 University Avenue",
-      "_comment": "From CBC's photos: Long one-storey strip under a tall fascia of dark green ribbed metal (a mansard-style band) over beige stucco and buff brick, big shop windows in white frames along the front, each shop's sign a separate box on the green fascia (Great Canadian Dollar Store's red box with a white maple leaf). Faces east to its parking lot and University Avenue. Strip mall owned by Plaza REIT, between University Avenue and Queen Street. Shadow-anchored by Murphy's Pharmacy; a No Frills is listed there; Great Canadian Dollar Store opened its fifth PEI store there Feb 2017 'near the Royal Bank and Value Village'. Directory listings disagree on 23 to 57 tenants. Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/great-canadian-dollar-store-1.3998121, https://plaza.ca/plaza-properties/spring-park-plaza-charlottetown/ (search snippet)",
+      "_comment": "From CBC's photos: Long one-storey strip under a tall fascia of dark green ribbed metal (a mansard-style band) over beige stucco and buff brick, big shop windows in white frames along the front, each shop's sign a separate box on the green fascia (Great Canadian Dollar Store's red box with a white maple leaf). Faces east to its parking lot and University Avenue. Strip mall owned by Plaza REIT, between University Avenue and Queen Street. Shadow-anchored by Murphy's Pharmacy; a No Frills is listed there; Great Canadian Dollar Store opened its fifth PEI store there Feb 2017 'near the Royal Bank and Value Village'. Directory listings disagree on 23 to 57 tenants. Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/great-canadian-dollar-store-1.3998121, https://plaza.ca/plaza-properties/spring-park-plaza-charlottetown/ (search snippet) Spring Park Plaza's leasing plan (Plaza REIT, 2026) and photo: along the front, Top Fresh Asian Market, No Frills (60 and 83 ft), Bombay Cuisine, Value Village (158 ft); the dark ribbed fascia carries each sign. Stand-ins: Top Fresher Asian Market, No Thrills, Bombay Bistro, Value Villa.",
       "style": "brick",
       "colour": "#d8ccb0",
       "roof_colour": "#6b6b66",
@@ -2760,7 +2846,16 @@
       "units": [
         {
           "from": 0.0,
-          "to": 0.3,
+          "to": 0.17,
+          "colour": "#2f5d45",
+          "sign": "Top Fresher Asian Market",
+          "sign_colour": "#3a9a3a",
+          "sign_text": "#ffffff",
+          "sign_height": 1.0
+        },
+        {
+          "from": 0.17,
+          "to": 0.405,
           "colour": "#2f5d45",
           "sign": "No Thrills",
           "sign_colour": "#f6d22c",
@@ -2768,40 +2863,22 @@
           "sign_height": 1.4
         },
         {
-          "from": 0.3,
-          "to": 0.45,
+          "from": 0.405,
+          "to": 0.552,
           "colour": "#2f5d45",
-          "sign": "Great Canadian Dollar-ish Store",
-          "sign_colour": "#b52025",
-          "sign_text": "#ffffff",
-          "sign_height": 1.1
+          "sign": "Bombay Bistro",
+          "sign_colour": "#f2efe6",
+          "sign_text": "#b3121b",
+          "sign_height": 1.0
         },
         {
-          "from": 0.45,
-          "to": 0.65,
+          "from": 0.552,
+          "to": 1.0,
           "colour": "#2f5d45",
           "sign": "Value Villa",
           "sign_colour": "#d22630",
           "sign_text": "#ffffff",
-          "sign_height": 1.1
-        },
-        {
-          "from": 0.65,
-          "to": 0.85,
-          "colour": "#2f5d45",
-          "sign": "Murky's Pharmacy",
-          "sign_colour": "#ffffff",
-          "sign_text": "#1f4fa0",
-          "sign_height": 1.0
-        },
-        {
-          "from": 0.85,
-          "to": 1.0,
-          "colour": "#2f5d45",
-          "sign": "Spring Park Plaza",
-          "sign_colour": "#2f5d45",
-          "sign_text": "#ffffff",
-          "sign_height": 1.0
+          "sign_height": 1.3
         }
       ]
     },
@@ -4346,13 +4423,13 @@
       ]
     },
     "34954371": {
-      "name": "The old Canadian Tire, Buchanan Drive at University Avenue: HomeSense and Sleep Country",
-      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Long low beige box, blank but for the stores' glass entrances, with a brown band; HomeSense's red board at the east end (the end seen from the mall), Sleep Country at the west end. Stand-ins: HomeScents (HomeSense), Sheep Country (Sleep Country).",
+      "name": "Buchanan Drive Plaza Phase II, 202 Buchanan Drive (the old Canadian Tire): HomeSense, Mark's, Maurices, Global Pet Foods, The Local",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Phase II's leasing plan, east to west along the front facing Buchanan Drive's lot: HomeSense (129 ft), Mark's (130 ft), Maurices (40 ft), Global Pet Foods (68 ft), The Local (41 ft); Staples behind it. The photo: light grey and beige panels with dark grey stone piers between the units, HomeSense's beige end with its red board, Mark's orange-red tower with the black panel, Maurices' white board, Global Pet Foods' red board and The Local's black one over glass fronts. Sleep Country and Sun Life are their own pads at the west end of the lot (not in the map data yet). Stand-ins: HomeScents, Marcs (Mark's), Morrices (Maurices), Global Pet Feeds (Global Pet Foods), The Locale (The Local).",
       "style": "painted",
-      "colour": "#d3c4a6",
+      "colour": "#d6d3cc",
       "roof": "flat",
       "wall_height": 7.0,
-      "shop": false,
+      "shop": true,
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
@@ -4363,45 +4440,60 @@
       "units": [
         {
           "from": 0.0,
-          "to": 0.4,
+          "to": 0.316,
           "colour": "#d8cbb0",
           "height": 8.6,
           "band": "#6b5a4a",
-          "_comment": "HomeSense, the main tenant, at the east end",
           "glass": false
         },
         {
-          "from": 0.4,
-          "to": 0.62,
-          "colour": "#d3c4a6",
+          "from": 0.316,
+          "to": 0.635,
+          "colour": "#cfccc4",
+          "height": 8.0,
+          "band": "#4a4c4f",
+          "glass": false
+        },
+        {
+          "from": 0.635,
+          "to": 0.733,
+          "colour": "#eceae4",
           "height": 7.6,
-          "band": "#6b5a4a",
-          "glass": false
+          "band": "#4a4c4f",
+          "sign": "Morrices",
+          "sign_colour": "#f2efe6",
+          "sign_text": "#2b4a6b",
+          "sign_height": 1.2
         },
         {
-          "from": 0.62,
-          "to": 0.84,
-          "colour": "#cfc0a2",
-          "height": 7.6,
-          "band": "#6b5a4a",
-          "glass": false
-        },
-        {
-          "from": 0.84,
-          "to": 1.0,
-          "colour": "#d8cbb0",
+          "from": 0.733,
+          "to": 0.9,
+          "colour": "#d6d3cc",
           "height": 7.8,
-          "band": "#6b5a4a",
-          "_comment": "Sleep Country, at the west end by Buchanan Drive's bend",
-          "glass": false
+          "band": "#4a4c4f",
+          "sign": "Global Pet Feeds",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.4
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "colour": "#5a5c5f",
+          "height": 8.4,
+          "band": "#4a4c4f",
+          "sign": "The Locale",
+          "sign_colour": "#111111",
+          "sign_text": "#f2efe6",
+          "sign_height": 1.6
         }
       ],
       "windows": false,
       "entrances": [
         {
           "spot": [
-            46.2637464,
-            -63.1477977
+            46.2637692,
+            -63.1477255
           ],
           "facing": 336,
           "shape": "tower",
@@ -4417,28 +4509,28 @@
           "sign_text": "#ffffff",
           "sign_height": 1.8,
           "sign_y": 6.6,
-          "_comment": "HomeSense's doors: glass under its red board"
+          "_comment": "HomeSense, at the east end"
         },
         {
           "spot": [
-            46.2634188,
-            -63.1488377
+            46.2636235,
+            -63.1481877
           ],
           "facing": 336,
           "shape": "tower",
-          "width": 7.0,
+          "width": 11.0,
           "depth": 2.6,
-          "height": 8.2,
+          "height": 10.0,
           "doors": 3.2,
-          "cap": 3.0,
-          "cap_colour": "#d8cbb0",
+          "cap": 3.8,
+          "cap_colour": "#c8452b",
           "glass": "#4f6470",
-          "sign": "Sheep Country",
-          "sign_colour": "#1d3f8f",
+          "sign": "Marcs",
+          "sign_colour": "#111111",
           "sign_text": "#ffffff",
-          "sign_height": 1.2,
-          "sign_y": 5.6,
-          "_comment": "Sleep Country's door"
+          "sign_height": 1.8,
+          "sign_y": 6.8,
+          "_comment": "Mark's orange-red tower with the black panel"
         }
       ]
     },
@@ -4484,8 +4576,8 @@
       "shopfront": "front"
     },
     "34954384": {
-      "name": "Best Buy (the old Future Shop), SmartCentres, Buchanan Drive -> Best Bye",
-      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. A Future Shop-sized box (about 2,700 m2) facing the lot toward Buchanan Drive: the chain's dark blue entrance box with the yellow tag. Which box Best Buy is in is a guess from its size.",
+      "name": "Power-centre box west of Buchanan Street Plaza, SmartCentres (tenants unknown)",
+      "_comment": "Best Buy isn't in Plaza REIT's Buchanan Drive Plaza plans (2026); who's in this box isn't known. Blank stucco, one store's glass entrance. Joe's photo should correct it.",
       "style": "painted",
       "colour": "#cfcbc2",
       "roof": "flat",
@@ -4503,7 +4595,7 @@
           "to": 1.0,
           "glass": false,
           "height": 8.2,
-          "band": "#1d2a4a"
+          "band": "#2e2a28"
         }
       ],
       "windows": false,
@@ -4520,25 +4612,20 @@
           "height": 10.2,
           "doors": 3.2,
           "cap": 4.4,
-          "cap_colour": "#1d2a4a",
-          "glass": "#3f5260",
-          "sign": "Best Bye",
-          "sign_colour": "#ffe000",
-          "sign_text": "#1d2a4a",
-          "sign_height": 2.2,
-          "sign_y": 6.9,
-          "_comment": "the dark blue entrance box with the yellow tag"
+          "cap_colour": "#d9d2c4",
+          "glass": "#4f6470",
+          "_comment": "a store's glass entrance"
         }
       ]
     },
     "34954379": {
-      "name": "Power-centre big box north of Buchanan Drive, SmartCentres (tenants unknown)",
-      "_comment": "From CBC's 2026 photo from the Royalty Crossing bus hub (Staples, then HomeSense's red board, across University Avenue; Shoppers and the new BMO on the right), CBC 2015 (HomeSense is the main tenant of the old Canadian Tire on Buchanan Drive / University Avenue; Best Buy took over the Future Shop), and CBC 2021's map of the SmartCentres lot (Gap Factory west of Walmart, Old Navy north of Buchanan Drive, Sleep Country east of its bend). Which unit is which beyond that is a guess; Joe's photo should correct it. Beige stucco box with raised parapets over each unit and a dark band; Old Navy is below the hill on Sandstone Road (260924452), not here; who's in this box isn't known. Sport Chek is in the mall (CBC 2023), not here.",
+      "name": "Buchanan Street Plaza (Buchanan Drive Plaza Phase I, 180-184 Buchanan Drive): Reitmans, Penningtons, First Choice, Domino's",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Phase I's leasing plan: west to east along the front facing its lot and Buchanan Drive, a big leased unit (A), Reitmans (I), Penningtons (H), First Choice Haircutters (G) and Domino's (F) at the east end by Shoppers; Plaza REIT's office, Johnson Inc., Fairstone and Taco Boyz round the east side. Beige stucco with raised parapets over each unit and a dark band. Stand-ins: Rightmans (Reitmans), Pennytons (Penningtons), Fourth Choice Haircutters (First Choice), Domineer's Pizza (Domino's), Taco Boiz (Taco Boyz).",
       "style": "painted",
       "colour": "#d3c8b2",
       "roof": "flat",
       "wall_height": 8.0,
-      "shop": false,
+      "shop": true,
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
@@ -4548,43 +4635,69 @@
       "units": [
         {
           "from": 0.0,
-          "to": 0.34,
+          "to": 0.45,
           "height": 9.6,
           "band": "#2e2a28",
           "glass": false
         },
         {
-          "from": 0.34,
-          "to": 0.68,
-          "height": 9.0,
+          "from": 0.45,
+          "to": 0.62,
+          "height": 8.4,
           "band": "#2e2a28",
-          "glass": false
+          "sign": "Rightmans",
+          "sign_colour": "#d3c8b2",
+          "sign_text": "#111111",
+          "sign_height": 1.3
         },
         {
-          "from": 0.68,
-          "to": 1.0,
-          "height": 9.2,
+          "from": 0.62,
+          "to": 0.79,
+          "height": 8.4,
           "band": "#2e2a28",
-          "glass": false
+          "sign": "Pennytons",
+          "sign_colour": "#d3c8b2",
+          "sign_text": "#111111",
+          "sign_height": 1.3
+        },
+        {
+          "from": 0.79,
+          "to": 0.88,
+          "height": 7.8,
+          "band": "#2e2a28",
+          "sign": "Fourth Choice Haircutters",
+          "sign_colour": "#1d3f8f",
+          "sign_text": "#ffffff",
+          "sign_height": 1.0
+        },
+        {
+          "from": 0.88,
+          "to": 1.0,
+          "height": 8.0,
+          "band": "#2e2a28",
+          "sign": "Domineer's Pizza",
+          "sign_colour": "#0b5fa5",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
         }
       ],
       "windows": false,
       "entrances": [
         {
           "spot": [
-            46.2646568,
-            -63.1489889
+            46.2646368,
+            -63.1490538
           ],
           "facing": 156,
           "shape": "tower",
-          "width": 11.0,
+          "width": 12.0,
           "depth": 2.6,
           "height": 10.0,
           "doors": 3.2,
           "cap": 3.8,
           "cap_colour": "#d9d2c4",
           "glass": "#4f6470",
-          "_comment": "a store's glass entrance; who's in this box isn't known"
+          "_comment": "the big leased unit's entrance"
         }
       ]
     },
@@ -9988,10 +10101,10 @@
       "cap_height": 0.8
     },
     "255422628": {
-      "name": "Strip on Spencer Drive (Spencer Drive Plaza)",
-      "_comment": "The plaza's strip of small shops facing its lot, from Plaza REIT's tenant list (Pita Pit, Papa John's, easyfinancial) and a few more as a strip like it has them; which unit is which is a guess. Stand-ins: Pita Pat (Pita Pit), Papa Don's Pizza (Papa John's), Easier Said Financial (easyfinancial).",
+      "name": "The strip on Spencer Drive (Spencer Drive Plaza)",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Spencer Drive Plaza's strip, west to east: Pita Pit, TJ's Windows & Doors, Papa John's, Supplement King, Supercuts, Easy Financial, UPS, Active Dental, Massage Addicts, facing the plaza's lot; the photo shows glass all along the front under light grey panels, a dark split-block pier at the west end with Pita Pit's oval. Montana's is the pad west of it. Stand-ins: Pita Pat, TK's Windows & Doors, Papa Don's Pizza, Supplement Duke, Supercutz, Easier Said Financial, UPD, Reactive Dental, Knead Addicts.",
       "style": "painted",
-      "colour": "#cfc6b6",
+      "colour": "#d9d8d3",
       "roof": "flat",
       "wall_height": 5.4,
       "shop": true,
@@ -10005,75 +10118,108 @@
       "units": [
         {
           "from": 0.0,
-          "to": 0.17,
-          "colour": "#d6cdbd",
-          "height": 6.4,
+          "to": 0.111,
+          "colour": "#d9d8d3",
+          "height": 6.0,
           "band": "#2e2a28",
-          "sign": "Pita Pat",
-          "sign_colour": "#1f7a3a",
-          "sign_text": "#f6d22c",
-          "sign_height": 1.3
+          "sign": "Knead Addicts",
+          "sign_colour": "#6b2c5f",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
         },
         {
-          "from": 0.17,
-          "to": 0.34,
-          "colour": "#cfc6b6",
+          "from": 0.111,
+          "to": 0.222,
+          "colour": "#d9d8d3",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Reactive Dental",
+          "sign_colour": "#1d6fa5",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.222,
+          "to": 0.333,
+          "colour": "#d9d8d3",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "UPD",
+          "sign_colour": "#4a2e1e",
+          "sign_text": "#f2c230",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.333,
+          "to": 0.444,
+          "colour": "#d9d8d3",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Easier Said Financial",
+          "sign_colour": "#5aa832",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.444,
+          "to": 0.556,
+          "colour": "#d9d8d3",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Supercutz",
+          "sign_colour": "#1d1d1d",
+          "sign_text": "#e02020",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.556,
+          "to": 0.667,
+          "colour": "#d9d8d3",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Supplement Duke",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.667,
+          "to": 0.778,
+          "colour": "#d9d8d3",
           "height": 6.0,
           "band": "#2e2a28",
           "sign": "Papa Don's Pizza",
           "sign_colour": "#b3121b",
           "sign_text": "#ffffff",
-          "sign_height": 1.2
-        },
-        {
-          "from": 0.34,
-          "to": 0.52,
-          "colour": "#3e4a3a",
-          "height": 7.0,
-          "band": "#2e2a28",
-          "sign": "Easier Said Financial",
-          "sign_colour": "#5aa832",
-          "sign_text": "#ffffff",
-          "sign_height": 1.2
-        },
-        {
-          "from": 0.52,
-          "to": 0.68,
-          "colour": "#cfc6b6",
-          "height": 6.0,
-          "band": "#2e2a28",
-          "sign": "Island Nails & Spa",
-          "sign_colour": "#1d1d1d",
-          "sign_text": "#f2a6c8",
           "sign_height": 1.1
         },
         {
-          "from": 0.68,
-          "to": 0.84,
-          "colour": "#d6cdbd",
+          "from": 0.778,
+          "to": 0.889,
+          "colour": "#d9d8d3",
           "height": 6.0,
           "band": "#2e2a28",
-          "sign": "FOR LEASE|902-555-0142",
-          "sign_colour": "#f4f4f0",
-          "sign_text": "#1d1d1d",
-          "sign_height": 1.3
+          "sign": "TK's Windows & Doors",
+          "sign_colour": "#f2efe6",
+          "sign_text": "#1f4fa0",
+          "sign_height": 1.1
         },
         {
-          "from": 0.84,
+          "from": 0.889,
           "to": 1.0,
-          "colour": "#2f3d57",
+          "colour": "#4a4c4f",
           "height": 6.8,
           "band": "#2e2a28",
-          "sign": "Coastal Cuts",
-          "sign_colour": "#2f3d57",
-          "sign_text": "#f4f4f0",
-          "sign_height": 1.2
+          "sign": "Pita Pat",
+          "sign_colour": "#1f7a3a",
+          "sign_text": "#f6d22c",
+          "sign_height": 1.1
         }
       ]
     },
     "28331677": {
       "name": "Strip plaza beside the Atlantic Superstore, University Avenue",
-      "_comment": "From Joe's two photos from the Superstore lot (University Avenue at Belvedere): a long low strip of shops facing the lot, glass along the front, each shop with its own facade and sign, left to right from the University Avenue end: Indigo (Indago) in a raised navy box, GoodLife Fitness 24 (GoodLift) in a raised pale grey one, grey filler units, Hart (Stag) in a tall red tower between lower red bays, a pale pilaster, then a lower dark run under a canopy: a red-lettered shop (sign unreadable in the photos), CIBC (Imperial Commerce), Sherwin-Williams Paints (Sherman-Wilkins) on a blue board, a small dark red unit, and a raised tan unit at the far end with teal letters (Coastline). Widths are read off the photos; heights against the cars and trucks in the lot.",
+      "_comment": "From Joe's two photos from the Superstore lot (University Avenue at Belvedere): a long low strip of shops facing the lot, glass along the front, each shop with its own facade and sign, left to right from the University Avenue end: Indigo (Indago) in a raised navy box, GoodLife Fitness 24 (GoodLift) in a raised pale grey one, grey filler units, Hart (Stag) in a tall red tower between lower red bays, a pale pilaster, then a lower dark run under a canopy: a red-lettered shop (sign unreadable in the photos), CIBC (Imperial Commerce), Sherwin-Williams Paints (Sherman-Wilkins) on a blue board, a small dark red unit, and a raised tan unit at the far end with teal letters (Coastline). Widths are read off the photos; heights against the cars and trucks in the lot. Belvedere Plaza's leasing plan (Plaza REIT, 2026) confirms the order from University Avenue: Indigo, GoodLife, Hart, Bulk Barn, CIBC, Sherwin-Williams, Mad Wok, easyhome (A, at the far end, where the photos show teal 'Coast...' letters: kept as seen). Stand-ins: Bulk Barren (Bulk Barn), Glad Wok (Mad Wok).",
       "style": "painted",
       "colour": "#c9c2b5",
       "roof_colour": "#6b6a66",
@@ -10090,20 +10236,127 @@
         -63.1395
       ],
       "units": [
-        {"from": 0.0, "to": 0.08, "colour": "#23304f", "height": 8.0, "sign": "Indigone", "sign_height": 2.2, "sign_text": "#ffffff", "_comment": "Indigo"},
-        {"from": 0.08, "to": 0.13, "colour": "#5d6b7a", "height": 6.0},
-        {"from": 0.13, "to": 0.2, "colour": "#d4d4d0", "height": 7.6, "sign": "GoodLift Fitness 24", "sign_height": 1.8, "sign_text": "#d2232a", "_comment": "GoodLife Fitness, open 24 hours"},
-        {"from": 0.2, "to": 0.24, "colour": "#6f7377", "height": 7.0},
-        {"from": 0.24, "to": 0.31, "colour": "#cfcfcb", "height": 6.4},
-        {"from": 0.31, "to": 0.34, "colour": "#b8232d", "height": 6.6},
-        {"from": 0.34, "to": 0.44, "colour": "#c8202c", "height": 9.0, "sign": "Stag", "sign_text": "#ffffff", "_comment": "Hart, whose sign has a stag's head"},
-        {"from": 0.44, "to": 0.48, "colour": "#b8232d", "height": 6.6},
-        {"from": 0.48, "to": 0.5, "colour": "#d8d8d4", "height": 7.0},
-        {"from": 0.5, "to": 0.64, "colour": "#3b3330", "height": 6.3, "band": "#2e2826", "sign": "Thrifty Bin", "sign_height": 1.5, "sign_text": "#d8242f", "_comment": "red letters on the dark front; the real name isn't readable in the photos"},
-        {"from": 0.64, "to": 0.75, "colour": "#8e2a2c", "height": 6.3, "band": "#2e2826", "sign": "Imperial Commerce", "sign_height": 1.5, "sign_text": "#ffffff", "_comment": "CIBC"},
-        {"from": 0.75, "to": 0.85, "colour": "#3d3532", "height": 6.3, "band": "#2e2826", "sign": "Sherman-Wilkins Paints", "sign_height": 1.5, "sign_colour": "#1d58a6", "sign_text": "#ffffff", "_comment": "Sherwin-Williams Paints"},
-        {"from": 0.85, "to": 0.89, "colour": "#6e2a2a", "height": 6.3, "band": "#2e2826"},
-        {"from": 0.89, "to": 1.0, "colour": "#d9c4a0", "height": 7.0, "sign": "Coastline", "sign_height": 1.8, "sign_text": "#1b97ad", "_comment": "teal letters beginning 'Coast', the rest not readable"}
+        {
+          "from": 0.0,
+          "to": 0.08,
+          "colour": "#23304f",
+          "height": 8.0,
+          "sign": "Indigone",
+          "sign_height": 2.2,
+          "sign_text": "#ffffff",
+          "_comment": "Indigo"
+        },
+        {
+          "from": 0.08,
+          "to": 0.13,
+          "colour": "#5d6b7a",
+          "height": 6.0
+        },
+        {
+          "from": 0.13,
+          "to": 0.2,
+          "colour": "#d4d4d0",
+          "height": 7.6,
+          "sign": "GoodLift Fitness 24",
+          "sign_height": 1.8,
+          "sign_text": "#d2232a",
+          "_comment": "GoodLife Fitness, open 24 hours"
+        },
+        {
+          "from": 0.2,
+          "to": 0.24,
+          "colour": "#6f7377",
+          "height": 7.0
+        },
+        {
+          "from": 0.24,
+          "to": 0.31,
+          "colour": "#cfcfcb",
+          "height": 6.4
+        },
+        {
+          "from": 0.31,
+          "to": 0.34,
+          "colour": "#b8232d",
+          "height": 6.6
+        },
+        {
+          "from": 0.34,
+          "to": 0.44,
+          "colour": "#c8202c",
+          "height": 9.0,
+          "sign": "Stag",
+          "sign_text": "#ffffff",
+          "_comment": "Hart, whose sign has a stag's head"
+        },
+        {
+          "from": 0.44,
+          "to": 0.48,
+          "colour": "#b8232d",
+          "height": 6.6
+        },
+        {
+          "from": 0.48,
+          "to": 0.5,
+          "colour": "#d8d8d4",
+          "height": 7.0
+        },
+        {
+          "from": 0.5,
+          "to": 0.64,
+          "colour": "#3b3330",
+          "height": 6.3,
+          "band": "#2e2826",
+          "sign": "Bulk Barren",
+          "sign_height": 1.5,
+          "sign_text": "#d8242f",
+          "_comment": "Bulk Barn (E on the leasing plan), between Hart and CIBC"
+        },
+        {
+          "from": 0.64,
+          "to": 0.75,
+          "colour": "#8e2a2c",
+          "height": 6.3,
+          "band": "#2e2826",
+          "sign": "Imperial Commerce",
+          "sign_height": 1.5,
+          "sign_text": "#ffffff",
+          "_comment": "CIBC"
+        },
+        {
+          "from": 0.75,
+          "to": 0.85,
+          "colour": "#3d3532",
+          "height": 6.3,
+          "band": "#2e2826",
+          "sign": "Sherman-Wilkins Paints",
+          "sign_height": 1.5,
+          "sign_colour": "#1d58a6",
+          "sign_text": "#ffffff",
+          "_comment": "Sherwin-Williams Paints"
+        },
+        {
+          "from": 0.85,
+          "to": 0.89,
+          "colour": "#6e2a2a",
+          "height": 6.3,
+          "band": "#2e2826",
+          "sign": "Glad Wok",
+          "sign_colour": "#6e2a2a",
+          "sign_text": "#f2c230",
+          "sign_height": 1.1,
+          "_comment": "Mad Wok (B on the leasing plan)"
+        },
+        {
+          "from": 0.89,
+          "to": 1.0,
+          "colour": "#d9c4a0",
+          "height": 7.0,
+          "sign": "Coastline",
+          "sign_height": 1.8,
+          "sign_text": "#1b97ad",
+          "_comment": "teal letters beginning 'Coast', the rest not readable"
+        }
       ]
     },
     "1269125411": {
@@ -10454,8 +10707,8 @@
       ]
     },
     "255422626": {
-      "name": "PetSmart and Price Mart, Babineau Avenue (Spencer Drive Plaza)",
-      "_comment": "From the same photo: the darker brown block beside Sobeys, the blue PetSmart letters showing on it toward its east end. Plaza REIT lists Price Mart in the plaza too; it's the west part, beside Sobeys, here. PetSpend is our PetSmart; Price Mart, a local discount store, is Prize Mart.",
+      "name": "Wicker Emporium, Price Mart and PetSmart, Babineau Avenue (Spencer Drive Plaza)",
+      "_comment": "Plaza REIT's property sheets (2026, from Joe): Spencer Drive Plaza's leasing plan has Sobeys (A), then Wicker Emporium (B), Price Mart (C) and PetSmart (D) west to east along the row facing the lot; the photos show Price Mart's beige front and PetSmart's tall beige parapet with brown below, a dark glass entrance. Stand-ins: Whicker Empire (Wicker Emporium), Prize Mart, PetSpend.",
       "brand": "PetSpend",
       "colour": "#9a8672",
       "front_toward_spot": [
@@ -10466,36 +10719,36 @@
       "units": [
         {
           "from": 0.0,
-          "to": 0.4,
-          "colour": "#a8927a",
+          "to": 0.22,
+          "colour": "#cbbba2",
+          "height": 7.0,
+          "band": "#3a3532",
+          "sign": "Whicker Empire",
+          "sign_colour": "#5a3a22",
+          "sign_text": "#f2efe6",
+          "sign_height": 1.2
+        },
+        {
+          "from": 0.22,
+          "to": 0.56,
+          "colour": "#e6e1d6",
           "height": 7.4,
           "band": "#3a3532",
           "sign": "Prize Mart",
-          "sign_colour": "#f2c230",
+          "sign_colour": "#f2efe6",
           "sign_text": "#b3121b",
           "sign_height": 1.6
         },
         {
-          "from": 0.4,
-          "to": 0.48,
-          "colour": "#8a7864",
-          "height": 6.8
-        },
-        {
-          "from": 0.48,
-          "to": 0.9,
-          "colour": "#9a8672",
-          "height": 9.2,
-          "sign": "PetSpend",
-          "sign_colour": "#1b4592",
-          "sign_text": "#ffffff",
-          "sign_height": 2.2
-        },
-        {
-          "from": 0.9,
+          "from": 0.56,
           "to": 1.0,
-          "colour": "#8a7864",
-          "height": 6.8
+          "colour": "#d9c7a4",
+          "height": 9.6,
+          "band": "#6b4a35",
+          "sign": "PetSpend",
+          "sign_colour": "#d9c7a4",
+          "sign_text": "#c8102e",
+          "sign_height": 2.2
         }
       ],
       "wall_signs": [

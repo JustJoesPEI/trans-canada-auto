@@ -207,6 +207,23 @@ moves to a table above.
   Tommy Cuts (Tommy Gun's), Bone & Biscotti (Bone & Biscuit); the pad's
   Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Not searched yet.
 
+- **From Plaza REIT's property sheets (2026-12-01)**: Marcs (Mark's),
+  Toys Were Us (Toys R Us); Spencer Drive Plaza's Whicker Empire (Wicker
+  Emporium), TK's Windows & Doors (TJ's), Supplement Duke (Supplement
+  King), Supercutz (Supercuts), UPD (UPS), Reactive Dental (Active
+  Dental), Knead Addicts (Massage Addicts). Not searched yet.
+
+- **From Plaza REIT's property sheets (2026-12-01)**, not searched yet:
+  Buchanan Drive Plaza: Marcs (Mark's), Morrices (Maurices), Global Pet
+  Feeds, The Locale (The Local); Buchanan Street Plaza: Rightmans,
+  Pennytons, Fourth Choice Haircutters (First Choice: the honest line),
+  Domineer's Pizza, Taco Boiz. Spencer Drive Plaza: Whicker Empire, TK's
+  Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental,
+  Knead Addicts. University Plaza: Medium Tiger (Giant Tiger), Pet Value,
+  Deluxe Paints, Mucha Burrito, M&N Food Market. Belvedere Plaza: Bulk
+  Barren, Glad Wok. Spring Park Plaza: Top Fresher Asian Market, Bombay
+  Bistro.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`
