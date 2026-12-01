@@ -19742,36 +19742,36 @@
       "_comment": "The retaining wall between the Buchanan Drive level of SmartCentres (Hallmark's strip, Best Buy) and the Sandstone Road lot below it (Old Navy, Michaels), on the bank the lidar shows (about 9 m down to the west). Traced from the height data; Joe's photo should correct where it runs.",
       "pts": [
         [
-          -63.1515456,
-          46.2647835
+          -63.1515003,
+          46.2646165
         ],
         [
-          -63.1513118,
-          46.2648288
+          -63.1512669,
+          46.2646615
         ],
         [
-          -63.1511689,
-          46.2646931
+          -63.1511243,
+          46.2645266
         ],
         [
-          -63.15113,
-          46.2644488
+          -63.1510854,
+          46.2642836
         ],
         [
-          -63.151091,
-          46.2641774
+          -63.1510465,
+          46.2640137
         ],
         [
-          -63.1510391,
-          46.263906
+          -63.1509947,
+          46.2637439
         ],
         [
-          -63.1509482,
-          46.263698
+          -63.150904,
+          46.263537
         ],
         [
-          -63.1508183,
-          46.2635713
+          -63.1507743,
+          46.263411
         ]
       ]
     }

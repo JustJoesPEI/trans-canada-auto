@@ -622,6 +622,18 @@ func _busy_near() -> Array:
 
 
 ## Shortest distance from `p` to the polyline `line`.
+## Inside one of `lots` and more than `margin` metres from its edge.
+static func _in_lot(p: Vector2, lots: Array[PackedVector2Array], margin: float) -> bool:
+	for ring in lots:
+		if Geometry2D.is_point_in_polygon(p, ring):
+			var d := INF
+			for i in ring.size():
+				d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, ring[i], ring[(i + 1) % ring.size()])))
+			if d > margin:
+				return true
+	return false
+
+
 static func _line_distance(p: Vector2, line: PackedVector2Array) -> float:
 	var best := INF
 	for i in line.size() - 1:
@@ -1215,6 +1227,20 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 	var mapped: Array[Vector2] = []
 	for p in chunk.points_of_type("natural=tree"):
 		mapped.append(p.pos)
+	# Lots: the 2020 survey saw trees where lots have been paved since (and
+	# light poles and parked trucks it took for trees); a tree on asphalt in
+	# the middle of a lot looked planted in the parking spaces. One standing
+	# on the lot's own ground (an island or a verge the ground mask shows as
+	# grass) or within 3 m of the lot's edge stays.
+	var lots: Array[PackedVector2Array] = []
+	for a in chunk.areas:
+		if a.type in ["amenity=parking", "landuse=commercial", "landuse=retail", "landuse=industrial"]:
+			lots.append(a.ring)
+	var ground: GroundMap = null
+	if not lots.is_empty():
+		var cc := rect.get_center() / data.chunk_size
+		var ck := Vector2i(floori(cc.x), floori(cc.y))
+		ground = GroundMap.load_chunk(data.city_dir, StreetData.chunk_key(ck.x, ck.y), Rect2(Vector2(ck) * data.chunk_size, Vector2.ONE * data.chunk_size))
 	var t := chunk.trees
 	for i in range(0, t.size() - 4, 5):
 		var p := Vector2(t[i], t[i + 1])
@@ -1241,6 +1267,8 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 					continue
 				p = (hit["pos"] as Vector2) + away.normalized() * reach
 		if not _inside(p) or _on_road(p, 0.3):
+			continue
+		if ground != null and ground.kind_at(p.x, p.y) == GroundMap.PAVED and _in_lot(p, lots, 3.0):
 			continue
 		var at := terrain.at(p, -0.05)
 		var turn := Basis(Vector3.UP, fposmod(p.x * 7.13 + p.y * 3.71, TAU))

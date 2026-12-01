@@ -2406,8 +2406,8 @@
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
-        46.2484817,
-        -63.1384288
+        46.248405,
+        -63.1384064
       ],
       "front_line": "main",
       "units": [
@@ -4433,8 +4433,8 @@
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
-        46.2636519,
-        -63.1483248
+        46.2634912,
+        -63.1482851
       ],
       "front_line": "main",
       "units": [
@@ -4545,8 +4545,8 @@
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
-        46.2640417,
-        -63.1499871
+        46.2638788,
+        -63.1499445
       ],
       "units": [
         {
@@ -4586,8 +4586,8 @@
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
-        46.2642173,
-        -63.1496242
+        46.2640534,
+        -63.1495823
       ],
       "units": [
         {
@@ -4629,8 +4629,8 @@
       "cornice": false,
       "awning": "none",
       "front_toward_spot": [
-        46.2643304,
-        -63.1488121
+        46.2641659,
+        -63.1487716
       ],
       "units": [
         {
@@ -4715,27 +4715,85 @@
     },
     "401434892": {
       "name": "Starbucks, 655 University Avenue -> Sixbucks",
-      "_comment": "From news and listings (no photo): Chain pad: dark brown/charcoal and wood-look cladding, flat roof, green logo. Plaza REIT's pad beside Staples, with a drive-through. Joe's photo should correct it.",
-      "style": "modern",
-      "colour": "#4a4038",
+      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): a box of grey horizontal siding with a darker grey base, a tall square tower at one corner with the round green logo, 'SIXBUCKS COFFEE' along the top in dark letters, glass along the front with a black-railed patio and green umbrellas; drive-through round the back.",
+      "style": "plain",
+      "colour": "#a7aaa9",
       "roof": "flat",
-      "wall_height": 5.0
+      "wall_height": 5.2,
+      "cap_colour": "#6f7273",
+      "cap_height": 0.6,
+      "base_colour": "#5f6263",
+      "base_height": 0.9,
+      "shop": true,
+      "windows": true,
+      "awning": "none",
+      "cornice": false,
+      "entrances": [
+        {
+          "at": 0.15,
+          "shape": "tower",
+          "width": 4.6,
+          "depth": 0.6,
+          "height": 9.2,
+          "doors": 2.4,
+          "cap": 5.0,
+          "cap_colour": "#a7aaa9",
+          "glass": "#4f6470",
+          "sign": "Sixbucks",
+          "sign_colour": "#00704a",
+          "sign_text": "#ffffff",
+          "sign_height": 1.2,
+          "sign_y": 7.2,
+          "_comment": "the corner tower with the round green logo"
+        }
+      ],
+      "front_toward_spot": [
+        46.263339,
+        -63.1468332
+      ]
     },
     "34954441": {
       "name": "Staples, 655 University Avenue (Plaza REIT) -> Staplers",
-      "_comment": "From news and listings (no photo): The chain's box: light grey/white panels (#e6e6e3) with a red band (#cc0000) and the red sign board, glass entrance at one corner. Plaza REIT property at 655 University Avenue with Staples and Starbucks. Joe's photo should correct it. Sources: https://plaza.ca/?p=913 (snippet)",
+      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): the front is white split-face block with a tall stepped parapet of red horizontal ribbed metal over the middle and the name in big white letters; glass in red frames either side of the red doors, red bollards. Faces its lot toward University Avenue; the drive-through Starbucks and the Staples / Starbucks pylon by the street.",
       "style": "plain",
-      "colour": "#e6e6e3",
+      "colour": "#e8e7e3",
       "roof": "flat",
       "wall_height": 7.5,
       "shop": false,
       "cornice": false,
       "awning": "none",
-      "cap_colour": "#cc0000",
-      "cap_height": 1.2,
-      "sign": "Staplers",
-      "sign_colour": "#cc0000",
-      "sign_text": "#ffffff"
+      "cap_colour": "#b3121b",
+      "cap_height": 0.9,
+      "base_colour": "#cfcdc8",
+      "base_height": 0.8,
+      "windows": false,
+      "front_toward_spot": [
+        46.263339,
+        -63.1478055
+      ],
+      "entrances": [
+        {
+          "spot": [
+            46.2631369,
+            -63.1478916
+          ],
+          "facing": 336,
+          "shape": "tower",
+          "width": 22.0,
+          "depth": 1.2,
+          "height": 10.6,
+          "doors": 3.0,
+          "cap": 4.8,
+          "cap_colour": "#b3121b",
+          "glass": "#3f5a6a",
+          "sign": "Staplers",
+          "sign_colour": "#b3121b",
+          "sign_text": "#ffffff",
+          "sign_height": 2.0,
+          "sign_y": 7.6,
+          "_comment": "the red ribbed parapet over the doors with the white letters, glass below"
+        }
+      ]
     },
     "605060575": {
       "name": "Building on Belvedere Avenue near Atlantic Road (unnamed)",
