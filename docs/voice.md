@@ -201,6 +201,12 @@ moves to a table above.
   Searched: none is a real business found. BMO is BOF, Bank of French:
   Joe's name (2026-12-01), so it's in, not pending.
 
+- **Royalty Crossing from its directory (2026-12-01)**: Arlene (Ardene),
+  The Bric-a-Brac (The Brick); Royalty Crossing Plaza's five: Benjamin
+  More (Benjamin Moore), Messa (Mezza), Firehall Subs (Firehouse Subs),
+  Tommy Cuts (Tommy Gun's), Bone & Biscotti (Bone & Biscuit); the pad's
+  Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Not searched yet.
+
 ## Where the words live
 
 - Radio ads: `docs/radio.md`

@@ -242,24 +242,30 @@ func _piece(kind: String, q0: Vector2, q1: Vector2, h: float, u0: float, first: 
 
 # --- retaining walls ----------------------------------------------------------------------
 
-## A retaining wall is drawn along the top of a bank. At startup the bank is
-## cut into a step (shape_ground): the high ground right up to the line, the
-## low ground from RW_SPLIT below it. The wall stands in front of the step:
-## a battered face of concrete block courses from the foot (RW_FACE in front
-## of the line) to a cap level with the high ground, its top running back to
-## RW_BACK over where the ground steps down, and a chain-link fence of the
-## line's height along the top. Which side is high is read off the land.
+## A retaining wall is drawn along a bank, about its middle. At startup the
+## bank is cut into a step (shape_ground): the high ground raised level out
+## to RW_HIGH_REACH behind the line, the low ground lowered level out to
+## RW_BAND in front, split RW_SPLIT in front of the line. The ground mesh is
+## a point every 4 m, so its step is a slope up to 5.7 m either side of
+## the split: the wall's face stands RW_FACE in front of the line (past the
+## slope's foot) and its top runs back to RW_BACK (past its head), so none of
+## that slope shows. A battered face of concrete block courses, a cap, the
+## paved top behind it and a chain-link fence of the line's height along the
+## edge. Which side is high is read off the land for each segment, so a line
+## can follow a bank round a corner.
 const RW_SPLIT := 0.5
-const RW_FACE := 3.4
-const RW_BACK := 2.4
-## How far each side of the line the ground is levelled (m): wide enough
-## that a bank 20 m across is all taken up.
+const RW_FACE := 6.0
+const RW_BACK := 5.8
+## How far in front of the line the low ground is levelled (m).
 const RW_BAND := 12.0
+## How far behind it the high ground is raised level: far enough to take up
+## a bank 20 m across, so the top is flat to the plateau (no dip).
+const RW_HIGH_REACH := 24.0
 const RW_COURSE := 0.6
 
 
-## The bank's high side for the line from p0 to p1 (a unit vector), from the
-## ground RW_BAND either side of its middle.
+## The bank's high side at the segment p0-p1 (a unit vector across it),
+## from the ground RW_BAND either side of its middle.
 static func _high_side(t: Terrain, p0: Vector2, p1: Vector2) -> Vector2:
 	var d := (p1 - p0).normalized()
 	var n := Vector2(d.y, -d.x)
@@ -267,11 +273,26 @@ static func _high_side(t: Terrain, p0: Vector2, p1: Vector2) -> Vector2:
 	return n if t.h2(m + n * RW_BAND) >= t.h2(m - n * RW_BAND) else -n
 
 
+## The plateau's height behind p (the highest ground 3 to RW_HIGH_REACH m
+## out along n) and the foot's in front (the lowest 6 to RW_BAND m out).
+static func _levels(t: Terrain, p: Vector2, n: Vector2) -> Vector2:
+	var hi := -INF
+	var lo := INF
+	var r := 3.0
+	while r <= RW_HIGH_REACH:
+		hi = maxf(hi, t.h2(p + n * r))
+		r += 3.0
+	r = 6.0
+	while r <= RW_BAND:
+		lo = minf(lo, t.h2(p - n * r))
+		r += 2.0
+	return Vector2(hi, lo)
+
+
 ## Cuts the ground under every retaining wall into a step, before any chunk
-## is built (WorldBuilder, as Parkade.flatten): grid points on the high side
-## of a wall are raised to the plateau's height there, those on the low side
-## lowered to the foot's. Heights are read from the land RW_BAND out each side,
-## before anything is moved.
+## is built (WorldBuilder, as Parkade.flatten): grid points behind the split
+## are raised to the plateau's height there, those in front lowered to the
+## foot's. All heights are read from the land before anything is moved.
 static func shape_ground(data: StreetData, t: Terrain) -> void:
 	if t.is_flat():
 		return
@@ -280,7 +301,6 @@ static func shape_ground(data: StreetData, t: Terrain) -> void:
 		if str(line["kind"]) != "retaining_wall":
 			continue
 		var pts: PackedVector2Array = line["pts"]
-		var hs := _high_side(t, pts[0], pts[pts.size() - 1])
 		for i in pts.size() - 1:
 			var p0 := pts[i]
 			var p1 := pts[i + 1]
@@ -288,16 +308,16 @@ static func shape_ground(data: StreetData, t: Terrain) -> void:
 			if length < 0.5:
 				continue
 			var d := (p1 - p0) / length
-			var n := Vector2(d.y, -d.x)
-			if n.dot(hs) < 0.0:
-				n = -n
-			plan.append([p0, d, n, length, t.h2(p0 + n * RW_BAND), t.h2(p1 + n * RW_BAND), t.h2(p0 - n * RW_BAND), t.h2(p1 - n * RW_BAND)])
+			var n := _high_side(t, p0, p1)
+			plan.append([p0, d, n, length, _levels(t, p0, n), _levels(t, p1, n)])
 	for seg: Array in plan:
 		var p0: Vector2 = seg[0]
 		var d: Vector2 = seg[1]
 		var n: Vector2 = seg[2]
 		var length: float = seg[3]
-		var r := length + RW_BAND + t.spacing
+		var l0: Vector2 = seg[4]
+		var l1: Vector2 = seg[5]
+		var r := length * 0.5 + RW_HIGH_REACH + t.spacing
 		var c := p0 + d * length * 0.5
 		var ix0 := floori((c.x - r - t.origin.x) / t.spacing)
 		var iz0 := floori((c.y - r - t.origin.y) / t.spacing)
@@ -307,13 +327,13 @@ static func shape_ground(data: StreetData, t: Terrain) -> void:
 				var q := t.origin + Vector2(ix, iz) * t.spacing - p0
 				var a := q.dot(d)
 				var off := q.dot(n)
-				if a < -1.0 or a > length + 1.0 or absf(off) > RW_BAND:
+				if a < -1.0 or a > length + 1.0 or off > RW_HIGH_REACH or off < -RW_BAND:
 					continue
-				var f := clampf(a / length, 0.0, 1.0)
+				var lv := l0.lerp(l1, clampf(a / length, 0.0, 1.0))
 				if off >= -RW_SPLIT:
-					t.raise_grid(ix, iz, lerpf(float(seg[4]), float(seg[5]), f))
+					t.raise_grid(ix, iz, lv.x)
 				else:
-					t.lower_grid(ix, iz, lerpf(float(seg[6]), float(seg[7]), f))
+					t.lower_grid(ix, iz, lv.y)
 
 
 ## One 3 m piece of retaining wall (see RW_FACE): the ground's already
@@ -321,19 +341,10 @@ static func shape_ground(data: StreetData, t: Terrain) -> void:
 ## ground well out in front of the face.
 func _retaining(q0: Vector2, q1: Vector2, fence: float, first: bool, last: bool) -> void:
 	var t := props.terrain
-	var hs := Vector2.ZERO
-	for l: Dictionary in props.data.lines:
-		if str(l["kind"]) == "retaining_wall":
-			var pts: PackedVector2Array = l["pts"]
-			if StreetProps._line_distance((q0 + q1) * 0.5, pts) < 0.5:
-				hs = _high_side(t, pts[0], pts[pts.size() - 1])
-				break
 	var d := (q1 - q0).normalized()
-	var n := Vector2(d.y, -d.x)
-	if hs != Vector2.ZERO and n.dot(hs) < 0.0:
-		n = -n
-	var top0 := t.h2(q0 + n * 1.5) + 0.05
-	var top1 := t.h2(q1 + n * 1.5) + 0.05
+	var n := _high_side(t, q0, q1)
+	var top0 := t.h2(q0 + n * (RW_BACK + 3.0)) + 0.05
+	var top1 := t.h2(q1 + n * (RW_BACK + 3.0)) + 0.05
 	var foot0 := t.h2(q0 - n * (RW_FACE + 1.5))
 	var foot1 := t.h2(q1 - n * (RW_FACE + 1.5))
 	var out3 := Vector3(-n.x, 0.0, -n.y)

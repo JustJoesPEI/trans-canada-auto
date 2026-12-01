@@ -1778,9 +1778,46 @@
         }
       ]
     },
+    "255422642": {
+      "name": "Rudy's Chicken and Yumi Sushi, Royalty Crossing's lot -> Judy's Chicken and Yummy Sushi",
+      "_comment": "The mall's directory (October 2026): a pad off the south-west end with Rudy's Chicken and Yumi Sushi. Stand-ins: Judy's Chicken, Yummy Sushi. Joe's photo should correct it.",
+      "style": "painted",
+      "colour": "#d6cdbd",
+      "roof": "flat",
+      "wall_height": 5.2,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "front_toward_spot": [
+        46.2654082,
+        -63.1465739
+      ],
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.5,
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Judy's Chicken",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.5,
+          "to": 1.0,
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Yummy Sushi",
+          "sign_colour": "#1b1d1f",
+          "sign_text": "#f2efe6",
+          "sign_height": 1.1
+        }
+      ]
+    },
     "28328415": {
       "name": "Loyalty Crossing (Royalty Crossing, the old Charlottetown Mall), University Avenue",
-      "_comment": "From CBC's photos (2020: the University Avenue front with the H&M box and the bus; 2021: the old 'Charlottetown Mall' canopy; 2023: the north side with Winners, the Royalty Crossing doors and Sport Chek). Buff brick all round with a thin grey cap; the University Avenue (west) front clad in beige stucco under a tall brown ribbed-metal fascia, with red-brown tile low down, and a tall white ribbed box over the main doors carrying H&M's name over the old canopy on columns. The north side, facing the Spencer Drive lot, is plain brick: Winners' new entrance (a taupe tower with dark pilasters, its name on a black panel), the mall's own doors in a royal blue box with the name in white, and Sport Chek's black panel. Stand-in names: Loyalty Crossing (Royalty Crossing), H&Hmm (H&M), Eh-B Games (EB Games), Finders (Winners), Sport Cheque (Sport Chek), Dollarish (Dollarama), Reelplex (Cineplex). The footprint is OSM's; the corridor slot in the middle of the west wall, where the lot's main drive ends, is the main doors.",
+      "_comment": "From CBC's photos (2020: the University Avenue front with the H&M box and the bus; 2021: the old 'Charlottetown Mall' canopy; 2023: the north side with Winners, the Royalty Crossing doors and Sport Chek). Buff brick all round with a thin grey cap; the University Avenue (west) front clad in beige stucco under a tall brown ribbed-metal fascia, with red-brown tile low down, and a tall white ribbed box over the main doors carrying H&M's name over the old canopy on columns. The north side, facing the Spencer Drive lot, is plain brick: Winners' new entrance (a taupe tower with dark pilasters, its name on a black panel), the mall's own doors in a royal blue box with the name in white, and Sport Chek's black panel. Stand-in names: Loyalty Crossing (Royalty Crossing), H&Hmm (H&M), Eh-B Games (EB Games), Finders (Winners), Sport Cheque (Sport Chek), Dollarish (Dollarama), Reelplex (Cineplex). The footprint is OSM's; the corridor slot in the middle of the west wall, where the lot's main drive ends, is the main doors. Doors and stores placed from the mall's own directory (UPDATE MAP, October 2026, from Joe): its plan matches OSM's footprint turned 335 degrees. Entrances: Winners' store door on the north face; the mall's doors on the west by Winners and Ardene, the main doors opposite H&M (by EB Games, the old canopy), by Showcase at the south-west corner, and by Pikes Pharmacy on the south-west wing; Ardene's, Moores' and Dollarama's own doors; the mall's east door by Pur & Simple, south of the Cineplex. Sport Chek and The Brick face the east lot. The slot half way down the west wall is the Bell kiosk and the washrooms now, not a door. Stand-ins added: Arlene (Ardene), The Bric-a-Brac (The Brick).",
       "style": "brick",
       "colour": "#c49c69",
       "roof_colour": "#77746f",
@@ -1804,8 +1841,8 @@
       "facades": [
         {
           "spot": [
-            46.265849,
-            -63.1450506
+            46.2654939,
+            -63.1447869
           ],
           "facing": 245,
           "width": 24.0,
@@ -1813,17 +1850,17 @@
           "height": 11.5,
           "top_colour": "#e2e4e2",
           "top_height": 0.4,
-          "glass": false,
           "sign": "H&Hmm",
           "sign_colour": "#eceeec",
           "sign_text": "#c8102e",
           "sign_height": 2.6,
-          "_comment": "the white ribbed box over the main doors, H&M's red letters"
+          "glass": false,
+          "_comment": "the white ribbed box over the main doors, H&M's red letters (H&M is straight across the mall from these doors)"
         },
         {
           "spot": [
-            46.2660793,
-            -63.1451984
+            46.2660949,
+            -63.1452107
           ],
           "facing": 245,
           "width": 29.0,
@@ -1831,18 +1868,19 @@
           "height": 7.6,
           "top_colour": "#8a6d63",
           "top_height": 3.2,
-          "sign": "Dollarish",
-          "sign_colour": "#1c7a3e",
-          "sign_text": "#f6d22c",
-          "sign_height": 1.2
+          "sign": "Arlene",
+          "sign_colour": "#ffffff",
+          "sign_text": "#111111",
+          "sign_height": 1.2,
+          "_comment": "Ardene, by the west doors"
         },
         {
           "spot": [
-            46.2656529,
-            -63.1449235
+            46.2654116,
+            -63.1447329
           ],
           "facing": 245,
-          "width": 23.0,
+          "width": 14.0,
           "colour": "#d3c4a6",
           "height": 7.6,
           "top_colour": "#8a6d63",
@@ -1850,29 +1888,26 @@
           "sign": "Eh-B Games",
           "sign_colour": "#d3c4a6",
           "sign_text": "#c8102e",
-          "sign_height": 1.2,
-          "_comment": "EB Games, right of the main doors in the 2020 photo"
+          "sign_height": 1.1,
+          "_comment": "EB Games, just south of the main doors"
         },
         {
           "spot": [
-            46.2652823,
-            -63.1446487
+            46.26528,
+            -63.1446465
           ],
           "facing": 245,
-          "width": 53.0,
+          "width": 40.0,
           "colour": "#d3c4a6",
           "height": 7.6,
           "top_colour": "#8a6d63",
           "top_height": 3.2,
-          "sign": "Stoppers Beauty",
-          "sign_colour": "#d3c4a6",
-          "sign_text": "#2b2b2b",
-          "sign_height": 1.0
+          "_comment": "Sephora, Pandora and Bath & Body Works behind it"
         },
         {
           "spot": [
-            46.2641532,
-            -63.1457636
+            46.2641528,
+            -63.1457606
           ],
           "facing": 245,
           "width": 39.0,
@@ -1884,14 +1919,14 @@
           "sign_colour": "#d3c4a6",
           "sign_text": "#1f4fa0",
           "sign_height": 1.6,
-          "_comment": "the south wing's end, seen from University Avenue"
+          "_comment": "the south-west end, seen from University Avenue"
         }
       ],
       "entrances": [
         {
           "spot": [
-            46.265849,
-            -63.1450506
+            46.2654939,
+            -63.1447869
           ],
           "facing": 245,
           "shape": "tower",
@@ -1909,14 +1944,14 @@
             "reach": 0.6,
             "extra": 0.5
           },
-          "_comment": "the main doors: the old canopy on columns, the name across it where 'CHARLOTTETOWN MALL' was"
+          "_comment": "the main doors, opposite H&M (by EB Games): the old canopy on columns, the name across it where 'CHARLOTTETOWN MALL' was"
         },
         {
           "spot": [
-            46.2640902,
-            -63.1452256
+            46.2662545,
+            -63.1452312
           ],
-          "facing": 155,
+          "facing": 245,
           "shape": "tower",
           "width": 10.0,
           "depth": 2.4,
@@ -1930,14 +1965,14 @@
           "sign_text": "#ffffff",
           "sign_height": 1.5,
           "sign_y": 6.0,
-          "_comment": "the south wing's doors, in the slot in its south wall"
+          "_comment": "the west doors between Winners and Ardene"
         },
         {
           "spot": [
-            46.265984,
-            -63.1432939
+            46.2665242,
+            -63.1438077
           ],
-          "facing": 65,
+          "facing": 66,
           "shape": "tower",
           "width": 10.0,
           "depth": 2.4,
@@ -1951,33 +1986,54 @@
           "sign_text": "#ffffff",
           "sign_height": 1.5,
           "sign_y": 6.0,
-          "_comment": "the back doors off the east lot, by the Confederation Trail"
+          "_comment": "the east doors by Pur & Simple, south of the Cineplex"
         },
         {
           "spot": [
-            46.2667127,
-            -63.1451997
+            46.2649327,
+            -63.1446751
+          ],
+          "facing": 294,
+          "shape": "tower",
+          "width": 9.0,
+          "depth": 2.4,
+          "height": 8.4,
+          "doors": 3.2,
+          "cap": 4.0,
+          "cap_colour": "#1f4fa0",
+          "glass": "#5f7682",
+          "sign": "Loyalty Crossing",
+          "sign_colour": "#1f4fa0",
+          "sign_text": "#ffffff",
+          "sign_height": 1.4,
+          "sign_y": 5.8,
+          "_comment": "the south-west doors by Showcase"
+        },
+        {
+          "spot": [
+            46.2645811,
+            -63.1453043
           ],
           "facing": 336,
           "shape": "tower",
-          "width": 11.0,
+          "width": 9.0,
           "depth": 2.4,
-          "height": 8.8,
+          "height": 8.4,
           "doors": 3.2,
-          "cap": 4.4,
+          "cap": 4.0,
           "cap_colour": "#1f4fa0",
           "glass": "#5f7682",
           "sign": "Loyalty Crossing",
           "sign_colour": "#1f4fa0",
           "sign_text": "#ffffff",
-          "sign_height": 1.5,
-          "sign_y": 6.0,
-          "_comment": "the north doors: the royal blue box between Winners and Sport Chek (CBC, 2023)"
+          "sign_height": 1.4,
+          "sign_y": 5.8,
+          "_comment": "the doors on the south-west wing by Pikes Pharmacy"
         },
         {
           "spot": [
-            46.2668161,
-            -63.1448756
+            46.2667645,
+            -63.1450369
           ],
           "facing": 336,
           "shape": "tower",
@@ -1988,36 +2044,77 @@
           "cap": 4.2,
           "cap_colour": "#a59c8f",
           "glass": "#4f6470",
-          "accent": {
-            "colour": "#4b4e53",
-            "width": 1.2,
-            "side": "left"
-          },
           "sign": "Runners-Up",
           "sign_colour": "#111111",
           "sign_text": "#ffffff",
           "sign_height": 1.9,
           "sign_y": 7.3,
-          "_comment": "Winners' new entrance (CBC, 2023): a taupe tower, dark pilasters, the name on a black panel, glass below"
+          "accent": {
+            "colour": "#4b4e53",
+            "width": 1.2,
+            "side": "left"
+          },
+          "_comment": "Winners' store entrance (CBC 2023): a taupe tower, dark pilasters, the name on a black panel"
+        },
+        {
+          "spot": [
+            46.2660346,
+            -63.145171
+          ],
+          "facing": 245,
+          "shape": "tower",
+          "width": 7.0,
+          "depth": 2.4,
+          "height": 7.6,
+          "doors": 3.2,
+          "cap": 3.0,
+          "cap_colour": "#d3c4a6",
+          "glass": "#5f7682",
+          "_comment": "Ardene's own door"
+        },
+        {
+          "spot": [
+            46.2646992,
+            -63.1449298
+          ],
+          "facing": 336,
+          "shape": "tower",
+          "width": 7.0,
+          "depth": 2.4,
+          "height": 7.6,
+          "doors": 3.2,
+          "cap": 3.0,
+          "cap_colour": "#d3c4a6",
+          "glass": "#5f7682",
+          "_comment": "Moores' own door"
+        },
+        {
+          "spot": [
+            46.2643946,
+            -63.1456284
+          ],
+          "facing": 336,
+          "shape": "tower",
+          "width": 10.0,
+          "depth": 2.4,
+          "height": 8.6,
+          "doors": 3.2,
+          "cap": 3.6,
+          "cap_colour": "#d3c4a6",
+          "glass": "#5f7682",
+          "sign": "Dollarish",
+          "sign_colour": "#1c7a3e",
+          "sign_text": "#f6d22c",
+          "sign_height": 1.4,
+          "sign_y": 5.8,
+          "_comment": "Dollarama's own door, at the south-west end"
         }
       ],
       "wall_signs": [
         {
           "spot": [
-            46.2666497,
-            -63.1454071
-          ],
-          "facing": 336,
-          "sign": "Sport Cheque",
-          "sign_colour": "#111111",
-          "sign_text": "#ffffff",
-          "sign_height": 2.4,
-          "_comment": "Sport Chek's black panel"
-        },
-        {
-          "spot": [
-            46.2664518,
-            -63.1453812
+            46.2664521,
+            -63.1453811
           ],
           "facing": 245,
           "sign": "Runners-Up",
@@ -2025,6 +2122,30 @@
           "sign_text": "#ffffff",
           "sign_height": 2.6,
           "_comment": "Winners' big black panel on the brick, seen from the lot"
+        },
+        {
+          "spot": [
+            46.2661831,
+            -63.1434328
+          ],
+          "facing": 65,
+          "sign": "Sport Cheque",
+          "sign_colour": "#111111",
+          "sign_text": "#ffffff",
+          "sign_height": 2.4,
+          "_comment": "Sport Chek's black panel, toward the east lot"
+        },
+        {
+          "spot": [
+            46.2657857,
+            -63.1431713
+          ],
+          "facing": 65,
+          "sign": "The Bric-a-Brac",
+          "sign_colour": "#c8102e",
+          "sign_text": "#ffffff",
+          "sign_height": 2.4,
+          "_comment": "The Brick, toward the east lot"
         }
       ]
     },
@@ -4013,13 +4134,77 @@
       "wall_height": 5.0
     },
     "390506205": {
-      "name": "Strip on University Avenue (unnamed retail 1,049 m2)",
-      "_comment": "Best guess (no photo or article): One-storey strip, beige stucco, dark canopy band, 4-5 units. Strip near Boston Pizza. Joe's photo should correct it.",
+      "name": "Royalty Crossing Plaza, University Avenue (the old CFIA building)",
+      "_comment": "The mall's directory (October 2026): Benjamin Moore, Mezza, Firehouse Subs, Tommy Gun's and Bone & Biscuit, left to right; CBC (2023): APM bought the CFIA building on University Avenue to make way for five shops. Facing the mall's lot. Stand-ins: Benjamin More, Messa, Firehall Subs, Tommy Cuts, Bone & Biscotti. Joe's photo should correct it.",
       "style": "painted",
-      "colour": "#d6ccb8",
+      "colour": "#cfc6b6",
       "roof": "flat",
-      "wall_height": 5.0,
-      "shop": true
+      "wall_height": 5.4,
+      "shop": true,
+      "cornice": false,
+      "awning": "none",
+      "shopfront": "front",
+      "front_toward_spot": [
+        46.2654082,
+        -63.1465739
+      ],
+      "units": [
+        {
+          "from": 0.0,
+          "to": 0.24,
+          "colour": "#d6cdbd",
+          "height": 6.4,
+          "band": "#2e2a28",
+          "sign": "Benjamin More",
+          "sign_colour": "#1b3a6b",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.24,
+          "to": 0.4,
+          "colour": "#cfc6b6",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Messa",
+          "sign_colour": "#2b2b2b",
+          "sign_text": "#e8c47a",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.4,
+          "to": 0.62,
+          "colour": "#8a3a2e",
+          "height": 6.8,
+          "band": "#2e2a28",
+          "sign": "Firehall Subs",
+          "sign_colour": "#b3121b",
+          "sign_text": "#ffffff",
+          "sign_height": 1.2
+        },
+        {
+          "from": 0.62,
+          "to": 0.8,
+          "colour": "#cfc6b6",
+          "height": 6.0,
+          "band": "#2e2a28",
+          "sign": "Tommy Cuts",
+          "sign_colour": "#111111",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        },
+        {
+          "from": 0.8,
+          "to": 1.0,
+          "colour": "#d6cdbd",
+          "height": 6.2,
+          "band": "#2e2a28",
+          "sign": "Bone & Biscotti",
+          "sign_colour": "#2f6b4f",
+          "sign_text": "#ffffff",
+          "sign_height": 1.1
+        }
+      ]
     },
     "727941733": {
       "name": "Montana's -> Wyoming's",
@@ -4295,7 +4480,8 @@
           "height": 6.2,
           "band": "#2e2a28"
         }
-      ]
+      ],
+      "shopfront": "front"
     },
     "34954384": {
       "name": "Best Buy (the old Future Shop), SmartCentres, Buchanan Drive -> Best Bye",
