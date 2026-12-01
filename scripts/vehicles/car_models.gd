@@ -32,7 +32,8 @@ extends RefCounted
 ## and "side_stripe" [y0, y1, colour]; "exhaust" none. "winch": a winch
 ## on the front bumper (Car.line_action), on the big four-by-fours.
 ##
-## "real" is the real car each model is (Joe, 2026-12-01: the cars are the
+## "year" is the model year said with its name when you get in (the last
+## year of the real car's run). "real" is the real car each model is (Joe, 2026-12-01: the cars are the
 ## real cars): which one, year and trim, its horsepower and torque, kerb
 ## weight, drag coefficient and frontal area (m^2), tyre and its radius (m),
 ## and the published 0-100 km/h (s) and top speed ("traction_limited" when
@@ -58,6 +59,9 @@ extends RefCounted
 ##   gearbox     ratios (1st up), final drive, reverse, shift_time (s),
 ##               efficiency (share of the engine's torque reaching the wheels)
 ##   drivetrain  fwd, rwd or awd
+##   transfer    a four-by-four's transfer case (optional): "low" range ratio,
+##               and "part_time" (2H, 4H, 4L; else full-time 4A and 4L);
+##               see Car.drive_modes
 ##   tyres       grip (1.0 is a good tyre on dry pavement), rear_grip (rear
 ##               grip relative to the front), stiffness (N per radian of
 ##               slip, front pair), rear_stiffness (relative), spin_grip
@@ -74,6 +78,7 @@ const MODELS := {
 	"pony_gt": {
 		"brand": "Fjord",
 		"model": "Pony GT",
+		"year": 1985,
 		"kind": "Two-door coupe, rear-wheel drive",
 		"price": 38500,
 		"blurb": "A loud, light-footed pony car. Rear-wheel drive and plenty of power: it'll hang its tail out if you ask it to.",
@@ -114,6 +119,7 @@ const MODELS := {
 	"civique": {
 		"brand": "Hanaka",
 		"model": "Civique",
+		"year": 1995,
 		"kind": "Three-door hatchback, front-wheel drive",
 		"price": 24500,
 		"blurb": "The sensible one. Front-wheel drive, light steering, and it goes where you point it. Half the Island learned to drive in one.",
@@ -162,6 +168,7 @@ const MODELS := {
 	"halfton": {
 		"brand": "Fjord",
 		"model": "Halfton 150",
+		"year": 1991,
 		"kind": "Pickup truck, rear-wheel drive",
 		"price": 46000,
 		"blurb": "A full-size pickup with a big engine and a light back end. Soft, tall and heavy: it leans in the corners and the box can step out on a wet day.",
@@ -201,6 +208,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 300.0], [2400.0, 366.0], [3200.0, 360.0], [3800.0, 347.0], [4400.0, 300.0], [4800.0, 265.0]]},
 			"gearbox": {"ratios": [2.4, 1.47, 1.0, 0.67], "final": 3.772, "reverse": 2.0, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
+			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
+			"transfer": {"low": 2.69, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 115000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.33, "travel": 0.18, "anti_roll": 0.35},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -210,6 +219,7 @@ const MODELS := {
 	"jaunt": {
 		"brand": "Dodgy",
 		"model": "Jaunt",
+		"year": 2020,
 		"kind": "Mid-size crossover, all-wheel drive",
 		"blurb": "A seven-seat crossover with a V6 and a long roof. Not quick, not slow, everywhere. The town cops drive them too.",
 		"colours": ["#9a9ea3", "#1c1d20", "#6e1418", "#e8e8e6", "#2c3e57"],
@@ -254,6 +264,7 @@ const MODELS := {
 	"rammer": {
 		"brand": "Dodgy",
 		"model": "Rammer 1500",
+		"year": 2018,
 		"kind": "Crew cab pickup, four-wheel drive",
 		"blurb": "A crew cab pickup with a big V8 and a short box. Tall, heavy and quicker than it has any right to be.",
 		"colours": ["#1a1a1c", "#e8e8e6", "#7d1a1d", "#5a5d61", "#24364f"],
@@ -281,13 +292,15 @@ const MODELS := {
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 Hemi V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
+		"real": {"car": "2013-18 Ram 1500 crew cab 4x4, 5.7 V8, 8-speed ZF 8HP70, limited to 180", "hp": 395.0, "nm": 556.0, "kg": 2450.0, "cd": 0.36, "area": 3.3, "tyre": "P275/60R20", "tyre_radius": 0.419, "zero_100": 7.1, "top_kmh": 180.0},
 		"drive": {
 			# A 5.7 Hemi V8, eight speeds, four-wheel drive, two and a half tonnes.
 			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.728, "rolling": 14.4, "downforce": 0.0},
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 440.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 530.0], [5600.0, 503.0], [5800.0, 480.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.141, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (BorgWarner 44-44, 2.64 low): Car.drive_modes.
+			"transfer": {"low": 2.64, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.35, "damping": 0.35, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 17500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -298,6 +311,7 @@ const MODELS := {
 		# Our 1988-91 Honda Prelude: a low, wide coupe with pop-up lamps and a huge glasshouse.
 		"brand": "Hanaka",
 		"model": "Interlude",
+		"year": 1989,
 		"kind": "Two-door coupe, front-wheel drive",
 		"price": 24000,
 		"blurb": "A low, wide 80s coupe with pop-up lamps and a glasshouse like a fishbowl. A revvy four up front: it turns in like it's on rails.",
@@ -335,6 +349,7 @@ const MODELS := {
 		# Our Honda CR-V (the Comfortable Runabout Vehicle, eh?): the sensible compact crossover.
 		"brand": "Hanaka",
 		"model": "CR-Eh",
+		"year": 2022,
 		"kind": "Compact crossover, all-wheel drive",
 		"price": 35500,
 		"blurb": "The Civique's sensible big sibling: a Comfortable Runabout, eh? Tall, roomy and all-wheel drive, with a small turbo four. It will never surprise you.",
@@ -373,6 +388,7 @@ const MODELS := {
 		# Our 1984-88 Toyota Hilux: a small square 4x4 pickup that can't be killed.
 		"brand": "Toyola",
 		"model": "Haulux",
+		"year": 1988,
 		"kind": "Compact pickup, four-wheel drive",
 		"price": 22000,
 		"blurb": "A small, square 80s pickup with a solid front axle and a four that will outlive you. Slow on the highway, unstoppable everywhere else.",
@@ -400,7 +416,9 @@ const MODELS := {
 			"body": {"mass": 1420.0, "weight_front": 0.57, "cg_height": 0.72, "drag": 0.75, "rolling": 8.4, "downforce": 0.0},
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 5200.0, "torque": [[1000.0, 140.0], [2400.0, 180.0], [3600.0, 190.0], [4800.0, 172.0], [5200.0, 155.0]]},
 			"gearbox": {"ratios": [3.954, 2.141, 1.384, 1.0, 0.85], "final": 4.226, "reverse": 4.091, "shift_time": 0.3, "efficiency": 0.86},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (Toyota RF1A, 2.28 low): Car.drive_modes.
+			"transfer": {"low": 2.28, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.08, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.4, "damping": 0.32, "travel": 0.18, "anti_roll": 0.3},
 			"brakes": {"force": 11500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
@@ -411,6 +429,7 @@ const MODELS := {
 		# Our 2004-09 Toyota Prius: the hybrid wedge with the cut-off tail.
 		"brand": "Toyola",
 		"model": "Pious",
+		"year": 2009,
 		"kind": "Hybrid hatchback, front-wheel drive",
 		"price": 27000,
 		"blurb": "The hybrid with the chopped-off tail. Pulls away on electric shove, then runs out of puff by the highway. Nobody has ever been late in one.",
@@ -447,6 +466,7 @@ const MODELS := {
 		# Our Toyota Corolla, named as what follows from buying sensibly: the plain, reliable compact sedan.
 		"brand": "Toyola",
 		"model": "Corollary",
+		"year": 2013,
 		"kind": "Four-door sedan, front-wheel drive",
 		"price": 23000,
 		"blurb": "The logical conclusion of every sensible car purchase. Plain, quiet, on hubcaps, and it starts every morning for twenty years.",
@@ -483,6 +503,7 @@ const MODELS := {
 		# Our 1996-2007 Dodge Grand Caravan, built in Windsor: the minivan, named for a sailing ship because it handles like one.
 		"brand": "Dodgy",
 		"model": "Grand Caravel",
+		"year": 2007,
 		"kind": "Minivan, front-wheel drive",
 		"price": 28000,
 		"blurb": "Named for a sailing ship, and it handles like one. Sliding doors, seven seats, a V6 and a four-speed automatic; half the country grew up in the back of one.",
@@ -521,6 +542,7 @@ const MODELS := {
 		# Our Dodge Charger: a big rear-drive sedan with a supercharged V8 and the racetrack tail lamp.
 		"brand": "Dodgy",
 		"model": "Charlatan SRT",
+		"year": 2023,
 		"kind": "Four-door sport sedan, rear-wheel drive",
 		"price": 58000,
 		"blurb": "A full-size family sedan with a supercharged V8 crammed under the hood. Heavy, loud and furious in a straight line. Corners are a suggestion.",
@@ -559,6 +581,7 @@ const MODELS := {
 		# Our 1998-2011 Ford Crown Victoria: a long, square body-on-frame V8 sedan. Ex-cop cars and taxis.
 		"brand": "Fjord",
 		"model": "Crown Vista",
+		"year": 2011,
 		"kind": "Full-size sedan, rear-wheel drive",
 		"price": 36000,
 		"blurb": "Five and a half metres of sedan on a truck frame, with a V8 and a bench's worth of room. Floats over bumps, wallows in corners, and slides like a dream.",
@@ -599,6 +622,7 @@ const MODELS := {
 		# (tools/blender/halfton_body.py --bucko; wheels bucko_wheel.py).
 		"brand": "Fjord",
 		"model": "Bucko",
+		"year": 1991,
 		"kind": "Two-door off-roader, four-wheel drive",
 		"price": 48000,
 		"blurb": "A box on big tyres with a chrome grin. Slow to turn and tall in the wind, and it doesn't care what's under it.",
@@ -630,7 +654,9 @@ const MODELS := {
 			"body": {"mass": 2150.0, "weight_front": 0.55, "cg_height": 0.82, "drag": 1.019, "rolling": 12.7, "downforce": 0.0},
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 340.0], [2000.0, 410.0], [2800.0, 427.0], [3800.0, 393.0], [4400.0, 340.0], [4800.0, 300.0]]},
 			"gearbox": {"ratios": [2.71, 1.54, 1.0, 0.71], "final": 3.772, "reverse": 2.18, "shift_time": 0.2, "efficiency": 0.84},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
+			"transfer": {"low": 2.69, "part_time": true},
 			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 100000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.3, "travel": 0.2, "anti_roll": 0.28},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -641,6 +667,7 @@ const MODELS := {
 		# Our 1995-2005 Chevrolet Cavalier coupe: the cheap first car, aftermarket wing and all.
 		"brand": "Chevalet",
 		"model": "Cavalcade",
+		"year": 2002,
 		"kind": "Two-door coupe, front-wheel drive",
 		"price": 19000,
 		"blurb": "The first car of half the kids in the province: cheap, light and a little tinny, with a wing on the trunk that does nothing at all.",
@@ -677,6 +704,7 @@ const MODELS := {
 		# Our 1982-92 Chevrolet Camaro IROC-Z: an 80s wedge with T-tops and a glass hatch.
 		"brand": "Chevalet",
 		"model": "Camarillo IROQ",
+		"year": 1988,
 		"kind": "Two-door hatchback coupe, rear-wheel drive",
 		"price": 34000,
 		"blurb": "A long, low 80s wedge with T-tops, a glass hatch and a small-block V8. Heavier than the Pony GT and happier cruising, but it'll still light up the rears.",
@@ -716,6 +744,7 @@ const MODELS := {
 		# Our GMC Yukon / Chevrolet Tahoe: a huge three-row SUV with a big chrome grille.
 		"brand": "General Motives",
 		"model": "Yukoner",
+		"year": 2024,
 		"kind": "Full-size SUV, four-wheel drive",
 		"price": 68000,
 		"blurb": "The biggest thing in the driveway: three rows, a V8 and a grille you could see from space. Planted on the highway; in a hurry, it leans like a ship.",
@@ -743,6 +772,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 420.0], [2500.0, 500.0], [4100.0, 519.0], [5000.0, 485.0], [5600.0, 452.0], [6000.0, 410.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.161, "reverse": 4.87, "shift_time": 0.2, "efficiency": 0.85},
 			"drivetrain": "awd",
+			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
+			"transfer": {"low": 2.72},
 			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.34, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 18500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -753,6 +784,7 @@ const MODELS := {
 		# Our 1991-96 Buick Roadmaster Estate: a land-yacht wagon with fake wood down the sides.
 		"brand": "General Motives",
 		"model": "Roadmeister Estate",
+		"year": 1996,
 		"kind": "Full-size station wagon, rear-wheel drive",
 		"price": 29000,
 		"blurb": "Five and a half metres of wagon, fake wood down both sides and a sports car's V8 under the hood. The family's whole summer fits in the back.",
@@ -790,6 +822,7 @@ const MODELS := {
 		# Our 1989-94 Nissan 240SX (S13): a light rear-drive coupe with pop-up lamps. Easy to drift.
 		"brand": "Nissun",
 		"model": "Sylph 240",
+		"year": 1994,
 		"kind": "Two-door coupe, rear-wheel drive",
 		"price": 26000,
 		"blurb": "Light, balanced and rear-wheel drive, with pop-up lamps and a torquey four. Not fast, but it'll go sideways on command and stay there.",
@@ -828,6 +861,7 @@ const MODELS := {
 		# Our Nissan Rogue (2021 on): the everyday compact crossover.
 		"brand": "Nissun",
 		"model": "Rouge",
+		"year": 2024,
 		"kind": "Compact crossover, all-wheel drive",
 		"price": 33000,
 		"blurb": "The most ordinary car on the road, and proud of it: all-wheel drive, a smooth automatic, split headlamps and room for the dog.",
@@ -866,6 +900,7 @@ const MODELS := {
 		# Our 1984-87 Hyundai Pony: the tiny boxy hatch that sold by the hundred thousand in Canada.
 		"brand": "Hyunsung",
 		"model": "Filly",
+		"year": 1987,
 		"kind": "Five-door hatchback, rear-wheel drive",
 		"price": 9000,
 		"blurb": "A tiny, boxy 80s hatch that cost less than a good used truck. Light as a bicycle and about as powerful; it rusts if you look at it.",
@@ -906,6 +941,7 @@ const MODELS := {
 		# Our Hyundai Ioniq 5: the car of the future, styled like an 80s hatchback (ironic, really), with pixel lamps.
 		"brand": "Hyunsung",
 		"model": "Ironiq 5",
+		"year": 2022,
 		"kind": "Electric hatchback, all-wheel drive",
 		"price": 55000,
 		"blurb": "The future, drawn like a 1984 hatchback. Ironic, really. Two electric motors, pixel lamps, no noise, and quicker off the line than anything on the lot.",
@@ -941,6 +977,7 @@ const MODELS := {
 		# Our Kia Soul: a boxy, upright hatch.
 		"brand": "Kayo",
 		"model": "Sole",
+		"year": 2024,
 		"kind": "Boxy hatchback, front-wheel drive",
 		"price": 23000,
 		"blurb": "A toaster on wheels, in the best way: tall seats, square sides and more room inside than it looks. Front-wheel drive and nothing to prove.",
@@ -977,6 +1014,7 @@ const MODELS := {
 		# Our Kia Stinger GT: a long fastback sport sedan, the sleeper.
 		"brand": "Kayo",
 		"model": "Gadfly GT",
+		"year": 2023,
 		"kind": "Fastback sport sedan, all-wheel drive",
 		"price": 52000,
 		"blurb": "A long, low fastback from the brand nobody expects it from. Twin turbos, all-wheel drive with a rear bias, and a back end that will play if you ask.",
@@ -1014,6 +1052,7 @@ const MODELS := {
 		# Our 2004-07 Subaru WRX STI: rally blue, gold wheels, a hood scoop and a big wing.
 		"brand": "Suburoo",
 		"model": "Imprezzo WRZ",
+		"year": 2007,
 		"kind": "Four-door sedan, all-wheel drive",
 		"price": 42000,
 		"blurb": "A plain little sedan with a turbo flat-four, all-wheel drive and a wing you could serve dinner on. On a gravel road nothing on the Island can touch it.",
@@ -1051,6 +1090,7 @@ const MODELS := {
 		# Our Subaru Outback: the lifted all-wheel-drive wagon everyone on the Island actually drives.
 		"brand": "Suburoo",
 		"model": "Hinterland",
+		"year": 2024,
 		"kind": "Lifted station wagon, all-wheel drive",
 		"price": 38000,
 		"blurb": "A wagon on stilts with plastic armour round the bottom and all-wheel drive that never gives up. Every second driveway in the province has one.",
@@ -1090,6 +1130,7 @@ const MODELS := {
 		# no dealer stocks it (it isn't in StreetProps.PARKED_MODELS).
 		"brand": "General Motives",
 		"model": "Tahoma PPV",
+		"year": 2024,
 		"kind": "Full-size pursuit SUV, four-wheel drive",
 		"price": 0,
 		"blurb": "A pursuit-rated full-size SUV with a 6.2 V8, tuned brakes and a push bar. Bought in bulk, after the paperwork.",
@@ -1120,6 +1161,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5000.0, 580.0], [5600.0, 534.0], [6000.0, 500.0]], "governor_kmh": 210.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.33, "reverse": 4.87, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
+			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
+			"transfer": {"low": 2.72},
 			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.16, "anti_roll": 0.55},
 			"brakes": {"force": 21000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -1132,6 +1175,7 @@ const MODELS := {
 		# paint cannon on the roof is PaintTank's. Fleet only.
 		"brand": "Lenko",
 		"model": "Bearkat (decommissioned)",
+		"year": 2017,
 		"kind": "Armoured tactical vehicle, four-wheel drive",
 		"price": 0,
 		"blurb": "Seven tonnes of armour bought for a city ten times the size, with a paint cannon on top. Funded through the Island Safety Initiative.",
@@ -1157,7 +1201,7 @@ const MODELS := {
 			"camera": {"distance": 10.0, "look_height": 2.2},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
-		"real": {"car": "Lenco BearCat G2 on a Ford F-550, 6.7 Power Stroke diesel, 6-speed 6R140", "hp": 330.0, "nm": 1017.0, "kg": 7700.0, "cd": 0.7, "area": 6.0, "tyre": "37 in", "tyre_radius": 0.47, "zero_100": 25.0, "top_kmh": 130.0},
+		"real": {"car": "2017- Lenco BearCat on a Ford F-550, 6.7 Power Stroke diesel, 6-speed 6R140", "hp": 330.0, "nm": 1017.0, "kg": 7700.0, "cd": 0.7, "area": 6.0, "tyre": "37 in", "tyre_radius": 0.47, "zero_100": 25.0, "top_kmh": 130.0},
 		"drive": {
 			# Slow on the straights (design.md section 7, level 4): a diesel,
 			# seven tonnes, and the drag of a garden shed.
@@ -1257,6 +1301,19 @@ static func dollars(amount: int) -> String:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return ("-$" if amount < 0 else "$") + s + out
+
+
+## The name with the model year in front ("1991 Fjord Bucko"): the year of
+## the real car it's modelled on ("real"), the last of its run. Said when
+## you get in. Models without a "year" (the work trucks) go without.
+static func year_name(id: String, livery := "") -> String:
+	var m := get_model(id)
+	var name := "%s %s" % [m["brand"], m["model"]]
+	if m.has("year"):
+		name = "%d %s" % [int(m["year"]), name]
+	if livery != "" and LIVERIES.has(livery):
+		name = "%s %s" % [LIVERIES[livery]["fleet"], name]
+	return name
 
 
 static func full_name(id: String, livery := "") -> String:

@@ -72,9 +72,31 @@ func _static_check(id: String, m: Dictionary) -> void:
 		peak_nm = maxf(peak_nm, t)
 		peak_kw = maxf(peak_kw, t * r / 9549.3)
 		r += 25.0
+	notes += _year_off(m)
 	notes += _off("peak torque (N m)", id, peak_nm, float(real["nm"]), TORQUE_OFF)
 	notes += _off("peak power (hp)", id, peak_kw / 0.7457, float(real["hp"]), TORQUE_OFF)
 	print("CARSPEC %s: %s, %d hp, %d N m, %d kg%s" % [id, real["car"], roundi(peak_kw / 0.7457), roundi(peak_nm), roundi(float(body["mass"])), notes])
+
+
+## The "year" said when you get in falls in the real car's run, the years
+## its "car" starts with ("1988-91", "2021-", "1985").
+func _year_off(m: Dictionary) -> String:
+	if not m.has("year"):
+		_bad += 1
+		return "  OFF no \"year\""
+	var run := str(m["real"]["car"]).get_slice(" ", 0)
+	var from := run.get_slice("-", 0).to_int()
+	var to := from
+	if run.contains("-"):
+		var end := run.get_slice("-", 1)
+		to = 9999 if end == "" else (end.to_int() + (from / 100) * 100 if end.length() == 2 else end.to_int())
+		if to < from:
+			to += 100
+	var year := int(m["year"])
+	if from < 1900 or year < from or year > to:
+		_bad += 1
+		return "  OFF year %d, real run %s" % [year, run]
+	return ""
 
 
 func _torque(curve: Array, at: float) -> float:

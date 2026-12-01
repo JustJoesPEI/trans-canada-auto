@@ -144,6 +144,13 @@ which checks the numbers against the real car and drives each one for its
 0-100 and top speed against the published ones (CI runs it without
 `--drive`).
 
+The four-by-fours have their real transfer cases (`"transfer"`,
+`Car.drive_modes`): the old trucks and the Ram run 2H, 4H and 4L, picked
+on the vehicle wheel. After changing four-wheel drive or the soft ground
+(`GroundMap`, `Car._soft_ground`), `tools/mud_test.gd` drives each car and
+mode through a field, a bog and sand (`--car=halfton,halfton@4L`), and
+`-- --only=tow` straps a car out of a field.
+
 ## Traffic and car sounds
 
 After changing traffic, `tools/traffic_watch.gd` runs a minute of

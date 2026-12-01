@@ -3,7 +3,9 @@ extends SceneTree
 ## prints how they cope, for tuning the ground and checking nothing gets
 ## stuck for good:
 ##
-##   godot --headless --path . --script res://tools/mud_test.gd -- [--car=civique,rammer] [--ground=field]
+##   godot --headless --path . --script res://tools/mud_test.gd -- [--car=civique,rammer,halfton@4L] [--ground=field]
+##
+## A four-by-four goes in 2H (or 4A) unless named with its mode (Car.drive_modes).
 ##
 ## For each vehicle and ground:
 ##   floored   full throttle for 25 s from a standstill: how far, the
@@ -75,8 +77,10 @@ func _pad(kind: int, x: float, z0 := 100.0, length := 3000.0) -> Vector3:
 
 func _spawn(id: String, ground: String) -> Car:
 	var car := Car.new()
-	car.model_id = id
+	car.model_id = id.get_slice("@", 0)
 	root.add_child(car)
+	if id.contains("@"):
+		car.set_drive_mode(id.get_slice("@", 1)) # "halfton@4H": in four-wheel drive
 	car.global_transform = Transform3D(Basis.IDENTITY, _pads[ground])
 	car.driver = _driver
 	for i in 90:

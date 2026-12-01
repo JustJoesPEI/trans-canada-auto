@@ -616,6 +616,8 @@ func _ready() -> void:
 		_fx_key.append("%d/%d" % [get_instance_id(), i])
 	wheels_down = _n
 	_add_distant()
+	if not drive_modes().is_empty():
+		set_drive_mode(drive_modes()[0])
 
 	if _has_engine and not silent:
 		add_child(CarAudio.new())
@@ -639,6 +641,63 @@ func _ready() -> void:
 		var w2 := float(shape["width"])
 		var h := float(shape["height"]) * 0.7
 		inertia = Vector3(h * h + l * l, w2 * w2 + l * l, w2 * w2 + h * h) * mass / 12.0
+
+
+## Four-wheel drive, for a model with a transfer case ("transfer" in its
+## drive: "low", the low range's ratio, and "part_time"). A part-time
+## four-by-four (the old trucks) runs as rear-wheel drive in 2H, the front
+## axle locked in as well in 4H (half the push at each end), and in 4L
+## through the low range too: the same engine at the wheels times "low",
+## for crawling through what 4H can't. One with full-time four-wheel drive
+## runs on its "drivetrain" in 4A and has 4L. 4L goes in and out stopped
+## (below LOW_SHIFT_KMH), as on the real ones; 2H and 4H on the move.
+const LOW_SHIFT_KMH := 8.0
+var drive_mode := ""
+var _feather := 1.0 ## 4L's eased foot (0-1)
+
+
+## The modes this vehicle has, the one it starts in first ([] for none).
+func drive_modes() -> Array[String]:
+	var t: Dictionary = spec.get("transfer", {})
+	if t.is_empty() or shape.has("axles"):
+		return []
+	return ["2H", "4H", "4L"] if bool(t.get("part_time", false)) else ["4A", "4L"]
+
+
+## The mode the next press goes to: round the list, past 4L while moving.
+func next_drive_mode() -> String:
+	var modes := drive_modes()
+	if modes.is_empty():
+		return ""
+	var i := modes.find(drive_mode)
+	var moving := absf(speed) * 3.6 >= LOW_SHIFT_KMH
+	for k in modes.size():
+		var m: String = modes[(i + 1 + k) % modes.size()]
+		if moving and (m == "4L" or drive_mode == "4L"):
+			continue
+		return m
+	return drive_mode
+
+
+func set_drive_mode(mode: String) -> void:
+	if not drive_modes().has(mode):
+		return
+	var t: Dictionary = spec["transfer"]
+	if not t.has("_final"):
+		t["_final"] = float(spec["gearbox"]["final"])
+	drive_mode = mode
+	# The share of the push at the front axle.
+	var front := 0.5
+	if mode == "2H":
+		front = 0.0
+	elif mode == "4A":
+		front = 0.4 if str(spec["drivetrain"]) == "awd" else (1.0 if str(spec["drivetrain"]) == "fwd" else 0.0)
+	for i in _n:
+		_drive_share[i] = 0.0 if _is_leg[i] else (front if _is_front[i] else 1.0 - front) * 0.5
+	spec["gearbox"]["final"] = float(t["_final"]) * (float(t["low"]) if mode == "4L" else 1.0)
+	_full_top_speed = -1.0
+	# The native physics read the drive and gearing when bound: bind afresh.
+	_native = null
 
 
 ## The axles from the model, or front and rear from its two axle positions.
@@ -2000,6 +2059,18 @@ func _read_controls(delta: float) -> void:
 		_throttle = accel
 	elif brake_in > 0.05:
 		_throttle = -brake_in
+	if drive_mode == "4L" and _throttle != 0.0:
+		# Low range: the driver feathers it, easing off while the wheels
+		# spin and back on while they bite, so a floored pedal crawls out
+		# instead of digging in (in 4L the push is far more than the grip).
+		var spin := 0.0
+		for i in _n:
+			if _drive_share[i] > 0.0:
+				spin = maxf(spin, _wheel_spin[i])
+		_feather = clampf(_feather + (-0.6 if spin > 0.3 else 0.15) * delta, 0.05, 1.0)
+		_throttle *= _feather
+	else:
+		_feather = 1.0
 	if driver == null and ai_controls == null:
 		if towed_by != null:
 			# A trailer brakes with its tractor (air brakes and spring brakes).
