@@ -119,6 +119,42 @@ The colours everything is chosen from (sRGB). Paint, signs, UI, art.
   (`StreetProps._lidar_trees`) already stand where the real ones do,
   farm edges included.
 
+## Buildings
+
+The town is built from the real footprints (OSM, the lidar), so the
+shapes are already Charlottetown's. A procedurally generated town looks
+generic in a few ways, and these rules are against them
+(`BuildingGenerator`, `building_wall.gdshader`):
+
+- **Every wall has a job.** The front, to the street, gets the building's
+  whole rhythm: shopfronts, the door, every window. A side gets what a
+  real side has: a house one or two windows (and the side door that's
+  actually used); a brick or painted block every other bay; a shop
+  block's side is a blank party wall. A back is plain, with a few
+  windows. Shop glass is only ever on the street (`_bay_plan`,
+  `_wall_role`). One window pattern wallpapered round all four sides is
+  the clearest sign of a generated town.
+- **No blank gables.** Every house's gable end has its window (the attic,
+  the top of the stairs), cased in its trim (`_gable_window`). A blank
+  triangle over the street reads as a drawing of a house.
+- **A working building shows its work.** A warehouse or plant has its
+  overhead doors and a steel door with a light over it on the side it
+  faces the street (`_shop_doors`), not blank cladding all round.
+- **Real colours, the house set.** Clapboard and paint come from the
+  palette's house colours by neighbourhood (`map_config.json`
+  "neighbourhoods"), beige vinyl included; brick is Island brick,
+  red-brown and plum, never orange.
+- **Close-up detail costs nothing far off.** Window holes, trim, the
+  gable windows and the split walls are near-only; past 200 m the windows
+  have faded into the wall's colour, so the distant town doesn't carry
+  them (`docs/world_art.md`).
+
+Still to do, weakest first: the big boxes (a grey slab with a stripe:
+they're where the signs and the honest lines belong), the plain blocks
+seen from far off (one flat colour, every roof the same height), and the
+backs of buildings (a back door, a meter, a vent, a heat pump: the
+Island's honest line is on the side of the house).
+
 ## The interface
 
 The interface is made of real Island things, played straight, the way
