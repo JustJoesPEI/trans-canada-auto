@@ -10,7 +10,7 @@
   ],
   "jumps": [
     {"id": "jump_queen_parkade", "name": "The Queen Parkade roof", "kind": "parkade", "parkade": "28326012", "par": 34},
-    {"id": "jump_spud_field", "name": "Into the potato field", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 140, "side": "left", "offset_m": 9, "turn": 25, "par": 10},
+    {"id": "jump_spud_field", "name": "Into the potato field", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 140, "side": "left", "offset_m": 15, "turn": 25, "par": 10},
     {"id": "jump_mall_lot", "name": "The mall parking lot", "street": "University Avenue", "from": "Belvedere Avenue", "toward": "Nassau Street", "distance_m": 110, "side": "right", "offset_m": 34, "par": 14}
   ],
   "street_runs": [
