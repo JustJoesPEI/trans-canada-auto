@@ -35,6 +35,15 @@ extends SceneTree
 ## from movement where movement is smooth); the crawl it finds is the same
 ## at speed, only faster.
 ##
+## A shot whose name has "+seat" in it (main+seat:...) is from the driver's
+## seat: a car is parked on the spot, facing the shot's yaw, and the camera
+## sits at the driver's eyes as the game's driver's-seat view puts them
+## (CameraRig.cockpit_eye, cockpit_fov), with a driver in, head hidden. The
+## shot's pitch and lift are ignored (the view looks along the car). A
+## seat.json in --dir, read for each shot, changes it for trying things:
+## {"model": "civique", "fov": 62, "eye": [0, 0.76, 0], "look": [yaw, pitch]
+## (degrees, the head turned), "steer": 0.3}.
+##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
 ## scenes or map_config.json need a fresh start, which shot.sh does by itself.
@@ -129,6 +138,8 @@ func _shot(spec: String) -> String:
 	_cam.global_position = _world.terrain.at(pos, lift)
 	_cam.rotation = Vector3(deg_to_rad(v[3]), deg_to_rad(v[2]), 0.0)
 	_cam.make_current()
+	_cam.fov = 70.0
+	_cam.near = 0.05
 	_clear_cast()
 	# Stream the town in round the camera without drawing it.
 	RenderingServer.render_loop_enabled = false
@@ -136,6 +147,8 @@ func _shot(spec: String) -> String:
 	var settled := Time.get_ticks_msec() - t
 	if nm.contains("+cast"):
 		await _cast()
+	if nm.contains("+seat"):
+		await _seat(deg_to_rad(v[2]))
 	if _no_hud:
 		_hide_canvas(root)
 	RenderingServer.render_loop_enabled = true
@@ -229,6 +242,113 @@ func _write(file: String, text: String) -> void:
 
 
 var _cast_nodes: Array = []
+
+
+## The rear-view mirror showing what's behind: a small second view from the
+## mirror, looking back, on its glass (CarBuilder._interior's mirror).
+func _mirror_view(car: Car) -> void:
+	var cab: Dictionary = car.shape["cabin"]
+	var roof: float = cab["roof"]
+	var zb: float = cab["zb"]
+	var belt: float = cab["belt"]
+	var za: float = cab["za"]
+	var my := roof - 0.125
+	var mz := lerpf(za, zb, clampf((my - belt) / (roof - belt), 0.0, 1.0)) + 0.06
+	var vp := SubViewport.new()
+	vp.size = Vector2i(360, 88)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	_cast_nodes.append(vp)
+	var mc := Camera3D.new()
+	mc.fov = 18.0
+	mc.near = 0.3
+	mc.far = 300.0
+	vp.add_child(mc)
+	var body := car.seat.get_parent() as Node3D
+	var mpos := car.global_transform * Vector3(0, my, mz + 0.03)
+	# Looking back along the car, a touch down, as a mirror set for the driver.
+	mc.global_transform = Transform3D(car.global_basis * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-3.0)), mpos)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.176, 0.042)
+	q.mesh = qm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = vp.get_texture()
+	mat.uv1_scale = Vector3(-1, 1, 1) # a mirror: left and right swapped
+	mat.uv1_offset = Vector3(1, 0, 0)
+	q.material_override = mat
+	body.add_child(q)
+	q.position = Vector3(0, my, mz + 0.0155)
+	for i in 3:
+		await process_frame
+
+
+## A car on the spot and the camera in its driver's seat (see "+seat" above).
+func _seat(yaw: float) -> void:
+	var cfg := {}
+	var sp := _dir.path_join("seat.json")
+	if FileAccess.file_exists(sp):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(sp))
+		if parsed is Dictionary:
+			cfg = parsed
+	var rig := _main.get_node_or_null("CameraRig")
+	var id := str(cfg.get("model", "civique"))
+	var m := CarModels.get_model(id)
+	# Interior knobs being tried (CarBuilder.trial); the model's look built afresh.
+	CarBuilder.trial = cfg.get("trial", {})
+	for k: String in Car._mesh_cache.keys():
+		if k.begins_with(id + "|"):
+			Car._mesh_cache.erase(k)
+	var car := Car.new()
+	car.model_id = id
+	car.paint = Color.html(str(cfg.get("paint", m["colours"][0])))
+	root.add_child(car)
+	car.freeze = true
+	var p := _cam.global_position
+	car.global_position = _world.terrain.at(Vector2(p.x, p.z), 0.05)
+	car.rotation = Vector3(0.0, yaw, 0.0)
+	car.set_physics_process(false)
+	var steer := float(cfg.get("steer", 0.0))
+	car.steer_angle = steer * deg_to_rad(car.max_steer_degrees)
+	var driver := HumanoidModel.new()
+	if cfg.get("grip_hands", false):
+		# Hands closed round the rim (the people kit's gripping hands).
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var ap := HumanoidModel.random_appearance(rng)
+		ap["carry"] = "stroller"
+		driver.set_appearance(ap)
+	car.seat.add_child(driver)
+	driver.position = Vector3(0.0, -driver.height / 1.75 * 0.93, 0.0)
+	driver.seated = true
+	driver.seated_steer = steer
+	driver.hide_head = true
+	car._animate(0.0)
+	_cast_nodes.append(car)
+	await process_frame
+	var to_model := driver.global_transform.affine_inverse() * car.global_transform
+	var grips: Array = []
+	for g: Vector3 in car.steering_grips():
+		grips.append(to_model * g)
+	driver.seated_grips = grips
+	var feet: Array = []
+	for f: Vector3 in car.pedal_points():
+		feet.append(to_model * f)
+	driver.seated_feet = feet
+	var ce: Array = cfg.get("eye", [])
+	var eye_off: Vector3 = Vector3(ce[0], ce[1], ce[2]) if ce.size() == 3 else (rig.cockpit_eye if rig != null else Vector3(0, 0.76, 0))
+	var body := car.seat.get_parent() as Node3D
+	var eye := car.global_transform * (body.transform * (car.seat.position + eye_off))
+	var lk: Array = cfg.get("look", [0, 0])
+	var b := car.global_basis * Basis(Vector3.UP, deg_to_rad(float(lk[0]))) * Basis(Vector3.RIGHT, deg_to_rad(float(lk[1])))
+	_cam.global_transform = Transform3D(b.orthonormalized(), eye)
+	_cam.fov = float(cfg.get("fov", rig.cockpit_fov if rig != null else 62.0))
+	_cam.near = float(cfg.get("near", 0.1)) # the game camera's (camera_rig.tscn)
+	if cfg.get("mirror", false):
+		await _mirror_view(car)
+	for i in 3:
+		await process_frame
 
 
 func _clear_cast() -> void:

@@ -365,6 +365,9 @@ func _build() -> void:
 ## Blender's parts in CarBuilder's surfaces.
 const HANDMADE_PARTS := {"paint": "paint", "glass": "glass", "satin": "rough", "lens": "gloss", "chrome": "metal", "rubber": "rough"}
 static var _handmade_files := {}
+## Cockpit mock-ups only (tools/shot_server.gd "+seat"): knobs tried on the
+## driver's view before they become shape fields. Empty in the game.
+static var trial := {}
 static var _handmade_lock := Mutex.new()
 
 
@@ -427,6 +430,43 @@ func _handmade() -> void:
 	if not parked:
 		for name: String in f["near"]:
 			_copy_kit(_detail[name], f["near"][name])
+		if trial.has("trim"):
+			# The shell seen from inside (the Blender file's dark inner faces)
+			# in a trim colour instead.
+			var tc := Color.html(str(trial["trim"]))
+			var rk: MeshKit = _detail["rough"]
+			for i in rk.colors.size():
+				var c0: Color = rk.colors[i]
+				if absf(c0.r - 0.16) < 0.005 and absf(c0.b - 0.17) < 0.005:
+					rk.colors[i] = tc
+		if trial.get("slim_pillars", false):
+			# The windscreen's rubber surround seen from inside left out: the
+			# glass runs to the pillar's own trim (a slimmer A-pillar, as the
+			# real car's; the proper fix is in the Blender file).
+			var cab: Dictionary = shape["cabin"]
+			var black := {}
+			var mk: MeshKit = _main["rough"]
+			for t in mk.verts.size() / 3:
+				var c1: Color = mk.colors[t * 3]
+				var ctr := (mk.verts[t * 3] + mk.verts[t * 3 + 1] + mk.verts[t * 3 + 2]) / 3.0
+				if c1.r < 0.05 and ctr.y > 0.85 and ctr.z < float(cab["zb"]) + 0.08:
+					black[Vector3i((ctr * 1000.0).round())] = true
+			var rk2: MeshKit = _detail["rough"]
+			var nv := PackedVector3Array()
+			var nn := PackedVector3Array()
+			var nc := PackedColorArray()
+			for t in rk2.verts.size() / 3:
+				var ctr2 := (rk2.verts[t * 3] + rk2.verts[t * 3 + 1] + rk2.verts[t * 3 + 2]) / 3.0
+				if black.has(Vector3i((ctr2 * 1000.0).round())):
+					continue
+				for q in 3:
+					nv.append(rk2.verts[t * 3 + q])
+					nn.append(rk2.normals[t * 3 + q])
+					nc.append(rk2.colors[t * 3 + q])
+			rk2.verts = nv
+			rk2.normals = nn
+			rk2.colors = nc
+			rk2.uvs.resize(nv.size())
 	var pl: Array = f["plate"]
 	if pl.size() == 2:
 		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, 0.3, 0.15)
@@ -1714,21 +1754,36 @@ func _interior() -> void:
 		satin.color = _lower_col.darkened(0.2)
 		_bbox(satin, gb + Vector3(0, 0.035, 0.004), Vector3(0.03, 0.008, 0.004), 0.003)
 		# Gauges: dark faces, chrome rings, white ticks and an orange needle.
+		var gk := float(trial.get("gauge_scale", 1.0))
+		var nd: Array = trial.get("needles", [])
 		gloss.color = Color(0.02, 0.02, 0.025)
-		_panel(gloss, Vector3(sx, dash_y - 0.06, zdash + 0.004), 0.3, 0.11, Vector3.BACK)
+		_panel(gloss, Vector3(sx, dash_y - 0.06, zdash + 0.004), 0.3 * gk, 0.11 * gk, Vector3.BACK)
 		for gx: float in [-0.075, 0.075]:
-			var gc := Vector3(sx + gx, dash_y - 0.06, zdash + 0.007)
+			var gc := Vector3(sx + gx * gk, dash_y - 0.06, zdash + 0.007)
 			metal.color = CHROME
-			_ring(metal, gc, 0.041, 0.047, Vector3.BACK, 20)
+			_ring(metal, gc, 0.041 * gk, 0.047 * gk, Vector3.BACK, 20)
 			gloss.color = Color(0.05, 0.05, 0.06)
-			_disc(gloss, gc + Vector3(0, 0, 0.001), 0.041, Vector3.BACK, 20)
+			_disc(gloss, gc + Vector3(0, 0, 0.001), 0.041 * gk, Vector3.BACK, 20)
 			gloss.color = Color(0.9, 0.9, 0.86)
-			for t in 9:
-				var tb := Basis(Vector3.BACK, deg_to_rad(-120.0 + 30.0 * float(t)))
-				gloss.quad(gc + tb * Vector3(-0.0015, 0.03, 0.002), gc + tb * Vector3(0.0015, 0.03, 0.002), gc + tb * Vector3(0.0015, 0.038, 0.002), gc + tb * Vector3(-0.0015, 0.038, 0.002), Vector3.BACK)
+			var ticks := 9 if nd.is_empty() else 25
+			for t in ticks:
+				var tb := Basis(Vector3.BACK, deg_to_rad(-120.0 + 240.0 * float(t) / float(ticks - 1)))
+				var major := nd.is_empty() or t % 3 == 0
+				var r0 := (0.03 if major else 0.034) * gk
+				var tw := (0.0015 if major else 0.0008) * gk
+				gloss.quad(gc + tb * Vector3(-tw, r0, 0.002), gc + tb * Vector3(tw, r0, 0.002), gc + tb * Vector3(tw, 0.038 * gk, 0.002), gc + tb * Vector3(-tw, 0.038 * gk, 0.002), Vector3.BACK)
+			if gx > 0.0 and not nd.is_empty():
+				# The tach's red line, the last stretch of the arc.
+				gloss.color = Color(0.85, 0.1, 0.08)
+				for t in 4:
+					var rb := Basis(Vector3.BACK, deg_to_rad(-84.0 - 12.0 * float(t)))
+					gloss.quad(gc + rb * Vector3(-0.003 * gk, 0.033 * gk, 0.0022), gc + rb * Vector3(0.003 * gk, 0.033 * gk, 0.0022), gc + rb * Vector3(0.003 * gk, 0.038 * gk, 0.0022), gc + rb * Vector3(-0.003 * gk, 0.038 * gk, 0.0022), Vector3.BACK)
 			gloss.color = Color(0.98, 0.42, 0.08)
-			var nb := Basis(Vector3.BACK, 0.7 if gx < 0.0 else -0.4)
-			gloss.quad(gc + nb * Vector3(-0.002, 0, 0.003), gc + nb * Vector3(0.002, 0, 0.003), gc + nb * Vector3(0.002, 0.034, 0.003), gc + nb * Vector3(-0.002, 0.034, 0.003), Vector3.BACK)
+			var na := (0.7 if gx < 0.0 else -0.4) if nd.is_empty() else deg_to_rad(120.0 - 240.0 * float(nd[0 if gx < 0.0 else 1]))
+			var nb := Basis(Vector3.BACK, na)
+			gloss.quad(gc + nb * Vector3(-0.002 * gk, 0, 0.003), gc + nb * Vector3(0.002 * gk, 0, 0.003), gc + nb * Vector3(0.0008 * gk, 0.036 * gk, 0.003), gc + nb * Vector3(-0.0008 * gk, 0.036 * gk, 0.003), Vector3.BACK)
+			gloss.color = Color(0.1, 0.1, 0.11)
+			_disc(gloss, gc + Vector3(0, 0, 0.0035), 0.006 * gk, Vector3.BACK, 10)
 		# Centre stack: a piano-black panel with the radio's display and
 		# knobs, the climate knobs under it and a red hazard button.
 		gloss.color = GLOSS_BLACK
