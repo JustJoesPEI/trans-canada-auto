@@ -11,7 +11,8 @@ extends SceneTree
 ## finishes, keeps a best and a ghost), the practice loop for two laps (it
 ## goes straight on into the next lap, the GPS showing the course past
 ## each checkpoint), and off the Queen Parkade's roof
-## jump (it counts). "ACTIVITIES" lines; exits 1 on any failure.
+## jump (it counts, and the car comes down on top of whatever it lands on,
+## not through a roof). "ACTIVITIES" lines; exits 1 on any failure.
 ##
 ## --only=places  just the places, no driving.
 ## Your own records and ghosts are put back afterwards.
@@ -251,6 +252,18 @@ func _run() -> void:
 				break
 		var jr := Activities.record(str(jump["id"]))
 		_check(not jr.is_empty(), "off %s: %s" % [jump["name"], jr])
+		if jump.get("node") == null:
+			# Off the parkade the car comes down on the street or a roof
+			# next door, never through a roof into the building under it.
+			for i in 150:
+				await physics_frame
+			var at := car.global_position
+			var hit := car.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.DOWN * 3.0, Layers.GROUND))
+			var top := float((hit["position"] as Vector3).y) if not hit.is_empty() else at.y
+			var on := str((hit["collider"] as Node).name) if not hit.is_empty() else "nothing"
+			print("ACTIVITIES   landed at (%.0f, %.1f, %.0f) on %s" % [at.x, at.y, at.z, on])
+			_check(at.y > top - 2.0, "off %s: not under a roof (car at %.1f m, ground over it at %.1f m)" % [jump["name"], at.y, top])
 		d.throttle = 0.0
 		d.brake = 1.0
 		for i in 30:

@@ -194,6 +194,7 @@ func build_chunk(buildings: Array[StreetData.Building], parent: Node3D, low_deta
 	var tile_order: Array[String] = []
 	var bodies: Array[StaticBody3D] = []
 	var ground_bodies: Array[StaticBody3D] = []
+	var roof_ground := PackedVector3Array() # every roof here, for wheels and feet
 	var signs_out: Array[Label3D] = []
 	var posters_out: Array[MeshInstance3D] = []
 	var count := 0
@@ -266,6 +267,8 @@ func build_chunk(buildings: Array[StreetData.Building], parent: Node3D, low_deta
 				var brand := _brand_of_building(b)
 				body.set_meta("name", str(brand.get("name", b.tags["name"])))
 			bodies.append(body)
+			for v: Vector3 in part.get("roof_ground", PackedVector3Array()):
+				roof_ground.append(v + Vector3(0.0, lift, 0.0))
 			if part.has("ground"):
 				# Decks and ramps: what wheels and feet stand on.
 				var floors := StaticBody3D.new()
@@ -288,6 +291,20 @@ func build_chunk(buildings: Array[StreetData.Building], parent: Node3D, low_deta
 					var lay: Dictionary = part["parkade"]
 					body.set_meta("inside", {"c": lay["c"], "u": lay["u"], "v": lay["v"], "hu": float(lay["hu"]) + 0.5,
 						"hv": float(lay["hv"]) + 0.5, "y0": lift - 1.0, "y1": lift + (int(lay["levels"]) - 1) * Parkade.STOREY + 0.5})
+	if not roof_ground.is_empty():
+		# The roofs are ground (wheels and feet stand on them), one body for
+		# the chunk's lot.
+		var roofs := StaticBody3D.new()
+		roofs.name = "Roofs"
+		roofs.collision_layer = Layers.GROUND
+		roofs.collision_mask = 0
+		var rs := ConcavePolygonShape3D.new()
+		rs.backface_collision = true
+		rs.set_faces(roof_ground)
+		var rcs := CollisionShape3D.new()
+		rcs.shape = rs
+		roofs.add_child(rcs)
+		ground_bodies.append(roofs)
 	if count == 0:
 		return 0
 	var meshes := {} # tile name -> MeshInstance3D
@@ -685,6 +702,11 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	var occluder := _occluder(ring, area, wall_h) if occluders and garage.is_empty() and not detail else []
 
 	roof.color = _vertex_color(spec["roof_color"], 1.0)
+	# The roof's own triangles (not the awnings and porches already in the
+	# kit, nor what the front adds after) are collision too: a car off the
+	# parkade's jump lands on the roof instead of dropping into the building
+	# and being boxed in by its walls.
+	var roof_from := roof.verts.size()
 	if spec["gable"] and style == Style.CHURCH and (float((spec["obb"] as Dictionary)["half_v"]) > 9.0 \
 			or area / maxf(float((spec["obb"] as Dictionary)["area"]), 0.01) < 0.85):
 		# A big or irregular church: flat roofs over the whole footprint and
@@ -724,6 +746,12 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 			_roof_units(walls, ring, spec["obb"], area, wall_h + 0.02, b.id)
 		if mansard:
 			_mansard_roof(walls, roof, ring, spec)
+	var roof_faces := PackedVector3Array() if lod else roof.verts.slice(roof_from)
+	if not garage.is_empty() or landmark.has("barrel") or landmark.get("showroom", false):
+		# A building you drive into: ground rays from a car inside would find
+		# the roof over it, so here the roof is only something to bump into.
+		collision.append_array(roof_faces)
+		roof_faces = PackedVector3Array()
 
 	var signs: Array = []
 	if not landmark.is_empty():
@@ -788,7 +816,7 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	var posters: Array = []
 	if not front.is_empty() and not lod and landmark.has("posters"):
 		posters = _window_posters(landmark["posters"], front[0], front[1], b.id)
-	var out_part := {"walls": walls, "roof": roof, "collision": collision, "floor_y": floor_y, "signs": signs, "posters": posters, "occluder": occluder}
+	var out_part := {"walls": walls, "roof": roof, "collision": collision, "roof_ground": roof_faces, "floor_y": floor_y, "signs": signs, "posters": posters, "occluder": occluder}
 	if not garage.is_empty():
 		var gf := UndergroundGarage.build(garage, walls)
 		collision.append_array(gf["collision"])
