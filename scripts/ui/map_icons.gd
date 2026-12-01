@@ -4,12 +4,13 @@ extends RefCounted
 ## kind's colour with a paper rim and a paper glyph (ink on the light ones,
 ## butter and gold), drawn from a few shapes (no textures), plus the
 ## waypoint pin and your arrow, which the minimap and the HUD's screen marker
-## share. `k` scales everything (1 at 1600 x 900).
+## share. `k` scales everything (1 at 1600 x 900). `ci` is a CanvasItem
+## or a ShapeBatch (the minimap's, all its icons in one draw call).
 
 const DARK := Color(HudStyle.INK, 0.75)
 
 
-static func draw(ci: CanvasItem, kind: String, at: Vector2, k: float, font: Font) -> void:
+static func draw(ci: Object, kind: String, at: Vector2, k: float, font: Font) -> void:
 	var c := WorldMap.kind_colour(kind)
 	var r := 8.0 * k
 	ci.draw_circle(at, r + 2.4 * k, Color(HudStyle.INK, 0.35))
@@ -126,7 +127,7 @@ static func draw(ci: CanvasItem, kind: String, at: Vector2, k: float, font: Font
 
 
 ## The waypoint: a pin whose point is at `at`.
-static func pin(ci: CanvasItem, at: Vector2, k: float) -> void:
+static func pin(ci: Object, at: Vector2, k: float) -> void:
 	var head := at + Vector2(0, -15) * k
 	var body := PackedVector2Array([at])
 	for i in 13:
@@ -140,7 +141,7 @@ static func pin(ci: CanvasItem, at: Vector2, k: float) -> void:
 
 
 ## You: an arrow at `at`, pointing `angle` (0 up).
-static func arrow(ci: CanvasItem, at: Vector2, angle: float, k: float) -> void:
+static func arrow(ci: Object, at: Vector2, angle: float, k: float) -> void:
 	var shape := [Vector2(0, -9), Vector2(7, 7), Vector2(0, 3), Vector2(-7, 7)]
 	var pts := PackedVector2Array()
 	for q: Vector2 in shape:
@@ -158,7 +159,7 @@ static func _pts(at: Vector2, s: float, list: Array) -> PackedVector2Array:
 	return out
 
 
-static func _star(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void:
+static func _star(ci: Object, at: Vector2, r: float, c: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 10:
 		var a := -PI * 0.5 + PI * i / 5.0

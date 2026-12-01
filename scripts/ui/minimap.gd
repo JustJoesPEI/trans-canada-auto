@@ -27,7 +27,9 @@ extends Control
 ## once, into cached 2D drawing split into TILE squares, so the renderer skips the ones off screen; each
 ## frame only their transform changes (where you are, which way the camera
 ## looks, the zoom), and a round clip cuts them to the disc. Only the icons,
-## the arrow and the rim are drawn again each frame (a few dozen shapes).
+## the arrow and the rim are drawn again each frame: a few dozen shapes,
+## gathered into one mesh (ShapeBatch), one draw call (and one more for the
+## "N"), not one each.
 ## The water mask is built on a worker thread from the terrain's heights
 ## (ground below Terrain.WATER_Y), so loading doesn't stall.
 ##
@@ -82,6 +84,8 @@ var _map: Node2D ## turned and scaled about the middle
 var _shift: Node2D ## moves the world so the player is at the middle
 var _search: Node2D
 var _icons: Control
+## The icons, your arrow and the rim, gathered into one mesh a frame.
+var _batch: ShapeBatch
 var _caption: Label
 var _font: Font
 var _water_task := -1
@@ -89,6 +93,8 @@ var _water_image: Image
 var _water_rect := Rect2()
 var _t := 0.0
 var _route: Node2D
+## The street tiles: [{node, box}], box their streets' extent in metres.
+var _tiles: Array[Dictionary] = []
 ## The water mask once it's made (WorldMap draws it too), and where it lies.
 var water_texture: ImageTexture
 var water_rect := Rect2()
@@ -130,6 +136,7 @@ func _ready() -> void:
 	_icons = Control.new()
 	_icons.name = "Icons"
 	_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_batch = ShapeBatch.new(_icons)
 	_icons.draw.connect(_draw_icons)
 	add_child(_icons)
 	_caption = Label.new()
@@ -249,6 +256,7 @@ func _process(delta: float) -> void:
 	_map.rotation = -PI * 0.5 - fwd.angle()
 	_map.scale = Vector2.ONE * (r / range_m)
 	_shift.position = -Vector2(p.x, p.z)
+	_cull_tiles(Vector2(p.x, p.z))
 	var wanted := get_tree().root.get_node_or_null("Wanted")
 	alarm = wanted != null and int(wanted.get("level")) > 0
 	_icons.queue_redraw()
@@ -262,6 +270,19 @@ func _process(delta: float) -> void:
 			_route_t = 0.2
 			_route_range = range_m
 			_route.queue_redraw()
+
+
+## Only the street tiles that reach the disc are drawn. The disc's clip
+## culls to the screen, not to the disc: 40 of the 218 tiles were drawn
+## every frame downtown, a draw call each, for the 4 to 9 that show.
+func _cull_tiles(here: Vector2) -> void:
+	var reach := range_m * 1.05
+	var view := Rect2(here - Vector2(reach, reach), Vector2(reach, reach) * 2.0)
+	for t: Dictionary in _tiles:
+		var on := view.intersects(t["box"])
+		var node: Node2D = t["node"]
+		if node.visible != on:
+			node.visible = on
 
 
 # --- the map, drawn once ----------------------------------------------------------------------
@@ -283,6 +304,10 @@ func _build_map() -> void:
 		var mesh := street_mesh(tiles[key])
 		node.draw.connect(func() -> void: node.draw_mesh(mesh, null))
 		_shift.add_child(node)
+		var box := Rect2()
+		for e: RoadNetwork.RoadEdge in tiles[key]:
+			box = e.bounds if box.size == Vector2.ZERO else box.merge(e.bounds)
+		_tiles.append({"node": node, "box": box.grow(MIN_WIDTH)})
 	_shift.add_child(_route)
 	_shift.add_child(_search)
 	var terrain: Terrain = world.get("terrain")
@@ -405,6 +430,7 @@ func _draw_route() -> void:
 
 
 func _draw_icons() -> void:
+	_batch.begin()
 	var r := size.x * 0.5
 	var mid := Vector2(r, r)
 	var k := size.x / DIAMETER
@@ -435,11 +461,11 @@ func _draw_icons() -> void:
 			var dir := off.normalized()
 			var tip := mid + dir * (r - 3.0 * k)
 			var side := dir.orthogonal()
-			_icons.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 12.0 * k + side * 7.0 * k, tip - dir * 12.0 * k - side * 7.0 * k]), HudStyle.WAYPOINT)
-			_icons.draw_circle(tip - dir * 16.0 * k, 5.5 * k, HudStyle.WAYPOINT_EDGE)
-			_icons.draw_circle(tip - dir * 16.0 * k, 3.5 * k, HudStyle.WAYPOINT)
+			_batch.draw_colored_polygon(PackedVector2Array([tip, tip - dir * 12.0 * k + side * 7.0 * k, tip - dir * 12.0 * k - side * 7.0 * k]), HudStyle.WAYPOINT)
+			_batch.draw_circle(tip - dir * 16.0 * k, 5.5 * k, HudStyle.WAYPOINT_EDGE)
+			_batch.draw_circle(tip - dir * 16.0 * k, 3.5 * k, HudStyle.WAYPOINT)
 		else:
-			MapIcons.pin(_icons, at, k * 0.9)
+			MapIcons.pin(_batch, at, k * 0.9)
 	# You: an arrow the way you face (up is the camera's way).
 	if player != null:
 		var face := -player.global_basis.z
@@ -447,19 +473,20 @@ func _draw_icons() -> void:
 		if car is Node3D:
 			face = -(car as Node3D).global_basis.z
 		var a := (to_map(player.global_position + face) - to_map(player.global_position)).angle() + PI * 0.5
-		MapIcons.arrow(_icons, mid, a, k)
+		MapIcons.arrow(_batch, mid, a, k)
 	# North on the rim.
 	var north := (to_map(player.global_position + Vector3(0, 0, -100)) - mid).normalized() if player != null else Vector2.UP
 	var n_at := mid + north * (r - 1.0 * k)
-	_icons.draw_circle(n_at, 9.0 * k, HudStyle.INK)
+	_batch.draw_circle(n_at, 9.0 * k, HudStyle.INK)
 	var fs := int(15 * k)
 	var nw := _font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	_icons.draw_string(_font, n_at + Vector2(-nw.x * 0.5, nw.y * 0.32), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
+	_batch.draw_string(_font, n_at + Vector2(-nw.x * 0.5, nw.y * 0.32), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
 	# The rim: white, red (pulsing) while wanted.
 	var rim := RIM
 	if alarm:
 		rim = HudStyle.CLAY.lerp(HudStyle.WARN, 0.5 + 0.5 * sin(_t * 6.0))
-	_icons.draw_arc(mid, r - 1.5 * k, 0.0, TAU, 72, rim, 3.0 * k, true)
+	_batch.draw_arc(mid, r - 1.5 * k, 0.0, TAU, 72, rim, 3.0 * k, true)
+	_batch.flush()
 
 
 func _icon(kind: String, at: Vector2, k: float, on_rim: bool) -> void:
@@ -472,8 +499,8 @@ func _icon(kind: String, at: Vector2, k: float, on_rim: bool) -> void:
 				# Round the bottom from just right of the top to just left of it.
 				var a := -PI * 0.5 + 0.6 + (TAU - 1.2) * s / 12.0
 				drop.append(at + Vector2(cos(a), sin(a)) * 5.5 * k + Vector2(0, 1.5 * k))
-			_icons.draw_circle(at + Vector2(0, 1.5 * k), 7.5 * k, dark)
-			_icons.draw_colored_polygon(drop, WASH)
+			_batch.draw_circle(at + Vector2(0, 1.5 * k), 7.5 * k, dark)
+			_batch.draw_colored_polygon(drop, WASH)
 		"police_station":
 			# A shield.
 			var w := 12.0 * k
@@ -481,24 +508,24 @@ func _icon(kind: String, at: Vector2, k: float, on_rim: bool) -> void:
 			var o := at - Vector2(w, h) * 0.5
 			var shield := PackedVector2Array([o + Vector2(w * 0.5, 0), o + Vector2(w, h * 0.12), o + Vector2(w, h * 0.5),
 				o + Vector2(w * 0.5, h), o + Vector2(0, h * 0.5), o + Vector2(0, h * 0.12)])
-			_icons.draw_circle(at, 9.5 * k, dark)
-			_icons.draw_colored_polygon(shield, POLICE_BLUE)
-			_icons.draw_circle(at + Vector2(0, -0.5 * k), 2.0 * k, Color.WHITE)
+			_batch.draw_circle(at, 9.5 * k, dark)
+			_batch.draw_colored_polygon(shield, POLICE_BLUE)
+			_batch.draw_circle(at + Vector2(0, -0.5 * k), 2.0 * k, Color.WHITE)
 		"police":
 			# A unit: flashing red and blue.
 			var c := RED if fmod(_t, 0.5) < 0.25 else POLICE_BLUE
-			_icons.draw_circle(at, 6.0 * k, dark)
-			_icons.draw_circle(at, 4.5 * k, c)
+			_batch.draw_circle(at, 6.0 * k, dark)
+			_batch.draw_circle(at, 4.5 * k, c)
 		"mission":
 			# The map's steering wheel, a little bigger than a dot.
-			MapIcons.draw(_icons, kind, at, k * 1.1, _font)
+			MapIcons.draw(_batch, kind, at, k * 1.1, _font)
 		"speed_trap", "jump", "street_run", "race":
-			MapIcons.draw(_icons, kind, at, k * 0.9, _font)
+			MapIcons.draw(_batch, kind, at, k * 0.9, _font)
 		"fip":
-			_icons.draw_rect(Rect2(at - Vector2(6, 6) * k, Vector2(12, 12) * k), dark)
-			_icons.draw_rect(Rect2(at - Vector2(4.5, 4.5) * k, Vector2(9, 9) * k), FIP)
+			_batch.draw_rect(Rect2(at - Vector2(6, 6) * k, Vector2(12, 12) * k), dark)
+			_batch.draw_rect(Rect2(at - Vector2(4.5, 4.5) * k, Vector2(9, 9) * k), FIP)
 		_:
-			_icons.draw_circle(at, 5.0 * k, dark)
-			_icons.draw_circle(at, 3.5 * k, Color.WHITE)
+			_batch.draw_circle(at, 5.0 * k, dark)
+			_batch.draw_circle(at, 3.5 * k, Color.WHITE)
 	if on_rim:
-		_icons.draw_arc(at, 10.5 * k, 0.0, TAU, 16, Color(1, 1, 1, 0.5), 1.0 * k)
+		_batch.draw_arc(at, 10.5 * k, 0.0, TAU, 16, Color(1, 1, 1, 0.5), 1.0 * k)
