@@ -147,6 +147,8 @@ static func parts_for(look: Dictionary, outfit: Dictionary, armour := 0) -> Pack
 	# Carrying something, the hands are closed round it.
 	var hands: String = {"coffee": "hands_grip_r", "phone": "hands_grip_r", "bag": "hands_grip_l", "hockey": "hands_grip_l",
 		"stroller": "hands_grip"}.get(carry, "hands")
+	if look.get("wheel", false):
+		hands = "hands_grip" # both hands on a steering wheel (HumanoidModel.set_wheel_hands)
 	var out := PackedStringArray(["head", hands])
 	var top: String = outfit["top"]["kind"]
 	out.append("top_" + (top if top in TOPS else TOPS[0]))

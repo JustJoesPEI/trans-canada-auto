@@ -826,8 +826,12 @@ const MODELS := {
 				[-1.2, 0.78, 0.28, 0.82], [-0.6, 0.78, 0.28, 0.86], [0.8, 0.78, 0.28, 0.87], [1.4, 0.78, 0.29, 0.87],
 				[1.8, 0.775, 0.3, 0.86], [1.95, 0.76, 0.32, 0.82], [2.015, 0.74, 0.35, 0.74],
 			],
-			"cabin": {"belt": 0.86, "roof": 1.36, "wb": 0.74, "wr": 0.64, "za": -0.62, "zb": 0.06, "zc": 1.6, "zd": 1.92, "doors": 4, "c_pillar": 0.26},
-			"seat": [-0.34, 0.5, 0.0], "lights_y": 0.6, "tail_y": 0.7, "wheel_style": "hubcap", "caliper": "#3a3a3c",
+			# The windscreen stood up (its top 26 cm further forward: a boxy
+			# 80s hatch's, not a sports car's rake) and the seat 15 cm back:
+			# the driver's face was 18 cm from the glass, with no roof or
+			# pillar in the driver's-seat view (2026-12-01).
+			"cabin": {"belt": 0.86, "roof": 1.36, "wb": 0.74, "wr": 0.64, "za": -0.62, "zb": -0.2, "zc": 1.6, "zd": 1.92, "doors": 4, "c_pillar": 0.26},
+			"seat": [-0.34, 0.5, 0.15], "lights_y": 0.6, "tail_y": 0.7, "wheel_style": "hubcap", "caliper": "#3a3a3c",
 			"chrome_trim": true, "bumper": "black", "lamps": "square", "tails": "bar", "handles": "chrome",
 			"exhaust": "single", "antenna": "fender", "drive": "rwd", "plate": "PNY 085",
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},

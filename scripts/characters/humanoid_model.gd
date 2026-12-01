@@ -193,6 +193,17 @@ func ground_sit_drop() -> float:
 	return -LEG * _k + 0.1
 
 
+## Both hands closed, on a steering wheel (the player at the wheel, seen
+## from the driver's seat): the kit's gripping hands instead of relaxed
+## ones. The mesh is rebuilt once each way (the kit keeps both).
+func set_wheel_hands(on: bool) -> void:
+	if bool(face_extras.get("wheel", false)) == on:
+		return
+	face_extras["wheel"] = on
+	if mesh_instance != null:
+		_put_mesh()
+
+
 ## Pick colours before the model is added to the tree.
 func set_appearance(appearance: Dictionary) -> void:
 	skin = appearance.get("skin", skin)
@@ -729,12 +740,22 @@ func _reach_arm(side: int, grip: Vector3, hub: Vector3) -> void:
 	var out := -1.0 if side == 0 else 1.0
 	# The palm rests on the driver's side of the rim, just outside it.
 	var target := grip + (grip - hub).normalized() * 0.012 + Vector3(0, 0, 0.022)
+	var inward := 0.9
+	var closed := bool(face_extras.get("wheel", false))
+	if closed:
+		# Closed hands (the player's, seen from the seat): the fist round the
+		# rim, so the wrist is outside it and behind, the hand along the
+		# forearm and only a little in, the knuckles on the rim and the
+		# back of the hand toward the driver; aimed at the hub, the fist
+		# hung inside the rim with its fingertips pointing back at you.
+		target = grip + (grip - hub).normalized() * 0.03 + Vector3(0, 0, 0.05)
+		inward = 0.3
 	var ik := _two_bone(shoulder, target, l1, l2 + palm, Vector3(out * 0.6, -1.0, 0.3))
 	var elbow: Vector3 = ik[0]
 	var reach: Vector3 = ik[1]
 	var g_up := _aim(_rest[up + 1], elbow - shoulder)
 	var g_low := _aim(_rest[up + 2], reach - elbow)
-	var fingers := ((reach - elbow).normalized() + (hub - grip).normalized() * 0.9).normalized()
+	var fingers := ((reach - elbow).normalized() + (hub - grip).normalized() * inward).normalized()
 	var g_hand := _aim(_rest[up + 2], fingers)
 	skeleton.set_bone_pose_rotation(up, (chest.basis.inverse() * g_up).get_rotation_quaternion())
 	skeleton.set_bone_pose_rotation(up + 1, (g_up.inverse() * g_low).get_rotation_quaternion())

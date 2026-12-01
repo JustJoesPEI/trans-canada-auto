@@ -386,6 +386,13 @@ func _process(delta: float) -> void:
 		hud.set_crosshair(0.0)
 		hud.set_scope(0.0)
 		hud.set_windscreen(car.get_node_or_null("PaintCoverage") as PaintCoverage, camera_rig.cockpit, camera_rig.camera)
+		if not player.passenger:
+			# In the driver's seat the wheel and your hands can be left out
+			# (Settings, SeatSettings.wheel_shown); from outside they're there.
+			var shown := not camera_rig.cockpit or SeatSettings.wheel_shown
+			player.model.visible = shown
+			if car.steering_wheel != null:
+				car.steering_wheel.visible = shown
 		_vehicle_hud(car, delta)
 	else:
 		hud.set_speed(-1.0)

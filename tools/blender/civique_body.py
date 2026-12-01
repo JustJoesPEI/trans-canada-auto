@@ -28,11 +28,12 @@ import sys
 sys.path.insert(0, os.environ.get('BPY_PATH', '/tmp/bpyenv/lib'))
 import bpy  # bmesh is only importable once bpy is
 import bmesh
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/civique_body.json'
 PARKED = '--parked' in sys.argv
 LAMPS = [] # tail lamps for LampGlow: kind, centre, width, height, normal
+MIRRORS = [] # the door mirrors' glass: centre, half width, half height (vectors)
 
 FRONT, REAR = -1.95, 2.12
 FA, RA, R = -1.2, 1.37, 0.29
@@ -52,6 +53,7 @@ SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
 D_PILLAR = (1.57, 1.12, None) # between the first try and Joe's line; the edge curves (see BULGE), as on his photo
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
+INSIDE_TRIM = [0.46, 0.47, 0.49, 1.0] # the pillars and roof from inside: a '90s Hanaka grey
 BLACK = (0.035, 0.035, 0.04, 1.0)
 RED = (0.78, 0.07, 0.05, 1.0)
 AMBER = (0.98, 0.55, 0.12, 1.0)
@@ -594,7 +596,12 @@ for s in (-1.0, 1.0):
 	c, n = on_side(z0 + 0.03, yb_ + 0.05, 0.0, s)
 	block(c + n * 0.02 + Vector((0, 0, 0.01)), (0.05, 0.07, 0.07), BLACK, 'satin', facing(n), 0.012)
 	block(c + Vector((s * 0.1, 0.03, 0.0)), (0.17, 0.11, 0.065), BLACK, 'satin', (0, -s * 0.12, -s * 0.06), 0.02)
-	block(c + Vector((s * 0.11, 0.03, 0.034)), (0.145, 0.088, 0.004), (0.55, 0.58, 0.62, 1.0), 'lens', (0, -s * 0.12, -s * 0.06), 0.0)
+	gc, gsize, grot = c + Vector((s * 0.11, 0.03, 0.034)), (0.145, 0.088, 0.004), (0, -s * 0.12, -s * 0.06)
+	block(gc, gsize, (0.55, 0.58, 0.62, 1.0), 'lens', grot, 0.0)
+	# The glass's face toward the driver, for the game's working mirrors
+	# (CarMirrors): its centre and half its width and height as vectors.
+	gm = Euler(grot, 'XYZ').to_matrix()
+	MIRRORS.append([list(gc + gm @ Vector((0, 0, gsize[2] * 0.5))), list(gm @ Vector((gsize[0] * 0.5, 0, 0))), list(gm @ Vector((0, gsize[1] * 0.5, 0)))])
 	c, n = on_side(FRONT + 0.26, 0.52, 0.0, s)
 	block(c + n * 0.004, (0.07, 0.03, 0.012), AMBER, 'lens', facing(n), 0.004)
 # The grille: a slot between the lamps; the bumper's intake under it, its
@@ -819,9 +826,14 @@ for f in bm.faces:
 	out["parts"].append(PARTS[p])
 	out["colors"] += [f[cls[k]] for k in range(4)]
 	# The pillars and the roof seen from inside: the same faces turned in,
-	# in dark trim (near only; the shell has no inside otherwise).
+	# in the interior's grey trim (near only; the shell has no inside
+	# otherwise). Not the windscreen's rubber surround: from the driver's
+	# seat it made the A pillar a slab twice the real car's (Joe: "it's
+	# kind of blocking some of the view"); the glass runs to the pillar's
+	# trim instead. Outside it stays, as the dark surround the glass sits in.
 	fc = f.calc_center_median()
-	if not PARKED and PARTS[p] != 'glass' and fc.y > 0.8 and ZA - 0.05 < fc.z < ZD + 0.05:
+	surround = PARTS[p] == 'satin' and f[cls[0]] < 0.05 and fc.z < ZB + 0.02
+	if not PARKED and PARTS[p] != 'glass' and not surround and fc.y > 0.8 and ZA - 0.05 < fc.z < ZD + 0.05:
 		inner = []
 		for v in reversed(f.verts):
 			inner.append(len(out["verts"]) // 3)
@@ -832,7 +844,7 @@ for f in bm.faces:
 		out["indices"] += inner
 		out["near"].append(1)
 		out["parts"].append('satin')
-		out["colors"] += [0.16, 0.16, 0.17, 1.0]
+		out["colors"] += INSIDE_TRIM
 bm.free()
 for o, part, col in parts:
 	# Small trim (handles, seams, the badge, the wiper, slats, the exhaust)
@@ -887,6 +899,8 @@ for i in range(0, len(out["verts"]), 3):
 out["plate"] = [PLATE[0], zmap(PLATE[1])]
 for l in LAMPS:
 	l[1][2] = zmap(l[1][2])
+for m in MIRRORS:
+	m[0][2] = zmap(m[0][2])
 # The whole car 5% bigger (Joe, beside the Bucko and the Halfton: "the
 # Civic maybe too small"), about its own origin on the ground: same shape.
 SCALE = 1.05
@@ -896,6 +910,7 @@ for l in LAMPS:
 	l[1] = [v * SCALE for v in l[1]]
 	l[2] *= SCALE
 	l[3] *= SCALE
+out["mirrors"] = [[[round(v * SCALE, 4) for v in vec] for vec in m] for m in MIRRORS]
 # Rounded to a tenth of a millimetre (and normals and colours to four
 # places): a third the size, the same car.
 for key, places in (("verts", 4), ("normals", 3), ("colors", 3)):

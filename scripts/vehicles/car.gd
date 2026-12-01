@@ -953,6 +953,64 @@ func steering_grips() -> Array[Vector3]:
 	return [xf * CarBuilder.steering_grip(0, _steer_radius), xf * CarBuilder.steering_grip(1, _steer_radius), xf.origin]
 
 
+## The speedometer reads what the HUD's does (main.gd's SPEEDO_SCALE).
+const SPEEDO_SCALE := 0.8
+var _needles: Array = [] ## [MeshInstance3D, "speed" or "rpm", top, value shown]
+
+
+## The dash's needles, for the car you're looking out of (CameraRig, in the
+## driver's seat): the speedometer and the rev counter, moving as a real
+## needle does, quick but not jumpy, and sweeping up from nothing as you
+## take the seat. Only for a car with dials (CarBuilder.gauges); made the
+## first time they're looked at, two small parts on the body.
+func show_gauges(delta: float) -> void:
+	if _builder == null or _builder.gauges.is_empty() or TrafficDensity.server:
+		return
+	if _needles.is_empty():
+		for g: Array in _builder.gauges:
+			var mi := MeshInstance3D.new()
+			mi.mesh = CarBuilder.needle_mesh(float(g[1]))
+			mi.position = g[0]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ModelLod.near_only(mi)
+			_body.add_child(mi)
+			_needles.append([mi, str(g[2]), float(g[3]), 0.0])
+	for n: Array in _needles:
+		var want := 0.0
+		if str(n[1]) == "speed":
+			want = absf(speed) * 3.6 * SPEEDO_SCALE
+		elif not stalled and _has_engine:
+			want = rpm
+		var shown := float(n[3])
+		shown = lerpf(shown, want, 1.0 - exp(-delta * 9.0))
+		n[3] = shown
+		(n[0] as MeshInstance3D).basis = Basis(Vector3.BACK, CarBuilder._gauge_angle(shown / float(n[2])))
+
+
+## Where the driver's eyes are at rest, in the vehicle's own space: in the
+## seated driver's head (its pivot is about 0.64 m over the hips and 5 cm
+## behind them, the eyes 7 cm above that and 9 cm in front: DriverHead.NECK),
+## and clear of the roof by a head's worth, so the header isn't in the eye
+## line. A shape can say exactly ("eye"). The player's seat setting moves
+## it from here (SeatSettings).
+const EYE_RISE := 0.72
+const EYE_BACK := -0.035
+const EYE_UNDER_ROOF := 0.2
+const EYE_MIN_RISE := 0.7
+func eye_point() -> Vector3:
+	var sp: Array = shape["seat"]
+	if shape.has("eye"):
+		var e: Array = shape["eye"]
+		return Vector3(float(e[0]), float(e[1]), float(e[2]))
+	var y := float(sp[1]) + EYE_RISE
+	var cab: Dictionary = shape.get("cabin", {})
+	if cab.has("roof"):
+		# (Never lower than EYE_MIN_RISE: below it the eyes are in the
+		# driver's own neck, which is drawn; a low car's roof is just close.)
+		y = clampf(float(cab["roof"]) - EYE_UNDER_ROOF, float(sp[1]) + EYE_MIN_RISE, y)
+	return Vector3(float(sp[0]), y, float(sp[2]) + EYE_BACK)
+
+
 ## Where the driver's feet rest (left on the floor, right on the pedal), in
 ## the vehicle's own space.
 func pedal_points() -> Array[Vector3]:

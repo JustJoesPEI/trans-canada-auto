@@ -127,6 +127,8 @@ func sit(person: Node3D, person_model: HumanoidModel, person_marker: PaintMarker
 	model.seated = true
 	model.seated_side = side
 	model.seated_grips = []
+	if model.has_method("set_wheel_hands"):
+		model.set_wheel_hands(false) # a passenger's hands are their own
 	pose(model, self, 0.0, aim_at)
 	if from != Vector3.INF:
 		model.climb_in(from, door_point(_car if _car != null else get_parent() as Node3D))

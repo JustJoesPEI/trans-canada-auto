@@ -116,10 +116,15 @@ var drive_turn := 0.0
 var _corner := 0.0
 
 @export_group("Driver's seat")
-@export var cockpit_fov := 62.0
+## The view's width is the player's (SeatSettings.fov); this much more at
+## highway speed.
 @export var cockpit_fov_boost := 4.0
-@export var cockpit_eye := Vector3(0.0, 0.76, 0.0) ## the eyes, from the car's seat point (the hips)
 @export var cockpit_look_back := 0.8 ## seconds after looking round before the view eases back ahead
+## The head: leaning, the steadied horizon, looking into turns, the seat.
+var head := DriverHead.new()
+## The working mirrors of the car you're in (CarMirrors), while in the seat.
+var _mirrors: CarMirrors = null
+var _seat_car: Car = null
 
 ## A knock felt through the car (a crash, a hard landing), 0..1, dying away.
 var _jolt := 0.0
@@ -132,7 +137,6 @@ var _kick := Vector2.ZERO ## radians the view is kicked up (x) and sideways (y),
 var cockpit := false
 var _look := Vector2.ZERO ## turn and tilt of the head in the driver's seat (radians)
 var _look_idle := 0.0
-var _cockpit_rot := Quaternion.IDENTITY
 
 var _on_foot := {}
 
@@ -229,6 +233,7 @@ func set_vehicle_mode(on: bool) -> void:
 		auto_follow_yaw = true
 	else:
 		cockpit = false
+		_drop_mirrors()
 		_look = Vector2.ZERO
 		if not _on_foot.is_empty():
 			fov = _on_foot["fov"]
@@ -261,9 +266,14 @@ func set_cockpit(on: bool) -> void:
 	_look = Vector2.ZERO
 	camera.h_offset = 0.0
 	camera.v_offset = 0.0
+	_drop_mirrors()
 	if on:
-		_cockpit_rot = (target as Node3D).global_basis.get_rotation_quaternion()
-		camera.fov = cockpit_fov
+		head.reset(target as Car)
+		SeatSettings.ensure_loaded()
+		camera.fov = SeatSettings.fov
+		var g := get_tree().root.get_node_or_null("Graphics")
+		_mirrors = CarMirrors.make(target as Car, int(g.get("level")) if g != null else 2)
+		_seat_car = target as Car
 	else:
 		# Pick the chase view up behind the car, without swinging in from wherever it was.
 		yaw = follow_yaw if auto_follow_yaw else target.global_rotation.y
@@ -278,6 +288,17 @@ func set_cockpit(on: bool) -> void:
 		_pitch = _pitch_for(_distance)
 		camera.fov = fov
 		_place_camera()
+
+
+## Out of the driver's seat view: its mirrors go, and the wheel is back
+## if the player had it hidden (SeatSettings.wheel_shown, main.gd).
+func _drop_mirrors() -> void:
+	if _mirrors != null and is_instance_valid(_mirrors):
+		_mirrors.queue_free()
+	_mirrors = null
+	if _seat_car != null and is_instance_valid(_seat_car) and _seat_car.steering_wheel != null:
+		_seat_car.steering_wheel.visible = true
+	_seat_car = null
 
 
 ## Shake the view for a knock: 0.1 a curb, 1 a big crash. Stronger knocks
@@ -662,13 +683,21 @@ func _process_cockpit(stick: Vector2, delta: float) -> void:
 			_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-4.0 * delta))
 	var xf := car.get_global_transform_interpolated()
 	var body := seat.get_parent() as Node3D
-	var eye := xf * (body.transform * (seat.position + cockpit_eye))
-	_cockpit_rot = _cockpit_rot.slerp(xf.basis.get_rotation_quaternion(), 1.0 - exp(-30.0 * delta))
-	var b := Basis(_cockpit_rot) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, _look.y)
-	camera.global_transform = Transform3D(b, eye)
+	SeatSettings.ensure_loaded()
+	var rest := Vector3(0.0, SeatSettings.height, -SeatSettings.forward)
+	if car is Car:
+		rest += (car as Car).eye_point()
+	else:
+		rest += seat.position + Vector3(0.0, 0.72, 0.08)
+	if car is Car:
+		camera.global_transform = head.place(car as Car, xf, body.transform * rest, _look, delta)
+		(car as Car).show_gauges(delta)
+	else:
+		var b := xf.basis.orthonormalized() * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, _look.y)
+		camera.global_transform = Transform3D(b, xf * (body.transform * rest))
 	var run: Variant = target.get("run_amount")
 	var run_t := float(run) if run != null else 0.0
-	camera.fov = lerpf(camera.fov, cockpit_fov + cockpit_fov_boost * run_t * run_t, 1.0 - exp(-3.0 * delta))
+	camera.fov = lerpf(camera.fov, SeatSettings.fov + cockpit_fov_boost * run_t * run_t, 1.0 - exp(-3.0 * delta))
 	if drive_shake > 0.0:
 		var t := Time.get_ticks_msec() * 0.001
 		var amt := drive_shake * 0.4 * run_t * run_t

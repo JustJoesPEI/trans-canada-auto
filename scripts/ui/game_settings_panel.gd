@@ -4,7 +4,9 @@ extends VBoxContainer
 ## Medium or High, picked from three, with what each is for), the
 ## brightness (Graphics.set_brightness), the volume,
 ## the frame rate counter, what gives when the computer falls behind
-## (Graphics.prefer_sharp: a softer picture or a lower frame rate), and, once developer mode is on (DevMode), the
+## (Graphics.prefer_sharp: a softer picture or a lower frame rate), the
+## driver's seat (SeatSettings: how much the head moves, where the seat
+## is, how wide the view is, the wheel and hands shown), and, once developer mode is on (DevMode), the
 ## switch to turn it off. Every change is saved straight away. Works with a
 ## controller: up and down between rows, left and right on the slider and
 ## the graphics row. Same look as AimSettingsPanel beside it: on the menu's paper card
@@ -34,6 +36,15 @@ var _bright_value: Label
 var _fps: Button
 var _sharp: Button
 var _sharp_note: Label
+var _head: HSlider
+var _head_value: Label
+var _seat_up: HSlider
+var _seat_up_value: Label
+var _seat_fwd: HSlider
+var _seat_fwd_value: Label
+var _seat_fov: HSlider
+var _seat_fov_value: Label
+var _wheel: Button
 var _dev_title: Label
 var _dev: Button
 ## The graphics level when the game started: Low's plainer buildings are
@@ -87,6 +98,28 @@ func _ready() -> void:
 	var vrow := _slider_row("Volume", 0.0, 1.0, _set_volume)
 	_volume = vrow[0]
 	_volume_value = vrow[1]
+	add_child(_heading("Driver's seat"))
+	var hrow := _slider_row("Head movement", 0.0, SeatSettings.HEAD_MAX, _set_head)
+	_head = hrow[0]
+	_head_value = hrow[1]
+	add_child(_note("Your head going with the car: leaning in corners, nodding under the brakes, the bumps through the seat. Down to nothing if it makes you queasy. The potholes stay."))
+	var urow := _slider_row("Seat height", SeatSettings.HEIGHT_MIN, SeatSettings.HEIGHT_MAX, _set_seat_up, 0.01)
+	_seat_up = urow[0]
+	_seat_up_value = urow[1]
+	var frow := _slider_row("Seat forward", SeatSettings.FORWARD_MIN, SeatSettings.FORWARD_MAX, _set_seat_fwd, 0.01)
+	_seat_fwd = frow[0]
+	_seat_fwd_value = frow[1]
+	var vrow2 := _slider_row("Field of view", SeatSettings.FOV_MIN, SeatSettings.FOV_MAX, _set_seat_fov, 1.0)
+	_seat_fov = vrow2[0]
+	_seat_fov_value = vrow2[1]
+	add_child(_note("From where each car puts you. Wider shows more of the dash and makes the road look longer."))
+	_wheel = _button(_toggle_wheel)
+	add_child(_wheel)
+	var seat_reset := _button(func() -> void:
+		SeatSettings.reset()
+		refresh())
+	seat_reset.text = "Put the seat back how it came"
+	add_child(seat_reset)
 	_dev_title = _heading("Developer")
 	add_child(_dev_title)
 	_dev = _button(func() -> void:
@@ -118,6 +151,16 @@ func refresh() -> void:
 	_bright.set_value_no_signal(b)
 	_bright_value.text = _bright_text(b)
 	_volume_value.text = "%d%%" % roundi(v * 100.0)
+	SeatSettings.ensure_loaded()
+	_head.set_value_no_signal(SeatSettings.head)
+	_head_value.text = "%d%%" % roundi(SeatSettings.head * 100.0)
+	_seat_up.set_value_no_signal(SeatSettings.height)
+	_seat_up_value.text = _cm(SeatSettings.height)
+	_seat_fwd.set_value_no_signal(SeatSettings.forward)
+	_seat_fwd_value.text = _cm(SeatSettings.forward)
+	_seat_fov.set_value_no_signal(SeatSettings.fov)
+	_seat_fov_value.text = "%d°" % roundi(SeatSettings.fov)
+	_wheel.text = "Steering wheel and hands: %s" % ("shown" if SeatSettings.wheel_shown else "hidden")
 	_dev_title.visible = DevMode.on()
 	_dev.visible = DevMode.on()
 	_dev.text = "Developer mode: on (turn off)"
@@ -182,6 +225,50 @@ func _set_brightness(b: float) -> void:
 	_bright_value.text = _bright_text(b)
 
 
+func _set_head(v: float) -> void:
+	SeatSettings.head = v
+	SeatSettings.save()
+	_head_value.text = "%d%%" % roundi(v * 100.0)
+
+
+func _set_seat_up(v: float) -> void:
+	SeatSettings.height = v
+	SeatSettings.save()
+	_seat_up_value.text = _cm(v)
+
+
+func _set_seat_fwd(v: float) -> void:
+	SeatSettings.forward = v
+	SeatSettings.save()
+	_seat_fwd_value.text = _cm(v)
+
+
+func _set_seat_fov(v: float) -> void:
+	SeatSettings.fov = v
+	SeatSettings.save()
+	_seat_fov_value.text = "%d°" % roundi(v)
+
+
+func _toggle_wheel() -> void:
+	SeatSettings.wheel_shown = not SeatSettings.wheel_shown
+	SeatSettings.save()
+	refresh()
+
+
+## Metres as centimetres from where the car puts it: "0", "+3 cm".
+func _cm(m: float) -> String:
+	var c := roundi(m * 100.0)
+	return "%+d cm" % c if c != 0 else "0"
+
+
+## A note under a row, in the menu's small type.
+func _note(text: String) -> Label:
+	var l := _label(text, 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(ROW_WIDTH, 0)
+	return l
+
+
 ## As a step from the middle: "0", "+2", "-3" (each 0.05 of exposure).
 func _bright_text(b: float) -> String:
 	var steps := roundi((b - 1.0) / 0.05)
@@ -189,7 +276,7 @@ func _bright_text(b: float) -> String:
 
 
 ## A name, a slider and its value on one row: [slider, value label].
-func _slider_row(text: String, lo: float, hi: float, changed: Callable) -> Array:
+func _slider_row(text: String, lo: float, hi: float, changed: Callable, step := 0.05) -> Array:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(ROW_WIDTH, 36)
 	row.add_theme_constant_override("separation", 12)
@@ -200,7 +287,7 @@ func _slider_row(text: String, lo: float, hi: float, changed: Callable) -> Array
 	var sl := HSlider.new()
 	sl.min_value = lo
 	sl.max_value = hi
-	sl.step = 0.05
+	sl.step = step
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sl.custom_minimum_size = Vector2(240, 24)

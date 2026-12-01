@@ -365,9 +365,13 @@ func _build() -> void:
 ## Blender's parts in CarBuilder's surfaces.
 const HANDMADE_PARTS := {"paint": "paint", "glass": "glass", "satin": "rough", "lens": "gloss", "chrome": "metal", "rubber": "rough"}
 static var _handmade_files := {}
-## Cockpit mock-ups only (tools/shot_server.gd "+seat"): knobs tried on the
-## driver's view before they become shape fields. Empty in the game.
-static var trial := {}
+## The dials: [centre, radius, "speed" or "rpm", top value], in the car's
+## space, for the needles (Car.show_gauges).
+var gauges: Array = []
+## The mirrors' glass, facing back at the driver: [centre, half its width
+## (toward the car's right), half its height], in the car's space; the door
+## mirrors, then the rear-view. For the working mirrors (CarMirrors).
+var mirror_glass: Array = []
 static var _handmade_lock := Mutex.new()
 
 
@@ -381,7 +385,7 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 		_handmade_lock.unlock()
 		return known
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {})}
+	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {}), "mirrors": d.get("mirrors", [])}
 	var v: PackedFloat32Array = PackedFloat32Array(d["verts"])
 	var n: PackedFloat32Array = PackedFloat32Array(d["normals"])
 	var c: PackedFloat32Array = PackedFloat32Array(d["colors"])
@@ -430,43 +434,9 @@ func _handmade() -> void:
 	if not parked:
 		for name: String in f["near"]:
 			_copy_kit(_detail[name], f["near"][name])
-		if trial.has("trim"):
-			# The shell seen from inside (the Blender file's dark inner faces)
-			# in a trim colour instead.
-			var tc := Color.html(str(trial["trim"]))
-			var rk: MeshKit = _detail["rough"]
-			for i in rk.colors.size():
-				var c0: Color = rk.colors[i]
-				if absf(c0.r - 0.16) < 0.005 and absf(c0.b - 0.17) < 0.005:
-					rk.colors[i] = tc
-		if trial.get("slim_pillars", false):
-			# The windscreen's rubber surround seen from inside left out: the
-			# glass runs to the pillar's own trim (a slimmer A-pillar, as the
-			# real car's; the proper fix is in the Blender file).
-			var cab: Dictionary = shape["cabin"]
-			var black := {}
-			var mk: MeshKit = _main["rough"]
-			for t in mk.verts.size() / 3:
-				var c1: Color = mk.colors[t * 3]
-				var ctr := (mk.verts[t * 3] + mk.verts[t * 3 + 1] + mk.verts[t * 3 + 2]) / 3.0
-				if c1.r < 0.05 and ctr.y > 0.85 and ctr.z < float(cab["zb"]) + 0.08:
-					black[Vector3i((ctr * 1000.0).round())] = true
-			var rk2: MeshKit = _detail["rough"]
-			var nv := PackedVector3Array()
-			var nn := PackedVector3Array()
-			var nc := PackedColorArray()
-			for t in rk2.verts.size() / 3:
-				var ctr2 := (rk2.verts[t * 3] + rk2.verts[t * 3 + 1] + rk2.verts[t * 3 + 2]) / 3.0
-				if black.has(Vector3i((ctr2 * 1000.0).round())):
-					continue
-				for q in 3:
-					nv.append(rk2.verts[t * 3 + q])
-					nn.append(rk2.normals[t * 3 + q])
-					nc.append(rk2.colors[t * 3 + q])
-			rk2.verts = nv
-			rk2.normals = nn
-			rk2.colors = nc
-			rk2.uvs.resize(nv.size())
+	for mg: Array in f["mirrors"]:
+		var v := func(a: Array) -> Vector3: return Vector3(float(a[0]), float(a[1]), float(a[2]))
+		mirror_glass.append([v.call(mg[0]), v.call(mg[1]), v.call(mg[2])])
 	var pl: Array = f["plate"]
 	if pl.size() == 2:
 		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, 0.3, 0.15)
@@ -1501,6 +1471,7 @@ func _mirrors() -> void:
 		var gx := basis * Vector3(half.x - 0.015, 0, 0)
 		var gy := Vector3(0, half.y - 0.015, 0)
 		metal.quad(gc - gx - gy, gc + gx - gy, gc + gx + gy, gc - gx + gy, basis * Vector3.BACK)
+		mirror_glass.append([gc, gx, gy])
 		if not truck:
 			# An indicator repeater on the mirror's leading edge.
 			_k["gloss"].color = AMBER
@@ -1741,7 +1712,7 @@ func _interior() -> void:
 		kit.quad(Vector3(-iw, p0.y, p0.x), Vector3(iw, p0.y, p0.x), Vector3(iw, p1.y, p1.x), Vector3(-iw, p1.y, p1.x), n)
 	# The gauge binnacle: a hood over the dials.
 	satin.color = _dash_col.darkened(0.15)
-	_bbox(satin, Vector3(sx, dash_y + 0.03, zdash - 0.05), Vector3(0.17, 0.035, 0.07), 0.025)
+	_bbox(satin, Vector3(sx, dash_y + 0.03, zdash - 0.05), Vector3(0.17 * GAUGE_K, 0.035, 0.07), 0.025)
 	# Trim across the passenger's side, with the glovebox under it.
 	var gx0 := 0.13
 	var gx1 := iw - 0.06
@@ -1753,37 +1724,58 @@ func _interior() -> void:
 		_frame(rough, gb, gx1 - gx0 - 0.04, 0.1, 0.005, face_n)
 		satin.color = _lower_col.darkened(0.2)
 		_bbox(satin, gb + Vector3(0, 0.035, 0.004), Vector3(0.03, 0.008, 0.004), 0.003)
-		# Gauges: dark faces, chrome rings, white ticks and an orange needle.
-		var gk := float(trial.get("gauge_scale", 1.0))
-		var nd: Array = trial.get("needles", [])
+		# Gauges: a speedometer and a rev counter, big enough to read from
+		# the seat past the wheel: dark faces in chrome rings, white ticks
+		# (every 10 km/h and 500 rpm, longer every 20 and 1000) with the
+		# numbers in the plate font, the red line from this engine's own.
+		# The needles move (Car.show_gauges), so they're their own little
+		# mesh, for the car you drive.
 		gloss.color = Color(0.02, 0.02, 0.025)
-		_panel(gloss, Vector3(sx, dash_y - 0.06, zdash + 0.004), 0.3 * gk, 0.11 * gk, Vector3.BACK)
+		_panel(gloss, Vector3(sx, dash_y - 0.06, zdash + 0.004), 0.3 * GAUGE_K, 0.11 * GAUGE_K, Vector3.BACK)
+		var red := _redline()
+		var tach_max := clampf(ceilf((red + 1000.0) / 1000.0) * 1000.0, 7000.0, 9000.0)
 		for gx: float in [-0.075, 0.075]:
-			var gc := Vector3(sx + gx * gk, dash_y - 0.06, zdash + 0.007)
+			var gc := Vector3(sx + gx * GAUGE_K, dash_y - 0.06, zdash + 0.007)
+			var gr := 0.041 * GAUGE_K
+			var speedo := gx < 0.0
 			metal.color = CHROME
-			_ring(metal, gc, 0.041 * gk, 0.047 * gk, Vector3.BACK, 20)
+			_ring(metal, gc, gr, gr + 0.006, Vector3.BACK, 24)
 			gloss.color = Color(0.05, 0.05, 0.06)
-			_disc(gloss, gc + Vector3(0, 0, 0.001), 0.041 * gk, Vector3.BACK, 20)
-			gloss.color = Color(0.9, 0.9, 0.86)
-			var ticks := 9 if nd.is_empty() else 25
-			for t in ticks:
-				var tb := Basis(Vector3.BACK, deg_to_rad(-120.0 + 240.0 * float(t) / float(ticks - 1)))
-				var major := nd.is_empty() or t % 3 == 0
-				var r0 := (0.03 if major else 0.034) * gk
-				var tw := (0.0015 if major else 0.0008) * gk
-				gloss.quad(gc + tb * Vector3(-tw, r0, 0.002), gc + tb * Vector3(tw, r0, 0.002), gc + tb * Vector3(tw, 0.038 * gk, 0.002), gc + tb * Vector3(-tw, 0.038 * gk, 0.002), Vector3.BACK)
-			if gx > 0.0 and not nd.is_empty():
-				# The tach's red line, the last stretch of the arc.
+			_disc(gloss, gc + Vector3(0, 0, 0.001), gr, Vector3.BACK, 24)
+			var top := SPEEDO_MAX if speedo else tach_max
+			var step := 10.0 if speedo else 500.0
+			var count := int(top / step)
+			for t in count + 1:
+				var v := float(t) * step
+				var major := t % 2 == 0
+				var tb := Basis(Vector3.BACK, _gauge_angle(v / top))
+				var r0 := gr * (0.74 if major else 0.83)
+				var tw := gr * (0.035 if major else 0.018)
+				gloss.color = Color(0.85, 0.1, 0.08) if not speedo and v >= red - 1.0 else Color(0.9, 0.9, 0.86)
+				gloss.quad(gc + tb * Vector3(-tw, r0, 0.002), gc + tb * Vector3(tw, r0, 0.002), gc + tb * Vector3(tw, gr * 0.93, 0.002), gc + tb * Vector3(-tw, gr * 0.93, 0.002), Vector3.BACK)
+			if not speedo:
+				# The red stretch along the rim, from the red line up.
 				gloss.color = Color(0.85, 0.1, 0.08)
-				for t in 4:
-					var rb := Basis(Vector3.BACK, deg_to_rad(-84.0 - 12.0 * float(t)))
-					gloss.quad(gc + rb * Vector3(-0.003 * gk, 0.033 * gk, 0.0022), gc + rb * Vector3(0.003 * gk, 0.033 * gk, 0.0022), gc + rb * Vector3(0.003 * gk, 0.038 * gk, 0.0022), gc + rb * Vector3(-0.003 * gk, 0.038 * gk, 0.0022), Vector3.BACK)
-			gloss.color = Color(0.98, 0.42, 0.08)
-			var na := (0.7 if gx < 0.0 else -0.4) if nd.is_empty() else deg_to_rad(120.0 - 240.0 * float(nd[0 if gx < 0.0 else 1]))
-			var nb := Basis(Vector3.BACK, na)
-			gloss.quad(gc + nb * Vector3(-0.002 * gk, 0, 0.003), gc + nb * Vector3(0.002 * gk, 0, 0.003), gc + nb * Vector3(0.0008 * gk, 0.036 * gk, 0.003), gc + nb * Vector3(-0.0008 * gk, 0.036 * gk, 0.003), Vector3.BACK)
-			gloss.color = Color(0.1, 0.1, 0.11)
-			_disc(gloss, gc + Vector3(0, 0, 0.0035), 0.006 * gk, Vector3.BACK, 10)
+				var segs := 6
+				for k in segs:
+					var a0 := _gauge_angle(lerpf(red, tach_max, float(k) / segs) / tach_max)
+					var a1 := _gauge_angle(lerpf(red, tach_max, float(k + 1) / segs) / tach_max)
+					var b0 := Basis(Vector3.BACK, a0)
+					var b1 := Basis(Vector3.BACK, a1)
+					gloss.quad(gc + b0 * Vector3(0, gr * 0.86, 0.0021), gc + b1 * Vector3(0, gr * 0.86, 0.0021), gc + b1 * Vector3(0, gr * 0.93, 0.0021), gc + b0 * Vector3(0, gr * 0.93, 0.0021), Vector3.BACK)
+			# The numbers: every 40 km/h, every 1000 rpm (in thousands).
+			gloss.color = Color(0.9, 0.9, 0.86)
+			var every := 40.0 if speedo else 1000.0
+			for t in int(top / every) + 1:
+				var v := float(t) * every
+				if v <= 0.0:
+					continue
+				var nb := Basis(Vector3.BACK, _gauge_angle(v / top))
+				var text := str(int(v)) if speedo else str(int(v / 1000.0))
+				_dial_text(gloss, gc + nb * Vector3(0, gr * 0.56, 0.0022), text, gr * 0.036)
+			# What it reads, small, under the middle.
+			_dial_text(gloss, gc + Vector3(0, -gr * 0.42, 0.0022), "KMH" if speedo else "RPM", gr * 0.03)
+			gauges.append([gc + Vector3(0, 0, 0.003), gr, "speed" if speedo else "rpm", top])
 		# Centre stack: a piano-black panel with the radio's display and
 		# knobs, the climate knobs under it and a red hazard button.
 		gloss.color = GLOSS_BLACK
@@ -1907,13 +1899,16 @@ func _interior() -> void:
 	if not parked:
 		metal.color = Color(0.7, 0.74, 0.78)
 		metal.quad(Vector3(-0.09, my - 0.022, mz + 0.0145), Vector3(0.09, my - 0.022, mz + 0.0145), Vector3(0.09, my + 0.022, mz + 0.0145), Vector3(-0.09, my + 0.022, mz + 0.0145), Vector3.BACK)
+		mirror_glass.append([Vector3(0, my, mz + 0.0145), Vector3(0.09, 0, 0), Vector3(0, 0.022, 0)])
+		# The sun visors folded up flat against the headliner, their vanity
+		# mirrors facing it (hanging low, they sat in the top of the view
+		# from the seat, the mirrors a bright panel over your eyes).
 		var visor := _seat_col.lerp(Color(0.62, 0.6, 0.56), 0.55)
 		for s: float in [-1.0, 1.0]:
 			rough.color = visor
-			_bbox(rough, Vector3(0.36 * s, roof - 0.03, zb + 0.11), Vector3(0.2, 0.012, 0.08), 0.008)
-			metal.color = Color(0.7, 0.74, 0.78)
-			metal.quad(Vector3(0.36 * s - 0.08, roof - 0.043, zb + 0.07), Vector3(0.36 * s + 0.08, roof - 0.043, zb + 0.07),
-				Vector3(0.36 * s + 0.08, roof - 0.043, zb + 0.15), Vector3(0.36 * s - 0.08, roof - 0.043, zb + 0.15), Vector3.DOWN)
+			_bbox(rough, Vector3(0.36 * s, roof - 0.022, zb + 0.11), Vector3(0.2, 0.007, 0.08), 0.005)
+			rough.color = visor.darkened(0.25)
+			_tube(rough, Vector3(0.36 * s - 0.2 * s, roof - 0.02, zb + 0.035), Vector3(0.36 * s - 0.2 * s, roof - 0.02, zb + 0.06), 0.006, 6, true)
 		gloss.color = Color(0.95, 0.93, 0.85)
 		_bbox(gloss, Vector3(0, roof - 0.015, (zb + float(cab["zc"])) * 0.5), Vector3(0.08, 0.006, 0.04), 0.004)
 
@@ -3138,6 +3133,71 @@ static func steering_wheel_mesh(radius := 0.185) -> ArrayMesh:
 
 
 ## Where a hand holds the wheel (0 left, 1 right), in the wheel's space.
+## How much bigger the dials are than they were first made (they couldn't be
+## read from the seat), the speedometer's top, and where on a dial a value
+## (0..1 of its top) points: 240 degrees round, clockwise from bottom left.
+const GAUGE_K := 1.27
+const SPEEDO_MAX := 200.0
+static func _gauge_angle(f: float) -> float:
+	return deg_to_rad(120.0 - 240.0 * clampf(f, 0.0, 1.05))
+
+
+## This model's red line (rpm), from its engine (CarModels): the shape is
+## the model's own, or a fleet's copy of it.
+func _redline() -> float:
+	for id: String in CarModels.MODELS:
+		var m: Dictionary = CarModels.MODELS[id]
+		var ms: Dictionary = m["shape"]
+		if is_same(ms, shape) or (ms.get("length") == shape.get("length") and ms.get("seat") == shape.get("seat") and ms.get("height") == shape.get("height")):
+			return float(m.get("drive", {}).get("engine", {}).get("redline_rpm", 6500.0))
+	return 6500.0
+
+
+## A word on a dial in the plate font (PLATE_FONT), centred on c, facing
+## back at the driver: one quad per run of lit pixels in a row.
+static func _dial_text(kit: MeshKit, c: Vector3, text: String, px: float) -> void:
+	var w := float(text.length()) * 4.0 - 1.0
+	var x0 := c.x - w * px * 0.5
+	var y0 := c.y + 2.5 * px
+	for i in text.length():
+		var glyph: Array = PLATE_FONT.get(text[i], [])
+		for row in glyph.size():
+			var bits: String = glyph[row]
+			var col := 0
+			while col < bits.length():
+				if bits[col] != "#":
+					col += 1
+					continue
+				var run := 0
+				while col + run < bits.length() and bits[col + run] == "#":
+					run += 1
+				var xa := x0 + (float(i) * 4.0 + float(col)) * px
+				var xb := xa + float(run) * px
+				var ya := y0 - float(row) * px
+				var yb := ya - px
+				kit.quad(Vector3(xa, yb, c.z), Vector3(xb, yb, c.z), Vector3(xb, ya, c.z), Vector3(xa, ya, c.z), Vector3.BACK)
+				col += run
+
+
+## A gauge's needle, `r` the dial's radius: orange, tapering from a dark hub
+## to the tip, pointing up (+y) and facing back (+z). Turned about +z
+## (CarBuilder._gauge_angle) to read. One small mesh per size, shared.
+static var _needles := {}
+static func needle_mesh(r: float) -> ArrayMesh:
+	var key := snappedf(r, 0.001)
+	if _needles.has(key):
+		return _needles[key]
+	var kit := MeshKit.new()
+	kit.use_color = true
+	kit.color = Color(0.98, 0.42, 0.08)
+	kit.quad(Vector3(-0.0022, -r * 0.18, 0), Vector3(0.0022, -r * 0.18, 0), Vector3(0.0007, r * 0.88, 0), Vector3(-0.0007, r * 0.88, 0), Vector3.BACK)
+	kit.color = Color(0.09, 0.09, 0.1)
+	_disc(kit, Vector3(0, 0, 0.001), r * 0.13, Vector3.BACK, 10)
+	var m := ModelLod.finish_kits([[kit, material("gloss")]])
+	_needles[key] = m
+	return m
+
+
 static func steering_grip(side: int, radius := 0.185) -> Vector3:
 	var a := PI - GRIP_ANGLE if side == 0 else GRIP_ANGLE
 	return Vector3(cos(a) * radius, sin(a) * radius, 0.0)

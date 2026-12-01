@@ -543,6 +543,7 @@ func exit_vehicle(world_parent: Node) -> void:
 	model.seated_steer = 0.0
 	model.seated_grips = []
 	model.seated_feet = []
+	model.set_wheel_hands(false)
 	model.hide_head = false
 	place(spot)
 	collision_layer = Layers.CHARACTERS
@@ -618,6 +619,7 @@ func _process(_delta: float) -> void:
 		for p: Vector3 in vehicle.steering_grips():
 			grips.append(to_model * p)
 		model.seated_grips = grips
+		model.set_wheel_hands(not grips.is_empty())
 		var feet: Array = []
 		for p: Vector3 in vehicle.pedal_points():
 			feet.append(to_model * p)

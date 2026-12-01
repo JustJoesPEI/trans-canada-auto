@@ -11,6 +11,8 @@ extends SceneTree
 ##       [--livery=cps] [--lights]  (a fleet's livery; --lights shows the
 ##       light bar lit, both colours at once)
 ##       [--eye=x,y,z --at=x,y,z --fov=50]  (for the "custom" view)
+##       [--seat-look=yaw,pitch]  (the "seat" view turned, degrees)
+##       [--dials=52,2600]  (what the speedometer and rev counter read)
 ##       [--paint=#8e1c1c]  (the body colour; default the model's first)
 ##       [--dirt=0.6]  (mud on it, 0 to 1, as off the pavement)
 ##       [--sway=-3,0]  (the body's sway, Car._sway_body: lean and dip in
@@ -151,6 +153,7 @@ func _run() -> void:
 			driver = TrafficOccupants.seat(car, int(oa[0]) + cars.find(id), oa[1] if oa.size() > 1 else "neutral")
 		else:
 			driver = HumanoidModel.new()
+			driver.set_wheel_hands(true) # hands closed on the wheel, as the player's
 			car.seat.add_child(driver)
 			driver.position = Vector3(0.0, -driver.height / 1.75 * 0.93, 0.0)
 			driver.seated = true
@@ -193,6 +196,13 @@ func _run() -> void:
 			var cp := (_args["crane"] as String).split_floats(",")
 			(car.tool as CraneTool).set_pose(1.0, cp[0], cp[1], cp[2], cp[3] if cp.size() > 3 else 1.0)
 			(car.tool as CraneTool)._process(0.0)
+		if _args.has("dials"):
+			# The dials reading --dials=kmh,rpm (Car.show_gauges).
+			var dl := (_args["dials"] as String).split_floats(",")
+			car.speed = dl[0] / 3.6 / Car.SPEEDO_SCALE
+			car.rpm = dl[1] if dl.size() > 1 else 900.0
+			for i in 4:
+				car.show_gauges(1.0)
 		if _args.has("dirt"):
 			# Mud from a field, as Car builds it up off the pavement.
 			car.dirt = float(_args["dirt"])
@@ -233,11 +243,14 @@ func _run() -> void:
 				at = Vector3(a[0], a[1], a[2])
 				cam.fov = float(_args.get("fov", "50"))
 			elif v == "seat":
-				var sp: Array = shape["seat"]
-				# Where the game's driver's-seat camera puts the eyes.
-				eye = Vector3(sp[0], float(sp[1]) + 0.76, float(sp[2]))
-				at = Vector3(sp[0], float(sp[1]) + 0.6, float(sp[2]) - 2.0)
-				cam.fov = 70.0
+				# Where the game's driver's-seat view puts the eyes (Car.eye_point,
+				# CameraRig's head), looking down the road; or down at the
+				# dash with --seat-look=yaw,pitch (degrees).
+				var lk := (_args.get("seat-look", "0,0") as String).split_floats(",")
+				eye = car.eye_point()
+				var dir := Basis(Vector3.UP, deg_to_rad(lk[0])) * Basis(Vector3.RIGHT, deg_to_rad(lk[1])) * Vector3.FORWARD
+				at = eye + dir * 2.0
+				cam.fov = float(_args.get("fov", str(SeatSettings.DEFAULT_FOV)))
 				driver.hide_head = true
 			elif v == "cabin":
 				# From over the passenger's shoulder, looking at the driver's hands.
