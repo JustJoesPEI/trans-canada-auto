@@ -987,14 +987,48 @@ func show_gauges(delta: float) -> void:
 		(n[0] as MeshInstance3D).basis = Basis(Vector3.BACK, CarBuilder._gauge_angle(shown / float(n[2])))
 
 
-## Where the driver's eyes are at rest, in the vehicle's own space: in the
-## seated driver's head (its pivot is about 0.64 m over the hips and 5 cm
-## behind them, the eyes 7 cm above that and 9 cm in front: DriverHead.NECK),
-## and clear of the roof by a head's worth, so the header isn't in the eye
-## line. A shape can say exactly ("eye"). The player's seat setting moves
-## it from here (SeatSettings).
+## The light that comes in through the glass, for the car you're looking
+## out of: without bounced light (only High has any, and that only on the
+## screen) the inside of a car is lit by the sun alone, and from the seat
+## the pillars, the roof and the dash read as nearly black. A soft fill
+## under the roof, no shadows, reaching no further than the cabin
+## (CameraRig turns it on in the driver's seat, off out of it).
+const CABIN_FILL := 0.3
+const CABIN_FILL_COLOUR := Color(1.0, 0.97, 0.92)
+var _cabin_light: OmniLight3D
+
+
+func cabin_fill(on: bool) -> void:
+	if TrafficDensity.server or _body == null or not shape.has("cabin"):
+		return
+	if on and _cabin_light == null:
+		var cab: Dictionary = shape["cabin"]
+		var l := OmniLight3D.new()
+		l.name = "CabinFill"
+		l.light_color = CABIN_FILL_COLOUR
+		l.light_energy = CABIN_FILL
+		l.light_specular = 0.15
+		l.shadow_enabled = false
+		l.omni_range = clampf(float(shape["width"]) * 0.95, 1.4, 2.2)
+		l.omni_attenuation = 0.8
+		var sp: Array = shape["seat"]
+		l.position = Vector3(0.0, float(cab["roof"]) - 0.12, float(sp[2]) - 0.15)
+		_body.add_child(l)
+		_cabin_light = l
+	if _cabin_light != null:
+		_cabin_light.visible = on
+
+
+## Where the driver's eyes are at rest, in the vehicle's own space: over
+## the seated driver's head's pivot (about 0.64 m over the hips and 5 cm
+## behind them), a little behind where the eyes really are, as driving
+## games set it: a screen shows about half what two eyes take in, and
+## from the eyes themselves the A pillar is a slab and the dials drop out
+## of sight under the wheel. Clear of the roof by a head's worth, so the
+## header isn't in the eye line. A shape can say exactly ("eye"). The
+## player's seat setting moves it from here (SeatSettings).
 const EYE_RISE := 0.72
-const EYE_BACK := -0.035
+const EYE_BACK := 0.06
 const EYE_UNDER_ROOF := 0.2
 const EYE_MIN_RISE := 0.7
 func eye_point() -> Vector3:

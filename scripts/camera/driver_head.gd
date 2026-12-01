@@ -42,8 +42,10 @@ const HORIZON_TIME := 0.4
 const TURN_AHEAD := 0.3
 const TURN_MAX := 0.2
 const TURN_TIME := 0.3
-## Neck: the eyes from the pivot the head turns on (up, forward).
-const NECK := Vector3(0.0, 0.07, -0.09)
+## Neck: the eyes from the pivot the head turns on (up, forward; less
+## forward than a real head's 9 cm, as the eyes sit a little back:
+## Car.eye_point).
+const NECK := Vector3(0.0, 0.07, -0.05)
 const LOOK_BACK_LEAN := 0.12 ## m across the car, looking back over the right shoulder
 ## Seat: a spring pushed in faster than this (m/s) comes through; how much
 ## of it does (m/s of head per m/s of spring), the head's own spring, and

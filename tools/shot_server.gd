@@ -43,7 +43,8 @@ extends SceneTree
 ## seat.json in --dir, read for each shot, changes it for trying things:
 ## {"model": "civique", "fov": 62, "eye": [0, 0.7, 0.08] (from the hips), "look": [yaw, pitch]
 ## (degrees, the head turned), "steer": 0.3, "speed": 50 and "rpm": 2400
-## (what the dials read), "mirrors": false (the glass left plain)}.
+## (what the dials read), "mirrors": false (the glass left plain),
+## "fill": false (no light in the cabin, Car.cabin_fill)}.
 ##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
@@ -303,6 +304,7 @@ func _seat(yaw: float) -> void:
 	for i in 4:
 		car.show_gauges(1.0)
 	_cam.near = float(cfg.get("near", 0.1)) # the game camera's (camera_rig.tscn)
+	car.cabin_fill(cfg.get("fill", true)) # as CameraRig.set_cockpit
 	if cfg.get("mirrors", true):
 		# The working mirrors, as the game makes them (CameraRig.set_cockpit).
 		var g := root.get_node_or_null("Graphics")

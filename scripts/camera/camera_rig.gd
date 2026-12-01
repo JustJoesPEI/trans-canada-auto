@@ -272,8 +272,10 @@ func set_cockpit(on: bool) -> void:
 		SeatSettings.ensure_loaded()
 		camera.fov = SeatSettings.fov
 		var g := get_tree().root.get_node_or_null("Graphics")
-		_mirrors = CarMirrors.make(target as Car, int(g.get("level")) if g != null else 2)
+		var level := int(g.get("level")) if g != null else 2
+		_mirrors = CarMirrors.make(target as Car, level if SeatSettings.mirrors else 0)
 		_seat_car = target as Car
+		_seat_car.cabin_fill(true)
 	else:
 		# Pick the chase view up behind the car, without swinging in from wherever it was.
 		yaw = follow_yaw if auto_follow_yaw else target.global_rotation.y
@@ -296,8 +298,10 @@ func _drop_mirrors() -> void:
 	if _mirrors != null and is_instance_valid(_mirrors):
 		_mirrors.queue_free()
 	_mirrors = null
-	if _seat_car != null and is_instance_valid(_seat_car) and _seat_car.steering_wheel != null:
-		_seat_car.steering_wheel.visible = true
+	if _seat_car != null and is_instance_valid(_seat_car):
+		_seat_car.cabin_fill(false)
+		if _seat_car.steering_wheel != null:
+			_seat_car.steering_wheel.visible = true
 	_seat_car = null
 
 

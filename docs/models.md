@@ -97,6 +97,11 @@ the detail mesh), a parked version subdivided once with no trim, a far
 wheel beside the near one (`CarBuilder.HANDMADE_WHEELS`). The shape's
 numbers (stations, cabin, axles, `door_z`) still place the interior,
 the doors, the wheels and the collision, so keep them matching the file.
+The file also says where the door mirrors' glass is (`"mirrors"`: centre,
+half width, half height), for the working mirrors (`CarMirrors`); the
+body's inside (its pillars and roof seen from the driver's seat) is the
+same faces turned in, in the interior's trim, without the windscreen's
+rubber surround, which made the A pillar a slab from the seat.
 After changing the script, run it, then `tools/model_budget.gd`.
 
 ### Trucks modelled in Blender

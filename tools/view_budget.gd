@@ -19,7 +19,10 @@ extends SceneTree
 ## The draw calls don't depend on the resolution, so a small window does.
 ##
 ## One "VIEW" line per spot, "VIEW FAIL" and a non-zero exit code for a
-## spot over budget with --budget.
+## spot over budget with --budget. --mirrors also says what the driver's
+## working mirrors add there (CarMirrors: a car parked under the camera,
+## facing the worst heading, measured without and with them), counted
+## in the budget.
 
 ## Busy spots, [name, x, z] in game metres: downtown at Great George and
 ## Richmond, Grafton Street's shops, the mall lot on University Avenue,
@@ -82,6 +85,10 @@ func _run() -> void:
 	var fails := 0
 	for s: Array in spots:
 		var r := await _spot(str(s[0]), Vector2(s[1], s[2]), args.has("why"))
+		if args.has("mirrors"):
+			var mr := await _mirror_cost(int(r["yaw"]), level)
+			print("    mirrors: +%d draw calls (+%d of them shadows), +%.2fM triangles over the car alone" % [mr["calls"], mr["shadows"], float(mr["tris"]) / 1e6])
+			r["calls"] = int(r["calls"]) + int(mr["calls"])
 		var over: bool = int(r["calls"]) > budget
 		print("VIEW%s %-16s %s  calls=%d (shadows %d) objects=%d tris=%.2fM worst heading %d  budget %d" % [
 			" FAIL" if over else "", s[0], g.level_name(), r["calls"], r["shadows"], r["objects"], float(r["tris"]) / 1e6, r["yaw"], budget])
@@ -133,6 +140,31 @@ func _spot(spot_name: String, pos: Vector2, why: bool) -> Dictionary:
 		worst["why"] = await _why(int(still["calls"]))
 		paused = false
 	return worst
+
+
+## What the working mirrors add at the camera's spot, facing `yaw`: a car
+## under the camera, measured without and with its mirrors.
+func _mirror_cost(yaw: int, level: int) -> Dictionary:
+	_cam.rotation = Vector3(deg_to_rad(PITCH), deg_to_rad(yaw), 0.0)
+	var car := Car.new()
+	car.model_id = "civique"
+	root.add_child(car)
+	car.freeze = true
+	var p := _cam.global_position
+	car.global_position = _world.terrain.at(Vector2(p.x, p.z), 0.05)
+	car.rotation = Vector3(0.0, deg_to_rad(yaw), 0.0)
+	car.set_physics_process(false)
+	await _measure()
+	var without := await _measure()
+	var m := CarMirrors.make(car, level)
+	await _measure()
+	var with := await _measure()
+	if m != null:
+		m.queue_free()
+	car.queue_free()
+	await process_frame
+	return {"calls": int(with["calls"]) - int(without["calls"]), "shadows": int(with["shadows"]) - int(without["shadows"]),
+		"tris": int(with["tris"]) - int(without["tris"])}
 
 
 ## Draws a couple of frames and reads what the last one drew.

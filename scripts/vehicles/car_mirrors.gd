@@ -12,22 +12,30 @@ extends Node3D
 ## A second view per mirror would be three extra drawings of the town;
 ## one is the cost, and it's kept small:
 ##
-##   High    the view every frame, 640 x 200, out to 250 m
-##   Medium  every other frame, 480 x 150, out to 150 m
+##   High    the view every frame, 640 x 200, out to 110 m
+##   Medium  every other frame, 480 x 150, out to 70 m
 ##   Low     none drawn: a still picture of sky over a grey road on the
 ##           glass, so it reads as a mirror, not a slab (Low is for
-##           laptops sharing 512 MB, docs/world_art.md)
+##           laptops sharing 512 MB, docs/world_art.md); the same on any
+##           setting with Settings' mirrors switch off (SeatSettings)
+##
+## What it adds at the busiest corner downtown (tools/view_budget.gd
+## --mirrors): about 320 draw calls on Medium and 560 on High, in budget.
 ##
 ## Its own environment, the world's without the screen-space effects
 ## (ambient occlusion, bounced light, glow): at this size they don't show.
+## Its haze starts sooner and is full at the view's far end, so the town
+## fades out behind you instead of stopping. (Out to 150 and 250 m the
+## view drew 500 to 900 calls at the busiest corners, nearly half the
+## frame again; at a mirror's size nothing that far shows.)
 ## Made by CameraRig when the driver's seat view starts and freed when it
 ## ends; only for a car whose builder says where its glass is
 ## (CarBuilder.mirror_glass).
 
 const SIZE_HIGH := Vector2i(640, 200)
 const SIZE_MEDIUM := Vector2i(480, 150)
-const FAR_HIGH := 250.0
-const FAR_MEDIUM := 150.0
+const FAR_HIGH := 110.0
+const FAR_MEDIUM := 70.0
 ## The view's width across (degrees): the rear-view takes the middle
 ## REAR_SHARE of it, the door mirrors the outer DOOR_SHARE each side.
 const WIDTH := 104.0
@@ -76,7 +84,7 @@ func _setup(level: int) -> void:
 		_cam.fov = WIDTH
 		_cam.near = 0.25
 		_cam.far = FAR_HIGH if high else FAR_MEDIUM
-		_cam.environment = _plain_environment()
+		_cam.environment = _plain_environment(_cam.far)
 		_vp.add_child(_cam)
 		tex = _vp.get_texture()
 	else:
@@ -140,7 +148,7 @@ func _process(_delta: float) -> void:
 
 
 ## The world's environment without what doesn't show in a mirror.
-func _plain_environment() -> Environment:
+func _plain_environment(far: float) -> Environment:
 	var we := _find_env(get_tree().root)
 	if we == null or we.environment == null:
 		return null
@@ -150,6 +158,9 @@ func _plain_environment() -> Environment:
 	env.sdfgi_enabled = false
 	env.ssr_enabled = false
 	env.glow_enabled = false
+	if env.fog_enabled and env.fog_mode == Environment.FOG_MODE_DEPTH:
+		env.fog_depth_begin = far * 0.35
+		env.fog_depth_end = 0.0 # (the view's far end)
 	return env
 
 

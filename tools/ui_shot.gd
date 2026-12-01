@@ -143,6 +143,14 @@ func _run() -> void:
 		for page in ["settings", "controls", "credits"]:
 			_menu.call("_settings_page", page)
 			await _shot("menu_" + page)
+			if page == "settings":
+				# And scrolled down to the driver's seat (GameSettingsPanel).
+				var sc := _menu.get("_settings") as ScrollContainer
+				if sc != null:
+					await _frames(2)
+					sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+					await _shot("menu_settings_seat")
+					sc.scroll_vertical = 0
 		_menu.call("_settings_page", "")
 		var layer: CanvasLayer = _menu.get("_layer")
 		var box := ConfirmBox.ask(layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay", func() -> void: pass)

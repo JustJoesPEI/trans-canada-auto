@@ -45,6 +45,7 @@ var _seat_fwd_value: Label
 var _seat_fov: HSlider
 var _seat_fov_value: Label
 var _wheel: Button
+var _mirrors: Button
 var _dev_title: Label
 var _dev: Button
 ## The graphics level when the game started: Low's plainer buildings are
@@ -109,12 +110,16 @@ func _ready() -> void:
 	var frow := _slider_row("Seat forward", SeatSettings.FORWARD_MIN, SeatSettings.FORWARD_MAX, _set_seat_fwd, 0.01)
 	_seat_fwd = frow[0]
 	_seat_fwd_value = frow[1]
+	add_child(_note("Nudged from where each car puts you, the same in every car."))
 	var vrow2 := _slider_row("Field of view", SeatSettings.FOV_MIN, SeatSettings.FOV_MAX, _set_seat_fov, 1.0)
 	_seat_fov = vrow2[0]
 	_seat_fov_value = vrow2[1]
-	add_child(_note("From where each car puts you. Wider shows more of the dash and makes the road look longer."))
+	add_child(_note("Wider shows more of the dash and makes the road look longer."))
 	_wheel = _button(_toggle_wheel)
 	add_child(_wheel)
+	_mirrors = _button(_toggle_mirrors)
+	add_child(_mirrors)
+	add_child(_note("Working mirrors draw the street a second time, behind you. Still is quicker, and the police are still there."))
 	var seat_reset := _button(func() -> void:
 		SeatSettings.reset()
 		refresh())
@@ -161,6 +166,7 @@ func refresh() -> void:
 	_seat_fov.set_value_no_signal(SeatSettings.fov)
 	_seat_fov_value.text = "%d°" % roundi(SeatSettings.fov)
 	_wheel.text = "Steering wheel and hands: %s" % ("shown" if SeatSettings.wheel_shown else "hidden")
+	_mirrors.text = "Mirrors: %s" % ("working" if SeatSettings.mirrors else "still")
 	_dev_title.visible = DevMode.on()
 	_dev.visible = DevMode.on()
 	_dev.text = "Developer mode: on (turn off)"
@@ -247,6 +253,12 @@ func _set_seat_fov(v: float) -> void:
 	SeatSettings.fov = v
 	SeatSettings.save()
 	_seat_fov_value.text = "%d°" % roundi(v)
+
+
+func _toggle_mirrors() -> void:
+	SeatSettings.mirrors = not SeatSettings.mirrors
+	SeatSettings.save()
+	refresh()
 
 
 func _toggle_wheel() -> void:

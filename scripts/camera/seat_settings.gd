@@ -3,9 +3,9 @@ extends RefCounted
 ## The driver's-seat view, as the player sets it in Settings (GameSettingsPanel):
 ## how much the head moves with the car (DriverHead), where the seat is
 ## (higher or lower, nearer the wheel or further back, from where each car
-## puts it: Car.eye_point), how wide the view is, and whether the wheel and
-## your hands are drawn. Saved in user://seat.cfg; read the first time
-## anything asks.
+## puts it: Car.eye_point), how wide the view is, whether the wheel and
+## your hands are drawn, and whether the mirrors work. Saved in
+## user://seat.cfg; read the first time anything asks.
 
 const SAVE_PATH := "user://seat.cfg"
 const SECTION := "seat"
@@ -26,6 +26,9 @@ static var height := 0.0
 static var forward := 0.0
 static var fov := DEFAULT_FOV
 static var wheel_shown := true
+## The mirrors showing what's behind (CarMirrors), or a still picture on
+## the glass (quicker: the view behind is a second drawing of the street).
+static var mirrors := true
 
 static var _loaded := false
 
@@ -42,6 +45,7 @@ static func ensure_loaded() -> void:
 	forward = clampf(float(cfg.get_value(SECTION, "forward", 0.0)), FORWARD_MIN, FORWARD_MAX)
 	fov = clampf(float(cfg.get_value(SECTION, "fov", DEFAULT_FOV)), FOV_MIN, FOV_MAX)
 	wheel_shown = bool(cfg.get_value(SECTION, "wheel_shown", true))
+	mirrors = bool(cfg.get_value(SECTION, "mirrors", true))
 
 
 static func save() -> void:
@@ -52,6 +56,7 @@ static func save() -> void:
 	cfg.set_value(SECTION, "forward", forward)
 	cfg.set_value(SECTION, "fov", fov)
 	cfg.set_value(SECTION, "wheel_shown", wheel_shown)
+	cfg.set_value(SECTION, "mirrors", mirrors)
 	cfg.save(SAVE_PATH)
 
 
@@ -62,4 +67,5 @@ static func reset() -> void:
 	forward = 0.0
 	fov = DEFAULT_FOV
 	wheel_shown = true
+	mirrors = true
 	save()

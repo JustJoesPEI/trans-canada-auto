@@ -53,7 +53,7 @@ SIDE_PANES = [(ZA + 0.18, ZB_PIL - 0.045), (ZB_PIL + 0.045, ZD - 0.03)]
 D_PILLAR = (1.57, 1.12, None) # between the first try and Joe's line; the edge curves (see BULGE), as on his photo
 
 GLASS = (0.025, 0.03, 0.035, 0.96)
-INSIDE_TRIM = [0.46, 0.47, 0.49, 1.0] # the pillars and roof from inside: a '90s Hanaka grey
+INSIDE_TRIM = [0.4, 0.41, 0.43, 1.0] # the pillars and roof from inside: a '90s Hanaka grey
 BLACK = (0.035, 0.035, 0.04, 1.0)
 RED = (0.78, 0.07, 0.05, 1.0)
 AMBER = (0.98, 0.55, 0.12, 1.0)

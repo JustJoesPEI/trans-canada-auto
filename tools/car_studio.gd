@@ -252,6 +252,7 @@ func _run() -> void:
 				at = eye + dir * 2.0
 				cam.fov = float(_args.get("fov", str(SeatSettings.DEFAULT_FOV)))
 				driver.hide_head = true
+				car.cabin_fill(not _args.has("nofill")) # as in the game's seat view
 			elif v == "cabin":
 				# From over the passenger's shoulder, looking at the driver's hands.
 				var sp3: Array = shape["seat"]

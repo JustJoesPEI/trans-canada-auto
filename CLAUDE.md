@@ -176,7 +176,18 @@ springs, ground kinds, knocks), `tools/rumble_drive.gd` drives a test strip
 (kerbs, a swerve, gravel, grass, a handbrake turn, a wall) and says what
 each motor got and how often it went out to the controller, with no
 controller needed (`--physics=30` as Low; `--car=` for a bus or a
-truck). A pad's steering (`Car._stick_steer`) is on a lap in
+truck). The driver's-seat view (`CameraRig._process_cockpit`): the eyes
+are `Car.eye_point`, the head on them `DriverHead` (leaning on a spring,
+the steadied horizon, looking into turns, kerbs through the seat),
+both scaled by the player's Settings (`SeatSettings`); after changing
+them, `tools/head_drive.gd` drives the same test strip and checks what
+the head did in each part (`--head=0` as bolted down). The dials' needles
+are `Car.show_gauges`, the working mirrors `CarMirrors` (one small view
+behind the car for all three; `tools/view_budget.gd -- --mirrors` says
+what they add to a frame). `tools/shot.sh` shots with `+seat` in the
+name are from the driver's seat (`seat.json` in the shot folder for the
+look, the dials and the mirrors), and `car_studio.gd -- --views=seat
+--dials=52,2600` is the same in the studio. A pad's steering (`Car._stick_steer`) is on a lap in
 `tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
 diving and squatting you see (`Car._sway_body`: drawn only, over the
 springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
