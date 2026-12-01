@@ -251,7 +251,10 @@ func physics(delta: float) -> void:
 				stops += 1
 		Mode.WORKING:
 			_work(delta)
-			var folding := car.driver != null and Input.is_action_pressed("handbrake") and not levers_held()
+			# (B with the manual gearbox is the shift up, not the handbrake:
+			# here, stopped with the legs down, it still folds the crane.)
+			var fold_button := Input.is_action_pressed("handbrake") or (DriveSettings.manual_on() and Input.is_action_pressed("shift_up"))
+			var folding := car.driver != null and fold_button and not levers_held()
 			_fold_held = _fold_held + delta if folding else 0.0
 			if _fold_held >= FOLD_HOLD and line == null:
 				_fold_held = 0.0

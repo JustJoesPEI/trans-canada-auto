@@ -16,6 +16,24 @@ or not: it felt like riding a dirt bike. Ours should feel like driving
 No job, no event, no police. Just the drive. If it isn't, nothing built
 on top will fix it.
 
+## What Joe decided (2026-12-01)
+
+- **The reference car is the Civique.** It already feels the best of
+  the ones Joe has found on the street. It gets right first; the others
+  are checked against it.
+- **How hard: well past Forza, short of the bike sims.** Forza is "about
+  10% too arcadey". The two dirt-bike sims Joe put hundreds of hours into
+  were hard, maybe a bit too hard, but once you got used to them they felt
+  like the real thing, and practice made you good. So: **it should
+  hurt, but not discourage.** A new player gets round town with the help
+  on; a good one turns it off and is quicker.
+- **The tyres should let go more.** Joe wants more room to break the
+  tyres loose and catch them (section 2).
+- **A manual gearbox, as an option.** The clutch done for you on a pad or
+  keyboard; a real clutch pedal for someone with a wheel and pedals
+  (section 4).
+- **Pad or keyboard first:** not decided yet. Both have to work.
+
 ## What you feel, piece by piece
 
 Each piece: what right is, how we check it now, and what's still open.
@@ -41,13 +59,20 @@ and catch. Good drivers live just under it; a slide is something you
 can hold and catch with the throttle and a bit of opposite lock, not
 an on/off switch.
 
-**Now:** across the road a tyre's grip builds with how far it's slipping
-and levels off at its limit (`tanh` in `Car._springs_and_tyres_gd`). It
-levels off but never *drops*, so there's no peak to feel and nothing
-gives way. **First thing to try:** a small fall-off past the peak (a few
-per cent, more on the rear-drive cars), then drive it.
+**Now:** across the road a tyre's grip builds with how far it's slipping,
+peaks at about 7 degrees of slip, then lets go a little: by about 20 degrees
+it has given back 15% (`Car.TYRE_FALLOFF`, `FALLOFF_FROM`, `FALLOFF_TO`,
+the same in `TcaCar`; a model's `"tyres"` can set its own `"falloff"`).
+The drop comes in between 10 and 30 km/h (`FALLOFF_KMH`), so parking,
+nudging and a tow truck lining up are as they were. Grip up to the
+limit is unchanged (the Civique still corners at 0.74 g), but a car that's
+broken loose keeps sliding further: the Civique's handbrake turn went from
+194 to 221 degrees. With the traction help on, the Pony GT out of a slow
+corner now slides 27 degrees, not 19, and comes out at 28 km/h, not 50.
+That's the point, but Joe needs to drive it to say if it's too much.
 **Check:** `tools/steer_feel.gd` (lane change, weave, slide angle, spins),
-`tools/hot_lap.gd` (`--pad`).
+`tools/car_test.gd` (cornering, handbrake turn), `tools/hot_lap.gd`
+(`--pad`).
 
 ### 3. Steering
 
@@ -69,12 +94,20 @@ climb and the shift, feel the push drop off near the top, and know which
 gear you're in without looking. The real numbers (power, torque, weight,
 0-100, top speed) are already the car's; the *character* is the next bit.
 
-**Now:** torque curves and an automatic gearbox from the real specs
+**Now:** torque curves and the gearbox from the real specs
 (`CarModels` "real", `tools/car_specs.gd -- --drive`); each car has its
-own sounds (`CarAudio`). There's no manual gearbox: no paddles, no
-choosing your gear.
-**Open:** manual shifting (up/down on the pad, a clutch for those who
-want one) and gearbox upgrades in the custom shop.
+own sounds (`CarAudio`). **Gearbox: automatic or manual** (Controls,
+Driving; `DriveSettings.manual`, `Car.manual_gears`). With the manual you shift
+(Shift up and Ctrl down on a keyboard, B up and X down on a pad, where RB
+stays the handbrake and X still hitches once stopped), and the clutch is
+done for you: the engine bounces off the limiter until you shift, a
+shift down that would over-rev it doesn't happen, and stopped, it drops
+back into first. Holding the brake when stopped still reverses.
+**Check:** `tools/car_test.gd` ("manual": 0-100 shifting by hand, the
+Civique's 9.8 s against the automatic's 9.6).
+**Open:** a real clutch pedal and an H-shifter for wheels (stalling,
+revving it in neutral, reverse as a gear), and gearbox upgrades in the
+custom shop.
 
 ### 5. The ground
 
@@ -120,18 +153,16 @@ between players.
 
 ## For Joe to answer
 
-1. **Which car is the reference?** One car we get perfect first, and
-   every other car is checked against it.
-2. **Pad or keyboard first?** Both have to work; one has to be best.
-3. **Where on the line?** BeamNG at one end (all sim, hard), Forza
-   Horizon in the middle (real-feeling, forgiving). With the help on,
-   where should a new player sit? With it off?
-4. **What feels wrong right now?** Drive the reference car for ten
-   minutes and say the three things that bug you most. That list beats
-   anything in this file.
+1. **Pad or keyboard first?**
+2. **What feels wrong right now?** Drive the Civique for ten minutes
+   (manual and automatic, help on and off) and say the three things that
+   bug you most. That list beats anything in this file.
+3. **Do you have a wheel and pedals?** That decides when the real clutch
+   pedal gets built.
 
 ## Tried with Joe
 
 | Change | What Joe said | Kept? |
 |---|---|---|
-| | | |
+| Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
+| Manual gearbox, clutch done for you | waiting for his drive | |

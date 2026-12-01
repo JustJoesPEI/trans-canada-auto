@@ -52,6 +52,11 @@ var _bindings := {
 	"steer_right": [{"key": KEY_D}, {"key": KEY_RIGHT}, {"joy_axis": JOY_AXIS_LEFT_X, "dir": 1.0}],
 	# RB as in most open-world games, and B as well.
 	"handbrake": [{"key": KEY_SPACE}, {"joy_button": JOY_BUTTON_RIGHT_SHOULDER}, {"joy_button": JOY_BUTTON_B}],
+	# The manual gearbox (DriveSettings "manual"): Shift and Ctrl, as in most
+	# driving games, and B and X on a controller (with the manual, B is no
+	# longer a second handbrake: DriveSettings.apply_buttons).
+	"shift_up": [{"key": KEY_SHIFT}, {"joy_button": JOY_BUTTON_B}],
+	"shift_down": [{"key": KEY_CTRL}, {"joy_button": JOY_BUTTON_X}],
 	# The horn on a click of the left stick, as in most open-world games.
 	# (H also works a forklift's tilt or a tow truck's winch: in those it's
 	# the controller's left stick only.)
@@ -118,6 +123,8 @@ const REBIND := [
 	["crouch", "Crouch", ["crouch"]],
 	["wheel", "Weapon wheel, vehicle wheel", ["weapon_wheel"]],
 	["handbrake", "Handbrake", ["handbrake"]],
+	["shift_up", "Shift up (manual gearbox)", ["shift_up"]],
+	["shift_down", "Shift down (manual gearbox)", ["shift_down"]],
 	["horn", "Horn", ["horn"]],
 	["flip", "Flip the car back over (hold)", ["flip_car"]],
 	["wipers", "Wipers", ["wipers"]],
@@ -156,6 +163,7 @@ func _enter_tree() -> void:
 		if not InputMap.action_has_event(pair[0], j):
 			InputMap.action_add_event(pair[0], j)
 	_load_keys()
+	DriveSettings.apply_buttons()
 
 
 ## The row's binding as it is now: {"key": physical keycode} or

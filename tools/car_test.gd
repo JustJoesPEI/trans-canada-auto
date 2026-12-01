@@ -6,7 +6,10 @@ extends SceneTree
 ##
 ## Measures: how it settles at rest, 0-100 km/h, top speed, braking from
 ## 100, cornering grip at 60 km/h, a handbrake turn, and a jump (time in the
-## air off a ramp at 90 km/h). One "CARTEST" line per result.
+## air off a ramp at 90 km/h); then the manual gearbox (DriveSettings
+## "manual"): 0-100 shifting up near the redline, a shift down refused at
+## speed when it'd over-rev, and back in first once stopped. One "CARTEST"
+## line per result.
 
 var _pad: StaticBody3D
 var _driver := Node3D.new()
@@ -30,6 +33,7 @@ func _run() -> void:
 	root.add_child(_driver)
 	for id: String in cars:
 		await _test(id, parts)
+		await _manual(id, parts)
 	quit()
 
 
@@ -79,7 +83,7 @@ func _hold(action: String, on: bool, strength := 1.0) -> void:
 
 
 func _release_all() -> void:
-	for a in ["accelerate", "brake_reverse", "steer_left", "steer_right", "handbrake"]:
+	for a in ["accelerate", "brake_reverse", "steer_left", "steer_right", "handbrake", "shift_up", "shift_down"]:
 		Input.action_release(a)
 
 
@@ -221,3 +225,56 @@ func _test(id: String, parts: Array[String]) -> void:
 	_release_all()
 	car.queue_free()
 	await physics_frame
+
+
+## The manual gearbox: flat out, shifting up at 95% of the redline (the way
+## a player keeps it on the boil), then a shift down to second at speed
+## (refused: it would over-rev), then stopped (back in first).
+func _manual(id: String, parts: Array[String]) -> void:
+	var name := id + ("+" + ",".join(parts) if not parts.is_empty() else "")
+	var was := DriveSettings.manual_on()
+	DriveSettings.manual = true
+	var car := _spawn(id, parts, Vector3(-60, 0.3, 0))
+	for i in 90:
+		await physics_frame
+	var redline := float(car.spec["engine"]["redline_rpm"])
+	_hold("accelerate", true)
+	var t := 0.0
+	var t100 := -1.0
+	var shifts: Array[String] = []
+	var held := 0 # (a press is held a few steps, as a finger does)
+	while t < 30.0 and car.speed * 3.6 < 160.0:
+		await physics_frame
+		t += 1.0 / Engine.physics_ticks_per_second
+		held -= 1
+		if held == 0:
+			Input.action_release("shift_up")
+		if held <= 0 and car.rpm > redline * 0.95 and not car.is_shifting():
+			shifts.append("%d@%.0f" % [car.gear, car.speed * 3.6])
+			Input.action_press("shift_up")
+			held = 4
+		if t100 < 0.0 and car.speed * 3.6 >= 100.0:
+			t100 = t
+	var top_gear := car.gear
+	var kmh := car.speed * 3.6
+	_release_all()
+	await physics_frame
+	for i in top_gear - 2:
+		Input.action_press("shift_down")
+		for j in 4:
+			await physics_frame
+		Input.action_release("shift_down")
+		for j in 30:
+			await physics_frame
+	var down_to := car.gear
+	_hold("brake_reverse", true)
+	while car.speed > 0.3:
+		await physics_frame
+	_hold("brake_reverse", false) # (held on, stopped, it'd reverse)
+	for i in 10:
+		await physics_frame
+	var stopped_in := car.gear
+	_release_all()
+	print("CARTEST %s manual: 0-100 in %.1f s, shifted up (gear@km/h) %s; at %.0f km/h in %d, shifting down to 2 stopped at %d; stopped in %d" % [name, t100, " ".join(shifts), kmh, top_gear, down_to, stopped_in])
+	car.queue_free()
+	DriveSettings.manual = was

@@ -107,6 +107,11 @@ var plane_velocity := Vector2.ZERO ## (x, z) in m/s
 ## The engine and gearbox, for a rev counter or engine sound.
 var rpm := 800.0
 var gear := 1 ## 1 is first; -1 is reverse
+## The player shifts (DriveSettings "manual"), with the clutch done for
+## them; the computer drivers never do. A shift asked for (+1 up, -1 down)
+## waits in `shift_request` until the gearbox is free.
+var manual_gears := false
+var shift_request := 0
 ## How many wheels are touching the ground.
 var wheels_down := 4
 ## How hard the tyres are sliding, spinning or locked, 0 to 1 (the worst
@@ -1999,6 +2004,7 @@ func _read_controls(delta: float) -> void:
 	var accel := 0.0
 	var brake_in := 0.0
 	_handbrake = false
+	manual_gears = false # (only the player's own driving shifts by hand)
 	if ai_controls is CarAutopilot:
 		# (Read typed: the usual case, every step for every computer driver.)
 		var ap := ai_controls as CarAutopilot
@@ -2021,6 +2027,12 @@ func _read_controls(delta: float) -> void:
 		steer_target = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 		# (RB is the handbrake, but in a forklift held RB works the forks.)
 		_handbrake = Input.is_action_pressed("handbrake") and not (tool != null and tool.levers_held())
+		manual_gears = DriveSettings.manual_on()
+		if manual_gears:
+			if Input.is_action_just_pressed("shift_up"):
+				shift_request = 1
+			elif Input.is_action_just_pressed("shift_down"):
+				shift_request = -1
 	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
 	if stick:
 		steer_target = _stick_steer(steer_target)
@@ -2204,7 +2216,8 @@ func _torque_at(at_rpm: float) -> float:
 
 
 ## The engine and gearbox: rpm from the driven wheels' speed, an automatic
-## shift, and the push at the wheels (N, all driven wheels together).
+## shift (or the player's, with `manual_gears`), and the push at the wheels
+## (N, all driven wheels together).
 func _drive_force(delta: float) -> float:
 	if not _has_engine or stalled:
 		# No engine, or one stalled by paint: nothing drives the wheels and
@@ -2229,7 +2242,22 @@ func _drive_force(delta: float) -> float:
 	# redline still finds top gear; floored, down (kickdown) when the gear
 	# below pulls a tenth harder; and down when the revs fall away.
 	_shift_timer = maxf(0.0, _shift_timer - delta)
-	if gear > 0 and _shift_timer <= 0.0:
+	if manual_gears:
+		# The player's own shifts, with the clutch done for them: back to
+		# first once stopped, never down into a gear past the redline.
+		if gear > 1 and absf(speed) < 0.5:
+			gear = 1
+		if gear < 1:
+			shift_request = 0
+		elif shift_request != 0 and _shift_timer <= 0.0:
+			if shift_request > 0 and gear < ratios.size():
+				gear += 1
+				_shift_timer = float(box["shift_time"])
+			elif shift_request < 0 and gear > 1 and wheel_rpm * float(ratios[gear - 2]) * final < redline * 1.02:
+				gear -= 1
+				_shift_timer = float(box["shift_time"]) * 0.6
+			shift_request = 0
+	elif gear > 0 and _shift_timer <= 0.0:
 		var next_rpm := wheel_rpm * (float(ratios[gear]) * final if gear < ratios.size() else 0.0)
 		var low_rpm := wheel_rpm * (float(ratios[gear - 2]) * final if gear > 1 else 0.0)
 		if gear < ratios.size() and (engine_rpm > redline * 0.985 or (_throttle > 0.5 and next_rpm > redline * 0.5
@@ -2366,6 +2394,21 @@ func _push_central(f: Vector3) -> void:
 		(_forces_out as Array).append(["central", f])
 
 
+## A tyre's grip across the road peaks and then lets go a little: past
+## FALLOFF_FROM times the slip it takes to reach its grip, it gives up to
+## this share of it back by FALLOFF_TO (a road car's peaks at about 7
+## degrees of slip and is down by 20). That drop is what you feel as the
+## tyres breaking loose, and catch (docs/feel.md, "The tyres"). A model's
+## "tyres" can set its own "falloff". The same in TcaCar.
+const TYRE_FALLOFF := 0.15
+const FALLOFF_FROM := 2.0
+const FALLOFF_TO := 5.0
+## The drop comes in between these speeds (km/h, the tyre's over the
+## ground): at a crawl a tyre shoved sideways scrubs and holds as it did,
+## so parking, nudging and a tow truck lining up (tools/traffic_check.gd
+## "tow") are as they were.
+const FALLOFF_KMH := Vector2(10.0, 30.0)
+
 ## The springs, the engine's push, the brakes and the tyres, with the road
 ## under each wheel found (`found`, WheelProbe). The native TcaCar.step
 ## does the same (and must match: CarParity, tools/native_check.gd).
@@ -2376,6 +2419,7 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 	var com := global_transform * center_of_mass
 	var tyres: Dictionary = spec["tyres"]
 	var brakes: Dictionary = spec["brakes"]
+	var falloff := float(tyres.get("falloff", TYRE_FALLOFF))
 	var body_spec: Dictionary = spec["body"]
 	# --- springs: find the road under each wheel -------------------------------
 	wheels_down = 0
@@ -2504,13 +2548,16 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 			fx -= signf(vl) * minf(resist[i], absf(vl) * _grip_m[i] / delta)
 			_dig(i, spinning, asked, load, vl, delta)
 			# Across the road: the tyre's grip builds with how far it's slipping
-			# sideways and levels off at what the road allows.
+			# sideways up to what the road allows, then lets go a little past
+			# that (TYRE_FALLOFF): the limit you feel and catch.
 			var stiff := float(tyres["stiffness"]) * 0.5 * (float(tyres["rear_stiffness"]) if rear else 1.0) * _stiff_mul[i]
 			var slip := atan2(vs, maxf(absf(vl), 2.0))
 			var side_cap := sqrt(maxf(cap * cap - fx * fx, pow(float(tyres["spin_grip"]) * cap, 2.0)))
 			if spinning:
 				side_cap = minf(side_cap, float(tyres["spin_grip"]) * cap * 1.6)
-			fy = -side_cap * tanh(stiff * slip / maxf(side_cap, 1.0))
+			var over := stiff * slip / maxf(side_cap, 1.0)
+			var gone := falloff * smoothstep(FALLOFF_FROM, FALLOFF_TO, absf(over)) * smoothstep(FALLOFF_KMH.x, FALLOFF_KMH.y, v.length() * 3.6)
+			fy = -side_cap * tanh(over) * (1.0 - gone)
 			# Nearly stopped, a tyre doesn't creep sideways: it simply holds,
 			# up to its grip.
 			var crawl := 1.0 - smoothstep(0.5, 3.0, absf(vl))

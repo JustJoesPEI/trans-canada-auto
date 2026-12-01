@@ -656,8 +656,10 @@ func _toggle_straps(vehicles: Array[Car]) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("hitch") and player.vehicle != null:
-		_hitch()
-		return
+		# X shifts down with the manual gearbox: it hitches once stopped.
+		if not (event is InputEventJoypadButton and DriveSettings.manual_on() and absf(player.vehicle.speed) * 3.6 > 5.0):
+			_hitch()
+			return
 	if event.is_action_pressed("strap"):
 		_strap()
 		return

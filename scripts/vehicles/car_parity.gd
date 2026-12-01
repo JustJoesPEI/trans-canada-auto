@@ -14,7 +14,7 @@ static var differences := 0
 static var first := ""
 
 const ARRAYS := ["_hits", "_loads", "_anchor", "_anchor_on", "_compress", "_wheel_drop", "_ground_y", "_kind", "_sink", "_wheel_spin", "_slide"]
-const VALUES := ["wheels_down", "skid", "rpm", "gear", "_shift_timer", "ground", "ground_soft", "bogged", "dirt", "dirt_colour"]
+const VALUES := ["wheels_down", "skid", "rpm", "gear", "_shift_timer", "shift_request", "ground", "ground_soft", "bogged", "dirt", "dirt_colour"]
 
 
 static func step(car: Car, delta: float, found: Array, legs_down: bool) -> void:

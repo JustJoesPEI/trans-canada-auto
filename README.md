@@ -137,7 +137,8 @@ Controls, Credits, Quit); Esc brings it back as a pause menu. It's in
 | Accelerate | W or Up | Right trigger |
 | Brake, then reverse once stopped | S or Down | Left trigger |
 | Steer | A D or Left Right | Left stick |
-| Handbrake | Space | RB (or B) |
+| Handbrake | Space | RB (or B, with the automatic gearbox) |
+| Shift up and down (with the manual gearbox) | Shift and Ctrl | B and X (X still hitches once stopped) |
 | Horn | H (except in the forklift and tow truck, or with a winch hooked on, where H works the tilt or winch) | Click left stick |
 | Wipers (two sweeps clear paint off the windscreen) | Q | Vehicle wheel |
 | Driver's seat to passenger seat and back (stopped) | X | Vehicle wheel (a passenger: RB) |
@@ -156,7 +157,9 @@ they're saved in `controls.cfg` beside the save. So is the driving help
 (Controls, under Driving): steering help matches full lock at speed to
 what the tyres can take, and traction help eases off the power when the
 tail steps out. Both start on; switch them off for the car's full lock and
-all its power, to catch it yourself. All bindings live in `scripts/autoload/input_setup.gd`. The controller
+all its power, to catch it yourself. The gearbox is automatic or manual
+(Controls, under Driving): with the manual you shift and the clutch is
+done for you (`docs/feel.md`). All bindings live in `scripts/autoload/input_setup.gd`. The controller
 follows the usual open-world layout: triggers to drive and to aim and
 fire, Y in and out, RB (or B) handbrake, a click of the left stick for
 the horn, View for the camera, D-pad up for the phone and D-pad down for
