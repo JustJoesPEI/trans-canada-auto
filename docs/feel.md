@@ -32,7 +32,11 @@ on top will fix it.
 - **A manual gearbox, as an option.** The clutch done for you on a pad or
   keyboard; a real clutch pedal for someone with a wheel and pedals
   (section 4).
-- **Pad or keyboard first:** not decided yet. Both have to work.
+- **Pad first.** It has to work on a keyboard too, but a controller is
+  what it's tuned on and checked with first (`tools/hot_lap.gd -- --pad`,
+  the stick in `Car._stick_steer`).
+- **No wheel yet.** Wheel and pedal support (a real clutch, an
+  H-shifter, force feedback) comes later.
 
 ## What you feel, piece by piece
 
@@ -153,12 +157,9 @@ between players.
 
 ## For Joe to answer
 
-1. **Pad or keyboard first?**
-2. **What feels wrong right now?** Drive the Civique for ten minutes
-   (manual and automatic, help on and off) and say the three things that
-   bug you most. That list beats anything in this file.
-3. **Do you have a wheel and pedals?** That decides when the real clutch
-   pedal gets built.
+1. **What feels wrong right now?** Drive the Civique on a pad for ten
+   minutes (manual and automatic, help on and off) and say the three
+   things that bug you most. That list beats anything in this file.
 
 ## Tried with Joe
 
