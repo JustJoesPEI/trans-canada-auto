@@ -315,6 +315,7 @@ AI) doing the pass to look for on the tour.
 | Painted expressive faces on the Blender pair (eight expressions, him and her, `tools/make_faces.py`) | Joe (2026-11-30): "This is good, I think this will help our branding and our own style" |
 | **Approved (2026-11-29, 0.1.155): the Civique hatch and the Fjord Bucko**, the only cars Joe has approved ("getting close to the style I want", then "I approve the civic and the bronco") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
 
+| The buildings pass (2026-12-01, 9174a55): street fronts keep the whole window rhythm, sides and backs only what a real one has, shop glass only to the street, a window in every gable | Joe: "That looks good"; the generated-town wallpaper look was the buildings' weakest point |
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | Didn't land | Lesson |
 |---|---|
