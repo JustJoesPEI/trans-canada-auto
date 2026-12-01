@@ -215,15 +215,15 @@ moves to a table above.
   The Bric-a-Brac (The Brick); Royalty Crossing Plaza's five: Benjamin
   More (Benjamin Moore), Messa (Mezza), Firehall Subs (Firehouse Subs),
   Tommy Cuts (Tommy Gun's), Bone & Biscotti (Bone & Biscuit); the pad's
-  Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Not searched yet.
+  Judy's Chicken (Rudy's) and Yummy Sushi (Yumi Sushi). Searched (2026-12-01): none found as a real business.
 
 - **From Plaza REIT's property sheets (2026-12-01)**: Marcs (Mark's),
   Toys Were Us (Toys R Us); Spencer Drive Plaza's Whicker Empire (Wicker
   Emporium), TK's Windows & Doors (TJ's), Supplement Duke (Supplement
   King), Supercutz (Supercuts), UPD (UPS), Reactive Dental (Active
-  Dental), Knead Addicts (Massage Addicts). Not searched yet.
+  Dental), Knead Addicts (Massage Addicts). Searched (2026-12-01): none found as a real business.
 
-- **From Plaza REIT's property sheets (2026-12-01)**, not searched yet:
+- **From Plaza REIT's property sheets (2026-12-01)** (searched 2026-12-01: none found as a real business):
   Buchanan Drive Plaza: Marcs (Mark's), Morrices (Maurices), Global Pet
   Feeds, The Locale (The Local); Buchanan Street Plaza: Rightmans,
   Pennytons, Fourth Choice Haircutters (First Choice: the honest line),
@@ -233,6 +233,9 @@ moves to a table above.
   Deluxe Paints, Mucha Burrito, M&N Food Market. Belvedere Plaza: Bulk
   Barren, Glad Wok. Spring Park Plaza: Top Fresher Asian Market, Bombay
   Bistro.
+
+- **The pads (2026-12-01)** (searched 2026-12-01: none found as a real business): Moon Life Financial (Sun
+  Life), Smithy's (Smitty's), Fat Cat Bakeshop (Fat Cat Bakery).
 
 ## Where the words live
 
