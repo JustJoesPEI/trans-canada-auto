@@ -79,7 +79,10 @@ const SHINGLE := [Color(0.56, 0.53, 0.48), Color(0.52, 0.39, 0.28), Color(0.62, 
 const SANDSTONE := [Color(0.66, 0.44, 0.34), Color(0.7, 0.5, 0.39), Color(0.72, 0.68, 0.6)]
 ## Plain modern buildings out of downtown: concrete, beige and grey cladding.
 const MODERN := [Color(0.72, 0.71, 0.67), Color(0.62, 0.62, 0.6), Color(0.78, 0.74, 0.64), Color(0.55, 0.57, 0.58), Color(0.7, 0.66, 0.58)]
-const FLAT_ROOF := [Color(0.24, 0.24, 0.25), Color(0.3, 0.3, 0.3), Color(0.35, 0.34, 0.32)]
+## Flat roofs as they are from a hill: old tar, tar and gravel (warm grey),
+## a newer pale membrane, a weathered green-grey. Not all one dark grey.
+const FLAT_ROOF := [Color(0.24, 0.24, 0.25), Color(0.3, 0.3, 0.3), Color(0.35, 0.34, 0.32),
+	Color(0.43, 0.4, 0.36), Color(0.6, 0.6, 0.58), Color(0.34, 0.36, 0.33)]
 const PITCHED_ROOF := [Color(0.22, 0.22, 0.24), Color(0.3, 0.25, 0.21), Color(0.21, 0.29, 0.25), Color(0.35, 0.2, 0.16), Color(0.16, 0.16, 0.17), Color(0.32, 0.33, 0.36)]
 const AWNINGS := [Color(0.12, 0.3, 0.2), Color(0.45, 0.1, 0.12), Color(0.12, 0.17, 0.32), Color(0.1, 0.1, 0.1), Color(0.55, 0.15, 0.1)]
 
@@ -118,6 +121,16 @@ func _init(street_data: StreetData, network: RoadNetwork, ground: Terrain) -> vo
 
 
 var lod := false
+
+## Which window bays of the wall being built have windows (1) and which are
+## plain wall (0); empty while every bay has them. Set per wall by
+## `_bay_plan` (docs/style.md, "Buildings"): a street front keeps its whole
+## rhythm, a side or back only the windows a real one has, so a building
+## isn't one window pattern wallpapered round every side.
+var _bay_open := PackedByteArray()
+
+## What a wall is to the street: its front, a side, or its back.
+enum Role { FRONT, SIDE, BACK }
 
 ## Full-detail buildings are merged by tile, this many metres square, rather
 ## than one mesh for the whole chunk: the graphics card only draws (and only
@@ -571,8 +584,10 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 
 	var collision := PackedVector3Array()
 	var porch_done := false
+	var extras_done := {}
 	var awning_color: Color = spec["awning"]
 	for i in ring.size():
+		_bay_open = PackedByteArray()
 		var p0 := ring[i]
 		var p1 := ring[(i + 1) % ring.size()]
 		var seg := p0.distance_to(p1)
@@ -583,6 +598,19 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 		var out := Vector3(out2.x, 0.0, out2.y)
 		var w_shop := shop
 		var w_floors := floors
+		var role := Role.FRONT
+		# (Not in the distant town: past 200 m the windows have faded into
+		# the wall's colour already, and the split walls only cost memory.)
+		if not lod and landmark.is_empty() and not ribbed and floors > 0.0 and style in [Style.BRICK, Style.PAINTED, Style.CLAPBOARD, Style.SHINGLE]:
+			role = _wall_role(p0, p1, out2)
+			if role != Role.FRONT and shop:
+				# Shop glass is for the street: round the side and back
+				# it's the wall and the windows of the floors above.
+				w_shop = false
+				walls.uv2 = Vector2(style, 0.1 * float(spec["trim"]))
+			else:
+				walls.uv2 = uv2
+			_bay_open = _bay_plan(int(roundf(seg / bay_w)), role, style, shop, absi(hash(b.id)) + i)
 		if front_only:
 			# Shop glass on walls looking the same way as the front and
 			# standing within a few metres of its line; blank walls elsewhere.
@@ -604,10 +632,12 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 			# has no sills, heads or casings. Street fronts and the sides
 			# seen from the sidewalk keep the real openings and trim.
 			var back := _is_back(p0, p1, out2)
-			var holes := [] if back else _window_rects(seg, bay_w, style, w_shop, w_floors)
+			var holes := [] if back else _open_bays_only(_window_rects(seg, bay_w, style, w_shop, w_floors), seg, bay_w)
 			_wall_open(walls, p0, p1, _base, top, out2, seg, bay_w, holes, style, wall_color, trim_color)
 			if not back:
 				_facade_relief(walls, p0, p1, out2, seg, bay_w, style, w_shop, w_floors, trim_color, wall_color, holes)
+			if role != Role.FRONT and not _bay_open.is_empty():
+				_wall_extras(walls, p0, p1, out2, seg, bay_w, role, style, shop, absi(hash(b.id)), extras_done)
 			if not porch_done and (style == Style.CLAPBOARD or style == Style.SHINGLE) and seg > bay_w * 2.5 and floors >= 1.0 and _faces_street(p0, p1, out2):
 				porch_done = true
 				if rng.randf() < 0.75:
@@ -649,6 +679,9 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 			_awnings(roof, p0, p1, out2, seg, bay_w, ground_floor, awning_color, rng.randf() < 0.35)
 		collision.append_array(_quad_faces(p0, p1, UndergroundGarage.portal_top(garage) if i == portal_i else _base, wall_h))
 
+	_bay_open = PackedByteArray()
+	if not front_only:
+		walls.uv2 = uv2
 	var occluder := _occluder(ring, area, wall_h) if occluders and garage.is_empty() and not detail else []
 
 	roof.color = _vertex_color(spec["roof_color"], 1.0)
@@ -687,7 +720,7 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 	else:
 		roof.uv2 = Vector2.ZERO
 		_flat_roof(roof, ring, wall_h + 0.02)
-		if not mansard and not lod and area > 600.0 and landmark.get("roof_units", true):
+		if not mansard and not lod and area > 180.0 and landmark.get("roof_units", true):
 			_roof_units(walls, ring, spec["obb"], area, wall_h + 0.02, b.id)
 		if mansard:
 			_mansard_roof(walls, roof, ring, spec)
@@ -745,6 +778,12 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 			collision.append_array(_units(walls, ring, fc - ft * half, fc + ft * half, {"units": [unit], "on_line": true}, spec, signs))
 	for od: Dictionary in landmark.get("doors", []):
 		_overhead_doors(walls, ring, spec, od)
+	if landmark.is_empty() and spec.get("big_box", false) and not lod:
+		# A big footprint nobody tagged is a plant or a warehouse, as a rule.
+		var kind_t := "warehouse" if btype == "yes" and area > 800.0 else btype
+		if kind_t in ["industrial", "warehouse"]:
+			_shop_doors(walls, ring, spec, absi(hash(b.id)))
+		collision.append_array(_big_box_front(walls, roof, ring, spec, kind_t, absi(hash(b.id)), signs))
 
 	var posters: Array = []
 	if not front.is_empty() and not lod and landmark.has("posters"):
@@ -1511,10 +1550,32 @@ func _face_quad(kit: MeshKit, p0: Vector2, t: Vector2, o3: Vector3, x0: float, x
 func _face(kit: MeshKit, p0: Vector2, t: Vector2, o3: Vector3, x0: float, x1: float, y0: float, y1: float, back: float, u_per_m: float) -> void:
 	if x1 - x0 < 0.001:
 		return
+	if not _bay_open.is_empty() and u_per_m > 0.0:
+		# Split where the wall's plan changes between windows and plain
+		# wall; the plain bays are drawn with no storeys of windows.
+		var b0 := clampi(int(floorf(x0 * u_per_m + 0.0001)), 0, _bay_open.size() - 1)
+		var b1 := clampi(int(floorf(x1 * u_per_m - 0.0001)), 0, _bay_open.size() - 1)
+		var xa := x0
+		for bi in range(b0, b1 + 1):
+			var xb := x1 if bi == b1 else float(bi + 1) / u_per_m
+			if bi == b1 or _bay_open[bi] != _bay_open[bi + 1]:
+				_face_plain(kit, p0, t, o3, xa, xb, y0, y1, back, u_per_m, _bay_open[bi] == 0)
+				xa = xb
+		return
+	_face_plain(kit, p0, t, o3, x0, x1, y0, y1, back, u_per_m, false)
+
+
+func _face_plain(kit: MeshKit, p0: Vector2, t: Vector2, o3: Vector3, x0: float, x1: float, y0: float, y1: float, back: float, u_per_m: float, blank: bool) -> void:
+	if x1 - x0 < 0.001:
+		return
+	var save_c := kit.color
+	if blank:
+		kit.color = Color(save_c.r, save_c.g, save_c.b, 0.0)
 	var a := p0 + t * x0 - Vector2(o3.x, o3.z) * back
 	var b := p0 + t * x1 - Vector2(o3.x, o3.z) * back
 	kit.quad(MeshKit.v3(a, y0), MeshKit.v3(b, y0), MeshKit.v3(b, y1), MeshKit.v3(a, y1), o3,
 		Vector2(x0 * u_per_m, y0), Vector2(x1 * u_per_m, y0), Vector2(x1 * u_per_m, y1), Vector2(x0 * u_per_m, y1))
+	kit.color = save_c
 
 
 ## A brick chimney through the roof near `at`, from inside the house to a
@@ -1815,6 +1876,9 @@ func _wall(kit: MeshKit, p0: Vector2, p1: Vector2, y0: float, y1: float, n: Vect
 	if seg < bay_w * 0.7 or bays < 1.0:
 		u0 = -100.0 # too narrow for a window
 		u1 = -100.0 + seg / bay_w
+	elif not _bay_open.is_empty():
+		_face(kit, p0, (p1 - p0) / seg, n, 0.0, seg, y0, y1, 0.0, bays / seg)
+		return
 	kit.quad(MeshKit.v3(p0, y0), MeshKit.v3(p1, y0), MeshKit.v3(p1, y1), MeshKit.v3(p0, y1), n,
 		Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1), Vector2(u0, y1))
 
@@ -1926,6 +1990,128 @@ func _is_back(p0: Vector2, p1: Vector2, out: Vector2) -> bool:
 	return ((hit["pos"] as Vector2) - mid).normalized().dot(out) < -0.2
 
 
+## What's round the side and the back, where the brochure doesn't look
+## (docs/style.md, "Buildings"): on a house the heat pump on its pad with
+## the line set up the wall (half the Island has put one in) and the power
+## meter; on a brick or painted block, the steel back door with a light
+## over it and the meter. Each once a building, in a bay the wall's plan
+## leaves plain, close up only. Seeded by the building, not its rng, so the
+## town's other picks stay where they are.
+func _wall_extras(kit: MeshKit, p0: Vector2, p1: Vector2, out: Vector2, seg: float, bay_w: float, role: Role, style: int, _shop: bool, seed_n: int, done: Dictionary) -> void:
+	var bays := roundf(seg / bay_w)
+	if bays < 2.0:
+		return
+	var bay_len := seg / bays
+	var plain := []
+	for k in _bay_open.size():
+		if _bay_open[k] == 0:
+			plain.append(k)
+	if plain.is_empty():
+		return
+	var t := (p1 - p0) / seg
+	var save_c := kit.color
+	var save_uv := kit.uv2
+	kit.uv2 = Vector2(Style.PLAIN, 0.0)
+	var house := style == Style.CLAPBOARD or style == Style.SHINGLE
+	var pick: int = plain[seed_n % plain.size()]
+	var along := (float(pick) + 0.5) * bay_len
+	if house and not done.has("heat_pump") and seed_n % 10 < 7:
+		done["heat_pump"] = true
+		# A concrete pad, the outdoor unit on it (white, a dark round fan
+		# grille on its face), and the covered line set up to the head.
+		kit.color = _vertex_color(Color(0.66, 0.64, 0.6), 0.0)
+		_box(kit, p0 + t * along + out * 0.45, t, out, 0.55, 0.32, _base, 0.1)
+		kit.color = _vertex_color(Color(0.86, 0.86, 0.83), 0.0)
+		_box(kit, p0 + t * along + out * 0.45, t, out, 0.43, 0.16, 0.1, 0.76)
+		kit.color = _vertex_color(Color(0.12, 0.13, 0.14), 0.0)
+		var g := p0 + t * (along - 0.08) + out * 0.615
+		var o3 := Vector3(out.x, 0.0, out.y)
+		kit.quad(MeshKit.v3(g - t * 0.24, 0.2), MeshKit.v3(g + t * 0.24, 0.2), MeshKit.v3(g + t * 0.24, 0.66), MeshKit.v3(g - t * 0.24, 0.66), o3)
+		kit.color = _vertex_color(Color(0.9, 0.9, 0.87), 0.0)
+		_slab(kit, p0, t, out, along + 0.3, along + 0.39, 0.5, 2.45, 0.07)
+		_slab(kit, p0, t, out, along + 0.3, along + 0.39, 0.5, 0.58, 0.33, SLAB_FRONT | SLAB_TOP)
+	elif not done.has("meter"):
+		done["meter"] = true
+		# The power meter: a grey box with its round glass, at eye height.
+		kit.color = _vertex_color(Color(0.55, 0.56, 0.56), 0.0)
+		_box(kit, p0 + t * along + out * 0.08, t, out, 0.15, 0.08, 1.35, 1.75)
+		kit.color = _vertex_color(Color(0.75, 0.8, 0.82), 0.0)
+		_slab(kit, p0 + out * 0.16, t, out, along - 0.07, along + 0.07, 1.5, 1.64, 0.025, SLAB_FRONT)
+	if not house and role == Role.BACK and not done.has("back_door"):
+		done["back_door"] = true
+		var d_at := (float(plain[(seed_n / 3) % plain.size()]) + 0.5) * bay_len
+		var o3 := Vector3(out.x, 0.0, out.y)
+		kit.color = _vertex_color(Color(0.2, 0.22, 0.22), 0.0)
+		var f := p0 + t * d_at + out * 0.04
+		kit.quad(MeshKit.v3(f - t * 0.55, 0.0), MeshKit.v3(f + t * 0.55, 0.0), MeshKit.v3(f + t * 0.55, 2.25), MeshKit.v3(f - t * 0.55, 2.25), o3)
+		kit.color = _vertex_color([Color(0.42, 0.44, 0.43), Color(0.32, 0.12, 0.1), Color(0.14, 0.24, 0.18)][seed_n % 3], 0.0)
+		var g := p0 + t * d_at + out * 0.06
+		kit.quad(MeshKit.v3(g - t * 0.46, 0.0), MeshKit.v3(g + t * 0.46, 0.0), MeshKit.v3(g + t * 0.46, 2.12), MeshKit.v3(g - t * 0.46, 2.12), o3)
+		kit.color = _vertex_color(Color(0.62, 0.6, 0.56), 0.0)
+		_slab(kit, p0, t, out, d_at - 0.7, d_at + 0.7, _base, 0.15, 0.9)
+		kit.color = _vertex_color(Color(0.18, 0.18, 0.18), 0.0)
+		_slab(kit, p0, t, out, d_at - 0.13, d_at + 0.13, 2.45, 2.63, 0.15)
+	kit.color = save_c
+	kit.uv2 = save_uv
+
+
+## Whether a wall is the building's front (looking at the nearest street),
+## its back (looking away, or no street near), or a side.
+func _wall_role(p0: Vector2, p1: Vector2, out: Vector2, reach := 40.0) -> Role:
+	var mid := (p0 + p1) * 0.5
+	var hit := net.nearest_on_streets(mid, reach)
+	if hit.is_empty():
+		return Role.BACK
+	var d := ((hit["pos"] as Vector2) - mid).normalized().dot(out)
+	if d < -0.2:
+		return Role.BACK
+	return Role.FRONT if d > 0.55 else Role.SIDE
+
+
+## Which of a wall's `bays` get windows (docs/style.md, "Buildings"). A
+## front keeps them all. A house's side or back has one or two, spaced the
+## way a real one is (and, on the ground floor of the second bay, its side
+## door: nobody here uses the front one). A shop block's side is a blank
+## party wall; a brick or painted building's side and back have every
+## other bay. Seeded by the building and the wall, the same every run.
+func _bay_plan(bays: int, role: Role, style: int, shop: bool, seed_n: int) -> PackedByteArray:
+	if role == Role.FRONT or bays < 1:
+		return PackedByteArray()
+	var plan := PackedByteArray()
+	plan.resize(bays)
+	plan.fill(0)
+	if style == Style.CLAPBOARD or style == Style.SHINGLE:
+		if bays <= 2:
+			plan[(seed_n % 2) if bays == 2 else 0] = 1
+		elif bays == 3:
+			plan[1] = 1
+		else:
+			plan[1] = 1
+			plan[bays - 2] = 1
+			if bays >= 7:
+				plan[bays / 2] = 1
+		return plan
+	if shop and role == Role.SIDE:
+		return plan
+	for k in bays:
+		plan[k] = 1 if (k % 2 == 1 or bays == 1) else 0
+	return plan
+
+
+## `holes` (from _window_rects) less those in bays the wall's plan leaves plain.
+func _open_bays_only(holes: Array, seg: float, bay_w: float) -> Array:
+	if _bay_open.is_empty() or holes.is_empty():
+		return holes
+	var bays := roundf(seg / bay_w)
+	var bay_len := seg / maxf(bays, 1.0)
+	var kept := []
+	for h: Dictionary in holes:
+		var bi := clampi(int(floorf((float(h["x0"]) + float(h["x1"])) * 0.5 / bay_len)), 0, _bay_open.size() - 1)
+		if _bay_open[bi] == 1:
+			kept.append(h)
+	return kept
+
+
 func _faces_street(p0: Vector2, p1: Vector2, out: Vector2) -> bool:
 	var mid := (p0 + p1) * 0.5
 	var hit := net.nearest_on_streets(mid + out * 3.0, 14.0)
@@ -2002,7 +2188,8 @@ func _roof_units(walls: MeshKit, ring: PackedVector2Array, obb: Dictionary, area
 	var save_c := walls.color
 	var save_uv := walls.uv2
 	walls.uv2 = Vector2(Style.PLAIN, 0.0)
-	var want := clampi(int(area / 1500.0), 2, 8)
+	# One on a downtown block's roof (a unit, a hatch), more on a store's.
+	var want := clampi(int(area / 700.0) + 1, 1, 8)
 	var made := 0
 	for k in want * 8:
 		if made >= want:
@@ -2099,6 +2286,47 @@ func _gable_roof(walls: MeshKit, roof: MeshKit, spec: Dictionary, _rng: RandomNu
 		var n := Vector3(u.x * s, 0.0, u.y * s)
 		walls.tri(p_l, p_r, p_t, n, Vector2(-100.0, eave), Vector2(-99.0, eave), Vector2(-99.5, ridge))
 	walls.color = save
+	if spec["style"] != Style.CHURCH and not spec.get("small", false) and not spec.get("big_box", false):
+		for s: float in [1.0, -1.0]:
+			_gable_window(walls, c + u * hu * s, Vector2(u.x * s, u.y * s), v, hv, eave, ridge, _trim_srgb(spec["trim"]))
+
+
+## The window up in a gable end (the attic room, or the top of the stairs):
+## every house here has one, and a blank triangle over the street read as a
+## drawing of a house. A trim casing with dark glass and a cross of glazing
+## bars, laid on the gable just proud of it, and only where it fits under
+## the rake with room to spare.
+func _gable_window(walls: MeshKit, end_c: Vector2, out: Vector2, v: Vector2, hv: float, eave: float, ridge: float, trim: Color) -> void:
+	var rise := ridge - eave
+	if lod or hv < 1.8 or rise < 1.4: # (a pixel or two past 200 m: not in the distant town)
+		return
+	var w := clampf(hv * 0.22, 0.55, 0.85)
+	var y0 := eave + clampf(rise * 0.18, 0.3, 0.6)
+	var cw := w * 0.5 + 0.12
+	# Room under the rake at the casing's outer corner, less a margin.
+	var room := rise * (1.0 - cw / hv) - (y0 - eave) - 0.3
+	var h := minf(w * 1.45, room)
+	if h < 0.55:
+		return
+	var o3 := Vector3(out.x, 0.0, out.y)
+	var save_c := walls.color
+	var save_uv := walls.uv2
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	var hw := w * 0.5
+	walls.color = _vertex_color(trim, 0.0)
+	# Its face only: four centimetres of edge don't show from the street.
+	_slab(walls, end_c - v * (hw + 0.12), v, out, 0.0, w + 0.24, y0 - 0.12, y0 + h + 0.14, 0.04, SLAB_FRONT)
+	var g := end_c + out * 0.045
+	walls.color = _vertex_color(Color(0.05, 0.06, 0.07), 0.0)
+	walls.quad(MeshKit.v3(g - v * hw, y0), MeshKit.v3(g + v * hw, y0), MeshKit.v3(g + v * hw, y0 + h), MeshKit.v3(g - v * hw, y0 + h), o3)
+	if detail:
+		var m := end_c + out * 0.05
+		walls.color = _vertex_color(trim, 0.0)
+		walls.quad(MeshKit.v3(m - v * 0.025, y0), MeshKit.v3(m + v * 0.025, y0), MeshKit.v3(m + v * 0.025, y0 + h), MeshKit.v3(m - v * 0.025, y0 + h), o3)
+		var my := y0 + h * 0.5
+		walls.quad(MeshKit.v3(m - v * hw, my - 0.025), MeshKit.v3(m + v * hw, my - 0.025), MeshKit.v3(m + v * hw, my + 0.025), MeshKit.v3(m - v * hw, my + 0.025), o3)
+	walls.color = save_c
+	walls.uv2 = save_uv
 
 
 ## A hipped roof: sloping on all four sides up to a short ridge (or a point
@@ -3639,6 +3867,146 @@ func _wall_sign(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, lm: 
 ## row of glass panes across the door, default false)}. Drawn flat on the
 ## wall (the wall's own collision stays), in the walls mesh like the quick
 ## lube's bays: the doors change the building's look from across the lot.
+## A plant's or a warehouse's working front, on its longest wall to the
+## street: one to three overhead doors and a steel man door with a light
+## over it. Its blank cladding all round read as a box drawn to fill a lot.
+func _shop_doors(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, seed_n: int) -> void:
+	var best := _street_wall(ring, 7.0)
+	if best < 0:
+		return
+	var a := ring[best]
+	var bb := ring[(best + 1) % ring.size()]
+	var best_len := a.distance_to(bb)
+	var t := (bb - a) / best_len
+	var out := Vector2(t.y, -t.x)
+	var count := clampi(int(best_len / 11.0), 1, 3)
+	var colours := ["#d8d9d6", "#b9bcbd", "#8a3a2e", "#2c5a7a"]
+	_overhead_doors(walls, ring, spec, {"facing": rad_to_deg(atan2(out.x, -out.y)), "count": count,
+		"from": 0.22, "to": 0.95, "height": 4.0, "width": 3.6, "colour": colours[seed_n % colours.size()],
+		"windows": seed_n % 3 == 0})
+	# The man door, near the other end (0.22 from the left as you face it is
+	# 0.78 along from a), with its frame and a wall pack light over it.
+	var dc := a + t * best_len * 0.89
+	var o3 := Vector3(out.x, 0.0, out.y)
+	var save_c := walls.color
+	var save_uv := walls.uv2
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	walls.color = _vertex_color(Color(0.24, 0.25, 0.26), 0.0)
+	var f := dc + out * 0.05
+	walls.quad(MeshKit.v3(f - t * 0.58, 0.0), MeshKit.v3(f + t * 0.58, 0.0), MeshKit.v3(f + t * 0.58, 2.25), MeshKit.v3(f - t * 0.58, 2.25), o3)
+	walls.color = _vertex_color(Color(0.62, 0.6, 0.55), 0.0)
+	var g := dc + out * 0.07
+	walls.quad(MeshKit.v3(g - t * 0.48, 0.0), MeshKit.v3(g + t * 0.48, 0.0), MeshKit.v3(g + t * 0.48, 2.12), MeshKit.v3(g - t * 0.48, 2.12), o3)
+	walls.color = _vertex_color(Color(0.18, 0.18, 0.18), 0.0)
+	_slab(walls, dc - t * 0.15, t, out, 0.0, 0.3, 2.55, 2.75, 0.16)
+	walls.color = save_c
+	walls.uv2 = save_uv
+
+
+## The index of the footprint's longest wall (over `min_len` metres) that
+## fronts the street, or -1.
+func _street_wall(ring: PackedVector2Array, min_len: float) -> int:
+	var best := -1
+	var best_len := min_len
+	for i in ring.size():
+		var p0 := ring[i]
+		var p1 := ring[(i + 1) % ring.size()]
+		var seg := p0.distance_to(p1)
+		if seg <= best_len:
+			continue
+		var t := (p1 - p0) / seg
+		# A big box stands back across its parking lot: look further.
+		if _wall_role(p0, p1, Vector2(t.y, -t.x), 150.0) == Role.FRONT:
+			best = i
+			best_len = seg
+	return best
+
+
+## Who's in the big boxes that aren't a chain with its own entry: made-up
+## names (docs/voice.md, Names), each with the honest line on a vinyl
+## banner hung on the front (on about half of them). By kind of building.
+const BIG_BOX_TENANTS := {
+	"retail": [
+		["SPUD COUNTRY FURNITURE", "NO PAYMENTS TILL HARVEST"],
+		["DOLLAR-ISH", "PRICES MAY VARY"],
+		["FLOOR FAIR", "CLOSING SALE SINCE 2011"],
+		["MATTRESS MOUNTAIN", "EVERYTHING MUST GO. AGAIN."],
+		["PARTY & SEASONAL", "CHRISTMAS IN AUGUST"],
+	],
+	"office": [
+		["WALK-IN CLINIC", "NOT ACCEPTING NEW PATIENTS"],
+		["PROVINCIAL SERVICES ANNEX", "TAKE A NUMBER"],
+		["ATLANTIC CONTACT CENTRE", "NOW HIRING ALL SHIFTS"],
+		["HARBOURSIDE MORTGAGE", "RATES SUBJECT TO EVERYTHING"],
+	],
+	"industrial": [
+		["BRIDGEVIEW STORAGE", "UNITS AVAILABLE. APARTMENTS AREN'T."],
+		["CHARLATOWN PALLET & CRATE", "NOW HIRING"],
+		["TIDEWATER REFRIGERATION", "NOW HIRING"],
+		["BACK FORTY SEED POTATOES", "CERTIFIED, MOSTLY"],
+		["SOUTH SHORE FASTENERS", "BOLTS BY THE POUND"],
+	],
+}
+## Sign-shop boards, from the palette: [board, letters].
+const BIG_BOX_BOARDS := [["#1f6b45", "#f2efe6"], ["#1b1d1f", "#f2efe6"], ["#2c5a7a", "#f2efe6"],
+	["#f2efe6", "#1b1d1f"], ["#8a3a2e", "#f2efe6"], ["#f2c230", "#1b1d1f"]]
+
+
+## The street front of a big box that isn't a chain with its own entry
+## (docs/style.md, "Buildings"): a store or an office gets its entrance (a
+## glass vestibule, a band of its colour), every kind its name on a board
+## made by a sign shop, and about half a vinyl banner with the honest line.
+## A grey slab with a stripe read as a box drawn to fill a lot. Returns
+## collision faces.
+func _big_box_front(walls: MeshKit, roof: MeshKit, ring: PackedVector2Array, spec: Dictionary, btype: String, seed_n: int, signs: Array) -> PackedVector3Array:
+	var kind := "industrial" if btype in ["industrial", "warehouse"] else ("office" if btype == "office" else \
+		("retail" if btype in ["retail", "commercial", "supermarket"] else ""))
+	if kind == "":
+		return PackedVector3Array()
+	var wi := _street_wall(ring, 12.0)
+	if wi < 0:
+		return PackedVector3Array()
+	var p0 := ring[wi]
+	var p1 := ring[(wi + 1) % ring.size()]
+	var seg := p0.distance_to(p1)
+	var t := (p1 - p0) / seg
+	var wall_h := float(spec["wall_h"])
+	var tenants: Array = BIG_BOX_TENANTS[kind]
+	var tenant: Array = tenants[seed_n % tenants.size()]
+	var colours: Array = BIG_BOX_BOARDS[(seed_n / 7) % BIG_BOX_BOARDS.size()]
+	var board := Color.from_string(colours[0], Color.BLACK)
+	var letters := Color.from_string(colours[1], Color.WHITE)
+	var faces := PackedVector3Array()
+	if kind != "industrial" and wall_h > 4.2:
+		faces = _storefront(walls, roof, p0, p1, {"sign_colour": colours[0]}, spec, wall_h)
+	# The name: high on the wall, over the entrance or the doors.
+	var sign_h := clampf(seg / 22.0, 1.0, 2.2)
+	var sign_y := wall_h - sign_h - 0.6
+	var floor_y := 5.1 if kind != "industrial" else 4.5
+	if sign_y < floor_y:
+		sign_h = wall_h - 0.6 - floor_y
+		sign_y = floor_y
+	if sign_h >= 0.6:
+		var nb := _name_board(walls, str(tenant[0]), p0, p1, sign_y, sign_h, board)
+		nb["colour"] = letters
+		# A store's letters are big (a name board's are capped for a shop
+		# over a door): most of the board's height, as wide as it allows.
+		var name_len := float(str(tenant[0]).length())
+		var em := minf(0.75 * sign_h, minf(seg * 0.8, name_len * sign_h * 0.56) * 0.9 / (name_len * 0.6))
+		nb["pixel"] = em / 64.0
+		signs.append(nb)
+	if seed_n % 2 == 0:
+		# The banner, zip-tied up by one end of the front, clear of the
+		# entrance in the middle and the overhead doors.
+		var f0 := 0.81 if kind == "industrial" else 0.06
+		var f1 := 0.98 if kind == "industrial" else 0.32
+		var by := 2.95 if kind == "industrial" else 2.4
+		var bn := _name_board(walls, str(tenant[1]), p0 + t * seg * f0, p0 + t * seg * f1, by, 0.7, Color(0.95, 0.94, 0.9))
+		bn["colour"] = Color.from_string("#b5482e", Color.RED)
+		signs.append(bn)
+	return faces
+
+
 func _overhead_doors(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, od: Dictionary) -> void:
 	var bearing := deg_to_rad(float(od.get("facing", 0.0)))
 	var line := _side_line(ring, Vector2(sin(bearing), -cos(bearing)))

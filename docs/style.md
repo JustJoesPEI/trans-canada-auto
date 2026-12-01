@@ -119,6 +119,56 @@ The colours everything is chosen from (sRGB). Paint, signs, UI, art.
   (`StreetProps._lidar_trees`) already stand where the real ones do,
   farm edges included.
 
+## Buildings
+
+The town is built from the real footprints (OSM, the lidar), so the
+shapes are already Charlottetown's. A procedurally generated town looks
+generic in a few ways, and these rules are against them
+(`BuildingGenerator`, `building_wall.gdshader`):
+
+- **Every wall has a job.** The front, to the street, gets the building's
+  whole rhythm: shopfronts, the door, every window. A side gets what a
+  real side has: a house one or two windows (and the side door that's
+  actually used); a brick or painted block every other bay; a shop
+  block's side is a blank party wall. A back is plain, with a few
+  windows. Shop glass is only ever on the street (`_bay_plan`,
+  `_wall_role`). One window pattern wallpapered round all four sides is
+  the clearest sign of a generated town.
+- **No blank gables.** Every house's gable end has its window (the attic,
+  the top of the stairs), cased in its trim (`_gable_window`). A blank
+  triangle over the street reads as a drawing of a house.
+- **A working building shows its work.** A warehouse or plant has its
+  overhead doors and a steel door with a light over it on the side it
+  faces the street (`_shop_doors`), not blank cladding all round.
+- **Real colours, the house set.** Clapboard and paint come from the
+  palette's house colours by neighbourhood (`map_config.json`
+  "neighbourhoods"), beige vinyl included; brick is Island brick,
+  red-brown and plum, never orange.
+- **Close-up detail costs nothing far off.** Window holes, trim, the
+  gable windows and the split walls are near-only; past 200 m the windows
+  have faded into the wall's colour, so the distant town doesn't carry
+  them (`docs/world_art.md`).
+
+- **Big boxes have a front.** A store, office or plant that isn't a chain
+  with its own entry gets, on its street side (looked for across its
+  parking lot): a store's or office's glass vestibule in a band of its
+  colour, its name on a sign-shop board from the palette with letters
+  most of the board's height, and on about half a vinyl banner with the
+  honest line (`_big_box_front`, the names in `BIG_BOX_TENANTS`, words
+  per `docs/voice.md`). A big footprint nobody tagged is a warehouse.
+- **From far off, rows of windows and real roofs.** Past where the
+  windows fade, a wall with windows keeps a dark band along each storey
+  that has them (wide and level, so it doesn't crawl) and a wall without
+  stays the wall (`building_wall_body.gdshaderinc`, `far`). Flat roofs
+  are old tar, tar and gravel, a pale membrane or a weathered green-grey
+  (`FLAT_ROOF`), and any flat roof over about 180 m² has its units and
+  hatches on it, not only a store's.
+- **The side and the back tell the truth.** Close up, a house has its
+  heat pump on a pad with the line set up the wall (most of the Island
+  has put one in) or its power meter; a brick or painted block has its
+  steel back door with a step and a light, and its meter. Once a
+  building each, in a bay with no window (`_wall_extras`).
+
 ## The interface
 
 The interface is made of real Island things, played straight, the way
@@ -279,6 +329,8 @@ AI) doing the pass to look for on the tour.
 | Painted expressive faces on the Blender pair (eight expressions, him and her, `tools/make_faces.py`) | Joe (2026-11-30): "This is good, I think this will help our branding and our own style" |
 | **Approved (2026-11-29, 0.1.155): the Civique hatch and the Fjord Bucko**, the only cars Joe has approved ("getting close to the style I want", then "I approve the civic and the bronco") | **The reference cars**: every other car is brought to their level and language (real silhouette, crisp panels and shut lines, lamps laid on the body, proper arches and wheels), within the car budget |
 
+| The buildings pass (2026-12-01, 9174a55): street fronts keep the whole window rhythm, sides and backs only what a real one has, shop glass only to the street, a window in every gable | Joe: "That looks good"; the generated-town wallpaper look was the buildings' weakest point |
+| The rest of the buildings list (2026-12-01, 985cdc2): big boxes with a front, a name and a banner; rows of windows and four roof finishes far off; heat pumps, meters and back doors round the side | Joe: "approve them all" |
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | Didn't land | Lesson |
 |---|---|
