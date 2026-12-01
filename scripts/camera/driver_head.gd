@@ -59,6 +59,9 @@ const BUMP_MAX := 0.035
 const HUM := 0.0022
 const HUM_PAVED := 0.0 ## the pavement's own feel at speed is CameraRig.drive_shake
 
+## The longest step the springs take (s); a frame takes as many as it needs.
+const SPRING_STEP := 1.0 / 120.0
+
 var _accel := Vector3.ZERO ## smoothed, car space, m/s^2
 var _lean := Vector3.ZERO
 var _lean_v := Vector3.ZERO
@@ -108,9 +111,15 @@ func place(car: Car, xf: Transform3D, eye: Vector3, look: Vector2, delta: float)
 	_accel = _accel.lerp(a, 1.0 - exp(-delta / ACCEL_TIME))
 	var want := Vector3(-_accel.x / 9.81 * LEAN_SIDE, -_accel.y / 9.81 * LEAN_UP, -_accel.z / 9.81 * LEAN_ALONG) * k
 	want = want.limit_length(LEAN_MAX)
+	# The springs in small steps, whatever the frame rate: in one 30 fps
+	# step the seat's 7 Hz spring overshoots more each frame and shook the
+	# view at its limits for good (Belvedere, Medium's 30 fps cap).
+	var steps := maxi(1, ceili(delta / SPRING_STEP))
+	var h := delta / float(steps)
 	var w := TAU * LEAN_HZ
-	_lean_v += (w * w * (want - _lean) - 2.0 * LEAN_DAMPING * w * _lean_v) * delta
-	_lean += _lean_v * delta
+	for _i in steps:
+		_lean_v += (w * w * (want - _lean) - 2.0 * LEAN_DAMPING * w * _lean_v) * h
+		_lean += _lean_v * h
 	_lean = _lean.limit_length(LEAN_MAX * 1.4)
 
 	# Horizon: the quick part of the tilt steadied.
@@ -127,8 +136,9 @@ func place(car: Car, xf: Transform3D, eye: Vector3, look: Vector2, delta: float)
 	# The seat: kicks from the springs, once per physics step.
 	_seat(car, k)
 	var bw := TAU * BUMP_HZ
-	_bump_v += (-bw * bw * _bump - 2.0 * BUMP_DAMPING * bw * _bump_v) * delta
-	_bump += _bump_v * delta
+	for _i in steps:
+		_bump_v += (-bw * bw * _bump - 2.0 * BUMP_DAMPING * bw * _bump_v) * h
+		_bump += _bump_v * h
 	_bump.x = clampf(_bump.x, -BUMP_MAX, BUMP_MAX)
 	_bump.y = clampf(_bump.y, -0.04, 0.04)
 	_bump.z = clampf(_bump.z, -0.04, 0.04)

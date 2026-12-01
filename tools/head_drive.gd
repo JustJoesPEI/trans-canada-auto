@@ -193,7 +193,7 @@ func _drive() -> void:
 func _sample() -> void:
 	if _phase == "" or _car == null or _car.driver == null:
 		return
-	var dt := 1.0 / 60.0
+	var dt := root.get_process_delta_time() # the real frame: at 30 fps, 1/30 s
 	var xf := _car.get_global_transform_interpolated()
 	var body := _car.seat.get_parent() as Node3D
 	var t := _head.place(_car, xf, body.transform * _car.eye_point(), Vector2.ZERO, dt)

@@ -1131,6 +1131,21 @@ func cabin_fill(on: bool) -> void:
 		_cabin_light = l
 	if _cabin_light != null:
 		_cabin_light.visible = on
+	_seat_glass(on)
+
+
+## The glass seen from the seat: clear (CarBuilder "glass_inside") while
+## you're in it, the shared tinted glass again when you're not.
+func _seat_glass(on: bool) -> void:
+	var outside := CarBuilder.material("glass")
+	var inside := CarBuilder.material("glass_inside") if on else null
+	for n: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			if mi.mesh.surface_get_material(si) == outside:
+				mi.set_surface_override_material(si, inside)
 
 
 ## Where the driver's eyes are at rest, in the vehicle's own space: over

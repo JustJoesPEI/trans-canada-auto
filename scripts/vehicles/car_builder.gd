@@ -188,6 +188,18 @@ static func material(kind: String) -> Material:
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 				m.roughness = 0.02
 				m.metallic_specular = 1.0
+			"glass_inside":
+				# The glass of the car you're sitting in, seen from the seat
+				# (Car.cabin_fill): clean glass you look through, not the
+				# outside's dark tint and mirror sky, which from in here
+				# read as a sheet of grey plexiglass. A faint tint and a
+				# soft sheen are all that's left of it.
+				m.vertex_color_use_as_albedo = false
+				m.albedo_color = Color(0.55, 0.62, 0.64, 0.06)
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.roughness = 0.08
+				m.metallic_specular = 0.22
 			"rubber":
 				m.roughness = 0.9
 				m.metallic_specular = 0.25
