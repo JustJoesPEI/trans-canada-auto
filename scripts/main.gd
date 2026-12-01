@@ -687,7 +687,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_cockpit(prefer_cockpit)
 				var info := CarModels.get_model(car.model_id)
 				# A working vehicle's controls are on its card: say what it's for.
-				hud.show_title(car.display_name(), str(info.get("blurb", info["kind"])) if str(car.shape.get("builder", "car")) == "truck" else str(info["kind"]))
+				hud.show_title(CarModels.year_name(car.model_id, car.livery), str(info.get("blurb", info["kind"])) if str(car.shape.get("builder", "car")) == "truck" else str(info["kind"]))
 	elif event.is_action_pressed("map_editor") and DevMode.on():
 		if editor_server != null and editor_server.port != 0:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
