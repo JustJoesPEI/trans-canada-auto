@@ -415,11 +415,13 @@ func _process(delta: float) -> void:
 func _gear_text(car: Car) -> String:
 	if car.spec.get("engine") == null:
 		return ""
+	# The four-by-four's mode beside the gear when it's in four-wheel drive.
+	var mode := " " + car.drive_mode if car.drive_mode in ["4H", "4L"] else ""
 	if car.gear < 0:
-		return "R"
+		return "R" + mode
 	if (car.spec["gearbox"]["ratios"] as Array).size() <= 1:
-		return "F"
-	return str(car.gear)
+		return "F" + mode
+	return str(car.gear) + mode
 
 
 ## How the loads on a vehicle and what it pulls are doing (refreshed a few
@@ -769,6 +771,8 @@ func _vehicle_wheel_slots() -> Array:
 	if car.police != null:
 		var next: String = ["Lights on", "Siren on", "Lights off"][car.police.mode]
 		out.append({"id": "lights", "title": next, "sub": "The lights, then the siren, then off", "enabled": true})
+	if not car.drive_modes().is_empty():
+		out.append(_four_wd_slot(car))
 	var hitch := _hitch_slot(car)
 	if not hitch.is_empty():
 		out.append(hitch)
@@ -778,6 +782,24 @@ func _vehicle_wheel_slots() -> Array:
 		out.append({"id": "seat", "title": "Switch seat", "sub": "Over to the passenger seat, to lean out and shoot" + ("" if stopped else " (stop first)"), "enabled": stopped})
 	out.append({"id": "map", "title": "Map", "sub": "The town map, to set a waypoint", "enabled": true})
 	return out
+
+
+## What each four-wheel-drive mode is for (Car.drive_modes).
+const DRIVE_MODE_SUBS := {
+	"2H": "Rear wheels only. For the road, where it belongs",
+	"4H": "All four, locked together. Mud, snow, the field you shouldn't be in",
+	"4L": "All four in low range. Walking pace, for what 4H couldn't get out of",
+	"4A": "Four-wheel drive when it thinks it needs it",
+}
+
+
+## The four-wheel-drive slot: into the next mode (4L only stopped).
+func _four_wd_slot(car: Car) -> Dictionary:
+	var next := car.next_drive_mode()
+	var sub := "%s. Now in %s" % [DRIVE_MODE_SUBS.get(next, ""), car.drive_mode]
+	if absf(car.speed) * 3.6 >= Car.LOW_SHIFT_KMH and car.drive_modes().has("4L"):
+		sub += " (4L: stop first)"
+	return {"id": "4wd", "title": "Into " + next, "sub": sub, "enabled": next != car.drive_mode}
 
 
 ## The hitch slot: what X does in this vehicle now ({} if nothing).
@@ -809,6 +831,10 @@ func _vehicle_wheel_chosen(id: String) -> void:
 		"lights":
 			if player.vehicle.police != null:
 				player.vehicle.police.set_mode((player.vehicle.police.mode + 1) % 3)
+		"4wd":
+			var car := player.vehicle
+			car.set_drive_mode(car.next_drive_mode())
+			hud.show_title(car.drive_mode, DRIVE_MODE_SUBS.get(car.drive_mode, ""))
 		"hitch":
 			_hitch()
 		"strap":

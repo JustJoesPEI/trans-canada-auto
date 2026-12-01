@@ -59,6 +59,9 @@ extends RefCounted
 ##   gearbox     ratios (1st up), final drive, reverse, shift_time (s),
 ##               efficiency (share of the engine's torque reaching the wheels)
 ##   drivetrain  fwd, rwd or awd
+##   transfer    a four-by-four's transfer case (optional): "low" range ratio,
+##               and "part_time" (2H, 4H, 4L; else full-time 4A and 4L);
+##               see Car.drive_modes
 ##   tyres       grip (1.0 is a good tyre on dry pavement), rear_grip (rear
 ##               grip relative to the front), stiffness (N per radian of
 ##               slip, front pair), rear_stiffness (relative), spin_grip
@@ -205,6 +208,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 300.0], [2400.0, 366.0], [3200.0, 360.0], [3800.0, 347.0], [4400.0, 300.0], [4800.0, 265.0]]},
 			"gearbox": {"ratios": [2.4, 1.47, 1.0, 0.67], "final": 3.772, "reverse": 2.0, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
+			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
+			"transfer": {"low": 2.69, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 115000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.33, "travel": 0.18, "anti_roll": 0.35},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -293,7 +298,9 @@ const MODELS := {
 			"body": {"mass": 2450.0, "weight_front": 0.57, "cg_height": 0.8, "drag": 0.728, "rolling": 14.4, "downforce": 0.0},
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 440.0], [2500.0, 520.0], [3950.0, 556.0], [5000.0, 530.0], [5600.0, 503.0], [5800.0, 480.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.141, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (BorgWarner 44-44, 2.64 low): Car.drive_modes.
+			"transfer": {"low": 2.64, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.35, "damping": 0.35, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 17500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -409,7 +416,9 @@ const MODELS := {
 			"body": {"mass": 1420.0, "weight_front": 0.57, "cg_height": 0.72, "drag": 0.75, "rolling": 8.4, "downforce": 0.0},
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 5200.0, "torque": [[1000.0, 140.0], [2400.0, 180.0], [3600.0, 190.0], [4800.0, 172.0], [5200.0, 155.0]]},
 			"gearbox": {"ratios": [3.954, 2.141, 1.384, 1.0, 0.85], "final": 4.226, "reverse": 4.091, "shift_time": 0.3, "efficiency": 0.86},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (Toyota RF1A, 2.28 low): Car.drive_modes.
+			"transfer": {"low": 2.28, "part_time": true},
 			"tyres": {"grip": 0.92, "rear_grip": 1.08, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.4, "damping": 0.32, "travel": 0.18, "anti_roll": 0.3},
 			"brakes": {"force": 11500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
@@ -645,7 +654,9 @@ const MODELS := {
 			"body": {"mass": 2150.0, "weight_front": 0.55, "cg_height": 0.82, "drag": 1.019, "rolling": 12.7, "downforce": 0.0},
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 4800.0, "torque": [[1000.0, 340.0], [2000.0, 410.0], [2800.0, 427.0], [3800.0, 393.0], [4400.0, 340.0], [4800.0, 300.0]]},
 			"gearbox": {"ratios": [2.71, 1.54, 1.0, 0.71], "final": 3.772, "reverse": 2.18, "shift_time": 0.2, "efficiency": 0.84},
-			"drivetrain": "awd",
+			"drivetrain": "rwd",
+			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
+			"transfer": {"low": 2.69, "part_time": true},
 			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 100000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.3, "travel": 0.2, "anti_roll": 0.28},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -761,6 +772,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 420.0], [2500.0, 500.0], [4100.0, 519.0], [5000.0, 485.0], [5600.0, 452.0], [6000.0, 410.0]], "governor_kmh": 180.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.161, "reverse": 4.87, "shift_time": 0.2, "efficiency": 0.85},
 			"drivetrain": "awd",
+			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
+			"transfer": {"low": 2.72},
 			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.34, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 18500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -1148,6 +1161,8 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 6000.0, "torque": [[1000.0, 470.0], [2500.0, 590.0], [4100.0, 624.0], [5000.0, 580.0], [5600.0, 534.0], [6000.0, 500.0]], "governor_kmh": 210.0},
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.33, "reverse": 4.87, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
+			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
+			"transfer": {"low": 2.72},
 			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.16, "anti_roll": 0.55},
 			"brakes": {"force": 21000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
