@@ -136,6 +136,18 @@
         "surface": "grass",
         "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
       }
+    },
+    "334311313": {
+      "tags": {
+        "sidewalk": "no",
+        "tca:note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side."
+      }
+    },
+    "1561450495": {
+      "tags": {
+        "surface": "dirt",
+        "tca:note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): the path up the hill is a strip of grass worn to red mud, not paved."
+      }
     }
   },
   "new_roads": [],
@@ -18804,6 +18816,414 @@
           46.2475369
         ]
       ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed1",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1513059,
+          46.2627552
+        ],
+        [
+          -63.151277,
+          46.2627732
+        ],
+        [
+          -63.1512481,
+          46.2627913
+        ],
+        [
+          -63.1512103,
+          46.2628151
+        ],
+        [
+          -63.1511803,
+          46.2628398
+        ],
+        [
+          -63.1511554,
+          46.2628605
+        ],
+        [
+          -63.1511554,
+          46.2628605
+        ],
+        [
+          -63.1511056,
+          46.2628317
+        ],
+        [
+          -63.1511305,
+          46.262811
+        ],
+        [
+          -63.151164,
+          46.2627837
+        ],
+        [
+          -63.1512048,
+          46.2627579
+        ],
+        [
+          -63.1512337,
+          46.2627398
+        ],
+        [
+          -63.1512626,
+          46.2627218
+        ],
+        [
+          -63.1512626,
+          46.2627218
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed2",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1511388,
+          46.2628743
+        ],
+        [
+          -63.1511139,
+          46.2628951
+        ],
+        [
+          -63.1510877,
+          46.2629169
+        ],
+        [
+          -63.1510554,
+          46.2629469
+        ],
+        [
+          -63.1510334,
+          46.2629692
+        ],
+        [
+          -63.1510114,
+          46.2629915
+        ],
+        [
+          -63.1510114,
+          46.2629915
+        ],
+        [
+          -63.1509579,
+          46.2629661
+        ],
+        [
+          -63.1509799,
+          46.2629438
+        ],
+        [
+          -63.1510019,
+          46.2629215
+        ],
+        [
+          -63.1510371,
+          46.2628888
+        ],
+        [
+          -63.1510641,
+          46.2628663
+        ],
+        [
+          -63.151089,
+          46.2628455
+        ],
+        [
+          -63.151089,
+          46.2628455
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed3",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1509968,
+          46.2630063
+        ],
+        [
+          -63.1509748,
+          46.2630286
+        ],
+        [
+          -63.1509529,
+          46.2630509
+        ],
+        [
+          -63.1509309,
+          46.2630732
+        ],
+        [
+          -63.1509095,
+          46.2630948
+        ],
+        [
+          -63.1508884,
+          46.263115
+        ],
+        [
+          -63.1508884,
+          46.263115
+        ],
+        [
+          -63.1508365,
+          46.263088
+        ],
+        [
+          -63.1508564,
+          46.263069
+        ],
+        [
+          -63.1508774,
+          46.2630478
+        ],
+        [
+          -63.1508994,
+          46.2630255
+        ],
+        [
+          -63.1509213,
+          46.2630032
+        ],
+        [
+          -63.1509433,
+          46.2629809
+        ],
+        [
+          -63.1509433,
+          46.2629809
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed4",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1508728,
+          46.2631294
+        ],
+        [
+          -63.1508495,
+          46.263151
+        ],
+        [
+          -63.1508261,
+          46.2631726
+        ],
+        [
+          -63.1508028,
+          46.2631942
+        ],
+        [
+          -63.1507795,
+          46.2632158
+        ],
+        [
+          -63.1507561,
+          46.2632374
+        ],
+        [
+          -63.1507561,
+          46.2632374
+        ],
+        [
+          -63.1507043,
+          46.2632104
+        ],
+        [
+          -63.1507276,
+          46.2631888
+        ],
+        [
+          -63.1507509,
+          46.2631672
+        ],
+        [
+          -63.1507743,
+          46.2631456
+        ],
+        [
+          -63.1507976,
+          46.263124
+        ],
+        [
+          -63.150821,
+          46.2631024
+        ],
+        [
+          -63.150821,
+          46.2631024
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed5",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1507406,
+          46.2632518
+        ],
+        [
+          -63.150718,
+          46.2632727
+        ],
+        [
+          -63.150696,
+          46.2632917
+        ],
+        [
+          -63.1506711,
+          46.2633124
+        ],
+        [
+          -63.1506462,
+          46.2633331
+        ],
+        [
+          -63.1506213,
+          46.2633539
+        ],
+        [
+          -63.1506213,
+          46.2633539
+        ],
+        [
+          -63.1505715,
+          46.2633251
+        ],
+        [
+          -63.1505964,
+          46.2633043
+        ],
+        [
+          -63.1506213,
+          46.2632836
+        ],
+        [
+          -63.1506462,
+          46.2632629
+        ],
+        [
+          -63.1506666,
+          46.2632452
+        ],
+        [
+          -63.1506887,
+          46.2632248
+        ],
+        [
+          -63.1506887,
+          46.2632248
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed6",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1506047,
+          46.2633677
+        ],
+        [
+          -63.1505805,
+          46.2633861
+        ],
+        [
+          -63.1505552,
+          46.2634007
+        ],
+        [
+          -63.1505255,
+          46.2634182
+        ],
+        [
+          -63.1504958,
+          46.2634356
+        ],
+        [
+          -63.1504661,
+          46.263453
+        ],
+        [
+          -63.1504661,
+          46.263453
+        ],
+        [
+          -63.1504243,
+          46.2634187
+        ],
+        [
+          -63.150454,
+          46.2634013
+        ],
+        [
+          -63.1504837,
+          46.2633838
+        ],
+        [
+          -63.1505133,
+          46.2633664
+        ],
+        [
+          -63.1505357,
+          46.2633535
+        ],
+        [
+          -63.1505549,
+          46.2633389
+        ],
+        [
+          -63.1505549,
+          46.2633389
+        ]
+      ]
     }
   ],
   "removed_trees": [
@@ -20352,6 +20772,86 @@
         [
           -63.1507743,
           46.263411
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_hedge",
+      "kind": "hedge",
+      "height": 1.8,
+      "_comment": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side. The evergreens on the uphill-left side.",
+      "pts": [
+        [
+          -63.1514406,
+          46.2628321
+        ],
+        [
+          -63.1513827,
+          46.2628682
+        ],
+        [
+          -63.151327,
+          46.2629044
+        ],
+        [
+          -63.1512796,
+          46.262944
+        ],
+        [
+          -63.1512298,
+          46.2629855
+        ],
+        [
+          -63.151183,
+          46.2630294
+        ],
+        [
+          -63.1511391,
+          46.2630739
+        ],
+        [
+          -63.1510952,
+          46.2631184
+        ],
+        [
+          -63.1510508,
+          46.2631635
+        ],
+        [
+          -63.151003,
+          46.2632084
+        ],
+        [
+          -63.1509563,
+          46.2632516
+        ],
+        [
+          -63.1509096,
+          46.2632948
+        ],
+        [
+          -63.150863,
+          46.263338
+        ],
+        [
+          -63.1508118,
+          46.2633821
+        ],
+        [
+          -63.150762,
+          46.2634236
+        ],
+        [
+          -63.1506997,
+          46.2634725
+        ],
+        [
+          -63.1506369,
+          46.2635095
+        ],
+        [
+          -63.1505775,
+          46.2635444
         ]
       ]
     }
