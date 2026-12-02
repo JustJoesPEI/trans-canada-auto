@@ -2495,6 +2495,9 @@ func _drive_force(delta: float) -> float:
 	if eng.has("governor_kmh") and _throttle > 0.0:
 		# The speed limiter eases the throttle off over the last few km/h.
 		throttle *= clampf((float(eng["governor_kmh"]) - speed * 3.6) / 3.0, 0.0, 1.0)
+	if drive_mode == "4L" and _throttle > 0.0 and spec["transfer"].has("low_kmh"):
+		# The makers' limit in low range, eased off the same way.
+		throttle *= clampf((float(spec["transfer"]["low_kmh"]) - absf(speed) * 3.6) / 3.0, 0.0, 1.0)
 	if power_factor < 1.0 and _throttle > 0.0:
 		# Paint in the intake: less power, and a top speed cut by the same
 		# share (power alone only takes off what the air drag gives back,
@@ -2539,6 +2542,8 @@ func full_top_speed() -> float:
 		v += 0.25
 	if eng.has("governor_kmh"):
 		top = minf(top, float(eng["governor_kmh"]) / 3.6)
+	if drive_mode == "4L" and spec["transfer"].has("low_kmh"):
+		top = minf(top, float(spec["transfer"]["low_kmh"]) / 3.6)
 	_full_top_speed = top
 	return top
 

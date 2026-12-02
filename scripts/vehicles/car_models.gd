@@ -61,7 +61,8 @@ extends RefCounted
 ##   drivetrain  fwd, rwd or awd
 ##   transfer    a four-by-four's transfer case (optional): "low" range ratio,
 ##               and "part_time" (2H, 4H, 4L; else full-time 4A and 4L);
-##               see Car.drive_modes
+##               "low_kmh", the makers' speed limit in 4L where the real one
+##               has one (else the gearing alone sets it); see Car.drive_modes
 ##   tyres       grip (1.0 is a good tyre on dry pavement), rear_grip (rear
 ##               grip relative to the front), stiffness (N per radian of
 ##               slip, front pair), rear_stiffness (relative), spin_grip
@@ -776,7 +777,9 @@ const MODELS := {
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.161, "reverse": 4.87, "shift_time": 0.2, "efficiency": 0.85},
 			"drivetrain": "awd",
 			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
-			"transfer": {"low": 2.72},
+			# GM holds its big SUVs to about 35 mph (56 km/h) in 4 Low (Car and
+			# Driver's diesel Tahoe test); the gearing alone would run to ~165.
+			"transfer": {"low": 2.72, "low_kmh": 56.0},
 			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.34, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 18500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
@@ -1165,7 +1168,9 @@ const MODELS := {
 			"gearbox": {"ratios": [4.7, 2.99, 2.15, 1.8, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], "final": 3.33, "reverse": 4.87, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
 			# Its transfer case (two-speed automatic 4WD, 2.72 low): Car.drive_modes.
-			"transfer": {"low": 2.72},
+			# GM holds its big SUVs to about 35 mph (56 km/h) in 4 Low (Car and
+			# Driver's diesel Tahoe test); the gearing alone would run to ~165.
+			"transfer": {"low": 2.72, "low_kmh": 56.0},
 			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.16, "anti_roll": 0.55},
 			"brakes": {"force": 21000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
