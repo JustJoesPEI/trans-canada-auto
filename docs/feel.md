@@ -296,12 +296,16 @@ run at it, and lets go with a bang if you overdo it.
   way (`DelayedLost.KNOCK`).
 - *Jackknife.* The fifth wheel stops the trailer at 75 degrees
   (`Coupling.JACKKNIFE`) with a clunk, instead of letting it sweep
-  through the cab. **Open:** the trailer's front corner reaches the
-  sleeper from about 20 degrees (the fifth wheel is 1.2 m behind the cab,
-  the trailer's swing radius 1.6 m), and the two don't collide, so a
-  tight turn draws the trailer through the cab's back corner. The fix is
-  the fifth wheel further back or a shorter sleeper (the Westerly's model),
-  which changes how the weight sits: for Joe to decide.
+  through the cab. The tractor's fifth wheel and drives sit 0.7 m further
+  back than they did (Joe, 2026-12-02: "fix the trailer clipping through
+  the cab"): the plate is 1.67 m behind the sleeper, more than the
+  trailer's 1.6 m swing round its kingpin, so its front corners clear the
+  cab at every swing up to the stop (6 cm at the closest; they used to
+  reach it from about 20 degrees). The wheelbase is 5.35 m, a sleeper
+  tractor's, and turns a little wider; the kingpin still sits 10 cm ahead
+  of the drives' middle, so the weight's where it was. A loose load
+  braked hard now slides off the deck's front (no sleeper to stop it):
+  strap it.
 - *Backing.* The camera rises over the trailer while you back
   (`CameraRig.reverse_lift`); the controls card says how far it's swung
   round; the tractor has working mirrors (one view from over the cab's
@@ -381,6 +385,7 @@ can compare with other players once the game's online.
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |
+| The tractor's fifth wheel 0.7 m back, so the trailer clears the cab | "fix the trailer clipping through the cab" (waiting for his drive) | |
 | The winch on foot: walk the hook out, hook a tow eye or a tree, the remote, the snatch block, a stuck truck that drags a light one | waiting for his drive | |
 | Driving overall, 2026-12-01 | "driving feels good" | yes |
 | Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |

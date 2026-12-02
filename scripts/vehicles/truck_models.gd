@@ -41,20 +41,26 @@ const MODELS := {
 			"builder": "truck", "look": "tractor", "handmade": "res://data/vehicles/hauler_body.json",
 			"length": 7.25, "width": 2.5, "height": 3.05,
 			"wheel_radius": 0.52, "wheel_width": 0.28, "track_half": 1.03,
-			"front_axle": -2.7, "rear_axle": 2.3,
+			# The drives and the fifth wheel sit far enough back that a
+			# trailer's front corners (a 1.6 m swing round the kingpin) clear
+			# the sleeper at any swing up to Coupling.JACKKNIFE: the plate is
+			# 1.67 m behind its back wall (Joe, 2026-12-02: the trailer drew
+			# through the cab). "length" is the cab to the drives' middle,
+			# as the traffic and the tow eyes use it; the frame runs 0.7 m on.
+			"front_axle": -2.7, "rear_axle": 3.0,
 			"axles": [
 				{"z": -2.7, "track_half": 1.03, "steer": 1.0},
-				{"z": 1.65, "track_half": 0.92, "dual": true, "driven": true},
-				{"z": 2.95, "track_half": 0.92, "dual": true, "driven": true},
+				{"z": 2.35, "track_half": 0.92, "dual": true, "driven": true},
+				{"z": 3.65, "track_half": 0.92, "dual": true, "driven": true},
 			],
 			"boxes": [
 				{"size": [2.4, 1.5, 2.15], "pos": [0.0, 1.25, -2.575]}, # bonnet, fenders and bumper
 				{"size": [2.0, 1.75, 2.44], "pos": [0.0, 2.075, -0.28]}, # cab and sleeper
-				{"size": [1.0, 0.36, 4.2], "pos": [0.0, 0.86, 1.6]}, # frame
-				{"size": [1.6, 0.16, 1.1], "pos": [0.0, 1.145, 2.2]}, # fifth wheel plate, top 1.225
-				{"size": [1.4, 0.1, 0.7], "pos": [0.0, 1.07, 2.95], "tilt": 14.0}, # its ramp
+				{"size": [1.0, 0.36, 4.9], "pos": [0.0, 0.86, 1.95]}, # frame
+				{"size": [1.6, 0.16, 1.1], "pos": [0.0, 1.145, 2.9]}, # fifth wheel plate, top 1.225
+				{"size": [1.4, 0.1, 0.7], "pos": [0.0, 1.07, 3.65], "tilt": 14.0}, # its ramp
 			],
-			"hitch": {"kind": "fifth_wheel", "pos": [0.0, 1.225, 2.2]},
+			"hitch": {"kind": "fifth_wheel", "pos": [0.0, 1.225, 2.9]},
 			"seat": [-0.55, 1.75, -0.57],
 			"wheel_size": 0.23, "wheel_rise": 0.34, "wheel_reach": 0.42, "column_degrees": 34.0,
 			"camera": {"distance": 13.0, "look_height": 2.4},

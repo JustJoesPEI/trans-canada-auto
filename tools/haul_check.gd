@@ -110,7 +110,7 @@ func _dock(site: String) -> void:
 	var facing := Basis.looking_at(out, Vector3.UP)
 	var trailer := _spawn("flatbed_trailer", Transform3D(facing, world.terrain.at(Vector2(tr_mid.x, tr_mid.z), 0.3)))
 	var kp: Vector3 = trailer.global_transform * Vector3(0.0, 0.0, -6.4)
-	var tractor := _spawn("hauler", Transform3D(facing, world.terrain.at(Vector2(kp.x, kp.z), 0.3) + out * 2.2))
+	var tractor := _spawn("hauler", Transform3D(facing, world.terrain.at(Vector2(kp.x, kp.z), 0.3) + out * float(CarModels.get_model("hauler")["shape"]["hitch"]["pos"][2])))
 	for i in 60:
 		await physics_frame
 	Coupling.couple(tractor, trailer)

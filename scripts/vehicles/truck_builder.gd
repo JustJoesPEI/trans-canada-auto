@@ -1189,16 +1189,21 @@ func _coil(a: Vector3, b: Vector3, r: float, turns: int, thick: float, col: Colo
 func _tractor() -> void:
 	var fa := -2.7
 	var wr := 0.52
+	# Everything from the drives back sits BACK further than it did: the
+	# fifth wheel far enough behind the sleeper that a trailer's front
+	# corners clear it at any swing up to the jackknife stop (its swing
+	# radius is 1.6 m; the plate is 1.67 m behind the sleeper's back).
+	var bk := float(shape["hitch"]["pos"][2]) - 2.2
 	# The Westerly long-nose's cab, sleeper, bonnet, tanks and stacks, from
 	# Blender (tools/blender/westerly_body.py).
 	var cab := _handmade_cab(str(shape["handmade"]), {"floor": 1.3, "stick": true, "hump": 0.22, "trim": "#5b5650", "dash": "#2a2826",
 		"seat": "#2c2a28", "cloth": "#6d655a"})
-	_frame(-3.4, 3.55, 1.02)
+	_frame(-3.4, 3.55 + bk, 1.02)
 	_front_axle(fa, wr, 1.03, 1.02, -3.3, float(cab["z0"]))
 	# Driveshafts to the drives, and between them.
-	_cyl("steel", Vector3(0, 0.62, -0.5), Vector3(0, 0.55, 1.45), 0.05, STEEL, 10)
-	_cyl("steel", Vector3(0, 0.56, 1.85), Vector3(0, 0.53, 2.75), 0.045, STEEL, 10)
-	for az: float in [1.65, 2.95]:
+	_cyl("steel", Vector3(0, 0.62, -0.5), Vector3(0, 0.55, 1.45 + bk), 0.05, STEEL, 10)
+	_cyl("steel", Vector3(0, 0.56, 1.85 + bk), Vector3(0, 0.53, 2.75 + bk), 0.045, STEEL, 10)
+	for az: float in [1.65 + bk, 2.95 + bk]:
 		_drive_axle(az, wr, 0.92, 1.02)
 	# Under the sleeper: the DEF tank (blue cap) and the battery box.
 	_cyl("paint", Vector3(0.9, 0.65, 0.05), Vector3(0.9, 0.65, 0.5), 0.22, Color(0.9, 0.9, 0.9), 16)
@@ -1219,15 +1224,15 @@ func _tractor() -> void:
 	_bev("metal", Vector3(-1.0, 0.86, 0.3), Vector3(0.006, 0.02, 0.05), 0.004, CHROME)
 	# The fifth wheel: a greased plate with its throat, jaws and release
 	# handle, on brackets that slide on rails.
-	var fw := Vector3(0, 1.17, 2.2)
-	_box("steel", Vector3(0, 1.08, 2.2), Vector3(1.2, 0.06, 1.6), DARK)
+	var fw := Vector3(0, 1.17, 2.2 + bk)
+	_box("steel", Vector3(0, 1.08, fw.z), Vector3(1.2, 0.06, 1.6), DARK)
 	for s: float in [-1.0, 1.0]:
-		_box("steel", Vector3(0.42 * s, 1.11, 2.2), Vector3(0.12, 0.08, 1.7), STEEL)
+		_box("steel", Vector3(0.42 * s, 1.11, fw.z), Vector3(0.12, 0.08, 1.7), STEEL)
 		_detail = true # small pads, nothing from further off
 		for i in 6:
-			_box("rough", Vector3(0.42 * s, 1.152, 1.55 + i * 0.25), Vector3(0.05, 0.003, 0.05), RUBBER)
+			_box("rough", Vector3(0.42 * s, 1.152, 1.55 + bk + i * 0.25), Vector3(0.05, 0.003, 0.05), RUBBER)
 		_detail = false
-		_bev("steel", Vector3(0.62 * s, 1.14, 2.2), Vector3(0.08, 0.06, 0.12), 0.02, Color(0.15, 0.15, 0.15))
+		_bev("steel", Vector3(0.62 * s, 1.14, fw.z), Vector3(0.08, 0.06, 0.12), 0.02, Color(0.15, 0.15, 0.15))
 	var k := _k("gloss")
 	k.color = Color(0.05, 0.05, 0.05)
 	# The plate as a disc-ish polygon with a V cut at the back.
@@ -1245,24 +1250,24 @@ func _tractor() -> void:
 	for s: float in [-1.0, 1.0]:
 		var a := Vector3(pts[0].x * s, ytop, fw.z + pts[0].y)
 		k.tri(Vector3(0, ytop, fw.z), a, Vector3(0.05 * s, ytop, fw.z + 0.05), Vector3.UP)
-	_box("steel", Vector3(0, 1.2, 2.2), Vector3(0.1, 0.03, 0.1), STEEL)
-	_rod("metal", [Vector3(-0.5, 1.12, 2.3), Vector3(-0.85, 1.12, 2.3), Vector3(-0.9, 1.12, 2.22)], 0.014, CHROME)
-	_bev("gloss", Vector3(-0.92, 1.12, 2.2), Vector3(0.03, 0.03, 0.05), 0.02, Color(0.9, 0.75, 0.1))
+	_box("steel", Vector3(0, 1.2, fw.z), Vector3(0.1, 0.03, 0.1), STEEL)
+	_rod("metal", [Vector3(-0.5, 1.12, fw.z + 0.1), Vector3(-0.85, 1.12, fw.z + 0.1), Vector3(-0.9, 1.12, fw.z + 0.02)], 0.014, CHROME)
+	_bev("gloss", Vector3(-0.92, 1.12, fw.z), Vector3(0.03, 0.03, 0.05), 0.02, Color(0.9, 0.75, 0.1))
 	# Ramps behind the plate, to lift a trailer's nose on.
 	for s: float in [-1.0, 1.0]:
-		_prof("steel", 0.15 * s if s > 0 else -0.7, 0.7 if s > 0 else -0.15, Vector2(2.75, 1.0), Vector2(3.25, 0.98), Vector2(3.25, 1.02), Vector2(2.75, 1.17), DARK)
+		_prof("steel", 0.15 * s if s > 0 else -0.7, 0.7 if s > 0 else -0.15, Vector2(2.75 + bk, 1.0), Vector2(3.25 + bk, 0.98), Vector2(3.25 + bk, 1.02), Vector2(2.75 + bk, 1.17), DARK)
 	# Quarter fenders over the drives: black poly, joined across the top.
 	for s: float in [-1.0, 1.0]:
 		var x0 := 0.6 * s
 		var x1 := 1.24 * s
 		var cy := wr + 0.02
-		_arch("gloss", 1.65, cy, wr + 0.08, wr + 0.11, minf(x0, x1), maxf(x0, x1), 0.5, PI * 0.5, Color(0.04, 0.04, 0.045), 8)
-		_arch("gloss", 2.95, cy, wr + 0.08, wr + 0.11, minf(x0, x1), maxf(x0, x1), PI * 0.5, PI - 0.4, Color(0.04, 0.04, 0.045), 8)
-		_box("gloss", Vector3((x0 + x1) * 0.5, cy + wr + 0.095, 2.3), Vector3(absf(x1 - x0), 0.03, 1.3), Color(0.04, 0.04, 0.045))
-		for zz: float in [1.9, 2.7]:
+		_arch("gloss", 1.65 + bk, cy, wr + 0.08, wr + 0.11, minf(x0, x1), maxf(x0, x1), 0.5, PI * 0.5, Color(0.04, 0.04, 0.045), 8)
+		_arch("gloss", 2.95 + bk, cy, wr + 0.08, wr + 0.11, minf(x0, x1), maxf(x0, x1), PI * 0.5, PI - 0.4, Color(0.04, 0.04, 0.045), 8)
+		_box("gloss", Vector3((x0 + x1) * 0.5, cy + wr + 0.095, 2.3 + bk), Vector3(absf(x1 - x0), 0.03, 1.3), Color(0.04, 0.04, 0.045))
+		for zz: float in [1.9 + bk, 2.7 + bk]:
 			_box("steel", Vector3(0.52 * s, cy + wr - 0.08, zz), Vector3(0.18, 0.3, 0.04), DARK)
-		_flap(0.92 * s, 3.62, 1.05, 0.6)
-	_tail(3.58, 0.85, 1.0)
+		_flap(0.92 * s, 3.62 + bk, 1.05, 0.6)
+	_tail(3.58 + bk, 0.85, 1.0)
 
 
 func _flat_trailer() -> void:

@@ -122,14 +122,17 @@ func _reverse_test() -> void:
 	_hold("steer_left", true)
 	var most := 0.0
 	var bad := false
+	var clear := INF
 	for i in 900:
 		_follow(tractor)
 		await physics_frame
 		most = maxf(most, absf(Coupling.articulation(tractor)))
 		bad = bad or _bad(tractor) or _bad(trailer)
+		clear = minf(clear, _cab_clearance(tractor, trailer))
 	var held := absf(Coupling.articulation(tractor))
-	print("TRUCKTEST reverse: backing on full lock, the trailer swung to %.1f deg at most and sits at %.1f (stop at %.0f), %s" % [
-		most, held, Coupling.JACKKNIFE, "BLEW UP" if bad else ("stopped at the jackknife" if most < Coupling.JACKKNIFE + 3.0 else "WENT PAST THE STOP")])
+	print("TRUCKTEST reverse: backing on full lock, the trailer swung to %.1f deg at most and sits at %.1f (stop at %.0f), %s; its front corners came within %.2f m of the sleeper%s" % [
+		most, held, Coupling.JACKKNIFE, "BLEW UP" if bad else ("stopped at the jackknife" if most < Coupling.JACKKNIFE + 3.0 else "WENT PAST THE STOP"),
+		clear, "" if clear > 0.0 else " (THROUGH THE CAB)"])
 	await _clear()
 
 
@@ -291,12 +294,31 @@ func _trailer_settle() -> void:
 ## (off to one side by `side` metres, as a driver would be).
 func _rig(gap := 2.5, side := 0.0) -> Array:
 	var trailer := _spawn("flatbed_trailer", Vector3(side, 0.3, 0))
-	# The tractor's fifth wheel (2.2 m behind its middle) `gap` in front of the kingpin (6.4 m ahead of the trailer's).
-	var tractor := _spawn("hauler", Vector3(0, 0.3, -6.4 - 2.2 - gap))
+	# The tractor's fifth wheel (its "hitch", behind its middle) `gap` in front of the kingpin (6.4 m ahead of the trailer's).
+	var tractor := _spawn("hauler", Vector3(0, 0.3, -6.4 - _hitch_z() - gap))
 	for i in 90:
 		_follow(tractor)
 		await physics_frame
 	return [tractor, trailer]
+
+
+## Where the hauler's fifth wheel is, behind its middle (m).
+func _hitch_z() -> float:
+	return float(CarModels.get_model("hauler")["shape"]["hitch"]["pos"][2])
+
+
+## How far the trailer's front corners are from the tractor's sleeper
+## (its back wall and stacks, 1.25 m behind the tractor's middle, 1.2 m
+## either side, from the deck up): < 0 is through it.
+func _cab_clearance(tractor: Car, trailer: Car) -> float:
+	var worst := INF
+	var front := -float(trailer.shape["length"]) * 0.5
+	var hw := float(trailer.shape["width"]) * 0.5
+	for x: float in [-hw, hw]:
+		var p := tractor.global_transform.affine_inverse() * (trailer.global_transform * Vector3(x, 1.4, front))
+		if absf(p.x) < 1.2:
+			worst = minf(worst, p.z - 1.25)
+	return worst
 
 
 func _couple_test() -> void:
@@ -328,8 +350,8 @@ func _couple_test() -> void:
 		_follow(tractor)
 		await physics_frame
 	_release_all()
-	print("TRUCKTEST couple: pulled away to %.0f km/h, trailer %.1f m behind (should stay 8.6), hitch error %.3f m" % [
-		tractor.speed * 3.6, trailer.global_position.distance_to(tractor.global_position), (tractor.model_point("hitch") as Vector3).distance_to(trailer.model_point("kingpin"))])
+	print("TRUCKTEST couple: pulled away to %.0f km/h, trailer %.1f m behind (should stay %.1f), hitch error %.3f m" % [
+		tractor.speed * 3.6, trailer.global_position.distance_to(tractor.global_position), 6.4 + _hitch_z(), (tractor.model_point("hitch") as Vector3).distance_to(trailer.model_point("kingpin"))])
 	_hold("brake_reverse", true)
 	while tractor.speed > 0.2:
 		_follow(tractor)
@@ -343,7 +365,7 @@ func _couple_test() -> void:
 		await physics_frame
 	_release_all()
 	print("TRUCKTEST couple: \"%s\", drove off %.1f m, the trailer stayed (moved %.2f m, legs down: %s, nose %.2f m up)" % [
-		msg, tractor.global_position.distance_to(trailer.global_position) - 8.6, trailer.global_position.distance_to(left), str(trailer._legs_up < 0.01), (trailer.model_point("kingpin") as Vector3).y])
+		msg, tractor.global_position.distance_to(trailer.global_position) - 6.4 - _hitch_z(), trailer.global_position.distance_to(left), str(trailer._legs_up < 0.01), (trailer.model_point("kingpin") as Vector3).y])
 	await _clear()
 
 
