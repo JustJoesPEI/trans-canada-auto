@@ -6,17 +6,38 @@ extends Node3D
 ## body (a car, a load) or on something fixed (a tree, a post, a pole).
 ##
 ## A line only pulls: slack, it does nothing; stretched, it pulls both ends
-## together, as hard as it's stretched (CABLE_K for steel, much softer for
-## a nylon strap, which stretches and snaps a stuck car out), damped so it
-## doesn't twang. A winch can reel it in, up to what its motor can pull
-## (it stalls past `max_force`), or pay it out. A strap has a fixed length:
-## you pull by driving away.
+## together, as hard as it's stretched. Steel cable (CABLE_K) is stiff and
+## damped so it doesn't twang; a winch can reel it in, up to what its motor
+## can pull (it stalls past `max_force`), or pay it out.
+##
+## A strap is a kinetic recovery strap: nylon that stretches about a fifth
+## of its length at its working load (STRAP_STRETCH: stiffer the shorter it
+## is) and gives most of that back (STRAP_DAMPING, lightly damped), so a
+## run at it from slack stores the truck's momentum and snatches the stuck
+## car out instead of just pulling. It has a fixed length: you pull by
+## driving away. Hit it too hard (past `break_force`) and it lets go with
+## a bang (`snapped`).
 ##
 ## Drawn as one thin cylinder stretched from end to end (one shared
 ## material per kind of line).
 
 const CABLE_K := 160000.0 ## N per metre of stretch: steel cable
-const STRAP_K := 22000.0 ## a nylon recovery strap, which stretches a fifth or so
+## A recovery strap's stiffness times its length (N): 60 kN stretches it a
+## fifth (33 kN a metre for the 9 m one, 20 for the 15 m).
+const STRAP_STRETCH := 300000.0
+## Of critical: a strap gives back most of what it's stretched by.
+const STRAP_DAMPING := 0.12
+const CABLE_DAMPING := 0.7
+## A strap breaks past this (N), held for STRAP_BREAK_TIME: the 9 m one
+## every vehicle carries is a light one (a pickup hitting the end of the
+## slack at 55 km/h with a car dug in a field on the other end); Maple
+## Tire's 15 m recovery strap is rated higher (LONG_STRAP_BREAK).
+const STRAP_BREAK := 55000.0
+const LONG_STRAP_BREAK := 90000.0
+const STRAP_BREAK_TIME := 0.05
+
+## It broke (a strap pulled past break_force). Whoever owns it drops it.
+signal snapped
 
 var car: RigidBody3D ## the vehicle it's on
 var a_local := Vector3.ZERO ## its end on `car`, in car's frame
@@ -24,6 +45,12 @@ var other: CollisionObject3D ## what it's hooked to
 var b_local := Vector3.ZERO ## the hook, in other's frame
 var length := 1.0 ## m, slack up to here
 var stiffness := CABLE_K
+var damping := CABLE_DAMPING
+## Past this (N) for STRAP_BREAK_TIME it breaks (INF: never, a cable stalls
+## its winch instead).
+var break_force := INF
+var broken := false
+var _over := 0.0
 ## What it can pull before the winch stalls (or, for a strap, before it
 ## stops stretching any harder).
 var max_force := 55000.0
@@ -39,6 +66,7 @@ var shown_tension := 0.0
 var reel_rate := 0.0
 var stalled := false
 
+var is_strap := false
 var _mesh: MeshInstance3D
 static var _materials := {}
 
@@ -54,16 +82,25 @@ static func make(owner_car: RigidBody3D, a: Vector3, to: CollisionObject3D, at: 
 	l.b_local = to.global_transform.affine_inverse() * at
 	l.length = (owner_car.global_transform * a).distance_to(at) + 0.05
 	if strap:
-		l.stiffness = STRAP_K
-		l.max_force = 90000.0
+		l.make_strap(l.length)
 	owner_car.add_child(l)
 	return l
+
+
+## Makes this a recovery strap `strap_length` metres long.
+func make_strap(strap_length: float) -> void:
+	length = strap_length
+	stiffness = STRAP_STRETCH / maxf(strap_length, 1.0)
+	damping = STRAP_DAMPING
+	max_force = INF
+	break_force = STRAP_BREAK if strap_length < 12.0 else LONG_STRAP_BREAK
+	is_strap = true
 
 
 func _ready() -> void:
 	top_level = true
 	_mesh = MeshInstance3D.new()
-	var strap := stiffness < CABLE_K
+	var strap := is_strap
 	var key := "strap" if strap else "cable"
 	if not _materials.has(key):
 		var m := StandardMaterial3D.new()
@@ -98,7 +135,7 @@ func b_point() -> Vector3:
 
 ## True while both ends are still there.
 func valid() -> bool:
-	return is_instance_valid(other) and other.is_inside_tree() and is_instance_valid(car)
+	return not broken and is_instance_valid(other) and other.is_inside_tree() and is_instance_valid(car)
 
 
 ## Each physics step, from the vehicle: reel, then pull.
@@ -124,13 +161,22 @@ func physics(delta: float) -> void:
 		m = body.mass * car.mass / (body.mass + car.mass)
 	var state := PhysicsServer3D.body_get_direct_state(car.get_rid())
 	var stretch_rate := (v_b - state.get_velocity_at_local_position(a - car.global_position)).dot(dir)
-	var c := 2.0 * 0.7 * sqrt(stiffness * m)
+	var c := 2.0 * damping * sqrt(stiffness * m)
 	tension = 0.0
 	if d > length:
 		tension = maxf(0.0, stiffness * (d - length) + c * stretch_rate)
 	if reel_rate > 0.0 and tension < max_force * 0.95:
 		length = maxf(0.5, length - reel_rate * delta)
 	stalled = false
+	if tension > break_force:
+		_over += delta
+		if _over >= STRAP_BREAK_TIME:
+			broken = true
+			tension = 0.0
+			snapped.emit()
+			return
+	else:
+		_over = 0.0
 	if tension > max_force:
 		# The winch stalls (the drum slips rather than pull harder); a
 		# strap at full stretch.

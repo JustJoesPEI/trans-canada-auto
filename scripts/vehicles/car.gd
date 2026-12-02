@@ -56,6 +56,10 @@ signal crashed(impact_speed: float)
 signal bumped(strength: float)
 ## A trailer was coupled on (true) or let go (false), by the tractor.
 signal hitched(on: bool)
+## The tow strap broke (pulled past TowLine.break_force), and it's off.
+signal line_snapped
+## The strap or cable snatched tight: how hard (N a second the pull rose).
+signal line_yanked(rate: float)
 
 ## Which vehicle this is (an id in CarModels).
 @export var model_id := "civique"
@@ -343,6 +347,9 @@ const LONG_STRAP_LENGTH := 15.0
 ## How far the front winch reaches (m), how hard it pulls (N) and how
 ## fast it winds in (m/s): a twelve-thousand-pound truck winch.
 const WINCH_REACH := 25.0
+## A strap's pull rising faster than this (N/s) is a snatch you feel.
+const LINE_YANK := 60000.0
+var _yanking := false
 const WINCH_FORCE := 53000.0
 const WINCH_SPEED := 0.5
 
@@ -1596,8 +1603,8 @@ func line_action() -> String:
 		if winch:
 			_set_winch(tow_line)
 			return "Winch hooked to the %s: wind it in" % what
-		tow_line.length = maxf(tow_line.length, strap)
-		return "Strap on the %s: pull away gently" % what
+		tow_line.make_strap(maxf(tow_line.length, strap))
+		return "Strap on the %s: take up the slack, then pull. A run at it snatches it out" % what
 	if has_winch():
 		var anchor := _winch_anchor()
 		if not anchor.is_empty():
@@ -1685,6 +1692,91 @@ func coupled_rids() -> Array[RID]:
 	return _coupled_rids
 
 
+## How near to tipping over: the worst of this vehicle's and its trailer's
+## load transfer, 0 sitting level to 1 with the inside wheels carrying
+## nothing (on their way up). Kept while someone drives a truck, for the
+## warnings: the pad (DriveRumble), the HUD and the creak (WorkAudio).
+var tipping := 0.0
+## Where a truck's inside wheels start to lift (sideways g), and when it's
+## next worked out again (lift_g).
+var _lift_g := INF
+var _lift_check := 0.0
+## What lift_g works out from a unit's track and the height of its weight
+## and its load's (calibrated on the test pad: a flatbed of bricks lifts its
+## inside wheels at 0.33 g, a third under a rigid box on its track, as the
+## springs and tyres let it lean out over them; tools/truck_test.gd "tip").
+const LIFT_FROM_STATIC := 0.63
+
+
+## This unit's load transfer across its wheels (0 level, 1 the inside
+## wheels unloaded); 0 in the air.
+func lean_ratio() -> float:
+	var l := 0.0
+	var r := 0.0
+	for i in _n:
+		if _is_leg[i] or _hits[i] == null:
+			continue
+		if _mounts[i].x < 0.0:
+			l += _loads[i]
+		else:
+			r += _loads[i]
+	if l + r < 1.0:
+		return 0.0
+	return absf(l - r) / (l + r)
+
+
+## The sideways g where this truck's (or its trailer's) inside wheels start
+## to come up, from its weight and what's on its deck (INF for a car: its
+## tyres let go long before). Refreshed twice a second while it's driven.
+func lift_g() -> float:
+	return _lift_g
+
+
+func _watch_tipping(delta: float) -> void:
+	if driver == null or str(shape.get("builder", "")) != "truck":
+		tipping = 0.0
+		return
+	tipping = lean_ratio()
+	if towing != null:
+		tipping = maxf(tipping, towing.lean_ratio())
+	_lift_check -= delta
+	if _lift_check > 0.0:
+		return
+	_lift_check = 0.5
+	_lift_g = _unit_lift_g()
+	if towing != null:
+		_lift_g = minf(_lift_g, towing._unit_lift_g())
+
+
+## One unit's: its own weight at its cg_height and each load on its deck at
+## its own, over its narrowest track. Only with something on its deck: an
+## empty truck's springs and tyres hold it far better than the box worked
+## out here (a tractor alone corners at 0.67 g with its wheels down), and
+## it slides first.
+func _unit_lift_g() -> float:
+	var track := INF
+	for i in _n:
+		if not _is_leg[i]:
+			track = minf(track, absf(_mounts[i].x))
+	if track == INF:
+		return INF
+	var up := global_basis.y
+	var base := global_position
+	var m := mass
+	var mh := mass * float(spec["body"].get("cg_height", 0.6))
+	if deck_shapes.is_empty():
+		return INF
+	var loads := tie_downs.loads_on_deck()
+	if loads.is_empty():
+		return INF
+	for l in loads:
+		var b: RigidBody3D = l["body"]
+		var com := b.global_transform * (b.center_of_mass if b.center_of_mass_mode == RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM else Vector3.ZERO)
+		m += b.mass
+		mh += b.mass * maxf(0.0, (com - base).dot(up))
+	return LIFT_FROM_STATIC * track / maxf(0.3, mh / m)
+
+
 func _physics_process(delta: float) -> void:
 	if TickProfile.on:
 		var u := Time.get_ticks_usec()
@@ -1727,12 +1819,25 @@ func _physics_step(delta: float) -> void:
 		tool.physics(delta)
 	if tow_line != null:
 		if not tow_line.valid():
+			var snapped := tow_line.broken
 			_drop_line()
+			if snapped:
+				_jolt_camera(0.5)
+				line_snapped.emit()
 		else:
 			tow_line.lever = 0.0
 			if driver != null and tow_line.reel_speed > 0.0:
 				tow_line.lever = Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
+			var before := tow_line.tension
 			tow_line.physics(delta)
+			# Snatched tight: you feel it (the camera, the pad, a creak).
+			var rise := (tow_line.tension - before) / delta
+			if rise > LINE_YANK and tow_line.is_strap and not _yanking:
+				_yanking = true
+				_jolt_camera(clampf(rise / (LINE_YANK * 8.0), 0.08, 0.45))
+				line_yanked.emit(rise)
+			elif rise < LINE_YANK * 0.2:
+				_yanking = false
 	if _part_pivots.has("legs"):
 		# Landing legs fold up once the trailer's on a fifth wheel.
 		var want := 0.32 if towed_by != null else 0.0
@@ -1757,6 +1862,7 @@ func _physics_step(delta: float) -> void:
 	if not freeze:
 		_suspension_and_tyres(delta)
 		tie_downs.apply(delta)
+		_watch_tipping(delta)
 	var fwd := -global_basis.z
 	speed = linear_velocity.dot(fwd)
 	plane_velocity = Vector2(linear_velocity.x, linear_velocity.z)
@@ -1828,9 +1934,17 @@ func _sway_body(delta: float, accel: Vector3) -> void:
 	var c := 2.0 * SWAY_DAMPING * w
 	# Roll about the car's length (+ the right side up), pitch about its
 	# width (+ the nose up): braking (along < 0) puts the nose down.
-	_sway.y += (k * (SWAY_ROLL * side - _sway.x) - c * _sway.y) * delta
+	# A model can set its own ("sway": [roll, pitch] degrees per g): a
+	# truck's cab rides on its own springs and rocks more; a flatbed draws
+	# none, as its loads sit on the real deck and would float off a drawn one.
+	var roll_k := SWAY_ROLL
+	var pitch_k := SWAY_PITCH
+	if shape.has("sway"):
+		roll_k = deg_to_rad(float(shape["sway"][0]))
+		pitch_k = deg_to_rad(float(shape["sway"][1]))
+	_sway.y += (k * (roll_k * side - _sway.x) - c * _sway.y) * delta
 	_sway.x += _sway.y * delta
-	_sway.w += (k * (SWAY_PITCH * along - _sway.z) - c * _sway.w) * delta
+	_sway.w += (k * (pitch_k * along - _sway.z) - c * _sway.w) * delta
 	_sway.z += _sway.w * delta
 	_apply_sway()
 
@@ -2331,6 +2445,15 @@ const ASSIST_FROM := 4.0
 const OFF_LOCK_AT_SPEED := 2.0
 
 
+## How far past where its inside wheels lift (lift_g) the steering help
+## lets a truck's lock go, as the lock works it out (the wheels turned, not
+## the corner the rig actually makes, which is wider): full keeps all the
+## wheels on the road, some lets the inside ones come up so you feel it
+## and back off (tools/truck_test.gd "tip"). With the help off, nothing.
+const TIP_HELP := 1.0
+const TIP_HELP_SOME := 1.4
+
+
 ## The player's steering at speed: full lock is as much as the tyres can
 ## use there, not the car's whole lock. Without it, at 50 km/h a tap of the
 ## key (or the stick pushed over) turns the wheels three times further
@@ -2345,7 +2468,11 @@ func _assisted_lock(lock: float, level := 2) -> float:
 		return lock
 	var wb := absf(float(shape.get("rear_axle", 1.3)) - float(shape.get("front_axle", -1.3)))
 	var grip := float((spec["tyres"] as Dictionary).get("grip", 1.0))
-	var grip_lock := atan(wb * 9.81 * grip * (ASSIST_GRIP if level >= 2 else ASSIST_GRIP_SOME) / (v * v))
+	var g := grip * (ASSIST_GRIP if level >= 2 else ASSIST_GRIP_SOME)
+	# A loaded truck tips before its tyres let go: the help keeps it under
+	# where its inside wheels lift (full), or lets them just lift (some).
+	g = minf(g, lift_g() * (TIP_HELP if level >= 2 else TIP_HELP_SOME))
+	var grip_lock := atan(wb * 9.81 * g / (v * v))
 	# Sliding: the angle from the nose to where it's really going (+ left).
 	var fwd := -global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)

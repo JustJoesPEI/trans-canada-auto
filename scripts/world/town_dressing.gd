@@ -1110,7 +1110,10 @@ func _flower_bed(a: StreetData.GroundArea) -> void:
 		box = box.expand(q)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(a.id)
-	_paint_polygon(a.ring, MULCH, SURFACE_Y)
+	# tca:mulch: another mulch's colour (the near-black bark on a new bank).
+	_paint_polygon(a.ring, Color.from_string(str(a.tags.get("tca:mulch", "")), MULCH), SURFACE_Y)
+	if str(a.tags.get("tca:plants", "")) == "none":
+		return # newly planted: bare mulch (the bank up Buchanan Drive)
 	var step := 1.0
 	var count := 0
 	var y := box.position.y + step * 0.5

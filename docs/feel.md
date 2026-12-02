@@ -24,9 +24,12 @@ on top will fix it.
 - **How hard: well past Forza, short of the bike sims.** Forza is "about
   10% too arcadey". The two dirt-bike sims Joe put hundreds of hours into
   were hard, maybe a bit too hard, but once you got used to them they felt
-  like the real thing, and practice made you good. So: **it should
-  hurt, but not discourage.** A new player gets round town with the help
-  on; a good one turns it off and is quicker.
+  like the real thing, and practice made you good. So: **easy to pick
+  up, a little bit hard: there's skill in it.** (Joe, 2026-12-02,
+  correcting "it should hurt": he never meant punishing, just room to
+  get good.) A new player gets round town with the help on; a good one
+  turns it off and is quicker. Nothing punishes learning: taking a second
+  go at backing a trailer in costs nothing, doing it well earns a bit.
 - **The tyres should let go more.** Joe wants more room to break the
   tyres loose and catch them (section 2).
 - **A manual gearbox, as an option.** The clutch done for you on a pad or
@@ -260,6 +263,68 @@ the custom shop.
 **Open:** gearing and gearbox parts, a differential, and sharing setups
 between players.
 
+### 9. Hauling: the rig, the load, the strap
+
+**Right:** a loaded truck feels heavy and tall. It leans into a corner
+and you can feel when it's had enough: the pad goes heavy and slow before
+the inside wheels come up, and a load that's tall or heavy makes the
+whole rig more careful. A loose load creeps when you brake or swing it,
+so the straps are worth stopping for. Backing a trailer is a skill you
+get better at, with the camera, the mirrors and the hint helping, and a
+second go never costs you. A strap snatches a stuck car out if you take a
+run at it, and lets go with a bang if you overdo it.
+
+**Now (2026-12-02):**
+- *Tipping.* Each truck works out where its inside wheels would lift
+  from its weight and its load's (`Car.lift_g`: its track over the height
+  of everything's weight, times `LIFT_FROM_STATIC`, calibrated on the pad:
+  14.5 t of bricks on the flatbed lifts at 0.33 g), only with something
+  on the deck. The steering help keeps a truck's lock under it
+  (`Car.TIP_HELP`, `TIP_HELP_SOME`): full, every wheel stays down (0.28 g
+  at most); some, the inside wheels come up and you feel it (0.37 g);
+  off, you can roll it (0.76 g at 40 km/h). `Car.tipping` is the worst
+  load transfer across the tractor's and trailer's wheels; the big motor
+  shudders from 0.85 (`DriveRumble` "tipping") and the HUD says "Wheels
+  up" as they lift.
+- *Lean.* The tractor leans about twice as far as it did (softer roll:
+  `anti_roll` 0.3, springs 1.5 Hz; 2.4 degrees at 0.66 g), and its cab
+  rocks on its own springs (`"sway"` in a model: 4.5 degrees a g). The
+  flatbed draws none: its loads sit on the real deck.
+- *Loads.* The flatbed's deck friction is 0.25, so a pallet (0.5) slides
+  at about 0.35 g (Jolt's geometric mean): a hard stop from 70 slides
+  loose pallets 3.2 m, strapped ones 4 cm. Freight counts knocks on the
+  way (`DelayedLost.KNOCK`).
+- *Jackknife.* The fifth wheel stops the trailer at 75 degrees
+  (`Coupling.JACKKNIFE`) with a clunk, instead of letting it sweep
+  through the cab. **Open:** the trailer's front corner reaches the
+  sleeper from about 20 degrees (the fifth wheel is 1.2 m behind the cab,
+  the trailer's swing radius 1.6 m), and the two don't collide, so a
+  tight turn draws the trailer through the cab's back corner. The fix is
+  the fifth wheel further back or a shorter sleeper (the Westerly's model),
+  which changes how the weight sits: for Joe to decide.
+- *Backing.* The camera rises over the trailer while you back
+  (`CameraRig.reverse_lift`); the controls card says how far it's swung
+  round; the tractor has working mirrors (one view from over the cab's
+  back, each mirror its own side of the trailer, `CarMirrors` truck
+  mode). At a freight dock the prompt counts you in: "Back up 3.4 m to the
+  dock · tail 0.4 m left".
+- *Docks.* Freight is delivered by backing onto a loading dock
+  (`PlacedProps` "loading_dock", one at each site, data/edits.json): the
+  tail within 0.6 m of the bumpers, 0.45 m of the middle and 7 degrees of
+  square (`DelayedLost.DOCK_*`). Pulling up and trying again costs
+  nothing; docked within 45 s of getting near pays $100 more, within 90 s
+  $50.
+- *The strap.* A kinetic recovery strap (`TowLine`): 300 kN over its
+  length (33 kN a metre for the 9 m one), damped 0.12 so it gives its
+  stretch back; it breaks past 55 kN (the 15 m one, 90 kN). A pickup
+  taking up the slack at 15 km/h pops a dug-in car out (16 kN), at 30
+  yanks it out (34 kN), at 55 breaks the strap. Each snatch jolts the
+  camera, kicks the pad and creaks.
+
+**Check:** `tools/truck_test.gd` ("tip", "reverse", "load"),
+`tools/mud_test.gd -- --only=tow` (the snatch), `tools/haul_check.gd` (the
+docks and a recovery in the town).
+
 ## Practice
 
 **Right:** somewhere to learn a car, lap after lap, with a time to beat
@@ -293,6 +358,7 @@ can compare with other players once the game's online.
 | Driving help in three levels (full, some, off) | waiting for his drive | |
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
+| Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |
 | Driving overall, 2026-12-01 | "driving feels good" | yes |
 | Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |
 | Civique at 140, help off, swerving full lock | "I cannot make the car break traction": twice the lock at speed with the help off, the back's grip 1.12 to 1.02 of the front; now a 43 degree slide on the throttle (waiting for his drive). The squeal now has a hint at 80% of the grip (`limit_feel.gd`), the back tyres working nearer their limit | |

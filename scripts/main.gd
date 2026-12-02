@@ -386,6 +386,9 @@ func _process(delta: float) -> void:
 		camera_rig.hold_look = car.tool != null and car.tool.holds_still()
 		camera_rig.stick_taken = car.tool != null and car.tool.levers_held()
 		camera_rig.drive_turn = car.speed * car.yaw_rate
+		# Backing a trailer: up over it, so you can see where its tail goes.
+		_backing = 1.2 if car.towing != null and car.speed < -0.3 else maxf(0.0, _backing - delta)
+		camera_rig.reverse_lift = move_toward(camera_rig.reverse_lift, 1.0 if _backing > 0.0 else 0.0, delta / 0.8)
 		hud.set_speed(absf(car.speed) * 3.6 * SPEEDO_SCALE, _gear_text(car))
 		_show_revs(car)
 		hud.set_crosshair(0.0)
@@ -447,6 +450,10 @@ var _loose := 0
 var _strapped := 0
 ## Warned about driving off with the load loose (until it next stops).
 var _warned_loose := false
+## Said the truck's wheels were lifting: not again for this long (s).
+var _tip_said := 0.0
+## Backing a trailer, or just stopped from it (s left): the camera rises.
+var _backing := 0.0
 ## How long the flip key has been held in a car that's over (CarRighting).
 var _flip_hold := 0.0
 
@@ -461,9 +468,15 @@ func _count_loads(car: Car) -> void:
 		_strapped += v.tie_downs.straps.size()
 
 
+func _on_line_snapped() -> void:
+	hud.show_title("The strap let go", "a run that hard was going to end one way or the other")
+
+
 ## The prompt, the controls card and the warnings while driving.
 func _vehicle_hud(car: Car, delta: float) -> void:
 	var kmh := absf(car.speed) * 3.6
+	if not car.line_snapped.is_connected(_on_line_snapped):
+		car.line_snapped.connect(_on_line_snapped)
 	var stopped := kmh < GET_OUT_SPEED_KMH
 	var hauls := not car.deck_shapes.is_empty() or car.shape.has("hitch")
 	_load_check -= delta
@@ -474,6 +487,12 @@ func _vehicle_hud(car: Car, delta: float) -> void:
 		_loose = 0
 		_strapped = 0
 	var has_load := _loose + _strapped > 0
+
+	# A truck's inside wheels coming off the road: say so, once a lift.
+	_tip_said = maxf(0.0, _tip_said - delta)
+	if car.tipping > 0.97 and kmh > 8.0 and _tip_said <= 0.0:
+		_tip_said = 6.0
+		hud.show_title("Wheels up", "ease off the wheel: it's the load that decides now")
 
 	# Driving off with the load loose: say so, once.
 	if kmh < 2.0:
@@ -508,8 +527,12 @@ func _vehicle_hud(car: Car, delta: float) -> void:
 	# The prompt: what to do next, most useful first.
 	var near_trailer := Coupling.nearest(car) if car.shape.has("hitch") else {}
 	var wants_to_drive := Input.get_action_strength("accelerate") > 0.1 or Input.get_action_strength("brake_reverse") > 0.1
+	var dl := DelayedLost.find(get_tree()) if car.towing != null else null
+	var dock_hint := dl.dock_hint(car) if dl != null else ""
 	if not near_trailer.is_empty() and float(near_trailer["gap"]) < 4.0:
 		hud.set_prompt(hud.key_for("hitch"), _coupling_hint(car, near_trailer))
+	elif dock_hint != "":
+		hud.set_prompt("", dock_hint)
 	elif car.tool != null and car.tool.holds_still() and wants_to_drive and car.tool.drive_off_hint() != "":
 		hud.set_prompt(hud.key_for("work_up"), car.tool.drive_off_hint())
 	elif car.tool is ForkliftTool:
@@ -555,7 +578,11 @@ func _controls_card(car: Car, has_load: bool) -> void:
 	if car.tow_line != null:
 		status.append(_line_status(car.tow_line))
 	if car.towing != null:
-		status.append("Pulling the %s" % car.towing.display_name())
+		var art := Coupling.articulation(car)
+		if absf(art) >= 2.0:
+			status.append("Pulling the %s, swung %d° %s" % [car.towing.display_name(), roundi(absf(art)), "left" if art > 0.0 else "right"])
+		else:
+			status.append("Pulling the %s, straight" % car.towing.display_name())
 	if has_load:
 		if _loose == 0:
 			status.append("Load strapped down")

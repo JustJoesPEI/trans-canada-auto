@@ -15,7 +15,10 @@ extends SceneTree
 ## and on pavement and lawn the time to 60 km/h, for comparison.
 ##
 ##   --only=tow  instead: a pickup on the road straps a car out of a field,
-##               and a four-by-four winches itself out of a bog on a post.
+##               and a four-by-four winches itself out of a bog on a post;
+##               then the snatch: the pickup takes the strap's slack at 15,
+##               30 and 55 km/h (it should yank the car out at 15 and 30 and
+##               break at 55, TowLine.STRAP_BREAK).
 ## One "MUDTEST" line per result. A line with "STUCK" means a vehicle
 ## made less than 10 m in 25 s.
 
@@ -48,6 +51,8 @@ func _run() -> void:
 	if str(args.get("only", "")) == "tow":
 		await _strap_test()
 		await _winch_test()
+		for kmh: float in [15.0, 30.0, 55.0]:
+			await _snatch_test(kmh)
 		quit()
 		return
 	for id: String in cars:
@@ -228,6 +233,54 @@ func _strap_test() -> void:
 		msg, dug * 100.0, start.distance_to(stuck.global_position), t, " onto the road" if stuck.global_position.z <= -25.0 else " (still in the field)", peak / 1000.0])
 	puller.line_action()
 	print("MUDTEST strap off: line %s, car free_rolling %s" % ["gone" if puller.tow_line == null else "still on", stuck.free_rolling])
+	stuck.queue_free()
+	puller.queue_free()
+	await physics_frame
+
+
+## A Civique dug in a field; a Rammer strapped to it hits the end of the
+## slack at `kmh` and lets the strap do the work.
+func _snatch_test(kmh: float) -> void:
+	var cam := get_root().get_viewport().get_camera_3d()
+	var x := 3600.0 + kmh * 10.0
+	_pad(GroundMap.FIELD, x, 100.0, 120.0)
+	_pad(GroundMap.PAVED, x, -20.0, 2000.0)
+	var stuck := _spawn_at("civique", Vector3(x, 0.3, 0), true)
+	cam.global_position = Vector3(x + 8, 4, 0)
+	for i in 90:
+		await physics_frame
+	Input.action_press("accelerate", 1.0)
+	for i in 6 * 60:
+		await physics_frame
+	_release_all()
+	var dug := _deepest(stuck)
+	stuck.driver = null
+	var gap := float(stuck.shape["length"]) * 0.5 + 5.0
+	var puller := _spawn_at("rammer", stuck.global_position + Vector3(0, 0.3, -gap - 2.6), true)
+	for i in 90:
+		await physics_frame
+	puller.line_action()
+	var line := puller.tow_line
+	# Rolling at kmh by the time the slack runs out.
+	puller.linear_velocity = Vector3(0, 0, -kmh / 3.6)
+	var start := stuck.global_position
+	var peak := 0.0
+	var seen := {"yanks": 0, "broke": false} # (shared with the lambdas)
+	puller.line_yanked.connect(func(_r: float) -> void: seen["yanks"] = int(seen["yanks"]) + 1)
+	puller.line_snapped.connect(func() -> void: seen["broke"] = true)
+	var moved_by := -1.0
+	for i in 4 * 60:
+		await physics_frame
+		Input.action_press("accelerate", 0.3)
+		if puller.tow_line != null:
+			peak = maxf(peak, puller.tow_line.tension)
+		if i == 120:
+			moved_by = start.distance_to(stuck.global_position)
+	_release_all()
+	print("MUDTEST snatch at %.0f km/h: car dug %.0f cm, stretched to %.0f kN, %s; car moved %.1f m in 2 s (%d yanks felt)" % [
+		kmh, dug * 100.0, peak / 1000.0, "THE STRAP BROKE" if seen["broke"] else "strap held", moved_by, int(seen["yanks"])])
+	if puller.tow_line != null:
+		puller.line_action()
 	stuck.queue_free()
 	puller.queue_free()
 	await physics_frame

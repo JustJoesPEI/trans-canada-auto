@@ -30,7 +30,13 @@ extends Node3D
 ## frame again; at a mirror's size nothing that far shows.)
 ## Made by CameraRig when the driver's seat view starts and freed when it
 ## ends; only for a car whose builder says where its glass is
-## (CarBuilder.mirror_glass).
+## (CarBuilder.mirror_glass), or a truck whose model does (shape "mirrors").
+##
+## A truck's door mirrors are for watching its trailer: the one view is
+## from high over the back of the cab ("mirror_eye"), looking back down
+## along the trailer, narrower (TRUCK_WIDTH), and each mirror shows its own
+## side of it from the middle out (TRUCK_DOOR): the trailer's flank, the
+## ground beside it and, backing to a dock, the line on that side.
 
 const SIZE_HIGH := Vector2i(640, 200)
 const SIZE_MEDIUM := Vector2i(480, 150)
@@ -41,6 +47,9 @@ const FAR_MEDIUM := 70.0
 const WIDTH := 104.0
 const REAR_SHARE := 0.34
 const DOOR_SHARE := 0.3
+const TRUCK_WIDTH := 64.0
+const TRUCK_DOOR := 0.42
+const TRUCK_LOOK_DOWN := 9.0 ## degrees
 ## Glass a touch dark and blue, as mirror glass is (the view is unshaded).
 const TINT := Color(0.86, 0.88, 0.92)
 
@@ -53,13 +62,28 @@ var _every := 1
 
 ## Mirrors for `car`, at the graphics level `level` (Graphics.Level: 0 Low).
 static func make(car: Car, level: int) -> CarMirrors:
-	if car == null or car._builder == null or car._builder.mirror_glass.is_empty():
+	if car == null or _glass_of(car).is_empty():
 		return null
 	var m := CarMirrors.new()
 	m.name = "Mirrors"
 	m._car = car
 	m._setup(level)
 	return m
+
+
+## Where the mirror glass is on `car` ([middle, half across, half up], in
+## its frame): from the car's builder, or a truck's model.
+static func _glass_of(car: Car) -> Array:
+	if car._builder != null:
+		return car._builder.mirror_glass
+	var out: Array = []
+	for g: Array in car.shape.get("mirrors", []):
+		out.append([Vector3(g[0][0], g[0][1], g[0][2]), Vector3(g[1][0], g[1][1], g[1][2]), Vector3(g[2][0], g[2][1], g[2][2])])
+	return out
+
+
+func _truck() -> bool:
+	return _car.shape.has("mirror_eye")
 
 
 func _setup(level: int) -> void:
@@ -81,7 +105,7 @@ func _setup(level: int) -> void:
 		add_child(_vp)
 		_cam = Camera3D.new()
 		_cam.keep_aspect = Camera3D.KEEP_WIDTH
-		_cam.fov = WIDTH
+		_cam.fov = TRUCK_WIDTH if _truck() else WIDTH
 		_cam.near = 0.25
 		_cam.far = FAR_HIGH if high else FAR_MEDIUM
 		_cam.environment = _plain_environment(_cam.far)
@@ -90,7 +114,7 @@ func _setup(level: int) -> void:
 	else:
 		tex = _still()
 	var aspect := float(SIZE_HIGH.x) / float(SIZE_HIGH.y) if _vp == null else float(_vp.size.x) / float(_vp.size.y)
-	for g: Array in _car._builder.mirror_glass:
+	for g: Array in _glass_of(_car):
 		var c: Vector3 = g[0]
 		var hx: Vector3 = g[1]
 		var hy: Vector3 = g[2]
@@ -108,7 +132,11 @@ func _setup(level: int) -> void:
 		# right of a view looking back, so the left mirror takes the right.
 		var u0 := 0.5 - REAR_SHARE * 0.5
 		var u1 := 0.5 + REAR_SHARE * 0.5
-		if c.x < -0.3:
+		if _truck():
+			# From the middle out: the trailer's own side of it.
+			u0 = 0.5 if c.x < 0.0 else 0.5 - TRUCK_DOOR
+			u1 = u0 + TRUCK_DOOR
+		elif c.x < -0.3:
 			u0 = 1.0 - DOOR_SHARE
 			u1 = 1.0
 		elif c.x > 0.3:
@@ -139,6 +167,13 @@ func _process(_delta: float) -> void:
 	# Just behind the roof's back edge, at the driver's eye height,
 	# looking back down the road the way the car has come.
 	var xf := _car.get_global_transform_interpolated()
+	if _truck():
+		var e: Array = _car.shape["mirror_eye"]
+		var back_dir := xf.basis.z.normalized()
+		back_dir.y = lerpf(back_dir.y, 0.0, 0.7)
+		_cam.global_transform = Transform3D(Basis.looking_at(back_dir, Vector3.UP), xf * Vector3(e[0], e[1], e[2])) \
+			* Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-TRUCK_LOOK_DOWN)), Vector3.ZERO)
+		return
 	var eye := _car.eye_point()
 	var back := float(_car.shape.get("length", 4.4)) * 0.5 + 0.15
 	var at := xf * Vector3(0.0, eye.y + 0.05, back)

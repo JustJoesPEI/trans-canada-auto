@@ -1,0 +1,35 @@
+extends SceneTree
+## Works out where Delayed & Lost's recoveries can be (RecoveryJobs.scan):
+## every spot beside a named street with the right ground under a car,
+## from the ground maps and the streets, and writes data/recovery_spots.json.
+## Run it again after the ground masks (tools/make_ground_mask.py) or the
+## streets change:
+##
+##   godot --headless --path . --script res://tools/make_recovery_spots.gd
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await process_frame
+	var world: WorldBuilder = main.get_node("World")
+	if not world.is_built:
+		await world.built
+	var dl := DelayedLost.find(self)
+	var out := {"_comment": "Where Delayed & Lost's recoveries can be: [x, z, road x, road z, along x, along z, street] in game metres. Made by tools/make_recovery_spots.gd from the ground maps and the streets; run it again when either changes."}
+	for kind: String in RecoveryJobs.KINDS:
+		var t0 := Time.get_ticks_msec()
+		out[kind] = dl.recovery.scan(kind)
+		var streets := {}
+		for sp: Array in out[kind]:
+			streets[sp[6]] = true
+		print("SPOTS %s: %d spots on %d streets (%.1f s)" % [kind, (out[kind] as Array).size(), streets.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	var f := FileAccess.open(RecoveryJobs.SPOTS_FILE, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out, "", false) + "\n")
+	f.close()
+	quit()

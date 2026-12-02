@@ -32,6 +32,8 @@ var _has_air := false
 var _flow := 0.0 # smoothed hydraulic flow, 0..1
 var _reel := 0.0
 var _stops := 0
+var _art := 0.0 # how far the trailer was swung round last frame (degrees)
+var _last_yank := 0 # ms
 var _moving_time := 0.0
 var _had_driver := false
 
@@ -55,6 +57,12 @@ func _ready() -> void:
 	car.tie_downs.strapped.connect(func(_n: int) -> void: _oneshot("ratchet", STRAP_DB, randf_range(0.95, 1.05)))
 	car.tie_downs.released.connect(func(_n: int) -> void: _oneshot("strap_release", STRAP_DB, randf_range(0.95, 1.05)))
 	car.tie_downs.strap_broke.connect(func(_b: RigidBody3D) -> void: _oneshot("strap_snap", STRAP_DB + 4.0, randf_range(0.95, 1.05)))
+	# The recovery strap: a creak as it snatches tight, a bang if it goes.
+	car.line_yanked.connect(func(rate: float) -> void:
+		if Time.get_ticks_msec() - _last_yank > 600:
+			_last_yank = Time.get_ticks_msec()
+			_oneshot("strap_release", STRAP_DB + clampf(rate / 300000.0, 0.0, 6.0), randf_range(0.7, 0.8)))
+	car.line_snapped.connect(func() -> void: _oneshot("strap_snap", STRAP_DB + 9.0, randf_range(0.8, 0.9)))
 
 
 func _exit_tree() -> void:
@@ -96,6 +104,13 @@ func _process(delta: float) -> void:
 			strain = clampf(wl.tension / wl.max_force, 0.0, 1.0)
 		_reel = lerpf(_reel, reel, 1.0 - exp(-delta / 0.08))
 		_loop(_winch, _reel, 0.8 + 0.25 * _reel - 0.2 * strain, WINCH_DB + 3.0 * strain)
+
+	# Jackknifed: the trailer fetching up against the tractor (Coupling.JACKKNIFE).
+	if car.towing != null:
+		var art := absf(Coupling.articulation(car))
+		if art > Coupling.JACKKNIFE - 1.5 and _art < Coupling.JACKKNIFE - 1.5:
+			_oneshot("clunk", CLUNK_DB + 6.0, 0.7)
+		_art = art
 
 	# Air brakes: a sigh as the truck comes to a stop, and the big one when
 	# the parking brake goes on as the driver gets out.
