@@ -48,6 +48,12 @@ extends SceneTree
 ## the RenderingServer shows as the part not accounted for. (Reading the
 ## textures back adds a little memory, so the spots after it read higher.)
 ##
+## --drive then drives along Belvedere Avenue from University Avenue to
+## the east end at 117 km/h (Joe's Medium laptop crashed there, Dec 2026),
+## the town streaming in round it as it goes, and reports the peak on the
+## way and where it was. Run it with --fixed-fps 30 so a frame moves the
+## car as far as it would at the 30 fps cap.
+##
 ## tools/world_budget.gd checks each chunk's own share of the meshes
 ## (mesh_kb), which is what grows as the town streams in.
 
@@ -69,6 +75,10 @@ const BUDGET_MB := 320.0
 const LOADING_OVER_MB := 20.0
 
 ## Spots to visit after the spawn: [name, x, z] (game metres).
+## --drive: Belvedere Avenue, west to east (game metres), and the speed.
+const DRIVE := [Vector2(-641, -2115), Vector2(-336, -2308), Vector2(-193, -2373), Vector2(70, -2501), Vector2(383, -2669)]
+const DRIVE_MS := 32.5
+
 const SPOTS := [
 	["east", 600.0, 400.0],
 	["north", -300.0, -1700.0],
@@ -86,6 +96,7 @@ var _settled_at := ""
 var _level := ""
 var _verbose := false
 var _timeline := false
+var _drive := false
 var _t0 := 0
 var _last_line := Vector2(-100, -100) ## total, textures at the last timeline line
 var _main: Node = null
@@ -99,6 +110,8 @@ func _initialize() -> void:
 			_verbose = true
 		elif a == "--timeline":
 			_timeline = true
+		elif a == "--drive":
+			_drive = true
 	if _level == "":
 		printerr("MEMORY give the graphics level to check: -- --graphics=low (or medium, high)")
 		quit(2)
@@ -193,6 +206,8 @@ func _run() -> void:
 		player.global_position = world.terrain.at(Vector2(s[1], s[2]), 0.5)
 		await _settle(world)
 		_report(_where)
+	if _drive:
+		await _drive_belvedere(world, player)
 	var level_name := _level.to_lower()
 	print("MEMORY loading peak=%.0f MB (at %s), %+.0f MB on the highest settled spot (%s, %.0f MB)" % [
 		_load_peak, _load_peak_split, _load_peak - _settled_max, _settled_at, _settled_max])
@@ -213,6 +228,40 @@ func _run() -> void:
 	else:
 		print("MEMORY (only Low has a budget)")
 		quit(0)
+
+
+## --drive: along Belvedere at DRIVE_MS, a frame's worth of road a frame.
+func _drive_belvedere(world: Node, player: Node3D) -> void:
+	_where = "belv-start"
+	player.global_position = world.terrain.at(DRIVE[0], 0.5)
+	await _settle(world)
+	_report(_where)
+	var start_peak := _peak
+	var drive_peak := 0.0
+	var drive_peak_at := ""
+	var frames := 0
+	var t0 := Time.get_ticks_msec()
+	for i in range(1, DRIVE.size()):
+		var a: Vector2 = DRIVE[i - 1]
+		var b: Vector2 = DRIVE[i]
+		var d := 0.0
+		var length := a.distance_to(b)
+		while d < length:
+			d += DRIVE_MS / 30.0 # a frame at the 30 fps cap
+			var at := a.lerp(b, minf(d / length, 1.0))
+			_where = "belv %.0f,%.0f" % [at.x, at.y]
+			player.global_position = world.terrain.at(at, 0.5)
+			await process_frame
+			frames += 1
+			var total := _mb(Performance.RENDER_VIDEO_MEM_USED)
+			if total > drive_peak:
+				drive_peak = total
+				drive_peak_at = "%s: %s" % [_where, _split(total)]
+	_where = "belv-end"
+	await _settle(world)
+	_report(_where)
+	print("MEMORY drive along Belvedere: %d frames (%.0f s real), peak %.0f MB at %s (peak before the drive %.0f MB)" % [
+		frames, (Time.get_ticks_msec() - t0) / 1000.0, drive_peak, drive_peak_at, start_peak])
 
 
 ## Wait until every chunk in range round the focus is in, and a few frames
