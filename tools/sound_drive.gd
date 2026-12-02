@@ -18,11 +18,10 @@ extends SceneTree
 ## at a lower frame rate: the camera and the car's sounds move out of step
 ## with the physics just as they do when playing).
 ##
-## --manual drives the manual gearbox instead, in the chase view (the shift
-## chime only plays for the player's car, which the rig makes it): flat out
+## --manual drives the manual gearbox instead, in the chase view: flat out
 ## in first and held on the limiter a moment, then changing up at the shift
-## point (Car.shift_rpm, the chime) through second and third, a lift, and
-## two shifts down (the blip).
+## point (Car.shift_rpm) through second and third, a lift, and two shifts
+## down (the blip).
 
 var _driver := Node3D.new()
 var _cam := Camera3D.new()
@@ -135,7 +134,6 @@ func _run() -> void:
 
 func _manual_run() -> void:
 	DriveSettings.manual = true
-	DriveSettings.shift_chime = true
 	var redline := float(_car.spec["engine"]["redline_rpm"])
 	Input.action_press("accelerate")
 	# First: on the limiter for a second and a bit.

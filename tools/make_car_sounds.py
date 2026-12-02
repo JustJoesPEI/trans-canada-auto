@@ -1019,7 +1019,7 @@ def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, j
     return y
 
 
-def cycle_loop(cfg, rpm, load, seed, seconds=2.6):
+def cycle_loop(cfg, rpm, load, seed, seconds=8.0):
     """A seamless steady loop at rpm: a whole number of cycles, rendered
     three times over with the middle copy kept. Returns (clip, exact rpm)."""
     cycle = 120.0 / rpm

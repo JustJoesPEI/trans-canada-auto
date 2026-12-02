@@ -156,7 +156,7 @@ back into first. Holding the brake when stopped still reverses.
 **Check:** `tools/car_test.gd` ("manual": 0-100 shifting by hand, the
 Civique's 9.8 s against the automatic's 9.6).
 **Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
-shift"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
+shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
 paper segments to the revs, the shift window outlined in sticker gold
 (from `Car.shift_rpm`: the first revs where the next gear pulls as hard,
 from the car's own torque curve, never later than nine tenths of the
@@ -164,9 +164,7 @@ redline; with these engines it's nearly always that cap, as in the real
 cars), filling gold with a ▲ on the gear as you reach it, red clay past the
 redline, and the whole strip and the gear pulsing red clay on the limiter.
 The automatic gets the strip without the gold. You hear it too
-(`CarAudio`): one soft chime as you reach the window (the manual only,
-Controls, "Shift chime", on to start; `tools/make_dash_sounds.py`), the
-limiter stutters (17 bounces a second, the revs dipping 380 and the engine
+(`CarAudio`): the limiter stutters (17 bounces a second, the revs dipping 380 and the engine
 10 dB quieter while the fuel's cut; it used to hold one steady note, which
 sounded like cruising), and the on-throttle sound hardens by 2.5 dB over
 the top quarter of the revs. Through a shift the revs you see and hear

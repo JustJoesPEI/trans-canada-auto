@@ -43,10 +43,8 @@ const KNOCK_DB := -1.0
 const BUMP_DB := -5.0
 const POP_DB := -2.0
 const HORN_DB := -4.0
-## The gearbox's small sounds (tools/make_dash_sounds.py): the click into
-## gear, and the chime at the shift point (the player's car, the manual).
+## The click into gear (tools/make_dash_sounds.py).
 const CLICK_DB := -13.0
-const CHIME_DB := -9.0
 
 ## The rev limiter: at the redline with the throttle down the fuel's cut,
 ## the revs drop LIMIT_DIP and catch again, LIMIT_HZ times a second, the
@@ -62,6 +60,12 @@ const LIMIT_CUT_DB := -10.0
 ## Up near the redline the engine works harder: the on-throttle sound comes
 ## up this much (dB) over the top quarter of the revs, so you hear it climb.
 const TOP_END_DB := 2.5
+## The engine never sits quite still: its level and pitch wander a little,
+## slowly, on two waves that never line up with each other or with the
+## loops. Without it a loop's own pattern comes round every few seconds and
+## you hear the repeat (Joe, 2026-12-02: "every 2.4, that's the drown").
+const WANDER_DB := 1.2
+const WANDER_PITCH := 0.004
 
 ## The road's roar under load (cornering or braking hard): from LOAD_FROM g,
 ## all of it LOAD_SPAN g later, up to (1 + LOAD_SWELL) times as loud.
@@ -119,9 +123,8 @@ var _pop_cool := 0.0
 var _was_shifting := false
 var _limit_phase := 0.0
 var _limit_cut := 0.0 # 1 while the limiter has the fuel cut, eased a few ms
-var _chime: AudioStreamPlayer # the dash chime, in the cabin wherever the camera is
-var _chime_armed := true
-var _chime_gear := 0
+var _wander_t := randf() * 100.0
+var _wander_f := Vector4(randf_range(0.31, 0.47), randf_range(0.83, 1.19), randf_range(0.23, 0.37), randf_range(0.71, 1.07)) # Hz
 var _rig: CameraRig
 var _mine := false # the player's car: its sounds go through the PlayerCar bus
 var _inside := 0.0 # how far into the driver's seat view, 0 to 1
@@ -346,7 +349,13 @@ func _update_engine(delta: float) -> void:
 		var cs := _load_stream(DIR + "shared/gear_click_%d.ogg" % randi_range(0, 2), false)
 		_oneshot(cs, CLICK_DB + 4.0 * _inside, randf_range(0.94, 1.06))
 	_was_shifting = shifting
-	_update_chime()
+
+	# The slow wander (WANDER_DB, WANDER_PITCH), the same for every clip so
+	# clips in step stay in step.
+	_wander_t += delta
+	var t := _wander_t * TAU
+	var wander_db := WANDER_DB * (0.6 * sin(t * _wander_f.x) + 0.4 * sin(t * _wander_f.y))
+	var wander_pitch := 1.0 + WANDER_PITCH * (0.6 * sin(t * _wander_f.z + 1.3) + 0.4 * sin(t * _wander_f.w + 0.4))
 
 	# Where the revs sit on the ladder, and the two clips either side.
 	var n := _rungs.size()
@@ -371,35 +380,9 @@ func _update_engine(delta: float) -> void:
 			w = _rung_weight(1.0 - f)
 		elif i == lo + 1:
 			w = _rung_weight(f)
-		var pitch := clampf(pow(_rpm / _rungs[i], _pitch_exponent), 0.5, 2.0)
-		_drive_loop(_on[i], w * g_on, pitch, ENGINE_DB)
-		_drive_loop(_off[i], w * g_off, pitch, ENGINE_DB)
-
-
-## The shift chime (DriveSettings "shift_chime", the manual only, the
-## player's own car): once as the revs come into the shift window
-## (Car.shift_rpm) on the throttle, then not again in that gear until the
-## revs have dropped well back or the gear's changed.
-func _update_chime() -> void:
-	if not _mine or not car.manual_gears or not DriveSettings.chime_on():
-		_chime_armed = true
-		return
-	var at := car.shift_rpm(car.gear)
-	if car.gear != _chime_gear:
-		_chime_gear = car.gear
-		_chime_armed = car.shown_rpm < at
-	if at <= 0.0 or car.is_shifting():
-		return
-	if not _chime_armed:
-		_chime_armed = car.shown_rpm < at - 600.0
-	elif car.shown_rpm >= at and absf(car.throttle_input()) > 0.4:
-		_chime_armed = false
-		if _chime == null:
-			_chime = AudioStreamPlayer.new()
-			_chime.stream = _load_stream(DIR + "shared/shift_chime.ogg", false)
-			_chime.volume_db = CHIME_DB
-			add_child(_chime)
-		_chime.play()
+		var pitch := clampf(pow(_rpm / _rungs[i], _pitch_exponent) * wander_pitch, 0.5, 2.0)
+		_drive_loop(_on[i], w * g_on, pitch, ENGINE_DB + wander_db)
+		_drive_loop(_off[i], w * g_off, pitch, ENGINE_DB + wander_db)
 
 
 ## A rung's share of the blend, u of the way to it: by power for clips that

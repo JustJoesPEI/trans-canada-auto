@@ -238,7 +238,7 @@ var _shown_gear := 0
 var shown_rpm := 800.0
 var _shift_rpms: Array[float] = [] # shift_rpm(), worked out once
 ## The shift window never starts later than this share of the redline, so
-## there's always a moment to see it and hear the chime before the limiter
+## there's always a moment to see it before the limiter
 ## (about half a second in first). Most engines here pull hardest right up
 ## to the redline, as the real ones do, so this is usually where it starts.
 const SHIFT_WINDOW_MAX := 0.9

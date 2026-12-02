@@ -16,8 +16,6 @@ extends RefCounted
 ##              them: Shift up and Ctrl down, B up and X down on a
 ##              controller (RB stays the handbrake; stopped, X still
 ##              hitches). Off to start.
-##   shift_chime a soft chime when the revs reach the shift point, with the
-##              manual (CarAudio). On to start.
 ##
 ## Both helps on to start. Off, the car is all its own: its whole lock and all
 ## its power, for those who'd rather catch it themselves. The help only
@@ -34,7 +32,6 @@ const FULL := 2
 static var steering := FULL
 static var traction := FULL
 static var manual := false
-static var shift_chime := true
 static var _loaded := false
 
 
@@ -48,7 +45,6 @@ static func ensure_loaded() -> void:
 		steering = _level(cfg.get_value(SECTION, "steering_help", FULL))
 		traction = _level(cfg.get_value(SECTION, "traction_help", FULL))
 		manual = bool(cfg.get_value(SECTION, "manual_gears", false))
-		shift_chime = bool(cfg.get_value(SECTION, "shift_chime", true))
 
 
 static func _level(v: Variant) -> int:
@@ -81,11 +77,6 @@ static func manual_on() -> bool:
 	return manual
 
 
-static func chime_on() -> bool:
-	ensure_loaded()
-	return shift_chime
-
-
 ## B on a controller: a second handbrake with the automatic, the shift up
 ## with the manual (RB is the handbrake either way). Called when the input
 ## map is built and when the setting changes.
@@ -108,7 +99,6 @@ static func save() -> void:
 	cfg.set_value(SECTION, "steering_help", steering)
 	cfg.set_value(SECTION, "traction_help", traction)
 	cfg.set_value(SECTION, "manual_gears", manual)
-	cfg.set_value(SECTION, "shift_chime", shift_chime)
 	cfg.save(SAVE_PATH)
 
 
@@ -117,5 +107,4 @@ static func reset_defaults() -> void:
 	steering = FULL
 	traction = FULL
 	manual = false
-	shift_chime = true
 	apply_buttons()

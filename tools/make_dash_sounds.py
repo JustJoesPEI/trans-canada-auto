@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Synthesizes the gearbox's small sounds: the shift chime and the gear click.
+"""Synthesizes the gearbox's click into gear.
 
     pip install numpy scipy
     python3 tools/make_dash_sounds.py          # writes sounds/cars/shared/...
 
-  * shift_chime.ogg: the chime at the shift point (CarAudio, the manual
-    gearbox, DriveSettings "shift_chime"). Two short soft notes going up,
-    like a dash's warning chime turned down: you hear it over a screaming
-    engine without it sounding like a phone.
   * gear_click_0..2.ogg: the lever going into gear and the gearbox taking
     it: a dull thunk through the floor and a small metal snick on top.
 
@@ -24,25 +20,6 @@ from scipy import signal
 
 FS = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds", "cars", "shared")
-
-
-def note(freq, length, decay):
-    t = np.arange(int(FS * length)) / FS
-    # A soft bell: the fundamental, a quiet octave and a quieter fifth above
-    # it, a 3 ms attack so it doesn't click.
-    y = np.sin(2 * np.pi * freq * t) + 0.25 * np.sin(2 * np.pi * freq * 2 * t) + 0.08 * np.sin(2 * np.pi * freq * 3 * t)
-    env = np.exp(-t / decay) * np.minimum(1.0, t / 0.003)
-    return y * env
-
-
-def chime():
-    a = note(1318.5, 0.16, 0.045) # E6
-    b = note(1760.0, 0.30, 0.07) # A6
-    y = np.zeros(int(FS * 0.42))
-    y[: a.size] += a
-    off = int(FS * 0.075)
-    y[off: off + b.size] += b
-    return y
 
 
 def click(rng):
@@ -79,7 +56,6 @@ def write(name, y):
 
 def main():
     rng = np.random.default_rng(7)
-    write("shift_chime.ogg", chime())
     for i in range(3):
         write("gear_click_%d.ogg" % i, click(rng))
 
