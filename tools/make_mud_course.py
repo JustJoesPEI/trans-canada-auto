@@ -194,7 +194,7 @@ def features():
     s = (LINE[0][0] + d[1] * 7.0 - d[0] * 2.0, LINE[0][1] - d[0] * 7.0 - d[1] * 2.0)
     out.append(point("sign", s, "sign=custom", bearing((-d[0], -d[1])),
                      "Plot 7 mud run: the sign at the start (words pending Joe, docs/voice.md).",
-                     text=SIGN, colour="#f2efe6", text_colour="#1f6b45", width="2.6", height="1.3"))
+                     text=SIGN, colour="#f2efe6", text_colour="#1f6b45", width="3.0", height="1.4"))
     return out
 
 

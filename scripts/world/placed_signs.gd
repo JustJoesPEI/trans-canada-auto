@@ -345,12 +345,15 @@ func _text(holder: Node3D, text: String, at: Vector3, box: Vector2, colour: Colo
 	if text.strip_edges() == "":
 		return
 	var lines := text.split("\n")
-	var longest := 1
-	for l in lines:
-		longest = maxi(longest, l.length())
 	var font := 64
-	# Roughly 0.6 em per character and 1.2 em per line.
-	var px := minf(box.x / (longest * font * 0.66), box.y / (lines.size() * font * 1.15))
+	# Measured in the sign face, so the lettering fills the board: a guess
+	# per character (0.66 em, 1.15 em a line) left long lines a third
+	# smaller than they fit (Joe: "the sign's lettering is small").
+	var widest := 1.0
+	for l in lines:
+		widest = maxf(widest, SIGN_FONT.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font).x)
+	var tall := SIGN_FONT.get_height(font) * lines.size()
+	var px := minf(box.x / widest, box.y / tall)
 	for side: float in ([1.0, -1.0] if both else [1.0]):
 		var label := Label3D.new()
 		label.text = text
