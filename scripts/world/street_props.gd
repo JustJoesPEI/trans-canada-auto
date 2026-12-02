@@ -31,6 +31,11 @@ static var _pole: CylinderMesh
 static var _blade: BoxMesh
 static var _stop_face: CylinderMesh
 static var _trunks: Array[ArrayMesh] = []
+## A white birch's trunk: slim and leaning, in the birch bark. Drawn for a
+## share of the lidar's broadleaf trees inside mapped woods (BIRCH_SHARE):
+## Victoria Park's woods were mostly white birch before Fiona (CBC 2022,
+## Macphail Woods' forester), and plenty still stand.
+static var _birch: ArrayMesh
 static var _crowns: Array[ArrayMesh] = []
 static var _light_crowns: Array[ArrayMesh] = []
 static var _spruces: Array[ArrayMesh] = []
@@ -72,6 +77,8 @@ static var _xwalk_side: QuadMesh ## the white walking-figure sign on the posts
 static var _xwalk_pole: CylinderMesh
 static var _twin_light: ArrayMesh
 static var _rock: ArrayMesh
+## The same stone in red sandstone (EditLines "sandstone_riprap").
+static var _sandstone: ArrayMesh
 
 
 ## Builds the shared meshes. Call once on the main thread before any chunk.
@@ -118,6 +125,13 @@ static func prepare() -> void:
 			_light_crowns.append(_crown_mesh(v + 10, palette[v], leaves, 5, 3, 5))
 	for v in 3:
 		_trunks.append(_trunk_mesh(v, bark, BuildingGenerator.facade_relief))
+	# Low's plain bark: a pale grey, not chalk, so far-off trunks don't
+	# shimmer white against the dark woods (flicker.py, style.md).
+	var birch_bark: Material = mats.plain(Color(0.6, 0.59, 0.55), 0.9)
+	if BuildingGenerator.facade_relief:
+		birch_bark = bark.duplicate()
+		(birch_bark as ShaderMaterial).set_shader_parameter("birch", 1.0)
+	_birch = _trunk_mesh(5, birch_bark, true)
 	var needles := [Color(0.12, 0.22, 0.13), Color(0.15, 0.25, 0.14), Color(0.11, 0.19, 0.12)]
 	var needle_cards := ShaderMaterial.new()
 	needle_cards.shader = cards.shader
@@ -133,6 +147,7 @@ static func prepare() -> void:
 	_street_light = _street_light_mesh(mats)
 	_twin_light = _twin_light_mesh(mats)
 	_rock = _rock_mesh(mats)
+	_sandstone = _rock_mesh(mats, SANDSTONE)
 	_trunk_shape = CylinderShape3D.new()
 	_trunk_shape.radius = 0.25
 	_trunk_shape.height = 4.0
@@ -181,6 +196,7 @@ static func prepare() -> void:
 	for list: Array[ArrayMesh] in [_crowns, _light_crowns, _spruces, _trunks]:
 		for i in list.size():
 			list[i] = ModelLod.finish(list[i])
+	_birch = ModelLod.finish(_birch)
 	_heritage_lamp = ModelLod.finish(_heritage_lamp)
 	var caster := mats.shadow_caster()
 	for v in _crowns.size():
@@ -192,10 +208,12 @@ static func prepare() -> void:
 	_street_light = ModelLod.finish(_street_light)
 	_twin_light = ModelLod.finish(_twin_light)
 	_rock = ModelLod.finish(_rock)
+	_sandstone = ModelLod.finish(_sandstone)
 	_utility_pole = ModelLod.finish(_utility_pole)
 	_crossarm = ModelLod.finish(_crossarm)
 	# Shadow stand-ins, made here rather than on the chunk builders' threads.
 	ShadowProxy.for_mesh(_rock, ShadowProxy.Shape.ROUND)
+	ShadowProxy.for_mesh(_sandstone, ShadowProxy.Shape.ROUND)
 	ShadowProxy.for_mesh(_twin_light, ShadowProxy.Shape.POST)
 	ShadowProxy.for_mesh(_street_light, ShadowProxy.Shape.POST)
 	ShadowProxy.for_mesh(_pole)
@@ -1122,6 +1140,7 @@ func _trees(root: Node3D) -> void:
 		mapped_handles.append([])
 	var light_xforms: Array[Array] = [[], [], [], []]
 	var spruce_xforms: Array[Array] = [[], [], []]
+	var birch_xforms: Array[Array] = [[]]
 	var trunk_spots := PackedVector3Array()
 	for p in chunk.points_of_type("natural=tree"):
 		if _on_road(p.pos, 0.3):
@@ -1160,7 +1179,7 @@ func _trees(root: Node3D) -> void:
 	# The lidar's trees, where they really stand (or, without lidar data,
 	# planted ones in woods, parks and yards).
 	if data.has_lidar:
-		_lidar_trees(root, trunk_xforms, light_xforms, spruce_xforms, trunk_spots)
+		_lidar_trees(root, trunk_xforms, light_xforms, spruce_xforms, trunk_spots, birch_xforms)
 	for spot: Vector4 in ([] as Array[Vector4]) if data.has_lidar else _planted():
 		var at := terrain.at(Vector2(spot.x, spot.y), -0.05)
 		var size := spot.z
@@ -1192,6 +1211,9 @@ func _trees(root: Node3D) -> void:
 				h.index = k
 			t += 1
 	_multi(root, "Trunks", _trunks, trunk_xforms, true)
+	if not birch_xforms[0].is_empty():
+		var birches: Array[ArrayMesh] = [_birch]
+		_multi(root, "Birches", birches, birch_xforms, true)
 	_multi(root, "Crowns", _light_crowns, light_xforms, true, _light_crown_shadows, 0.0, true)
 	_multi(root, "Spruces", _spruces, spruce_xforms, true, _spruce_shadows, 0.0, true)
 	if not lod and not trunk_spots.is_empty():
@@ -1223,7 +1245,12 @@ func _trees(root: Node3D) -> void:
 ## height and crown. A tree whose top hangs over a street gets its trunk
 ## moved back to the edge of the sidewalk, as real street trees stand. Trees
 ## mapped one by one in OSM (already planted above) aren't doubled.
-func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[Array], spruce_xforms: Array[Array], trunk_spots: PackedVector3Array) -> void:
+func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[Array], spruce_xforms: Array[Array], trunk_spots: PackedVector3Array,
+		birch_xforms: Array[Array]) -> void:
+	var woods: Array[PackedVector2Array] = []
+	for a in chunk.areas:
+		if a.type in ["natural=wood", "landuse=forest"]:
+			woods.append(a.ring)
 	var mapped: Array[Vector2] = []
 	for p in chunk.points_of_type("natural=tree"):
 		mapped.append(p.pos)
@@ -1281,7 +1308,21 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 			var vx := clampf(r / 3.4, 0.4, 2.0)
 			var b := turn.scaled(Vector3(vx, vy, vx))
 			var k := int(absf(p.x * 5.0 + p.y * 3.0))
-			trunk_xforms[k % trunk_xforms.size()].append(Transform3D(b, at))
+			var birch := false
+			# (Far off the bark doesn't read: the distant chunk draws them all
+			# as the one trunk, as it does every variant.)
+			if not lod and not woods.is_empty() and fposmod(p.x * 0.618 + p.y * 1.137, 1.0) < BIRCH_SHARE:
+				for ring in woods:
+					if Geometry2D.is_point_in_polygon(p, ring):
+						birch = true
+						break
+			if birch:
+				# Slim, the crown narrower and more open than a maple's.
+				vx *= 0.8
+				b = turn.scaled(Vector3(vx, vy, vx))
+				birch_xforms[0].append(Transform3D(b, at))
+			else:
+				trunk_xforms[k % trunk_xforms.size()].append(Transform3D(b, at))
 			# A wide, low tree's crown squashed flat reads as an acacia: keep
 			# it at least 0.8 as tall as wide, its top where the survey has it.
 			var cy := maxf(vy, vx * 0.8)
@@ -1467,6 +1508,8 @@ func _planted() -> Array[Vector4]:
 	return out
 
 
+## The share of broadleaf trees inside mapped woods drawn as white birch.
+const BIRCH_SHARE := 0.4
 const CROWN_Y := 6.4 ## height of the middle of the crown, metres (before scaling)
 const CROWN_R := 3.4 ## rough radius of the crown, for camera fading
 
@@ -1910,7 +1953,12 @@ static func _twin_light_mesh(mats: Materials) -> ArrayMesh:
 
 ## A rough, many-faceted stone about a metre across (an octahedron with its
 ## corners and edges knocked about), for armour stone and boulders.
-static func _rock_mesh(mats: Materials) -> ArrayMesh:
+## Island red sandstone, the riprap along the harbour's shore (EditLines
+## "sandstone_riprap"): a weathered rust red, a step deep under the warm sun.
+const SANDSTONE := Color(0.5, 0.27, 0.19)
+
+
+static func _rock_mesh(mats: Materials, colour := Color(0.33, 0.32, 0.3)) -> ArrayMesh:
 	var kit := MeshKit.new()
 	# An octahedron with uneven reach, each face split at a pushed-out
 	# middle so the stone has 24 facets.
@@ -1937,7 +1985,7 @@ static func _rock_mesh(mats: Materials) -> ArrayMesh:
 			if n.dot((t0 + t1 + t2) / 3.0) < 0.0:
 				n = -n
 			kit.tri(t0, t1, t2, n)
-	return kit.commit(null, mats.plain(Color(0.33, 0.32, 0.3), 0.95))
+	return kit.commit(null, mats.plain(colour, 0.95))
 
 
 ## Turns a (radius, height) profile round the Y axis. Smooth round the

@@ -1443,6 +1443,13 @@
       "_comment": "Downtown houses sit close to the sidewalk; low picket fences and hedges where there's a front strip (Gerald Street red picket fence photo). Downtown door delivery ended in 2015 too: a carrier 'worked downtown' before the switch (CBC 2015). Common to every suburb (photos): open front lawns with no front fence, a grass boulevard and sidewalk or ditch, paved driveway (CBC Ash Drive 2023 photo 'pei_west_royalty_roads_charlottetown_1_6842049_0'; Pine Drive Sherwood 2020 'pei_pine_drive_apartment_1_5494028_2'; Trainor Street West Royalty 'pei_trainor_development_demonstration_1_5786953_2'; Fiona bun"
     }
   },
+  "woods_replanting": [
+    {
+      "_comment": "Where the city is replanting a wood (TownDressing._woods): young trees on stakes in mulch rings along the wood's edge, within radius_m of at [latitude, longitude]. Victoria Park: more than a quarter of the trees came down in Fiona (Sept 2022, Macphail Woods' Gary Schneider; CBC 1.6660472, 1.6650668); the city replants it as Wabanaki-Acadian forest and in 2025 closed the trails a week to pull out invasive Norway maple (CBC 9.7376726, photo of a staked sapling by the playground); vandals cut 30-40 trees by Dead Man's Pond for a bike trail in 2025 (CBC 9.7403859).",
+      "at": [46.2292, -63.1405],
+      "radius_m": 380
+    }
+  ],
   "pedestrian_malls": {
     "_comment": "Streets closed to cars and given over to patios in season: no cars parked along them (StreetProps._curb_parking), on the named street within radius_m of at [latitude, longitude]. Victoria Row is Richmond Street from Queen to Great George, closed May to October (CBC).",
     "Victoria Row": {

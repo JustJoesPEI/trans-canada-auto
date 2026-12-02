@@ -1901,5 +1901,46 @@
   "https://www.cbc.ca/news/canada/prince-edward-island/pei-coroner-office-investigation-joe-ghiz-park-death-1.7560832",
   "https://www.tryondailybulletin.com/?p=423086"
  ],
- "photos_dir": "/tmp/claude-0/-home-user-trans-canada-auto/d237c9ca-82a2-5378-b1c8-1a85f328fd03/scratchpad/research/photos/waterfront/"
+ "photos_dir": "/tmp/claude-0/-home-user-trans-canada-auto/d237c9ca-82a2-5378-b1c8-1a85f328fd03/scratchpad/research/photos/waterfront/",
+ "victoria_park_woods": {
+  "gathered": "2026-12-02, from CBC's reporting and photos and the city's pages (search snippets)",
+  "facts": [
+   {
+    "what": "About 30 acres of woodland and trails in the park, a woodland pond (Dead Man's Pond), an arboretum of native trees, shrubs, wildflowers and ferns south of the ball fields, some rare; the forest restoration project began in 2005.",
+    "sure": "text",
+    "source": "charlottetown.ca Victoria Park nature education and forest restoration pages (search snippets); historicplaces.ca 5846 lists the woodland trails as character-defining"
+   },
+   {
+    "what": "Fiona (Sept 2022) brought down more than a quarter of the park's trees, in clumps; before it the woods had a lot of white birch ('too many'), and lindens and Norway maples with shallow roots. Gary Schneider (Macphail Woods) leads the rehabilitation.",
+    "sure": "text",
+    "source": "https://www.cbc.ca/news/canada/prince-edward-island/pei-fiona-tree-damage-root-holes-1.6660472, https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-park-fiona-restoration-1.6650668"
+   },
+   {
+    "what": "Photos: thin birch and mixed woods with fallen white birch trunks and torn-up root plates (2022); a dense shrub wall at the wood's edge behind the playground; a staked sapling in a mulch ring on the lawn by the accessible playground (2025).",
+    "sure": "photo",
+    "source": "pei_victoria_park_fiona_restoration_1_6650668_0.jpg, pei_charlottetown_victoria_park_forest_invasive_sp_1.jpg and _2.jpg"
+   },
+   {
+    "what": "2025: the trail system closed for a week while heavy equipment pulled out invasive species (Norway maple); the city keeps it as Wabanaki-Acadian forest (hardwood and softwood, shrubs, ferns, forest flowers).",
+    "sure": "text",
+    "source": "https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-victoria-park-forest-invasive-species-9.7376726"
+   },
+   {
+    "what": "Nov 2025: 30-40 trees by Dead Man's Pond cut or knocked down to make an unapproved bike trail; no cameras in the woods (Simon Wilmot, the city's forest officer).",
+    "sure": "text",
+    "source": "https://www.cbc.ca/news/canada/prince-edward-island/pei-victoria-park-forest-restoration-ecological-damage-9.7403859"
+   },
+   {
+    "what": "Boardwalk: 1.3 km from the pool to Beaconsfield, built 1994, renewed 2015; first spruce boards an inch and a half thick, now thicker; no bikes or rollerblades; kept up in winter.",
+    "sure": "text",
+    "source": "city parks and trails pages (search snippets); https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-boardwalk-replacement-1.5289554"
+   },
+   {
+    "what": "Kiwanis Dairy Bar: bright yellow with a pink band and ice-cream cone murals on the wall (70th birthday photos, July 2025).",
+    "sure": "photo",
+    "source": "https://www.cbc.ca/news/canada/prince-edward-island/pei-kiwanis-dairy-bar-70th-birthday-1.7589398"
+   }
+  ],
+  "built": "The woodland floor (ground mask kind 5, terrain_ground.gdshader), white birch trunks (StreetProps._birch, BIRCH_SHARE of broadleaf trees in mapped woods), undergrowth, ferns, fallen trees and the staked replanting (TownDressing._woods, PlacedProps), the boardwalk deck (TownDressing._boardwalk), red sandstone riprap (EditLines sandstone_riprap), and signs at the three trailheads and Dead Man's Pond (edit:vp_*). The signs' boards are guessed; their words are ours (docs/voice.md, Pending Joe). Joe's photos should correct all of it."
+ }
 }

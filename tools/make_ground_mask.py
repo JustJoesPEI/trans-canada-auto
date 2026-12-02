@@ -5,8 +5,9 @@ Lawns and parks, parking lots and driveways, stone-paved squares and paths
 are drawn as four layers:
     R = grass, G = parking and driveways (asphalt),
     B = what else the ground is: 255 plaza (stone), 190 farm field
-        (soil), 125 wetland, 60 sand (beaches, bunkers); one value per
-        pixel, which the shader reads without blending,
+        (soil), 125 wetland, 60 sand (beaches, bunkers), 30 woodland floor
+        (leaf litter under the trees); one value per pixel, which the
+        shader reads without blending,
     A = path: 255 brick footpath, 100 gravel trail
 and packed into one byte a pixel (pack() below: a quarter of the graphics
 memory of RGBA, and still exact), which terrain_ground.gdshader unpacks.
@@ -61,15 +62,16 @@ YARDS = {"landuse=residential", "landuse=cemetery", "landuse=recreation_ground",
          "amenity=school", "amenity=university", "amenity=college", "leisure=common",
          "leisure=golf_course"}
 # Soft ground: its B value in the mask and its GroundMap kind.
-SOFT = {"landuse=farmland": "field", "natural=wetland": "wet", "natural=sand": "sand", "natural=beach": "sand"}
-SOFT_B = {"field": 190, "wet": 125, "sand": 60}
+SOFT = {"landuse=farmland": "field", "natural=wetland": "wet", "natural=sand": "sand", "natural=beach": "sand",
+        "natural=wood": "woods", "landuse=forest": "woods"}
+SOFT_B = {"field": 190, "wet": 125, "sand": 60, "woods": 30}
 # GroundMap kinds (scripts/world/ground_map.gd): what each spot is to a tyre.
 KINDS = {"paved": 0, "gravel": 1, "lawn": 2, "rough": 3, "field": 4, "wet": 5, "sand": 6}
 # Mapped areas that are lawn to look at but rough, uneven ground to drive on.
 ROUGH_AREAS = {"landuse=meadow", "natural=wood", "landuse=forest", "natural=scrub", "natural=grassland"}
 BARE = {"landuse=commercial", "landuse=retail", "landuse=industrial", "landuse=paved"}
 GRASS = {"landuse=grass", "landuse=village_green", "landuse=flowerbed", "landuse=religious",
-         "landuse=forest", "leisure=park", "leisure=garden", "leisure=playground", "natural=wood",
+         "leisure=park", "leisure=garden", "leisure=playground",
          "natural=scrub", "natural=grassland", "leisure=pitch", "leisure=sports_centre"}
 PLAZA = {"highway=pedestrian", "highway=footway", "area:highway=pedestrian", "area:highway=footway",
          "place=square", "leisure=outdoor_seating", "amenity=fountain", "leisure=track"}
@@ -99,14 +101,15 @@ SERVICE = {"driveway": 3.2, "parking_aisle": 6.0, "alley": 4.0, "drive-through":
 
 
 # The values each layer can take, in the order of their codes in pack().
-B_CODES = (0, 60, 125, 190, 255)
+B_CODES = (0, 60, 125, 190, 255, 30)
 A_CODES = (0, 100, 255)
 
 
 def pack(img):
     """The four layers of an RGBA mask in one 8-bit grey image: bit 0 grass
     (R), bit 1 asphalt (G), bits 2-3 the path (A: 1 gravel, 2 brick), bits
-    4-6 the B kind (1 sand, 2 wetland, 3 field, 4 plaza). Exact: every value
+    4-6 the B kind (1 sand, 2 wetland, 3 field, 4 plaza, 5 woodland
+    floor). Exact: every value
     a layer can have has its own code (anything else is an error)."""
     r, g, b, a = img.split()
     lut_b = [0] * 256
@@ -244,12 +247,13 @@ def paint(w, h, to_px, res, roads, areas):
     # so it's painted as asphalt under whatever is mapped on top.
     for want in ORDER:
         for f in areas:
-            k = kind(f["properties"])
+            k = regrass(f["properties"]) if want == "lawn_in_woods" else kind(f["properties"])
             if k != want:
                 continue
             ring = [to_px(c) for c in f["geometry"]["coordinates"][0]]
-            if k in ("yard", "grass"):
+            if k in ("yard", "grass", "lawn_in_woods"):
                 draws["grass"].polygon(ring, fill=255)
+                draws["plaza"].polygon(ring, fill=0)
                 if k == "grass":
                     draws["parking"].polygon(ring, fill=0)
             elif k in SOFT_B:
@@ -279,8 +283,18 @@ def paint(w, h, to_px, res, roads, areas):
     return Image.merge("RGBA", (layers["grass"], layers["parking"], layers["plaza"], layers["path"]))
 
 
-# Big areas first, so what's mapped inside them wins (see paint).
-ORDER = ("yard", "grass", "field", "wet", "sand", "bare", "parking", "plaza")
+# Big areas first, so what's mapped inside them wins (see paint). Woods
+# come after the parks round them (Victoria Park's woods are inside the
+# park), then the lawns, pitches and playgrounds mapped inside a park are
+# painted again over the woods ("lawn_in_woods").
+ORDER = ("yard", "grass", "woods", "lawn_in_woods", "field", "wet", "sand", "bare", "parking", "plaza")
+
+
+def regrass(props):
+    """"lawn_in_woods" for a lawn, pitch or playground (anything grass but a
+    whole park), painted again after the woods so a clearing mapped inside a
+    wood stays mown; "" for the rest."""
+    return "lawn_in_woods" if kind(props) == "grass" and props.get("type", "") != "leisure=park" else ""
 
 
 def paint_kinds(w, h, to_px, res, roads, areas):
@@ -290,13 +304,15 @@ def paint_kinds(w, h, to_px, res, roads, areas):
     d = ImageDraw.Draw(img)
     for want in ORDER:
         for f in areas:
-            k = kind(f["properties"])
+            k = regrass(f["properties"]) if want == "lawn_in_woods" else kind(f["properties"])
             if k != want:
                 continue
             ring = [to_px(c) for c in f["geometry"]["coordinates"][0]]
-            if k in ("yard", "grass"):
+            if k in ("yard", "grass", "lawn_in_woods"):
                 t = f["properties"].get("type", "")
                 d.polygon(ring, fill=KINDS["rough"] if t in ROUGH_AREAS else KINDS["lawn"])
+            elif k == "woods":
+                d.polygon(ring, fill=KINDS["rough"]) # leaf litter over roots: rough, not soft
             elif k in SOFT_B:
                 d.polygon(ring, fill=KINDS[k])
             else:

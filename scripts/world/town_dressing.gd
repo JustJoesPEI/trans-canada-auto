@@ -20,6 +20,11 @@ extends RefCounted
 ##   pitches their goals, hoops, net and fence or backstop by sport;
 ##   outdoor seating (patios) tables and umbrellas; cemeteries rows of
 ##   headstones.
+## * Woods: what grows under the lidar's trees (no wood is a lawn with
+##   trees on it): undergrowth thick along the edge and scattered inside,
+##   clumps of fern, the trees Fiona blew down still lying where they fell,
+##   and where the city is replanting (map_config "woods_replanting",
+##   Victoria Park) young trees on stakes in rings of mulch.
 
 ## OSM points drawn as props: type -> prop kind.
 const OSM_POINTS := {"amenity=bench": "bench", "amenity=post_box": "post_box", "amenity=waste_basket": "waste_basket"}
@@ -29,7 +34,7 @@ const SAME_SPOT := 4.0
 const FRONT_HEIGHT := {"hedge": 1.1, "picket_fence": 0.95, "chain_link": 1.2, "split_rail": 1.0, "stone_wall": 0.6, "wood_fence": 1.2}
 ## Kinds generated in numbers too great to give each a collision shape
 ## (a cemetery's headstones), or too small to stop a car (a lawn chair).
-const GHOSTS := ["headstone", "headstone_dark", "marble_tablet", "lawn_chair", "flowers"]
+const GHOSTS := ["headstone", "headstone_dark", "marble_tablet", "lawn_chair", "flowers", "shrub", "fern", "sapling"]
 
 var props: StreetProps
 ## Prop kind -> Array of [Transform3D, solid].
@@ -252,6 +257,165 @@ func _areas() -> void:
 				_flower_bed(a)
 			"leisure=marina":
 				_marina(a)
+			"natural=wood", "landuse=forest":
+				_woods(a)
+
+
+## The woods' grid (m): one chance at undergrowth, a fern or a fallen tree
+## per cell.
+const WOODS_CELL := 3.5
+## How deep (m) the thicket along a wood's edge is, where light gets in.
+const WOODS_EDGE := 7.0
+## Chances per cell: undergrowth in the edge band and further in, ferns,
+## and a tree down (Fiona took more than a quarter of Victoria Park's; the
+## city has cleared the paths and much of the rest since).
+const SHRUB_EDGE := 0.75
+const SHRUB_INSIDE := 0.22
+const FERN_ODDS := 0.3
+const FALLEN_ODDS := 0.008
+## Keep this far (m) off a trail through the woods: a walker's width and
+## the brush cut back from it.
+const TRAIL_CLEAR := 2.2
+
+static var _replanting: Array = [] ## [centre (ground), radius]
+static var _replanting_ready := false
+static var _replanting_lock := Mutex.new()
+
+
+func _replanted(p: Vector2) -> bool:
+	_replanting_lock.lock()
+	if not _replanting_ready:
+		var proj: GeoProjection = props.data.projection
+		for h: Dictionary in props.data.config.get("woods_replanting", []):
+			var at: Array = h["at"]
+			_replanting.append([proj.to_ground(float(at[1]), float(at[0])), float(h.get("radius_m", 300.0))])
+		_replanting_ready = true
+	_replanting_lock.unlock()
+	for h: Array in _replanting:
+		if (h[0] as Vector2).distance_to(p) < float(h[1]):
+			return true
+	return false
+
+
+## What's under the trees in a wood (see the top of the file). On a grid
+## of WOODS_CELL, seeded by the wood and the cell, so the same bush is in
+## the same spot every time, whichever chunk builds it. Nothing on a trail
+## or a street, in a building, in the water, or on a lawn, pitch or
+## playground mapped inside the wood.
+func _woods(a: StreetData.GroundArea) -> void:
+	var box := Rect2(a.ring[0], Vector2.ZERO)
+	for q in a.ring:
+		box = box.expand(q)
+	var rect: Rect2 = props.rect
+	var area := box.intersection(rect)
+	if area.size.x <= 0.0 or area.size.y <= 0.0:
+		return
+	var clearings: Array[PackedVector2Array] = []
+	for b in props.chunk.areas:
+		if b != a and b.type in ["natural=water", "leisure=pitch", "leisure=playground", "landuse=grass", "amenity=parking", "leisure=garden", "landuse=recreation_ground"]:
+			clearings.append(b.ring)
+	var trails: Array = []
+	for r: StreetData.Road in _minor_near(area.grow(10.0)):
+		if r.highway in ["path", "footway", "track", "cycleway", "bridleway", "steps", "service", "pedestrian"]:
+			trails.append(r)
+	var replant := _replanted(area.get_center())
+	# Only the outline's pieces near this chunk count for the edge band (a
+	# farm woodlot's outline is hundreds of points).
+	var near := PackedVector2Array()
+	var reach := area.grow(WOODS_EDGE + 6.0)
+	for i in a.ring.size():
+		var s0 := a.ring[i]
+		var s1 := a.ring[(i + 1) % a.ring.size()]
+		if Rect2(s0, Vector2.ZERO).expand(s1).intersects(reach, true):
+			near.append(s0)
+			near.append(s1)
+	var x0 := floorf(area.position.x / WOODS_CELL) * WOODS_CELL
+	var z0 := floorf(area.position.y / WOODS_CELL) * WOODS_CELL
+	var z := z0
+	while z < area.end.y:
+		var x := x0
+		while x < area.end.x:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(Vector3i(int(x), int(z), a.id.hash()))
+			var p := Vector2(x, z) + Vector2(rng.randf(), rng.randf()) * WOODS_CELL
+			x += WOODS_CELL
+			if not props._inside(p) or not Geometry2D.is_point_in_polygon(p, a.ring):
+				continue
+			var edge := _to_edge(p, near)
+			var roll := rng.randf()
+			var kind := ""
+			var scale := Vector3.ONE * rng.randf_range(0.85, 1.5)
+			if replant and edge > 2.0 and edge < WOODS_EDGE + 4.0 and roll < 0.035:
+				kind = "sapling"
+				scale = Vector3.ONE * rng.randf_range(0.85, 1.15)
+			elif edge > WOODS_EDGE and roll < FALLEN_ODDS:
+				kind = "fallen_tree"
+				scale = Vector3.ONE * rng.randf_range(0.8, 1.15)
+			elif roll < (SHRUB_EDGE if edge < WOODS_EDGE else SHRUB_INSIDE):
+				kind = "shrub"
+				if edge < WOODS_EDGE:
+					scale *= 1.35 # the edge's thicket, taller
+			elif roll < (SHRUB_EDGE if edge < WOODS_EDGE else SHRUB_INSIDE) + FERN_ODDS:
+				kind = "fern"
+			if kind == "":
+				continue
+			var facing := Vector2.from_angle(rng.randf() * TAU)
+			# A fallen tree's whole length has to be clear, root plate to top.
+			var spots: Array[Vector2] = [p]
+			if kind == "fallen_tree":
+				spots = [p + facing * 4.2 * scale.z, p - facing * 3.6 * scale.z]
+			var pad := 1.4 if kind == "shrub" else 0.8
+			var ok := true
+			for q in spots:
+				if not Geometry2D.is_point_in_polygon(q, a.ring) or _near_trail(q, trails, TRAIL_CLEAR + pad) \
+						or props._on_road(q, 1.5) or _near_building(q, 1.5) or props.data.erased(q):
+					ok = false
+					break
+				for c in clearings:
+					if Geometry2D.is_point_in_polygon(q, c):
+						ok = false
+						break
+			if not ok:
+				continue
+			if kind == "fallen_tree":
+				_lay_fallen(p, facing, scale.z)
+			else:
+				_put(kind, p, facing, scale, -0.05 if kind == "shrub" else 0.0)
+		z += WOODS_CELL
+
+
+## A fallen tree laid along the ground between its ends (it lies on the
+## slope, not level through the hill), sunk a little into the leaves.
+func _lay_fallen(p: Vector2, facing: Vector2, size: float) -> void:
+	var foot := props.terrain.at(p + facing * 3.4 * size, 0.0)
+	var top := props.terrain.at(p - facing * 4.2 * size, 0.0)
+	var along := (foot - top).normalized()
+	var side := along.cross(Vector3.UP).normalized()
+	var up := side.cross(along).normalized()
+	# Local -Z is the top, +Z the foot (PlacedProps._fallen_tree).
+	var basis := Basis(side, up, along).scaled(Vector3.ONE * size)
+	var at := props.terrain.at(p, 0.0) - Vector3.UP * 0.06
+	if not placed.has("fallen_tree"):
+		placed["fallen_tree"] = []
+	placed["fallen_tree"].append([Transform3D(basis, at), true])
+
+
+## Distance (m) from p to the nearest of `segs` (pairs of points: the
+## wood's outline near the chunk); far inside when there are none.
+static func _to_edge(p: Vector2, segs: PackedVector2Array) -> float:
+	var best := INF
+	for i in range(0, segs.size() - 1, 2):
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, segs[i], segs[i + 1])))
+	return best
+
+
+func _near_trail(p: Vector2, trails: Array, reach: float) -> bool:
+	for r: StreetData.Road in trails:
+		var pts: PackedVector2Array = r.points
+		for i in pts.size() - 1:
+			if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])) < reach * reach:
+				return true
+	return false
 
 
 ## The area's box: {center, u, v, half_u, half_v}, u the long way.
@@ -1087,6 +1251,57 @@ func _strip(q0: Vector2, q1: Vector2, off0: float, off1: float, top: float, bott
 	paint.quad(t.at(b1, bottom), t.at(b0, bottom), tb0, tb1, n3 if off0 < off1 else -n3)
 
 
+## Boardwalk planks: grey, weathered timber, a shade apart board to board
+## (only that: a dark joint between them would crawl far off).
+const DECK_GREY := Color(0.5, 0.5, 0.48)
+const DECK_EDGE := Color(0.38, 0.37, 0.34)
+const DECK_TOP := 0.08
+const BOARD := 0.15 ## plank width (m), laid across the walk
+
+
+## A wooden path built as one (surface=wood): Victoria Park's boardwalk
+## and the little ones in the woods. Planks laid across the walk, about
+## 3 m wide on the named boardwalks (10 ft, rebuilt 2015-19: CBC), a
+## raised timber edge along both sides and no railing, sitting just off the
+## ground. Part of the ground paint (one mesh, vertex colours), so it adds
+## nothing to draw.
+func _boardwalk(r: StreetData.Road) -> void:
+	var width := str(r.tags.get("width", "")).to_float()
+	if width <= 0.0:
+		width = 3.0 if "Boardwalk" in r.name else 1.8
+	var half := width * 0.5
+	var along := 0.0
+	for i in r.points.size() - 1:
+		var p0 := r.points[i]
+		var p1 := r.points[i + 1]
+		var length := p0.distance_to(p1)
+		if length < 0.05:
+			continue
+		var d := (p1 - p0) / length
+		var boards := maxi(1, int(round(length / BOARD)))
+		for k in boards:
+			# A little overlap so bends don't open.
+			var q0 := p0 + d * (length * float(k) / boards - 0.01)
+			var q1 := p0 + d * (length * float(k + 1) / boards + 0.01)
+			var mid := (q0 + q1) * 0.5
+			if not props._inside(mid) or props._on_road(mid, 0.1) or _near_building(mid, 0.1):
+				continue
+			# Board to board only a shade apart: more and the stripes alias
+			# into a crawl as you walk along (flicker.py, creep).
+			var shade := 0.96 + 0.05 * fposmod(sin((along + float(k)) * 12.9898) * 43758.5453, 1.0)
+			_strip(q0, q1, -half + 0.12, half - 0.12, DECK_TOP, -0.05, DECK_GREY * shade)
+		along += float(boards)
+		# The edge timbers, in lengths of a couple of metres.
+		var pieces := maxi(1, int(ceil(length / 2.0)))
+		for k in pieces:
+			var q0 := p0.lerp(p1, maxf(0.0, (k - 0.05) / pieces))
+			var q1 := p0.lerp(p1, minf(1.0, (k + 1.05) / pieces))
+			if not props._inside((q0 + q1) * 0.5):
+				continue
+			_strip(q0, q1, -half, -half + 0.14, DECK_TOP + 0.1, -0.05, DECK_EDGE)
+			_strip(q0, q1, half - 0.14, half, DECK_TOP + 0.1, -0.05, DECK_EDGE)
+
+
 ## Concrete curbs round every parking lot, on the inside of its outline,
 ## with gaps where a lane comes in, where the lot meets a building or the
 ## street, and none on a parkade's deck.
@@ -1150,7 +1365,10 @@ func _minor_ways() -> void:
 			if str(r.tags.get("footway", "")) in ["sidewalk", "crossing"]:
 				continue
 			var surface := str(r.tags.get("surface", ""))
-			if surface in ["gravel", "fine_gravel", "compacted", "dirt", "ground", "grass", "wood", "unpaved", "paving_stones", "bricks", "sett"]:
+			if surface == "wood":
+				_boardwalk(r)
+				continue
+			if surface in ["gravel", "fine_gravel", "compacted", "dirt", "ground", "grass", "unpaved", "paving_stones", "bricks", "sett"]:
 				continue
 			if surface == "" and r.highway == "path" and _in_woods(r.points[r.points.size() / 2]):
 				continue # an unmarked path in the woods: a trail
