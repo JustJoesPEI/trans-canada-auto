@@ -22,6 +22,10 @@ const REACH_UP := 0.3
 ## far as THROAT to either side.
 const AUTO_LOCK := 0.12
 const THROAT := 0.35
+## How far the trailer can swing round before it fetches up against the
+## tractor (degrees either way): a jackknife stops there, hard, instead of
+## the trailer sweeping through the cab (WorkAudio's clunk; Car.articulation).
+const JACKKNIFE := 75.0
 
 
 ## The uncoupled trailer whose kingpin is nearest this tractor's fifth wheel,
@@ -102,9 +106,11 @@ static func couple(tractor: Car, trailer: Car) -> void:
 	j.name = "Hitch"
 	tractor.add_child(j)
 	j.global_transform = Transform3D(tractor.global_basis, tractor.model_point("hitch"))
-	# Fixed together at the point; free to swing round, a little pitch, and
-	# almost no roll (a fifth wheel is a flat plate).
-	j.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, false)
+	# Fixed together at the point; free to swing round up to a jackknife, a
+	# little pitch, and almost no roll (a fifth wheel is a flat plate).
+	j.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
+	j.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-JACKKNIFE))
+	j.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(JACKKNIFE))
 	j.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-14.0))
 	j.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(14.0))
 	j.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-1.5))
@@ -117,6 +123,16 @@ static func couple(tractor: Car, trailer: Car) -> void:
 	trailer.towed_by = tractor
 	trailer.freeze = false
 	tractor.hitched.emit(true)
+
+
+## How far the trailer is swung round from straight behind (degrees, +
+## to the tractor's left), 0 with nothing hitched.
+static func articulation(tractor: Car) -> float:
+	if tractor.towing == null:
+		return 0.0
+	var a := tractor.global_basis.z
+	var b := tractor.towing.global_basis.z
+	return rad_to_deg(atan2(a.cross(b).dot(tractor.global_basis.y), a.dot(b)))
 
 
 static func uncouple(tractor: Car) -> void:

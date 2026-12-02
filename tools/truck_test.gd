@@ -11,6 +11,12 @@ extends SceneTree
 ##   rollback  the tow truck's deck goes down, the winch pulls a car up,
 ##             it's strapped, the deck comes up, and the truck drives and brakes
 ##   forklift  forks into a pallet, lift, back out, set it down on a trailer
+##   tip       a rig loaded with bricks, the steering wound in slowly at 40
+##             and 60 km/h with each level of the steering help: full keeps
+##             its wheels on the road, some lets the inside ones come up,
+##             off can roll it (Car.lift_g, Car.tipping)
+##   reverse   backing with the wheel hard over until the trailer fetches up
+##             against the tractor (Coupling.JACKKNIFE), and stays there
 ## One "TRUCKTEST" line per result.
 
 var _pad: StaticBody3D
@@ -27,7 +33,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
-	var only: Array = str(args.get("only", "drive,couple,load,rollback,forklift")).split(",")
+	var only: Array = str(args.get("only", "drive,couple,load,rollback,forklift,tip,reverse")).split(",")
 	_build_pad()
 	root.add_child(_driver)
 	root.add_child(_cam)
@@ -46,7 +52,85 @@ func _run() -> void:
 		await _rollback_test()
 	if "forklift" in only:
 		await _forklift_test()
+	if "tip" in only:
+		for help in [2, 1, 0]:
+			for kmh: float in [40.0, 60.0]:
+				await _tip_test(help, kmh)
+		DriveSettings.steering = DriveSettings.FULL
+	if "reverse" in only:
+		await _reverse_test()
 	quit()
+
+
+# --- tipping and the steering help -------------------------------------------------------------
+
+func _tip_test(help: int, kmh: float) -> void:
+	DriveSettings.steering = help
+	var r := await _rig(0.0)
+	var tractor: Car = r[0]
+	var trailer: Car = r[1]
+	Coupling.couple(tractor, trailer)
+	for i in 5:
+		for s: float in [-0.62, 0.62]:
+			_cargo("pallet_bricks", trailer.global_transform * Vector3(s, 1.52, -5.6 + i * 1.6))
+	for i in 120:
+		_follow(tractor)
+		await physics_frame
+	trailer.tie_downs.strap_all()
+	tractor.driver = _driver
+	_hold("accelerate", true)
+	var t := 0.0
+	while tractor.speed * 3.6 < kmh and t < 90.0:
+		_follow(tractor)
+		await physics_frame
+		t += 1.0 / 60.0
+	var g_s := 0.0
+	var best := 0.0
+	var tip := 0.0
+	var lifted := false
+	var rolled := false
+	var lastv := trailer.linear_velocity
+	for i in 600:
+		_hold("steer_left", true, float(i) / 600.0)
+		_follow(tractor)
+		await physics_frame
+		_hold("accelerate", tractor.speed * 3.6 < kmh, 0.7)
+		var acc := (trailer.linear_velocity - lastv) * 60.0
+		lastv = trailer.linear_velocity
+		g_s = lerpf(g_s, absf(acc.dot(trailer.global_basis.x)) / 9.81, 0.08)
+		best = maxf(best, g_s)
+		tip = maxf(tip, tractor.tipping)
+		lifted = lifted or trailer.wheels_down < trailer._n - _legs(trailer)
+		rolled = rolled or trailer.global_basis.y.y < 0.7
+	print("TRUCKTEST tip (%s help, %.0f km/h, 14.5 t of bricks): lift_g %.2f, up to %.2f g, tipping up to %.2f, %s" % [
+		DriveSettings.level_name(help), kmh, tractor.lift_g(), best, tip, "ROLLED" if rolled else ("wheels lifted" if lifted else "all wheels down")])
+	await _clear()
+
+
+# --- backing into a jackknife ------------------------------------------------------------------
+
+func _reverse_test() -> void:
+	var r := await _rig(0.0)
+	var tractor: Car = r[0]
+	var trailer: Car = r[1]
+	Coupling.couple(tractor, trailer)
+	tractor.driver = _driver
+	for i in 30:
+		_follow(tractor)
+		await physics_frame
+	_hold("brake_reverse", true)
+	_hold("steer_left", true)
+	var most := 0.0
+	var bad := false
+	for i in 900:
+		_follow(tractor)
+		await physics_frame
+		most = maxf(most, absf(Coupling.articulation(tractor)))
+		bad = bad or _bad(tractor) or _bad(trailer)
+	var held := absf(Coupling.articulation(tractor))
+	print("TRUCKTEST reverse: backing on full lock, the trailer swung to %.1f deg at most and sits at %.1f (stop at %.0f), %s" % [
+		most, held, Coupling.JACKKNIFE, "BLEW UP" if bad else ("stopped at the jackknife" if most < Coupling.JACKKNIFE + 3.0 else "WENT PAST THE STOP")])
+	await _clear()
 
 
 func _build_pad() -> void:

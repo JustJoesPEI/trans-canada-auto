@@ -32,6 +32,7 @@ var _has_air := false
 var _flow := 0.0 # smoothed hydraulic flow, 0..1
 var _reel := 0.0
 var _stops := 0
+var _art := 0.0 # how far the trailer was swung round last frame (degrees)
 var _moving_time := 0.0
 var _had_driver := false
 
@@ -96,6 +97,13 @@ func _process(delta: float) -> void:
 			strain = clampf(wl.tension / wl.max_force, 0.0, 1.0)
 		_reel = lerpf(_reel, reel, 1.0 - exp(-delta / 0.08))
 		_loop(_winch, _reel, 0.8 + 0.25 * _reel - 0.2 * strain, WINCH_DB + 3.0 * strain)
+
+	# Jackknifed: the trailer fetching up against the tractor (Coupling.JACKKNIFE).
+	if car.towing != null:
+		var art := absf(Coupling.articulation(car))
+		if art > Coupling.JACKKNIFE - 1.5 and _art < Coupling.JACKKNIFE - 1.5:
+			_oneshot("clunk", CLUNK_DB + 6.0, 0.7)
+		_art = art
 
 	# Air brakes: a sigh as the truck comes to a stop, and the big one when
 	# the parking brake goes on as the driver gets out.

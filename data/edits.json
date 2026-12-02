@@ -1,7 +1,20 @@
 {
   "_comment": "Hand fixes to the map, made with tools/map_editor.html and laid over the OpenStreetMap data when the game loads it. See data/README.md, 'Hand edits'.",
   "version": 1,
-  "nodes": {},
+  "nodes": {
+    "edit:dl_gate_w": [
+      -63.1097944,
+      46.2524006
+    ],
+    "edit:dl_gate_in": [
+      -63.1095065,
+      46.2523557
+    ],
+    "edit:ervins_gate_in": [
+      -63.112815,
+      46.2433851
+    ]
+  },
   "roads": {
     "2830733": {
       "tags": {
@@ -82,9 +95,63 @@
         "tca:width": "13.0",
         "tca:note": "From Joe's photos driving south on University Avenue (2026-11-24): from Allen Street to Euston Street it's a lane each way and a turn lane with room for cars parked along both curbs, wider than three bare lanes."
       }
+    },
+    "28327197": {
+      "nodes": [
+        "311085712",
+        "14099385700",
+        "14099507601",
+        "13081592595",
+        "13081592596",
+        "4560395302",
+        "13081592575",
+        "4560395305",
+        "13081592598",
+        "13081605802",
+        "13081605801",
+        "1693633673",
+        "311085749",
+        "311085750",
+        "311085751",
+        "311085752",
+        "311085753",
+        "edit:dl_gate_w",
+        "12801304075",
+        "311085691"
+      ],
+      "tags": {
+        "tca:note": "Delayed & Lost's truck gate joins here (edit:dl_gate): Joe kept trying to turn into the yard off Walker Drive by the corner, where there was only fence."
+      }
     }
   },
-  "new_roads": [],
+  "new_roads": [
+    {
+      "id": "edit:dl_gate",
+      "tags": {
+        "highway": "service",
+        "name": "",
+        "tca:width": "11.0",
+        "tca:note": "The truck yard's gate, off Walker Drive just up from Garfield Street, wide enough to swing a trailer in (Joe, 2026-12-02: the old gate on the Garfield stub was hard to find and hard to get in and out of)."
+      },
+      "nodes": [
+        "edit:dl_gate_w",
+        "edit:dl_gate_in"
+      ]
+    },
+    {
+      "id": "edit:ervins_gate",
+      "tags": {
+        "highway": "service",
+        "name": "",
+        "tca:width": "7.0",
+        "tca:note": "The tank yard's gate off the gas station's drive, so a rig can reach the freight dock (edit:dock_ervins); the fence opens where it crosses."
+      },
+      "nodes": [
+        "11394289426",
+        "edit:ervins_gate_in"
+      ]
+    }
+  ],
   "features": {
     "building:404245508": {
       "delete": true
@@ -2085,8 +2152,8 @@
       "id": "edit:dl_pylon",
       "kind": "point",
       "pos": [
-        -63.1091446,
-        46.2518067
+        -63.1096374,
+        46.2524545
       ],
       "tags": {
         "type": "sign=pylon",
@@ -2098,10 +2165,10 @@
         "colour2": "#ef7a28",
         "text_colour2": "#141416",
         "height2": "0.7",
-        "text3": "DISPATCH  SURPLUS  STORAGE",
+        "text3": "TRUCK ENTRANCE",
         "colour3": "#141416",
         "text_colour3": "#f4f5f0",
-        "height3": "0.45",
+        "height3": "0.55",
         "text4": "Usually on time. Usually.",
         "colour4": "#f4f5f0",
         "text_colour4": "#141416",
@@ -2109,7 +2176,7 @@
         "width": "3.2",
         "height": "7.5",
         "direction": "232.0",
-        "note": "The yard's sign by the gate on Garfield Street (made-up company, our Day & Ross)."
+        "note": "Beside the gate off Walker Drive, so the way in reads from the street."
       }
     },
     {
@@ -2134,8 +2201,8 @@
       "id": "edit:dl_sign_speed",
       "kind": "point",
       "pos": [
-        -63.1093727,
-        46.2520393
+        -63.1096484,
+        46.2523179
       ],
       "tags": {
         "type": "sign=custom",
@@ -2144,7 +2211,7 @@
         "text_colour": "#141416",
         "width": "0.8",
         "height": "1.0",
-        "direction": "232.0",
+        "direction": "283.0",
         "note": "Inside the gate."
       }
     },
@@ -18314,6 +18381,80 @@
         "colour6": "#f2c230",
         "text_colour6": "#2b2b2b"
       }
+    },
+    {
+      "id": "edit:dl_sign_gate",
+      "kind": "point",
+      "tags": {
+        "type": "sign=custom",
+        "text": "TRUCK ENTRANCE|OPEN 7 TO 5|ARRIVALS APPROXIMATE",
+        "colour": "#ef7a28",
+        "text_colour": "#141416",
+        "width": "1.6",
+        "height": "1.1",
+        "direction": "283.0",
+        "note": "At the gate, south side, facing Walker Drive."
+      },
+      "pos": [
+        -63.1096878,
+        46.2523194
+      ]
+    },
+    {
+      "id": "edit:dock_megastore",
+      "kind": "point",
+      "tags": {
+        "type": "prop=loading_dock",
+        "direction": "155.9",
+        "site": "Maritime Megastore",
+        "note": "Delayed & Lost's freight drop: on the store's south-east end wall, round from the shopfront, facing the lower lot."
+      },
+      "pos": [
+        -63.1407944,
+        46.2497707
+      ]
+    },
+    {
+      "id": "edit:dock_redodds",
+      "kind": "point",
+      "tags": {
+        "type": "prop=loading_dock",
+        "direction": "279.4",
+        "site": "Red Odds Racetrack & Casino",
+        "note": "Delayed & Lost's freight drop: At the east edge of the big lot by the track, facing down a lane of stalls."
+      },
+      "pos": [
+        -63.1161092,
+        46.2469818
+      ]
+    },
+    {
+      "id": "edit:dock_seaport",
+      "kind": "point",
+      "tags": {
+        "type": "prop=loading_dock",
+        "direction": "228.5",
+        "site": "Charlatown Seaport",
+        "note": "Delayed & Lost's freight drop: On the north-east edge of the lot by the marina road, facing across it."
+      },
+      "pos": [
+        -63.1191895,
+        46.2338201
+      ]
+    },
+    {
+      "id": "edit:dock_ervins",
+      "kind": "point",
+      "tags": {
+        "type": "prop=loading_dock",
+        "direction": "100.0",
+        "site": "Ervin's Marine Terminal",
+        "note": "Delayed & Lost's freight drop: Inside the tank yard against its west fence; in by the gate off the gas station's drive (edit:ervins_gate)."
+      },
+      "pos": [
+        -63.1131119,
+        46.2432681
+      ]
     }
   ],
   "removed_trees": [
@@ -18618,8 +18759,13 @@
         [
           -63.1091362,
           46.2518561
+        ],
+        [
+          -63.1094977,
+          46.2519789
         ]
-      ]
+      ],
+      "note": "Closed at the old Garfield gate; the way in is the gate off Walker Drive (edit:dl_gate), where the fence opens for the road."
     },
     {
       "id": "edit:rcx_garden_fence_a",
@@ -19865,5 +20011,72 @@
         ]
       ]
     }
+  ],
+  "erased_props": [
+    [
+      1220.9,
+      -1973.2,
+      9.0
+    ],
+    [
+      724.0,
+      -1372.8,
+      4.5
+    ],
+    [
+      717.1,
+      -1373.9,
+      4.5
+    ],
+    [
+      710.2,
+      -1375.1,
+      4.5
+    ],
+    [
+      487.8,
+      95.2,
+      4.5
+    ],
+    [
+      482.6,
+      99.8,
+      4.5
+    ],
+    [
+      477.3,
+      104.5,
+      4.5
+    ],
+    [
+      967.0,
+      -958.0,
+      4.5
+    ],
+    [
+      973.9,
+      -956.7,
+      4.5
+    ],
+    [
+      980.8,
+      -955.5,
+      4.5
+    ],
+    [
+      -1171.8,
+      -1676.3,
+      4.5
+    ],
+    [
+      -1168.9,
+      -1669.9,
+      4.5
+    ],
+    [
+      -1166.0,
+      -1663.5,
+      4.5
+    ]
   ]
 }

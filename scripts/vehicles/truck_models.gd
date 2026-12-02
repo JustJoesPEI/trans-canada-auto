@@ -59,6 +59,11 @@ const MODELS := {
 			"wheel_size": 0.23, "wheel_rise": 0.34, "wheel_reach": 0.42, "column_degrees": 34.0,
 			"camera": {"distance": 13.0, "look_height": 2.4},
 			"backup_alarm": true, "air_brakes": true, "horn": "air",
+			"sway": [4.5, 2.4], # the cab rocks on its own springs
+			# The west-coast mirrors' glass (tools/blender/westerly_body.py), and
+			# where their view is from: high over the back of the cab (CarMirrors).
+			"mirrors": [[[-1.34, 2.42, -1.247], [0.0375, 0.0, 0.0], [0.0, 0.24, 0.0]], [[1.34, 2.42, -1.247], [0.0375, 0.0, 0.0], [0.0, 0.24, 0.0]]],
+			"mirror_eye": [0.0, 3.7, 1.0],
 		},
 		"drive": {
 			"body": {"mass": 8800.0, "weight_front": 0.56, "cg_height": 1.05, "drag": 4.2, "rolling": 85.0, "downforce": 0.0, "payload": 16000.0},
@@ -67,7 +72,7 @@ const MODELS := {
 			"gearbox": {"ratios": [12.8, 9.25, 6.76, 4.9, 3.58, 2.61, 1.89, 1.38, 1.0, 0.73], "final": 3.55, "reverse": 12.0, "shift_time": 0.55, "efficiency": 0.9},
 			"drivetrain": "rwd",
 			"tyres": {"grip": 0.82, "rear_grip": 1.0, "stiffness": 320000.0, "rear_stiffness": 1.0, "spin_grip": 0.45},
-			"suspension": {"spring_hz": 1.7, "damping": 0.38, "travel": 0.12, "anti_roll": 0.7},
+			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.12, "anti_roll": 0.3},
 			"brakes": {"force": 72000.0, "front_bias": 0.32, "handbrake_rear_grip": 0.5, "abs": true},
 			"steering": {"max_degrees": 42.0, "high_speed_degrees": 4.0, "speed": 1.8, "return": 3.2},
 		},
@@ -94,7 +99,8 @@ const MODELS := {
 			],
 			"kingpin": {"kind": "fifth_wheel", "pos": [0.0, 1.24, -6.4]},
 			"seat": [0.0, 1.5, 0.0],
-			"friction": 0.55,
+			"friction": 0.25, # steel deck under a wooden pallet (0.5): Jolt takes the geometric mean, 0.35, so a loose load slides at about a third of a g
+			"sway": [0.0, 0.0], # the loads sit on the real deck
 		},
 		"drive": {
 			"body": {"mass": 5200.0, "weight_front": 0.55, "cg_height": 1.15, "drag": 1.6, "rolling": 70.0, "downforce": 0.0, "payload": 20000.0},

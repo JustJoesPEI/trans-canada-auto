@@ -674,8 +674,12 @@ func _freight_offers(near: Vector3, n: int) -> Array:
 	return out
 
 
-## Where a site's drop is: on the street nearest the place.
+## Where a site's drop is: in front of its loading dock (where the rig
+## lines up to back in), or failing one, on the street nearest the place.
 func site_point(s: Dictionary) -> Vector3:
+	var dock := dock_xform(str(s["name"]))
+	if dock != Transform3D():
+		return dock * Vector3(0.0, 0.0, -DOCK_LANE)
 	var g := Vector2.INF
 	var w := economy.world if economy != null else null
 	if s.has("lonlat") and w != null and w.data != null:
@@ -716,24 +720,28 @@ func freight_job(s: Dictionary, at: Vector3, self_load: bool) -> Dictionary:
 		"kind": "freight", "company": COMPANY, "truck": "hauler", "trailer": "flatbed_trailer",
 		"title": "%d loads to %s%s" % [count, s["name"], " (load it yourself)" if self_load else ""],
 		"client": s["client"], "line": (s["lines"] as Array).pick_random(), "pay": pay,
-		"estimate": 150.0 + (120.0 if self_load else 0.0) + dist * 2.0 / 9.0, "gps": "route", "data": data,
+		"estimate": 210.0 + (120.0 if self_load else 0.0) + dist * 2.0 / 9.0, "gps": "route", "data": data,
 		"needs": func(p: Node3D) -> String:
 			var v: Variant = p.get("vehicle") if p != null else null
 			return "" if v is Car and (v as Car).model_id == "hauler" else "You need a hauler: Delayed & Lost lends one at the yard.",
 		"prepare": _prepare_freight,
 		"condition": func(j: Dictionary) -> float:
 			var c := int(j["data"].get("count", 1))
-			return float(j["data"].get("delivered", loads_on(j))) / float(maxi(1, c)),
+			var share := float(j["data"].get("delivered", loads_on(j))) / float(maxi(1, c))
+			return share * clampf(1.0 - KNOCK_COST * float(j["data"].get("knocks", 0)), 0.4, 1.0),
 		"stops": [
 			{"name": "Hook up the trailer" + (" and load it" if self_load else ""), "address": "Delayed & Lost yard", "at": point(RETURN_AT), "radius": 40.0, "wait": 1.0,
 				"hint": ("Forklift the %d loads beside it onto the trailer, " % count if self_load else "") + "back under the trailer (it couples), strap the load (B)",
 				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j) and loads_on(j, true) >= int(j["data"]["count"])},
-			{"name": "Deliver to %s" % s["name"], "address": str(s["name"]), "at": at, "radius": 25.0, "wait": 1.5,
-				"hint": "Pull up with the trailer; their forklift takes the loads off",
+			{"name": "Back up to the dock at %s" % s["name"], "address": str(s["name"]), "at": at, "radius": 40.0, "wait": 1.5,
+				"title": "Deliver to %s" % s["name"], "holding_title": "At the dock",
+				"hint": "Back the trailer square onto the dock's bumpers, between the yellow lines. Pull up and try again as often as it takes",
+				"holding": "Hold it there. Their forklift's coming.",
 				# (Something still on it: an empty trailer isn't a delivery.)
-				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j) and loads_on(j) > 0,
+				"check": func(_s: Dictionary, j: Dictionary) -> bool: return hooked_up(j) and loads_on(j) > 0 and is_docked(j),
 				"on_reach": func(_s: Dictionary, j: Dictionary) -> void:
 					j["data"]["delivered"] = loads_on(j)
+					_dock_bonus(j)
 					for l: Node3D in _job_loads(j):
 						if _on_trailer(j, l):
 							remove_body(l)},
@@ -804,6 +812,147 @@ func loads_on(job: Dictionary, strapped := false) -> int:
 		if _on_trailer(job, l) and (not strapped or (tr.tie_downs != null and tr.tie_downs.has(l as RigidBody3D))):
 			n += 1
 	return n
+
+
+# --- the docks ------------------------------------------------------------------------------
+
+## The loading docks freight goes to: data/edits.json points of type
+## "prop=loading_dock" with the site's name as "site" (PlacedProps builds
+## them). The trailer's back has to be against the bumpers, lined up.
+const DOCK_GAP := 0.6 ## m from the bumpers its tail can stop and count
+const DOCK_SIDE := 0.45 ## m off the dock's middle
+const DOCK_ANGLE := 7.0 ## degrees off square
+const DOCK_LANE := 24.0 ## m in front: where the drop's pin sits, lined up to back in
+## Backed in quickly (from getting within DOCK_NEAR m of it to docked, s):
+## a bonus on top (BONUS_QUICK, BONUS_STEADY), never a cost for taking
+## longer or pulling up to try again (Joe: learning it shouldn't hurt).
+const DOCK_NEAR := 35.0
+const BONUS_QUICK := [45.0, 100]
+const BONUS_STEADY := [90.0, 50]
+## Freight takes knocks on the way like supply drops (a load banging the
+## headboard, a hard stop with a loose load, a kerb taken hard).
+const KNOCK := 3.5 ## m/s change in a step
+const KNOCK_COST := 0.08 ## of the pay, each
+
+static var _docks := {} ## site name -> Transform3D (dock middle, -Z out the front)
+
+
+## The dock at `site` (Transform3D() if it has none): its middle on the
+## ground, facing out the way trailers back in from.
+func dock_xform(site: String) -> Transform3D:
+	if _docks.is_empty():
+		var w := economy.world if economy != null else null
+		if w == null or w.data == null:
+			return Transform3D()
+		for f: Variant in (w.data.edits.get("new_features", []) as Array):
+			if not (f is Dictionary):
+				continue
+			var tags: Dictionary = (f as Dictionary).get("tags", {})
+			if str(tags.get("type", "")) != "prop=loading_dock" or not tags.has("site"):
+				continue
+			var pos: Array = (f as Dictionary)["pos"]
+			var g := w.data.projection.to_ground(float(pos[0]), float(pos[1]))
+			var yaw := -deg_to_rad(str(tags.get("direction", "0")).to_float())
+			_docks[str(tags["site"])] = Transform3D(Basis(Vector3.UP, yaw), w.terrain.at(g, 0.0))
+		if _docks.is_empty():
+			_docks["-"] = Transform3D() # (looked: none)
+	return _docks.get(site, Transform3D())
+
+
+## How the job's trailer sits against its dock: {"gap": m from its tail to
+## the bumpers, "side": m its tail is off the middle (+ to the driver's
+## right, facing out from the dock as they back in), "angle": degrees off
+## square, "dist": m from the tail to the dock}, or {} with no dock or trailer.
+func dock_state(job: Dictionary) -> Dictionary:
+	var tr := _car(job["data"].get("trailer"))
+	var dock := dock_xform(str(job["data"].get("site", "")))
+	if tr == null or dock == Transform3D():
+		return {}
+	var tail := tr.global_transform * Vector3(0.0, 1.0, float(tr.shape["length"]) * 0.5)
+	var face := dock * Vector3(0.0, 1.0, -PlacedProps.DOCK_FACE)
+	var out := -dock.basis.z
+	var rel := tail - face
+	var back := tr.global_basis.z # out of the trailer's tail
+	var angle := rad_to_deg(Vector2(back.x, back.z).angle_to(Vector2(-out.x, -out.z)))
+	return {"gap": rel.dot(out), "side": rel.dot(dock.basis.x), "angle": angle,
+		"dist": Vector2(rel.x, rel.z).length()}
+
+
+func is_docked(job: Dictionary) -> bool:
+	var d := dock_state(job)
+	if d.is_empty():
+		return true # no dock there: pulling up is enough
+	return float(d["gap"]) > -0.2 and float(d["gap"]) < DOCK_GAP and absf(float(d["side"])) < DOCK_SIDE \
+		and absf(float(d["angle"])) < DOCK_ANGLE
+
+
+## What to do next at the dock, for the HUD while you're backing the job's
+## trailer up to it ("" when it isn't that stop or you aren't near).
+func dock_hint(car: Car) -> String:
+	var job := jobs.active if jobs != null else {}
+	if job.is_empty() or str(job.get("kind", "")) != "freight" or car.towing == null \
+			or car.towing != _car(job["data"].get("trailer")) or not str(jobs.stop().get("name", "")).begins_with("Back up"):
+		return ""
+	var d := dock_state(job)
+	if d.is_empty() or float(d["dist"]) > DOCK_NEAR:
+		return ""
+	if not job["data"].has("dock_t0"):
+		job["data"]["dock_t0"] = Time.get_ticks_msec()
+	if is_docked(job):
+		return "On the dock. Hold it there"
+	var bits: Array[String] = []
+	if absf(float(d["angle"])) >= DOCK_ANGLE:
+		bits.append("trailer %d° off square" % roundi(absf(float(d["angle"]))))
+	if absf(float(d["side"])) >= DOCK_SIDE:
+		bits.append("tail %.1f m %s" % [absf(float(d["side"])), "right" if float(d["side"]) > 0.0 else "left"])
+	var gap := maxf(0.0, float(d["gap"]))
+	var head := "Back up %.1f m to the dock" % gap if gap >= DOCK_GAP else "Right at the bumpers"
+	return head + ("  ·  " + ", ".join(bits) if not bits.is_empty() else "  ·  lined up")
+
+
+## Docked quickly: a bonus on top, said on the card.
+func _dock_bonus(job: Dictionary) -> void:
+	var t0 := int(job["data"].get("dock_t0", Time.get_ticks_msec()))
+	var secs := (Time.get_ticks_msec() - t0) / 1000.0
+	var bonus := 0
+	var line := ""
+	if secs <= float(BONUS_QUICK[0]):
+		bonus = int(BONUS_QUICK[1])
+		line = "Backed in like you'd done it before. Receiving noticed."
+	elif secs <= float(BONUS_STEADY[0]):
+		bonus = int(BONUS_STEADY[1])
+		line = "Tidy. The forklift guy didn't even look up."
+	job["data"]["dock_secs"] = secs
+	if bonus > 0:
+		_gs().call("add_money", bonus)
+		job["data"]["dock_bonus"] = bonus
+		if jobs != null:
+			jobs.beat({"head": "+%s backing bonus" % CarModels.dollars(bonus), "sub": "Docked in %d s" % roundi(secs), "body": line})
+
+
+func _physics_process(_delta: float) -> void:
+	var job := jobs.active if jobs != null else {}
+	if job.is_empty() or str(job.get("kind", "")) != "freight" or not hooked_up(job):
+		return
+	# Knocks only once it's loaded and on the road (not the forklift's).
+	if jobs.index < 1:
+		return
+	var data: Dictionary = job["data"]
+	var seen: Dictionary = data.get("load_v", {})
+	data["load_v"] = seen
+	for l in _job_loads(job):
+		var b := l as RigidBody3D
+		if b == null or b.freeze or not _on_trailer(job, l):
+			continue
+		var id := b.get_instance_id()
+		var v := b.linear_velocity
+		var before: Vector3 = seen.get(id, v)
+		seen[id] = v
+		if (v - before).length() > KNOCK and Time.get_ticks_msec() - int(data.get("knocked", 0)) > 1000:
+			data["knocks"] = int(data.get("knocks", 0)) + 1
+			data["knocked"] = Time.get_ticks_msec()
+			if economy.hud != null and economy.hud.has_method("show_title"):
+				economy.hud.call("show_title", "That one'll show", "the %s took a knock" % (b as Cargo).display_name() if b is Cargo else "a load took a knock")
 
 
 # --- the Surplus counter -----------------------------------------------------------------------

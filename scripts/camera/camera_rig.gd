@@ -129,6 +129,11 @@ var _mouse_looked := false # the mouse moved the view since last frame
 ## How hard the car's cornering (m/s^2, + to the left), set each frame by
 ## whoever drives the camera (main.gd).
 var drive_turn := 0.0
+## Backing a trailer (0 to 1, eased by whoever sets it): the view rises by up
+## to REVERSE_LIFT degrees to look down along the trailer at where its tail
+## is going.
+var reverse_lift := 0.0
+const REVERSE_LIFT := 14.0
 var _corner := 0.0
 
 @export_group("Driver's seat")
@@ -405,7 +410,7 @@ func _zoom_pitch(d: float) -> float:
 
 
 func _pitch_for(d: float) -> float:
-	return clampf(_zoom_pitch(d) + _pitch_offset, _min_pitch(), deg_to_rad(max_pitch_degrees))
+	return clampf(_zoom_pitch(d) + _pitch_offset + deg_to_rad(REVERSE_LIFT) * reverse_lift, _min_pitch(), deg_to_rad(max_pitch_degrees))
 
 
 func _input(event: InputEvent) -> void:

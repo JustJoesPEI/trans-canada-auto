@@ -16,7 +16,7 @@ extends RefCounted
 const KINDS := ["bench", "picnic_table", "waste_basket", "post_box", "fire_hydrant",
 	"heritage_lamp", "street_light", "bollard", "planter", "boulder", "jersey_barrier", "traffic_cone",
 	"drive_thru_menu", "drive_thru_speaker", "height_bar",
-	"dumpster", "propane_cage", "ice_machine", "transformer", "loading_bumper",
+	"dumpster", "propane_cage", "ice_machine", "transformer", "loading_bumper", "loading_dock",
 	"bus_shelter", "bike_rack", "newspaper_box", "community_mailbox", "mailbox", "utility_pole",
 	"gas_pump", "ev_charger", "atm", "cart_corral", "lot_light",
 	"playground", "swing_set", "flagpole", "fire_pit", "shed", "trampoline", "lawn_chair",
@@ -157,6 +157,8 @@ static func prepare() -> void:
 	for kind: String in _meshes:
 		_reach[kind] = WorldLod.draw_distance(_meshes[kind], DRAW_DISTANCE)
 		_shadows[kind] = ShadowProxy.for_mesh(_meshes[kind], SHADOW_SHAPES.get(kind, ShadowProxy.Shape.BOX))
+	# The dock's painted lines cast none: the dock alone stands in.
+	_shadows["loading_dock"] = ShadowProxy.for_mesh(_loading_dock(false), ShadowProxy.Shape.BOX)
 	# The shelter's glass casts no shadow: its frame alone stands in.
 	_shadows["bus_shelter"] = ShadowProxy.for_mesh(_shelter_frame, ShadowProxy.Shape.SELF)
 	_reach["car_wash"] = WorldLod.draw_distance(_meshes["car_wash"], BUILDING_DISTANCE)
@@ -510,6 +512,10 @@ static func _more(mats: Materials) -> void:
 	_shape("transformer", Vector3(0.6, 0.55, 0.6), 0.55)
 	_meshes["loading_bumper"] = _loading_bumper()
 	_shape("loading_bumper", Vector3(0.15, 0.3, 0.1), 0.9)
+	_meshes["loading_dock"] = _loading_dock()
+	_shape("loading_dock", Vector3(DOCK_HALF_W, DOCK_H * 0.5, 1.5), DOCK_H * 0.5) # the platform
+	_shape("loading_dock", Vector3(1.15, 0.225, 0.06), 0.975, 0.0, -DOCK_FACE + 0.06) # the bumpers
+	_shape("loading_dock", Vector3(DOCK_HALF_W + 0.2, 2.2, 0.1), 2.2, 0.0, 1.6) # the wall behind
 	_meshes["bus_shelter"] = _bus_shelter()
 	_shape("bus_shelter", Vector3(1.5, 1.2, 0.05), 1.2, 0.0, 0.65)
 	_shape("bus_shelter", Vector3(0.05, 1.2, 0.6), 1.2, -1.5, 0.05)
@@ -896,6 +902,67 @@ static func _loading_bumper() -> ArrayMesh:
 	_box(kit, Vector3(-0.13, 0.6, -0.1), Vector3(0.13, 1.2, 0.0))
 	_col(kit, Color(0.85, 0.7, 0.1))
 	_box(kit, Vector3(-0.3, 1.25, -0.02), Vector3(0.3, 1.35, 0.0))
+	return _commit(kit, 0.8)
+
+
+## A truck loading dock a trailer backs up to (DelayedLost's freight drops,
+## data/edits.json "prop=loading_dock" with a "site"): a concrete platform
+## at deck height with its safety edge, a steel leveller plate, two black
+## rubber bumpers standing proud of the face (what the trailer's tail
+## touches: DOCK_FACE in front of the middle), a wall behind with the
+## roll-up door and its lamp, and two yellow lines painted out in front
+## for backing between. Free-standing, so it reads as a dock in a lot as
+## well as against a building.
+const DOCK_HALF_W := 2.2
+const DOCK_H := 1.25
+const DOCK_FACE := 1.62 ## the bumpers' face, in front of the middle (m)
+const DOCK_LINES := 18.0 ## how far out the guide lines run
+
+
+static func _loading_dock(lines := true) -> ArrayMesh:
+	var kit := _kit()
+	var hw := DOCK_HALF_W
+	# The platform, and its face weathered darker toward the ground.
+	_col(kit, CONCRETE)
+	_box(kit, Vector3(-hw, 0.0, -1.5), Vector3(hw, DOCK_H, 1.5))
+	_col(kit, CONCRETE * 0.78)
+	_box(kit, Vector3(-hw, 0.0, -1.505), Vector3(hw, 0.35, -1.5))
+	# Safety edge along the front, and the leveller plate.
+	_col(kit, GOLD)
+	_box(kit, Vector3(-hw, DOCK_H - 0.06, -1.51), Vector3(hw, DOCK_H + 0.005, -1.38))
+	_col(kit, Color(0.3, 0.31, 0.32))
+	_box(kit, Vector3(-1.0, DOCK_H, -1.5), Vector3(1.0, DOCK_H + 0.02, -0.4))
+	# Bumpers: thick black rubber, a step in at the middle of each.
+	_col(kit, Color(0.05, 0.05, 0.05))
+	for x: float in [-1.0, 1.0]:
+		_box(kit, Vector3(x - 0.15, 0.75, -DOCK_FACE), Vector3(x + 0.15, 1.2, -1.5))
+		_box(kit, Vector3(x - 0.18, 0.72, -1.53), Vector3(x + 0.18, 1.23, -1.5))
+	# Black and yellow stripes down each end of the face.
+	for x: float in [-hw + 0.25, hw - 0.25]:
+		for k in 4:
+			_col(kit, GOLD if k % 2 == 0 else INK)
+			_box(kit, Vector3(x - 0.2, 0.15 + k * 0.25, -1.512), Vector3(x + 0.2, 0.4 + k * 0.25, -1.505))
+	# The wall behind, the door in it and the lamp over the door.
+	_col(kit, PAPER * 0.86)
+	_box(kit, Vector3(-hw - 0.2, 0.0, 1.5), Vector3(hw + 0.2, 4.4, 1.7))
+	_col(kit, Color(0.72, 0.73, 0.71))
+	_box(kit, Vector3(-1.5, DOCK_H, 1.48), Vector3(1.5, 3.9, 1.5))
+	_col(kit, Color(0.55, 0.56, 0.55))
+	var y := DOCK_H + 0.3
+	while y < 3.85:
+		_box(kit, Vector3(-1.5, y, 1.475), Vector3(1.5, y + 0.025, 1.48))
+		y += 0.3
+	_col(kit, RED_CLAY)
+	_box(kit, Vector3(-1.6, 3.9, 1.45), Vector3(1.6, 4.05, 1.5))
+	_col(kit, IRON)
+	_box(kit, Vector3(-0.2, 4.1, 1.2), Vector3(0.2, 4.2, 1.5))
+	_col(kit, PAPER)
+	_box(kit, Vector3(-0.15, 4.08, 1.22), Vector3(0.15, 4.1, 1.45))
+	# The guide lines painted out in front (not in the shadow's stand-in).
+	_col(kit, GOLD * 0.9)
+	for x: float in ([-1.85, 1.85] if lines else []):
+		kit.quad(Vector3(x - 0.06, 0.025, -DOCK_LINES), Vector3(x + 0.06, 0.025, -DOCK_LINES),
+			Vector3(x + 0.06, 0.025, -1.55), Vector3(x - 0.06, 0.025, -1.55), Vector3.UP)
 	return _commit(kit, 0.8)
 
 

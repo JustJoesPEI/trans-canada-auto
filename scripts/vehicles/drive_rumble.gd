@@ -23,6 +23,10 @@ extends RefCounted
 ##   bumps    a knock for each kerb, pothole and landing: how fast a spring
 ##            is pushed in. Off the road the ground's own bumps are the
 ##            rumble above, so it takes a bigger one to knock there.
+##   tipping  a loaded truck's inside wheels going light (Car.tipping): a
+##            slow heavy shudder on the big motor from TIP_FROM, all of it
+##            as they come off the road, so the pad says "nearly over"
+##            before the lean you can see does.
 ##   crashes  a thud by how hard the knock was (the same one that shakes
 ##            the camera, Car.crashed), dying away in about a third of a
 ##            second.
@@ -55,6 +59,8 @@ const BUMP_MAX := 0.5
 const CRASH_FROM := 3.0 ## jolt (m/s) where a crash starts to thud (it's reported from 4)
 const CRASH_SPAN := 12.0
 const CRASH_MAX := 0.8
+const TIP_FROM := 0.85 ## Car.tipping where it starts: past what a truck reaches cornering on its tyres (an empty tractor at its grip, 0.8; a loaded one with the full steering help, 0.83)
+const TIP_MAX := 0.45
 const KICK_DECAY := 16.0 ## per second: a knock is gone in under a tenth
 const THUD_DECAY := 8.0 ## a crash rings on a little longer
 
@@ -132,10 +138,11 @@ static func step(car: Car, delta: float, jolt: float) -> void:
 	if jolt > CRASH_FROM + 1.0:
 		_thud = maxf(_thud, clampf((jolt - CRASH_FROM) / CRASH_SPAN, 0.25, 1.0) * CRASH_MAX)
 
-	weak = grip + _kick_w + _thud * 0.4
-	strong = ground + grip * STRONG_SHARE * smoothstep(peak, STRONG_FULL, slide) + _kick_s + _thud
+	var tip := TIP_MAX * smoothstep(TIP_FROM, 1.0, car.tipping) * smoothstep(2.0, 6.0, v)
+	weak = grip + _kick_w + _thud * 0.4 + tip * 0.3
+	strong = ground + grip * STRONG_SHARE * smoothstep(peak, STRONG_FULL, slide) + _kick_s + _thud + tip
 	if record:
-		parts = {"grip": grip, "ground": ground, "kick": maxf(_kick_w, _kick_s), "thud": _thud, "slide": slide}
+		parts = {"grip": grip, "ground": ground, "kick": maxf(_kick_w, _kick_s), "thud": _thud, "slide": slide, "tip": tip}
 	var decay := exp(-delta * KICK_DECAY)
 	_kick_w *= decay
 	_kick_s *= decay
