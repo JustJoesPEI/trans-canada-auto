@@ -110,6 +110,7 @@ Baron, Gulf and Budget Lodge all were).
 | The plaza signs (2026-12-01): Harvest's and Swiss Chateau (Harvey's, Swiss Chalet), Sobeys' loyalty board "Collect Here! AIR METRES" (Air Miles; in metres, it's Canada), PetSpend's GROOMING, and the area's pylons listing the approved stand-ins | Joe approved them all. The honest line in the metric joke; every name searched first |
 | Victoria Park's woods signs (2026-12-02): the trailheads ("WOODLAND TRAILS / Stay on the trail. / The trees have been / through enough."), the forest restoration stakes ("Replanted after Fiona. / And the Norway maples. / And somebody's bike trail.") and Dead Man's Pond ("No swimming. / No skating. / It's in the name.") | Joe approved them all. Built from the real news (Fiona, the invasive Norway maples pulled out, the vandals' bike trail by the pond), aimed at the vandals, the last line the honest one |
 | The hauling pass's lines (2026-12-02): the yard gate's "TRUCK ENTRANCE / OPEN 7 TO 5 / ARRIVALS APPROXIMATE"; "Wheels up / ease off the wheel: it's the load that decides now"; "The strap let go / a run that hard was going to end one way or the other"; "That one'll show"; the dock bonus ("Backed in like you'd done it before. Receiving noticed.", "Tidy. The forklift guy didn't even look up."); the stuck drivers (`RecoveryJobs.LINES`: Tyler, 19, Doreen's GPS "not from here", Kyle's "only two of them were trying", Mrs. Arsenault's "watch this", Brandon's lift kit "on order", Shawn's "Tell Mom it was a moose") and "Don't tell anybody." | Joe: "Those lines are OK." Aimed at the "watch this" and the lifted truck, never the person stuck |
+| Plot 7, the mud run (2026-12-02): the Experimental Farm's sign "SOIL COMPACTION TRIAL / PLOT 7 / Volunteers bring own truck. / Results pending since 2009."; the kind "Mud run", its board head "Quickest out", and the board (Shawn M., Kayleigh J., Clayton V., Wade E., Brandon K. with the lift kit on order, Gord W., Lorne P.) | Joe approved them all. The federal research farm played straight, aimed at research that never concludes; the board ties to the recoveries' stuck drivers |
 
 | Didn't land | Lesson |
 |---|---|
@@ -135,15 +136,6 @@ moves to a table above.
   ground", "STALLED: it can't pull that", "and dragging your Rammer".
   Plain first, as controls are.
 
-
-- **Plot 7, the mud run (2026-12-02)** (`tools/make_mud_course.py`,
-  `ActivityLines`): the Experimental Farm's sign at the start, "SOIL
-  COMPACTION TRIAL / PLOT 7 / Volunteers bring own truck. / Results
-  pending since 2009." (the federal research farm, aimed at research that
-  never concludes); the kind's name "Mud run" and its board head
-  "Quickest out"; the board, Shawn M. (the moose), Kayleigh J., Clayton V.,
-  Wade E., Brandon K. (the lift kit on order, from the recoveries), Gord W.,
-  Lorne P.
 
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
