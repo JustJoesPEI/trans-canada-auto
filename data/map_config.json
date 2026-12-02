@@ -12319,28 +12319,6 @@
       "height": 2.0,
       "barbed": false,
       "inset_m": 1.5
-    },
-    "University of Prince Edward Island": {
-      "_comment": "UPEI: every building on campus without an entry of its own in red brick with cream trim and slate roofs, the way most of it is (CBC's photos).",
-      "buildings": {
-        "style": "brick",
-        "colour": "#874536",
-        "trim": "cream",
-        "roof_colour": "#3b3a3d",
-        "awning": "none",
-        "shop": false
-      }
-    },
-    "University of Prince Edward Island": {
-      "_comment": "UPEI: every building on campus without an entry of its own in red brick with cream trim and slate roofs, the way most of it is (CBC's photos).",
-      "buildings": {
-        "style": "brick",
-        "colour": "#874536",
-        "trim": "cream",
-        "roof_colour": "#3b3a3d",
-        "awning": "none",
-        "shop": false
-      }
     }
   },
   "median_lights": {
@@ -12363,6 +12341,17 @@
       },
       "basins": true,
       "basin_height": 1.3
+    },
+    "University of Prince Edward Island": {
+      "_comment": "UPEI (moved here from \"fences\", where it built a chain-link fence round the whole campus): every building on campus without an entry of its own in red brick with cream trim and slate roofs, the way most of it is (CBC's photos).",
+      "buildings": {
+        "style": "brick",
+        "colour": "#874536",
+        "trim": "cream",
+        "roof_colour": "#3b3a3d",
+        "awning": "none",
+        "shop": false
+      }
     }
   },
   "sign_gantries": [

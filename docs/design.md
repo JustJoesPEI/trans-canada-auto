@@ -744,7 +744,10 @@ open ground): the rollback winches it up and brings it to the yard. The
 spots are worked out once into data/recovery_spots.json
 (tools/make_recovery_spots.gd; run it again when the ground masks or the
 streets change: mud beside a street is scarce since the farms became hay
-and grass, 35 spots on 8 streets). Pay by distance, time
+and grass). A spot only counts if nothing solid (a fence, a wall, a
+building) stands between it and the street, and field spots a pickup on a
+strap couldn't get out in three tries out of three are left out
+(tools/haul_check.gd --all, --prune): 25 on 6 streets. Pay by distance, time
 and the knocks it takes coming out.
 
 Winching on foot (scripts/vehicles/winch_hand.gd): take the hook off a

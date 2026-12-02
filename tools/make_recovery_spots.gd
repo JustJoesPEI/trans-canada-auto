@@ -6,6 +6,10 @@ extends SceneTree
 ## streets change:
 ##
 ##   godot --headless --path . --script res://tools/make_recovery_spots.gd
+##
+## then keep only the field spots a pickup can really pull a car out of:
+##
+##   godot --headless --fixed-fps 60 --path . --script res://tools/haul_check.gd -- --only=recovery --all --prune
 
 
 func _initialize() -> void:
