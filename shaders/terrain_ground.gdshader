@@ -117,8 +117,14 @@ void fragment() {
 		// blend between areas into a clean line a few centimetres wide.
 		// Ragged, worn borders instead of ruler-straight ones.
 		float edge_n = gn(wpos.xz * 0.9).r - 0.5;
-		w = smoothstep(vec4(0.36), vec4(0.64), w + vec4(edge_n * 0.35, edge_n * 0.12, edge_n * 0.12, 0.0));
-		soft = smoothstep(vec3(0.3), vec3(0.7), k.yzw + vec3(edge_n * 0.3));
+		// The coarse mask far chunks use is 4 m a pixel: sharpened like the
+		// fine one, a slanting edge comes out as 4 m stair steps from the
+		// air. The coarser the mask, the wider the blend, so it stays a
+		// soft line instead.
+		float texel_m = mask_size.x / float(textureSize(ground_mask, 0).x);
+		float blur = clamp((texel_m - 0.5) / 3.5, 0.0, 1.0);
+		w = smoothstep(vec4(mix(0.36, 0.08, blur)), vec4(mix(0.64, 0.92, blur)), w + vec4(edge_n * 0.35, edge_n * 0.12, edge_n * 0.12, 0.0));
+		soft = smoothstep(vec3(mix(0.3, 0.08, blur)), vec3(mix(0.7, 0.92, blur)), k.yzw + vec3(edge_n * 0.3));
 		// The wood's edge is ragged and wide: the litter thins out into the
 		// grass over a couple of metres, as it does under the outer trees.
 		floor_w = smoothstep(0.15, 0.85, woods + (gn(wpos.xz * 0.35 + 17.0).g - 0.5) * 0.7);
