@@ -35,10 +35,11 @@ extends Node
 
 const COMPANY := "Delayed & Lost"
 ## The kinds of job at the window, in the order they open.
-const KINDS: Array[String] = ["tow", "supplies", "freight"]
+const KINDS: Array[String] = ["tow", "recovery", "supplies", "freight"]
 ## The licence ladder: a kind opens after `count` finished jobs of `after`.
 const LICENCES := {
 	"tow": {"after": "spuddash", "count": 3, "what": "SpudDash runs"},
+	"recovery": {"after": "tow", "count": 2, "what": "tows"},
 	"supplies": {"after": "tow", "count": 3, "what": "tows"},
 	"freight": {"after": "supplies", "count": 3, "what": "supply drops"},
 }
@@ -106,6 +107,7 @@ var economy: Economy
 var jobs: Jobs
 var counters: Counters
 var yard := Transform3D.IDENTITY ## the yard's middle, facing its direction
+var recovery: RecoveryJobs
 var _board: Array = [] ## offers on the window now
 var _board_age := 0.0
 var _collect: Array = [] ## lent trucks and leftovers to take away once you're clear of them
@@ -155,6 +157,8 @@ func setup(e: Economy) -> void:
 		var g := w.data.projection.to_ground(float(c[0]), float(c[1]))
 		yard = Transform3D(Basis(Vector3.UP, -deg_to_rad(float(y.get("direction", 0.0)))), w.terrain.at(g, 0.0))
 	jobs.add_source("tow", _tow_offers)
+	recovery = RecoveryJobs.new(self)
+	jobs.add_source("recovery", recovery.offers)
 	jobs.add_source("freight", _freight_offers)
 	jobs.finished.connect(func(j: Dictionary, _pay: int) -> void: _on_job_ended(j, false))
 	jobs.cancelled.connect(func(j: Dictionary) -> void: _on_job_ended(j, true))
@@ -412,7 +416,7 @@ func _take_item(item: Dictionary) -> String:
 
 
 static func _kind_name(k: String) -> String:
-	return {"tow": "Tows", "supplies": "Supply drops", "freight": "Freight", "spuddash": "SpudDash"}.get(k, k.capitalize())
+	return {"tow": "Tows", "recovery": "Recoveries", "supplies": "Supply drops", "freight": "Freight", "spuddash": "SpudDash"}.get(k, k.capitalize())
 
 
 ## Takes a job from the window: lends the truck it needs (unless you're in
@@ -932,6 +936,9 @@ func _dock_bonus(job: Dictionary) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var job := jobs.active if jobs != null else {}
+	if not job.is_empty() and str(job.get("kind", "")) == "recovery":
+		recovery.greet(job, economy.player)
+		return
 	if job.is_empty() or str(job.get("kind", "")) != "freight" or not hooked_up(job):
 		return
 	# Knocks only once it's loaded and on the road (not the forklift's).
