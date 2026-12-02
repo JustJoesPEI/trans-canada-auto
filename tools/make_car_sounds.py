@@ -447,7 +447,8 @@ C_HOT = 520.0  # speed of sound in hot exhaust gas, m/s
 def car_spec(car):
     """idle and redline from CarModels (read from the GDScript, so they can't drift apart)."""
     import re
-    src = open(os.path.join(ROOT, "scripts", "vehicles", "car_models.gd")).read()
+    src = (open(os.path.join(ROOT, "scripts", "vehicles", "car_models.gd")).read()
+           + open(os.path.join(ROOT, "scripts", "vehicles", "truck_models.gd")).read())
     i = src.index('\n\t"%s": {' % car)
     m = re.search(r'"idle_rpm":\s*([\d.]+),\s*"redline_rpm":\s*([\d.]+)', src[i:])
     return float(m.group(1)), float(m.group(2))
@@ -847,6 +848,34 @@ def cycle_pulse(buf, t0, rpm, blow, hump, decay_scale, soft):
     buf[i0:i1] += p
 
 
+def cycle_whine(cfg, rpm_curve, load_curve, rng, per_n):
+    """forced_induction for an engine built cycle by cycle: the same blower
+    whine and turbo whistle, made to repeat exactly round a loop. Each
+    tone's multiple of the crank is a whole number, so it turns a whole
+    number of times in a loop of whole cycles; a turbo's wander is a few
+    slow waves that fit the loop, and the air's hiss is the loop's noise."""
+    n = len(rpm_curve)
+    out = np.zeros(n)
+    if not cfg.get("whine"):
+        return out
+    rfrac = np.clip((rpm_curve - cfg["idle"]) / (cfg["redline"] - cfg["idle"]), 0, 1)
+    t = np.arange(n) / FS
+    span = (per_n or n) / FS
+    for kind, mult, level in cfg["whine"]:
+        f = rpm_curve / 60.0 * mult
+        if kind == "turbo":
+            wob = sum(rng.normal(0, 1) * np.sin(2 * np.pi * h * t / span + rng.uniform(0, 6.3)) for h in (1, 2, 3, 5))
+            f = f * (1 + 0.006 * wob)
+            amp = load_curve * rfrac ** 1.4
+        else:
+            amp = (0.25 + 0.75 * load_curve) * (0.2 + 0.8 * rfrac)
+        ph = np.cumsum(f / FS) * 2 * np.pi
+        tone = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.7) + 0.15 * np.sin(3 * ph + 1.9)
+        hiss = filt(periodic_noise(rng, n, per_n), "bp", float(np.mean(f)) * 1.3, 2.5)
+        out += (tone + 0.4 * hiss) * amp * level
+    return out
+
+
 def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, jake=0.0, period=None):
     """The engine's sound for given rpm and load curves (one value per sample).
 
@@ -881,6 +910,7 @@ def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, j
     intake_p = np.zeros(n)
     ticks = np.zeros(n)
     bursts = np.zeros(n)
+    clatter = np.zeros(n)  # a diesel's combustion knock, one click per firing
     total_cycles = int(crank[-1] // 720) + 1
     for cyc in range(-1, total_cycles + 1):
         ci = cyc % cycles_in_loop % n_var
@@ -912,11 +942,20 @@ def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, j
             blow = pulse_gain * amp * (q["off_blow"] + (1 - q["off_blow"]) * load) * (0.8 + 0.4 * rfrac)
             hump = pulse_gain * amp * (0.35 + 0.35 * load)
             decay = quirks["decay"][slot] * (1.0 + q["off_dull"] * (1 - load))
+            if jake > 0.0:
+                # The engine brake: no fuel, and at the top of each
+                # compression stroke the exhaust valve is cracked open, so
+                # the squeezed air bangs out down the pipe. A hard, sharp
+                # crack and no push.
+                blow = blow * (1.0 - jake) + pulse_gain * amp * jake * 2.4
+                hump *= 1.0 - 0.85 * jake
+                decay *= 1.0 - 0.55 * jake
             cycle_pulse(pulses[bank], when, rpm, blow, hump, decay, (1 - load) * 0.7 + low * 0.3)
             j = int(when * FS)
             if 0 <= j < n:
                 flow_env[bank][j] += blow + 0.3 * hump
                 bursts[j] += amp * load
+                clatter[j] += amp * (0.55 + 0.45 * load) * (0.75 + 0.5 * var_burn[ci, slot])
             # The intake stroke a turn later: the cylinder pulls on the
             # intake, a suction pulse lasting most of half a turn.
             ti = when + 380.0 * deg_s
@@ -1009,7 +1048,18 @@ def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, j
 
     y = (y + y_rms * (intake * 1.6 + hiss + block * q["block"] * (0.3 + 0.7 * rfrac_c)
                       + mech * cfg["mech"] * (1.4 - 0.6 * load_curve) + belt * q["belt_level"]))
+    if cfg.get("clatter", 0.0) > 0.0:
+        # Diesel clatter: the fuel lights all at once as it's injected, and
+        # the pressure spike rings the block. A hard click at every firing,
+        # through the iron (a few kilohertz), heard through the hood. Not
+        # with the engine brake on: no fuel.
+        k = signal.lfilter([1.0], [1, -0.9], clatter * (1.0 - jake))
+        ring = (filt(periodic_noise(rng, n, per_n) * k, "bp", 2300.0, 1.4)
+                + 0.6 * filt(periodic_noise(rng, n, per_n) * k, "bp", 3600.0, 2.0))
+        ring += 0.5 * filt(signal.lfilter([1.0], [1, -0.97], clatter * (1.0 - jake)), "bp", 900.0, 2.5)
+        y = y + ring / (np.sqrt(np.mean(ring ** 2)) + 1e-9) * y_rms * cfg["clatter"]
     y = saturate(y, cfg["drive"] * (0.55 + 0.45 * mean_load))
+    y = y + cycle_whine(cfg, rpm_curve, load_curve, rng, per_n) * y_rms
     y += periodic_noise(rng, n, per_n, "pink") * y_rms * 0.004
     if period:
         # the ground's bounce, wrapped round the loop like everything else
@@ -1028,7 +1078,7 @@ def cycle_loop(cfg, rpm, load, seed, seconds=8.0):
     exact = cycles * 120.0 * FS / m
     rpm_curve = np.full(3 * m, exact)
     load_curve = np.full(3 * m, float(load))
-    y = render_cycles(cfg, rpm_curve, load_curve, seed, period=(cycles, m))
+    y = render_cycles(cfg, rpm_curve, load_curve, seed, jake=jake_amount(cfg, exact, load), period=(cycles, m))
     return y[m:2 * m]
 
 
@@ -1095,7 +1145,7 @@ def cycle_ladder(idle, redline, rungs):
     return [int(round(x / 10.0) * 10) for x in r]
 
 
-def render_electric(cfg, rpm_curve, load_curve, seed):
+def render_electric(cfg, rpm_curve, load_curve, seed, per_n=None):
     """An electric drive: no firings at all. The motor's magnetic hum at
     its pole-passing frequency and harmonics, the inverter's thin whine an
     octave and a half above, the reduction gears' mesh, and tyre-and-air
@@ -1112,7 +1162,8 @@ def render_electric(cfg, rpm_curve, load_curve, seed):
     inverter = np.sin(ph_inv) * (0.3 + 0.7 * load_curve)
     ph_gear = np.cumsum(rpm_curve / 60.0 * cfg["gear_teeth"] / FS) * 2 * np.pi
     gear = np.sin(ph_gear) * (0.2 + 0.8 * rfrac)
-    air = filt(filt(pink(rng, n), "hp", 400, 0.6), "lp", 5000, 0.6) * rfrac ** 1.5
+    air = pink(rng, n) if per_n is None else periodic_noise(rng, n, per_n, "pink")
+    air = filt(filt(air, "hp", 400, 0.6), "lp", 5000, 0.6) * rfrac ** 1.5
     pull = 0.25 + 0.75 * load_curve
     y = (hum * 0.6 * pull + inverter * 0.35 * pull + gear * 0.3 + air * 0.5) * (0.04 + rfrac)
     y = filt(y, "lp", 7000, 0.6)
@@ -1132,6 +1183,20 @@ def engine_loop(cfg, rpm, load, seed, seconds=2.6):
     else:
         y = render_engine(cfg, rpm_curve, load_curve, seed, jake=jake_amount(cfg, rpm, load))[pre:]
     return loopify(y, n, fade)
+
+
+def electric_loop(cfg, rpm, load, seed, seconds=8.0):
+    """A seamless steady loop of an electric drive at rpm: a whole, even
+    number of the motor's turns (every tone in it is a whole multiple of
+    the turn, so they all come round together), with the air's hiss
+    repeating, rendered three times over and the middle kept, as
+    cycle_loop does. Even, so CarAudio can start a clip in step with
+    another as it does an engine's (its "cycle" is two turns)."""
+    turns = max(4, int(round(seconds * rpm / 60.0 / 2.0)) * 2)
+    m = int(round(turns * 60.0 / rpm * FS))
+    exact = turns * 60.0 * FS / m
+    y = render_electric(cfg, np.full(3 * m, exact), np.full(3 * m, float(load)), seed, per_n=m)
+    return y[m:2 * m]
 
 
 def jake_amount(cfg, rpm, load):
@@ -1716,6 +1781,103 @@ def level_ladder(cfg, clips):
     sp *= 10 ** ((idle_db - rms_db(sp[: int(0.15 * FS)])) / 20)
 
 
+# Every other engine built cycle by cycle too (Joe, 2026-12-02: the old
+# 2.6 s loops "drown"): its own settings above, and the cycle settings of
+# its kind, from the two tuned by ear (the Civique's four and the Pony
+# GT's V8), with its own lumpiness carried over from its "lope" and
+# "spread" (how much the old model let it hunt and vary), and its own seed
+# so no two engines share their cylinders' quirks.
+CYCLE_KINDS = {
+    # a four: busy and even, the valves ticking (the Civique's)
+    "four": {"cyl_amp": 0.04, "cyl_deg": 0.5, "off_blow": 0.18, "off_dull": 0.6, "rasp_hz": 5000.0,
+             "intake_q": 2.0, "throttle_hiss": 0.25, "block_hz": 2200.0, "block": 0.25,
+             "belt": 2.5, "belt_level": 0.02},
+    # a flat four: a four with its banks' pulses meeting unevenly
+    "boxer": {"cyl_amp": 0.06, "cyl_deg": 0.6, "off_blow": 0.2, "off_dull": 0.55, "rasp_hz": 4800.0,
+              "intake_q": 1.8, "throttle_hiss": 0.22, "block_hz": 2000.0, "block": 0.22,
+              "belt": 2.5, "belt_level": 0.018},
+    # a V6: smoother than a four, not a V8's burble
+    "v6": {"cyl_amp": 0.05, "cyl_deg": 0.6, "off_blow": 0.2, "off_dull": 0.55, "rasp_hz": 4600.0,
+           "intake_q": 1.8, "throttle_hiss": 0.2, "block_hz": 1900.0, "block": 0.2,
+           "belt": 2.5, "belt_level": 0.015},
+    # a V8 (the Pony GT's)
+    "v8": {"cyl_amp": 0.08, "cyl_deg": 0.8, "off_blow": 0.22, "off_dull": 0.5, "rasp_hz": 4500.0,
+           "intake_q": 1.6, "throttle_hiss": 0.15, "block_hz": 1600.0, "block": 0.18,
+           "belt": 2.5, "belt_level": 0.012},
+    # a diesel: no throttle plate to hiss past, the block doing the talking
+    "diesel": {"cyl_amp": 0.05, "cyl_deg": 0.6, "off_blow": 0.3, "off_dull": 0.4, "rasp_hz": 3000.0,
+               "intake_q": 1.5, "throttle_hiss": 0.03, "block_hz": 1500.0, "block": 0.3,
+               "belt": 2.5, "belt_level": 0.02},
+}
+# (A belt's multiple of the crank times two must be whole, as every
+# whine's must: a loop holds a whole number of cycles of two turns, and the
+# belt has to come round with it or its whine jumps at the join.)
+CYCLE_KIND_OF = {
+    "halfton": "v8", "rammer": "v8", "charlatan": "v8", "crown_vista": "v8", "camarillo": "v8",
+    "yukoner": "v8", "roadmeister": "v8",
+    "jaunt": "v6", "grand_caravel": "v6", "bucko": "v6", "gadfly": "v6",
+    "interlude": "four", "cr_eh": "four", "haulux": "four", "pious": "four", "corollary": "four",
+    "cavalcade": "four", "sylph": "four", "rouge": "four", "filly": "four", "sole": "four",
+    "forklift": "four",
+    "imprezzo": "boxer", "hinterland": "boxer",
+    "hauler": "diesel", "rollback": "diesel",
+}
+for _i, (_car, _kind) in enumerate(sorted(CYCLE_KIND_OF.items())):
+    _cfg = ENGINES[_car]
+    if "cycles" in _cfg:
+        continue
+    _c = dict(CYCLE_KINDS[_kind])
+    # The tuned pair: the Civique's lope 0.008 became 0.03, the Pony's 0.035
+    # became 0.1; spread 0.05 and 0.07 became 0.03 and 0.05 pulling;
+    # idle_spread 0.1 and 0.22 became 0.1 and 0.16 coasting.
+    _c["lope"] = round(0.01 + 2.6 * _cfg["lope"], 3)
+    _c["stumble"] = round(0.01 + 2.6 * _cfg["lope"], 3) if _kind != "diesel" else 0.0
+    _c["var_on"] = round(0.03 + (_cfg["spread"] - 0.05), 3)
+    _c["var_off"] = round(0.1 + 0.5 * (_cfg["idle_spread"] - 0.1), 3)
+    _c["seed"] = 101 + 7 * _i
+    _c["rungs"] = 13
+    if len(_cfg["banks"]) == 2 and not _cfg["merge"] and _kind == "v8":
+        _c["crossover"] = 0.25  # true duals usually have an X or H between them
+    _cfg["cycles"] = _c
+
+# Built cycle by cycle the engines' sharper firings put their peaks higher
+# for the same loudness, so they came out quieter. The old ones were also
+# all louder than the two tuned by ear (the Civique and the Pony GT, about
+# -21 and -19 dB): these trims keep each engine's place against the others
+# (a Hemi louder than a minivan) and set the lot level with that pair. The
+# electric car keeps its old (near silent) level. dB on "loudness".
+LOUDNESS_TRIM_DB = {
+    "bucko": -0.4,
+    "camarillo": -1.1,
+    "cavalcade": +1.1,
+    "charlatan": -1.2,
+    "corollary": +0.1,
+    "cr_eh": -2.0,
+    "crown_vista": -2.7,
+    "filly": +2.9,
+    "forklift": -0.4,
+    "gadfly": -0.4,
+    "grand_caravel": -2.1,
+    "halfton": -0.9,
+    "hauler": -2.5,
+    "haulux": -0.6,
+    "hinterland": -0.5,
+    "imprezzo": +1.7,
+    "interlude": +2.6,
+    "ironiq": +0.6,
+    "jaunt": +0.6,
+    "pious": -1.8,
+    "rammer": -1.8,
+    "roadmeister": -2.9,
+    "rollback": -2.4,
+    "rouge": -0.7,
+    "sole": -0.8,
+    "sylph": +0.9,
+    "yukoner": -2.5
+}
+for _car, _db in LOUDNESS_TRIM_DB.items():
+    ENGINES[_car]["loudness"] *= 10 ** (_db / 20.0)
+
 # The engines built cycle by cycle take their idle and redline from the car
 # itself, and their rev ladder from those.
 for _car, _cfg in ENGINES.items():
@@ -1771,9 +1933,9 @@ def main():
                 write(os.path.join(OUT, car, name + ".ogg"), y, ref / (0.9 * cfg["loudness"]), args.wav)
             continue
         clips = {}
-        cycles = "cycles" in cfg
+        cycles = "cycles" in cfg or cfg.get("electric", False)
         for i, r in enumerate(cfg["rpms"]):
-            loop = cycle_loop if cycles else engine_loop
+            loop = electric_loop if cfg.get("electric") else (cycle_loop if cycles else engine_loop)
             clips[f"on_{r}"] = loop(cfg, r, 1.0, 1000 + i)
             clips[f"off_{r}"] = loop(cfg, r, 0.0, 2000 + i)
         if cycles:

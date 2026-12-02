@@ -190,7 +190,13 @@ once that was fixed, so they stay at 13. The wind's loop is 16 s
 with gentler gusts (was 5 s with one big gust: a whoosh every five
 seconds), the road's 12 s.
 
-**Sound (2026-12-02):** the Civique and the Pony GT are built cycle by
+**Sound (2026-12-02):** every engine is built cycle by
+cycle (the other 26 since Joe's "do the same for the other cars": each
+gets the cycle settings of its kind, four, flat four, V6, V8 or diesel,
+from the two tuned by ear, with its own lumpiness and seed; turbo and
+blower whine, diesel clatter and the Hauler's engine brake carried over;
+the electric car looping on whole turns of its motor; levels set against
+the tuned pair, `LOUDNESS_TRIM_DB`). The Civique and the Pony GT were the first, built cycle by
 cycle (`make_car_sounds.py` `render_cycles`): loops with no join, the
 rungs in step so the blend is one engine, pulling and coasting 7 to 13 dB
 and a whole tone apart, the ladder from 0.9 of idle to past the redline.
