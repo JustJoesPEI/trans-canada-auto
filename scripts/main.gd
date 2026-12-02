@@ -468,9 +468,15 @@ func _count_loads(car: Car) -> void:
 		_strapped += v.tie_downs.straps.size()
 
 
+func _on_line_snapped() -> void:
+	hud.show_title("The strap let go", "a run that hard was going to end one way or the other")
+
+
 ## The prompt, the controls card and the warnings while driving.
 func _vehicle_hud(car: Car, delta: float) -> void:
 	var kmh := absf(car.speed) * 3.6
+	if not car.line_snapped.is_connected(_on_line_snapped):
+		car.line_snapped.connect(_on_line_snapped)
 	var stopped := kmh < GET_OUT_SPEED_KMH
 	var hauls := not car.deck_shapes.is_empty() or car.shape.has("hitch")
 	_load_check -= delta

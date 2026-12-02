@@ -56,6 +56,10 @@ signal crashed(impact_speed: float)
 signal bumped(strength: float)
 ## A trailer was coupled on (true) or let go (false), by the tractor.
 signal hitched(on: bool)
+## The tow strap broke (pulled past TowLine.break_force), and it's off.
+signal line_snapped
+## The strap or cable snatched tight: how hard (N a second the pull rose).
+signal line_yanked(rate: float)
 
 ## Which vehicle this is (an id in CarModels).
 @export var model_id := "civique"
@@ -343,6 +347,9 @@ const LONG_STRAP_LENGTH := 15.0
 ## How far the front winch reaches (m), how hard it pulls (N) and how
 ## fast it winds in (m/s): a twelve-thousand-pound truck winch.
 const WINCH_REACH := 25.0
+## A strap's pull rising faster than this (N/s) is a snatch you feel.
+const LINE_YANK := 60000.0
+var _yanking := false
 const WINCH_FORCE := 53000.0
 const WINCH_SPEED := 0.5
 
@@ -1596,8 +1603,8 @@ func line_action() -> String:
 		if winch:
 			_set_winch(tow_line)
 			return "Winch hooked to the %s: wind it in" % what
-		tow_line.length = maxf(tow_line.length, strap)
-		return "Strap on the %s: pull away gently" % what
+		tow_line.make_strap(maxf(tow_line.length, strap))
+		return "Strap on the %s: take up the slack, then pull. A run at it snatches it out" % what
 	if has_winch():
 		var anchor := _winch_anchor()
 		if not anchor.is_empty():
@@ -1812,12 +1819,25 @@ func _physics_step(delta: float) -> void:
 		tool.physics(delta)
 	if tow_line != null:
 		if not tow_line.valid():
+			var snapped := tow_line.broken
 			_drop_line()
+			if snapped:
+				_jolt_camera(0.5)
+				line_snapped.emit()
 		else:
 			tow_line.lever = 0.0
 			if driver != null and tow_line.reel_speed > 0.0:
 				tow_line.lever = Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
+			var before := tow_line.tension
 			tow_line.physics(delta)
+			# Snatched tight: you feel it (the camera, the pad, a creak).
+			var rise := (tow_line.tension - before) / delta
+			if rise > LINE_YANK and tow_line.is_strap and not _yanking:
+				_yanking = true
+				_jolt_camera(clampf(rise / (LINE_YANK * 8.0), 0.08, 0.45))
+				line_yanked.emit(rise)
+			elif rise < LINE_YANK * 0.2:
+				_yanking = false
 	if _part_pivots.has("legs"):
 		# Landing legs fold up once the trailer's on a fifth wheel.
 		var want := 0.32 if towed_by != null else 0.0

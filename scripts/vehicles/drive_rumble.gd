@@ -77,6 +77,7 @@ static var _prev := PackedFloat32Array()
 static var _kick_w := 0.0
 static var _kick_s := 0.0
 static var _thud := 0.0
+static var _line_t := 0.0
 
 
 ## Every physics step while a person drives `car`. `jolt` is how much its
@@ -134,6 +135,16 @@ static func step(car: Car, delta: float, jolt: float) -> void:
 		var k := clampf((push - bump_from) / BUMP_SPAN, 0.0, 1.0) * BUMP_MAX
 		_kick_s = maxf(_kick_s, k)
 		_kick_w = maxf(_kick_w, k * 0.3)
+
+	# A strap snatching tight: a knock through the frame by how hard.
+	if car.tow_line != null and car.tow_line.is_strap:
+		var t := car.tow_line.tension
+		var rise := (t - _line_t) / delta
+		_line_t = t
+		if rise > Car.LINE_YANK:
+			_kick_s = maxf(_kick_s, clampf(rise / (Car.LINE_YANK * 6.0), 0.15, 0.7))
+	else:
+		_line_t = 0.0
 
 	if jolt > CRASH_FROM + 1.0:
 		_thud = maxf(_thud, clampf((jolt - CRASH_FROM) / CRASH_SPAN, 0.25, 1.0) * CRASH_MAX)

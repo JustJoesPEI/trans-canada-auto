@@ -33,6 +33,7 @@ var _flow := 0.0 # smoothed hydraulic flow, 0..1
 var _reel := 0.0
 var _stops := 0
 var _art := 0.0 # how far the trailer was swung round last frame (degrees)
+var _last_yank := 0 # ms
 var _moving_time := 0.0
 var _had_driver := false
 
@@ -56,6 +57,12 @@ func _ready() -> void:
 	car.tie_downs.strapped.connect(func(_n: int) -> void: _oneshot("ratchet", STRAP_DB, randf_range(0.95, 1.05)))
 	car.tie_downs.released.connect(func(_n: int) -> void: _oneshot("strap_release", STRAP_DB, randf_range(0.95, 1.05)))
 	car.tie_downs.strap_broke.connect(func(_b: RigidBody3D) -> void: _oneshot("strap_snap", STRAP_DB + 4.0, randf_range(0.95, 1.05)))
+	# The recovery strap: a creak as it snatches tight, a bang if it goes.
+	car.line_yanked.connect(func(rate: float) -> void:
+		if Time.get_ticks_msec() - _last_yank > 600:
+			_last_yank = Time.get_ticks_msec()
+			_oneshot("strap_release", STRAP_DB + clampf(rate / 300000.0, 0.0, 6.0), randf_range(0.7, 0.8)))
+	car.line_snapped.connect(func() -> void: _oneshot("strap_snap", STRAP_DB + 9.0, randf_range(0.8, 0.9)))
 
 
 func _exit_tree() -> void:
