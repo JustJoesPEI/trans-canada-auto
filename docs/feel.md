@@ -179,11 +179,14 @@ the fall and the blip), `tools/sound_drive.gd -- --manual` (records it),
 "a noise at 9-10 s, like passing something"):** the engine loops were 2.6 s,
 so their pattern came round every couple of seconds; the Civique's and the
 Pony GT's are now 8 s, and every engine's level and pitch wander a little,
-slowly (`CarAudio` WANDER). The swish was the muffler's tones in each clip
-sliding up as a clip is sped up to the revs, then snapping back at the next
-clip: the Civique's and the Pony GT's ladders are now 25 clips (about 10%
-apart, were 13 at about 21%), which takes a third to a half off it
-(`tools/rev_sweep.gd` sweeps an engine alone). The wind's loop is 16 s
+slowly (`CarAudio` WANDER). The swish was old clips: when the Civique's and the Pony GT's clips were
+rebuilt, the old ones' import records stayed behind (git ignores them),
+the folder still listed them, and CarAudio mixed an old clip, out of step
+with the new ones, in at every other hand-over. Run from the project it
+now only takes clips whose file is there; the drive's swing at those
+moments went from 9.6 dB to 2.0 (`tools/rev_sweep.gd` sweeps an engine
+alone, `--phases` lists the clips playing). More clips (25) didn't help
+once that was fixed, so they stay at 13. The wind's loop is 16 s
 with gentler gusts (was 5 s with one big gust: a whoosh every five
 seconds), the road's 12 s.
 

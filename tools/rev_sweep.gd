@@ -14,6 +14,7 @@ extends SceneTree
 var _car: Car
 var _cam := Camera3D.new()
 var _driver := Node3D.new()
+var _phases := false # --phases: where in the engine's turn each playing clip is
 
 
 func _initialize() -> void:
@@ -26,6 +27,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--car="):
 			id = a.trim_prefix("--car=")
+		elif a == "--phases":
+			_phases = true
 		elif a.begins_with("--secs="):
 			secs = float(a.trim_prefix("--secs="))
 	root.add_child(_driver)
@@ -67,6 +70,8 @@ func _sweep(from: float, to: float, throttle: float, secs: float) -> void:
 		if t >= next:
 			print("SWEEP %.1f %.0f" % [Engine.get_process_frames() / 60.0, r])
 			next += 0.5
+		if _phases and Engine.get_process_frames() % 6 == 0:
+			_print_phases(r)
 		await process_frame
 		t += 1.0 / 60.0
 
@@ -83,3 +88,18 @@ func _put(r: float, throttle: float) -> void:
 	_car.rpm = r
 	_car.shown_rpm = r
 	_car._throttle = throttle
+
+
+func _print_phases(r: float) -> void:
+	var au := _car.get_node_or_null("CarAudio")
+	if au == null:
+		for c in _car.get_children():
+			if c is CarAudio:
+				au = c
+	var parts: Array[String] = []
+	for p: AudioStreamPlayer3D in au._rung_of:
+		if p.playing:
+			var rung := float(au._rung_of[p])
+			var cyc := 120.0 / rung
+			parts.append("%d:%.2f@%.1fdB" % [int(rung), fposmod(p.get_playback_position(), cyc) / cyc, p.volume_db])
+	print("PHASE %.2f %.0f %s" % [Engine.get_process_frames() / 60.0, r, " ".join(parts)])

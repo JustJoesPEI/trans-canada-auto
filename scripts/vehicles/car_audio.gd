@@ -234,8 +234,17 @@ func _build_engine() -> bool:
 	if not _rungs.is_empty():
 		return true
 	var dir := _engine_dir()
+	# Run from the project (the editor, the tools), a clip that's been
+	# replaced leaves its import record behind (git ignores those), and
+	# the folder still lists it: an old clip, out of step with the new ones,
+	# mixed in at its revs (a swish at every hand-over, 2026-12-02). Only
+	# clips whose file is there count. (An exported game has only the
+	# import records, all of them current.)
+	var from_source := not OS.has_feature("template")
 	for f in ResourceLoader.list_directory(dir):
 		if f.begins_with("on_") and f.ends_with(".ogg"):
+			if from_source and not FileAccess.file_exists(dir + f):
+				continue
 			_rungs.append(float(f.trim_prefix("on_").trim_suffix(".ogg")))
 	if _rungs.is_empty():
 		return false
