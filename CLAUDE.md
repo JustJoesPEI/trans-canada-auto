@@ -187,7 +187,9 @@ After changing Delayed & Lost's freight docks or recoveries
 `tools/haul_check.gd` backs a rig onto every dock and pulls a stuck car
 out of a field in the real town (and fails if `data/recovery_spots.json`
 is out of date: after changing the ground masks or the streets, run
-`tools/make_recovery_spots.gd`); how a loaded truck tips and the
+`tools/make_recovery_spots.gd`, then `haul_check.gd -- --only=recovery
+--all` to pull a car out of every spot, `--prune` to keep only the ones
+that work); how a loaded truck tips and the
 jackknife stop are `tools/truck_test.gd -- --only=tip,reverse`, the
 snatch strap `tools/mud_test.gd -- --only=tow`, the winch worked on foot
 (`WinchHand`: the hook walked out, the remote, the snatch block, a stuck

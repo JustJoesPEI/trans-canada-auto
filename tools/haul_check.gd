@@ -12,8 +12,11 @@ extends SceneTree
 ##   recovery  recovery spots turn up beside streets on soft ground; a car
 ##             put in one is dug in and won't drive out; a four-by-four
 ##             strapped to it in 4L pulls it out onto the street, and the
-##             job's check says it's out; a ramp recovery is set up for the
-##             rollback (its winching is truck_test.gd's "rollback")
+##             job's check says it's out (the listed spot nearest the yard;
+##             --all tries every one, --spot=N one; --all --prune keeps only
+##             the ones that work in data/recovery_spots.json: run it after
+##             tools/make_recovery_spots.gd); a ramp recovery is set
+##             up for the rollback (its winching is truck_test.gd's "rollback")
 ##
 ## One "HAUL" line per check; "HAUL FAIL" lines and a non-zero exit if any fail.
 
@@ -182,8 +185,72 @@ func _recovery() -> void:
 	print("HAUL     on %s" % ", ".join(streets.keys()))
 	if spots.is_empty():
 		return
-	# One job, run on the ground.
-	var spot := spots[0]
+	# One job, run on the ground: the listed field spot nearest the yard
+	# (the same one however the list grows), every one with --all, or one
+	# by its index with --spot=N.
+	var listed := RecoveryJobs.spots("field")
+	var which: Array = []
+	if _args.has("all"):
+		which = range(listed.size())
+	elif _args.has("spot"):
+		which = [int(_args["spot"])]
+	else:
+		var best := 0
+		for i in listed.size():
+			if Vector2(near.x, near.z).distance_to(Vector2(listed[i][0], listed[i][1])) < Vector2(near.x, near.z).distance_to(Vector2(listed[best][0], listed[best][1])):
+				best = i
+		which = [best]
+	var stuck_ones: Array[String] = []
+	var good: Array = []
+	for i: int in which:
+		var sp: Array = listed[i]
+		var spot := {"pos": Vector2(sp[0], sp[1]), "road": Vector2(sp[2], sp[3]), "along": Vector2(sp[4], sp[5]), "street": str(sp[6])}
+		var before := _fails
+		await _pull_out(spot)
+		if _fails == before:
+			good.append(sp)
+		else:
+			stuck_ones.append("%d (%s)" % [i, sp[6]])
+	if which.size() > 1 and _args.has("prune"):
+		# Keep only the spots that are a real job: dug in for good, and
+		# pulled out to the street by a four-by-four on a strap.
+		var f := FileAccess.open(RecoveryJobs.SPOTS_FILE, FileAccess.READ)
+		var all: Dictionary = JSON.parse_string(f.get_as_text())
+		f.close()
+		all["field"] = good
+		var out_list: Array = all.get("left_out", [])
+		for sp: Array in listed:
+			if not good.has(sp):
+				out_list.append([sp[0], sp[1]])
+		all["left_out"] = out_list
+		f = FileAccess.open(RecoveryJobs.SPOTS_FILE, FileAccess.WRITE)
+		f.store_string(JSON.stringify(all, "", false) + "\n")
+		f.close()
+		print("HAUL     pruned data/recovery_spots.json to the %d field spots that work (dropped %s)" % [good.size(), ", ".join(stuck_ones)])
+		_fails = 0
+	elif which.size() > 1:
+		_ok(stuck_ones.is_empty(), "every listed field spot pulled out (%d tried%s)" % [which.size(), "" if stuck_ones.is_empty() else "; not: " + ", ".join(stuck_ones)])
+	# The other kind: dug in just off the road, for the rollback.
+	var rs := rec.find_spot(Vector2(near.x, near.z), 150.0, 9000.0, "ramp")
+	_ok(not rs.is_empty(), "a ramp recovery spot turns up%s" % ("" if rs.is_empty() else " off %s" % rs["street"]))
+	if not rs.is_empty():
+		var rj := rec.job("ramp", rs)
+		var rerr := str((rj["prepare"] as Callable).call(rj))
+		var rc: Car = rj["data"].get("car")
+		_ok(rerr == "" and rc != null and str(rj["truck"]) == "rollback" and not dl.car_loaded(rj),
+			"a ramp recovery is set up for the rollback (the car %.1f m from the road)" % (Vector2(rc.global_position.x, rc.global_position.z).distance_to(rs["road"]) if rc != null else -1.0))
+		if rc != null:
+			dl.remove_body(rc)
+		var rp: Variant = rj["data"].get("person")
+		if is_instance_valid(rp):
+			(rp as Node).queue_free()
+	await physics_frame
+
+
+## A field recovery at `spot`, run on the ground: the car put in the mud,
+## a Rammer strapped on in 4L, out onto the street. True if it's out.
+func _pull_out(spot: Dictionary) -> bool:
+	var rec := dl.recovery
 	var job := rec.job("field", spot)
 	var err := str((job["prepare"] as Callable).call(job))
 	_ok(err == "", "a field recovery is set up off %s%s" % [spot["street"], "" if err == "" else ": " + err])
@@ -205,7 +272,8 @@ func _recovery() -> void:
 	Input.action_release("accelerate")
 	car.driver = null
 	car.stalled = true
-	_ok(rec.SOFT.has(car._kind[0]) and rec.SOFT.has(car._kind[2]), "floored for 4 s it's still in the mud (moved %.1f m): stuck" % car.global_position.distance_to(start))
+	# (In a job it's dead anyway: this says the mud holds it.)
+	_ok(car.global_position.distance_to(start) < 5.0, "floored for 4 s it only moves %.1f m: stuck" % car.global_position.distance_to(start))
 	_ok(not rec.out_of_it(job), "the job doesn't count it out yet")
 	# A four-by-four on the way out, strapped on, pulls it in 4L.
 	var road: Vector2 = spot["road"]
@@ -258,24 +326,12 @@ func _recovery() -> void:
 		await physics_frame
 		if puller.tow_line != null and absf(puller.speed) < 0.2:
 			puller.line_action()
-	_ok(rec.out_of_it(job), "pulled out onto the street in %.1f s (most knocks %.2f)" % [t, float(job["data"].get("knocks", 0.0))])
+	var ok := rec.out_of_it(job)
+	_ok(ok, "pulled out onto %s in %.1f s (most knocks %.2f)" % [spot["street"], t, float(job["data"].get("knocks", 0.0))])
 	dl.remove_body(car)
 	puller.queue_free()
-	# The other kind: dug in just off the road, for the rollback.
-	var rs := rec.find_spot(Vector2(near.x, near.z), 150.0, 9000.0, "ramp")
-	_ok(not rs.is_empty(), "a ramp recovery spot turns up%s" % ("" if rs.is_empty() else " off %s" % rs["street"]))
-	if not rs.is_empty():
-		var rj := rec.job("ramp", rs)
-		var rerr := str((rj["prepare"] as Callable).call(rj))
-		var rc: Car = rj["data"].get("car")
-		_ok(rerr == "" and rc != null and str(rj["truck"]) == "rollback" and not dl.car_loaded(rj),
-			"a ramp recovery is set up for the rollback (the car %.1f m from the road)" % (Vector2(rc.global_position.x, rc.global_position.z).distance_to(rs["road"]) if rc != null else -1.0))
-		if rc != null:
-			dl.remove_body(rc)
-		var rp: Variant = rj["data"].get("person")
-		if is_instance_valid(rp):
-			(rp as Node).queue_free()
 	var p: Variant = job["data"].get("person")
 	if is_instance_valid(p):
 		(p as Node).queue_free()
 	await physics_frame
+	return ok

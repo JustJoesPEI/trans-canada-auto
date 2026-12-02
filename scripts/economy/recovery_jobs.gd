@@ -151,14 +151,57 @@ func scan(kind: String) -> Array:
 					var d := float(off[0])
 					while d <= float(off[1]):
 						var q := p + o * (edge + d)
-						if _ground_round(w, q, along, GROUND[kind]) and w.is_in_play_area(q) and not _on_mud_run(w, q):
-							var r := p + o * maxf(0.0, e.half_width - 1.6)
+						var r := p + o * maxf(0.0, e.half_width - 1.6)
+						if _ground_round(w, q, along, GROUND[kind]) and w.is_in_play_area(q) and not _on_mud_run(w, q) and not _blocked(w, q, r):
 							out.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), snappedf(r.x, 0.1), snappedf(r.y, 0.1),
 								snappedf(along.x, 0.001), snappedf(along.y, 0.001), e.name])
 							break
 						d += 3.0
 			run -= seg
 	return out
+
+
+var _chunk_cache := {} ## chunk key -> StreetData.Chunk (scan only)
+
+
+## Something solid between a stuck car at `q` and the street at `r`, a car's
+## width either side of the way out: a fence, wall or hedge from the map
+## editor, a fenced area (map_config.json "fences") or a building. A car
+## behind one can't be pulled to the street, so it's no spot for a job.
+func _blocked(w: Node, q: Vector2, r: Vector2) -> bool:
+	var way := (r - q).normalized()
+	var side := Vector2(-way.y, way.x) * 1.0
+	var paths := [[q, r], [q + side, r + side], [q - side, r - side]]
+	var walls: Array[PackedVector2Array] = []
+	for l: Dictionary in w.data.lines:
+		walls.append(l["pts"])
+	var fenced: Dictionary = w.data.config.get("fences", {})
+	var size: float = w.data.chunk_size
+	var keys := {}
+	for t in 9:
+		var at := q.lerp(r, t / 8.0)
+		keys[Vector2i(floori(at.x / size), floori(at.y / size))] = true
+	for k: Vector2i in keys:
+		if not _chunk_cache.has(k):
+			_chunk_cache[k] = w.data.load_chunk(k.x, k.y) if w.data.has_chunk(k.x, k.y) else null
+		var ch: StreetData.Chunk = _chunk_cache[k]
+		if ch == null:
+			continue
+		for a in ch.areas:
+			if fenced.has(str(a.tags.get("name", ""))):
+				var ring := a.ring.duplicate()
+				ring.append(ring[0])
+				walls.append(ring)
+		for b in ch.buildings:
+			var ring := b.ring.duplicate()
+			ring.append(ring[0])
+			walls.append(ring)
+	for wall in walls:
+		for i in wall.size() - 1:
+			for pth: Array in paths:
+				if Geometry2D.segment_intersects_segment(pth[0], pth[1], wall[i], wall[i + 1]) != null:
+					return true
+	return false
 
 
 ## Clear of a mud run's course (data/activities.json "mud_runs"): its mud
