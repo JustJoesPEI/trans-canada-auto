@@ -794,7 +794,7 @@ func _vehicle_wheel_slots() -> Array:
 const DRIVE_MODE_SUBS := {
 	"2H": "Rear wheels only. For the road, where it belongs",
 	"4H": "All four, locked together. Mud, snow, the field you shouldn't be in",
-	"4L": "All four in low range. Walking pace, for what 4H couldn't get out of",
+	"4L": "All four in low range. Crawling, pulling, and what 4H couldn't get out of",
 	"4A": "Four-wheel drive when it thinks it needs it",
 }
 
