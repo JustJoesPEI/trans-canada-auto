@@ -40,6 +40,7 @@ static var _xwalk_mat: StandardMaterial3D
 ## Shared things made on the main thread before any chunk is built
 ## (called from StreetProps.prepare).
 static func prepare() -> void:
+	_measure_face()
 	if _xwalk_mat == null:
 		# The same picture and material as the crosswalk signs on the
 		# overhead spans (docs/world_art.md W2: no second copy).
@@ -47,6 +48,34 @@ static func prepare() -> void:
 			_xwalk_mat = StreetProps._xwalk_side.material
 		else:
 			_xwalk_mat = StreetProps._sign_material("res://textures/signs/crosswalk_side.png")
+
+## The sign face's advance for each character at TEXT_SIZE (px), and its
+## line height: measured once here on the main thread, so signs built on
+## the chunk workers only add numbers up (the font's own shaping isn't
+## safe to call from several threads at once: it crashed the game).
+const TEXT_SIZE := 64
+static var _advance: Dictionary = {}
+static var _line_height := 0.0
+
+
+static func _measure_face() -> void:
+	if not _advance.is_empty():
+		return
+	for c in range(32, 383):
+		_advance[c] = SIGN_FONT.get_char_size(c, TEXT_SIZE).x
+	for c: int in [0x2019, 0x2018, 0x201C, 0x201D, 0x2013, 0x2014, 0x00B7, 0x2022, 0x2026]:
+		_advance[c] = SIGN_FONT.get_char_size(c, TEXT_SIZE).x
+	_line_height = SIGN_FONT.get_height(TEXT_SIZE)
+
+
+## How wide `line` is in the sign face at TEXT_SIZE (px), from the table.
+static func _line_width(line: String) -> float:
+	var w := 0.0
+	var fallback := float(_advance.get(77, TEXT_SIZE * 0.8)) # an "M" for anything not in the table
+	for i in line.length():
+		w += float(_advance.get(line.unicode_at(i), fallback))
+	return w
+
 
 var props: StreetProps
 ## The sign being built: its posts, boards and symbols, coloured per vertex
@@ -345,14 +374,15 @@ func _text(holder: Node3D, text: String, at: Vector3, box: Vector2, colour: Colo
 	if text.strip_edges() == "":
 		return
 	var lines := text.split("\n")
-	var font := 64
-	# Measured in the sign face, so the lettering fills the board: a guess
-	# per character (0.66 em, 1.15 em a line) left long lines a third
-	# smaller than they fit (Joe: "the sign's lettering is small").
+	var font := TEXT_SIZE
+	# Measured in the sign face (the table made in prepare), so the
+	# lettering fills the board: a guess per character (0.66 em, 1.15 em a
+	# line) left long lines a third smaller than they fit (Joe: "the sign's
+	# lettering is small").
 	var widest := 1.0
 	for l in lines:
-		widest = maxf(widest, SIGN_FONT.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font).x)
-	var tall := SIGN_FONT.get_height(font) * lines.size()
+		widest = maxf(widest, _line_width(l))
+	var tall := (_line_height if _line_height > 0.0 else font * 1.15) * lines.size()
 	var px := minf(box.x / widest, box.y / tall)
 	for side: float in ([1.0, -1.0] if both else [1.0]):
 		var label := Label3D.new()
