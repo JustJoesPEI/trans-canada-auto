@@ -2685,8 +2685,16 @@
     },
     "489387412": {
       "name": "Petro-Canada, 475 University Avenue at Belvedere",
-      "_comment": "Best guess (no photo or article): Kiosk with a gabled roof under a red and white canopy. Gas station; stand-in Petro-North. Joe's photo should correct it.",
-      "sign": "Petro-North"
+      "_comment": "From Joe's photo up University to Belvedere: the store is a small red-brick box under a brown shingled gable with the convenience store's red sign on the gable end, the red canopy beside it and the maple-leaf pole sign out by the road (edit:univ_petronorth_pylon). Stand-in Petro-North.",
+      "sign": "Square Q",
+      "style": "brick",
+      "colour": "#8a4a3a",
+      "roof": "gabled",
+      "roof_colour": "#5b4b40",
+      "trim": "white",
+      "sign_colour": "#da291c",
+      "sign_text": "#ffffff",
+      "awning": "none"
     },
     "390615845": {
       "name": "KFC, University Avenue",
@@ -10651,7 +10659,18 @@
         -63.1391
       ],
       "units": [
-        {"from": 0.72, "to": 1.0, "colour": "#7a5236", "height": 6.8, "glass": false, "sign": "Burger|Premier", "sign_colour": "#d62300", "sign_text": "#f5ebdc", "sign_height": 1.6, "_comment": "the brown entrance tower with the round logo"}
+        {
+          "from": 0.72,
+          "to": 1.0,
+          "colour": "#7a5236",
+          "height": 6.8,
+          "glass": false,
+          "sign": "Burger|Premier",
+          "sign_colour": "#d62300",
+          "sign_text": "#f5ebdc",
+          "sign_height": 1.6,
+          "_comment": "the brown entrance tower with the round logo"
+        }
       ]
     },
     "158560854": {

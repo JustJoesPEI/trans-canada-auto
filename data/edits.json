@@ -18617,6 +18617,56 @@
           46.253038
         ]
       ]
+    },
+    {
+      "id": "edit:univ_burgerpremier_pylon",
+      "kind": "point",
+      "pos": [
+        -63.1387564,
+        46.2517787
+      ],
+      "tags": {
+        "type": "sign=pylon",
+        "width": "3.0",
+        "height": "9.5",
+        "text": "BURGER|PREMIER",
+        "colour": "#f5ebdc",
+        "text_colour": "#d62300",
+        "height1": "2.6",
+        "text2": "DRIVE THRU",
+        "colour2": "#d62300",
+        "text_colour2": "#ffffff",
+        "height2": "0.8",
+        "direction": "157",
+        "note": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): the burger place's tall square logo box on its pole by the road, a red DRIVE THRU board under it."
+      }
+    },
+    {
+      "id": "edit:univ_petronorth_pylon",
+      "kind": "point",
+      "pos": [
+        -63.1390546,
+        46.2522465
+      ],
+      "tags": {
+        "type": "sign=pylon",
+        "width": "2.2",
+        "height": "8.0",
+        "text": "PETRO-NORTH",
+        "colour": "#da291c",
+        "text_colour": "#ffffff",
+        "height1": "1.8",
+        "text2": "REG  164.9|DSL  181.9",
+        "colour2": "#1a1a1a",
+        "text_colour2": "#ff5a3c",
+        "height2": "1.2",
+        "text3": "SQUARE Q",
+        "colour3": "#da291c",
+        "text_colour3": "#ffffff",
+        "height3": "0.7",
+        "direction": "157",
+        "note": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): the gas station's leaf sign by the road past the burger place, prices under it."
+      }
     }
   ],
   "removed_trees": [
