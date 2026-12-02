@@ -217,6 +217,7 @@ which are game metres.
 | `lines` | Fences, walls, hedges and guardrails: `{"id", "kind", "pts": [[lon, lat], ...], "height"?}`. Kinds are in `scripts/world/edit_lines.gd`. |
 | `spawn` | Where the player starts, `{"pos": [lon, lat], "direction": compass degrees}`, instead of map_config.json "spawn". |
 | `player_cars` | The cars waiting at the start, `{"pos", "direction", "model", "colour"}`. When there are any, they replace map_config.json "parked_cars". |
+| (freight docks) | `prop=loading_dock` points with a `site` tag (`edit:dock_*`): Delayed & Lost's freight drops, found by that name (DelayedLost.dock_xform); Ervin's has its own gate road into the tank yard (`edit:ervins_gate`). |
 | `notes` | Requests for help: a loop round a spot and what should change there. The game ignores them. |
 
 New areas, and areas given another type or outline, change how the ground
@@ -228,7 +229,8 @@ for any new mask. Buildings drawn in the editor get their look from a
 
 The places players use most are built out this way: the Delayed & Lost
 truck yard off Riverside Drive (`edit:dl_`: the dispatch office, truck shop
-and warehouse, the fence, lights and sign; the lot made working yard
+and warehouse, the fence, lights and sign, the gate road off Walker Drive
+`edit:dl_gate`; the lot made working yard
 instead of stalls, and its trees cleared but for the row along Riverside
 Drive), Red Dirt Kustoms (`edit:rdk_`: the pole sign, tyres, drums and
 bins; its lot an apron, not stalls) and Mostly Reliable Used Cars at

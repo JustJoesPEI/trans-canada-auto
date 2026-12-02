@@ -683,6 +683,7 @@ or less) × the paint (none at 35% coverage).
 | Job | Truck | What you do |
 |---|---|---|
 | Tow | Rollback | Breakdowns and badly parked cars to the yard or the impound lot |
+| Recovery | A four-by-four (strap or winch), or the rollback | Somebody's car stuck in a field, a bog or the sand, or dug in off a ramp: strap it out onto the road, or winch it up the deck and bring it in |
 | Building supplies | Flat deck with a crane (the Fjord F-750 Picker) | Pick up at one to three hardware stores (The House Depot, Hearth Hardware, Countess Auto), drop at houses: lumber on the lawn, pallets in the driveway, set over the fence from the street with the crane |
 | Freight | Hauler and flatbed trailer | Longer hauls between big sites (the Megastore, the oil terminal, Red Shores), backing up to the dock |
 | Yard | Forklift | Load your own truck before you go |
@@ -712,9 +713,9 @@ dispatch window is built, the orders are a counter at the yard's crane
 truck.
 
 The **licence ladder** is a count of finished jobs (GameState.jobs_done),
-no experience points: three SpudDash runs open tows, three tows open the
-crane truck, three of those open freight (DelayedLost.LICENCES, for any
-code that needs to know).
+no experience points: three SpudDash runs open tows, two tows open
+recoveries, three tows open the crane truck, three of those open freight
+(DelayedLost.LICENCES, for any code that needs to know).
 
 How a Delayed & Lost job runs (scripts/economy/delayed_lost.gd): the
 window lists offers of each open kind (locked ones say what they need);
@@ -723,9 +724,28 @@ bay, with a first stop to get in it, unless you're in your own truck of
 that model or one of the yard's; bringing the lent truck back is the last
 stop, or it's towed back for $150 if you give up with it out of the yard.
 A tow's pickup counts once the car is strapped on with the deck up, and
-knocks on the way cost pay; freight's drop pays by the loads still on the
-trailer. Freight sites: the Megastore, Ervin's Marine Terminal (the oil
-terminal), Red Shores and the Seaport.
+knocks on the way cost pay. Freight is delivered by backing the trailer
+onto the site's loading dock (a dock prop at each, data/edits.json
+"prop=loading_dock"): square against the bumpers, between the yellow
+lines. Pulling up to try again costs nothing (Joe, 2026-12-02: learning
+it shouldn't be punished); backing in quickly pays a bonus ($100 within
+45 s of getting there, $50 within 90). The drop pays by the loads still
+on the trailer, less the knocks they took. Freight sites: the Megastore
+(the dock on its south-east end wall), Ervin's Marine Terminal (inside
+the tank yard, in by a gate off the gas station's drive), Red Odds (the
+east edge of its big lot) and the Seaport (its lot by the marina road).
+
+Recoveries (scripts/economy/recovery_jobs.gd): a car stuck on real soft
+ground (the ground maps' field, bog or sand) 10 to 24 m off a street, dug
+in, its driver waiting beside it with a line; the yard lends a
+four-by-four, and it counts once the car's back on the pavement with
+nothing hooked to it. Or dug in 5 to 10 m off the road after a ramp: the
+rollback winches it up and brings it to the yard. Pay by distance, time
+and the knocks it takes coming out.
+
+The yard's gate is off Walker Drive, just up from Garfield Street, under
+the company's pylon (Joe kept turning in at that corner; the old gate
+on the Garfield stub was hard to find and is fenced off now).
 
 **Events** pay as in section 4.
 

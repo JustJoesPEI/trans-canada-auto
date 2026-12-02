@@ -12,7 +12,8 @@ extends SceneTree
 ##   recovery  recovery spots turn up beside streets on soft ground; a car
 ##             put in one is dug in and won't drive out; a four-by-four
 ##             strapped to it in 4L pulls it out onto the street, and the
-##             job's check says it's out
+##             job's check says it's out; a ramp recovery is set up for the
+##             rollback (its winching is truck_test.gd's "rollback")
 ##
 ## One "HAUL" line per check; "HAUL FAIL" lines and a non-zero exit if any fail.
 
@@ -247,6 +248,20 @@ func _recovery() -> void:
 	_ok(rec.out_of_it(job), "pulled out onto the street in %.1f s (most knocks %.2f)" % [t, float(job["data"].get("knocks", 0.0))])
 	dl.remove_body(car)
 	puller.queue_free()
+	# The other kind: dug in just off the road, for the rollback.
+	var rs := rec.find_spot(Vector2(near.x, near.z), 300.0, 2600.0, RecoveryJobs.KINDS["ramp"]["off"])
+	_ok(not rs.is_empty(), "a ramp recovery spot turns up%s" % ("" if rs.is_empty() else " off %s" % rs["street"]))
+	if not rs.is_empty():
+		var rj := rec.job("ramp", rs)
+		var rerr := str((rj["prepare"] as Callable).call(rj))
+		var rc: Car = rj["data"].get("car")
+		_ok(rerr == "" and rc != null and str(rj["truck"]) == "rollback" and not dl.car_loaded(rj),
+			"a ramp recovery is set up for the rollback (the car %.1f m from the road)" % (Vector2(rc.global_position.x, rc.global_position.z).distance_to(rs["road"]) if rc != null else -1.0))
+		if rc != null:
+			dl.remove_body(rc)
+		var rp: Variant = rj["data"].get("person")
+		if is_instance_valid(rp):
+			(rp as Node).queue_free()
 	var p: Variant = job["data"].get("person")
 	if is_instance_valid(p):
 		(p as Node).queue_free()

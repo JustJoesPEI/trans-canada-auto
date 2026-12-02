@@ -124,6 +124,26 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **Hauling and recoveries (2026-12-02).** The yard gate's sign "TRUCK
+  ENTRANCE / OPEN 7 TO 5 / ARRIVALS APPROXIMATE" (the company is Delayed
+  & Lost). Tipping: "Wheels up / ease off the wheel: it's the load that
+  decides now". The strap: "The strap let go / a run that hard was going
+  to end one way or the other". Freight knocks: "That one'll show".
+  The dock bonus: "Backed in like you'd done it before. Receiving
+  noticed." and "Tidy. The forklift guy didn't even look up." The
+  stuck drivers (`RecoveryJobs.LINES`): Tyler, 19 ("The jump at the end
+  of the field looked smaller from the road."), Doreen ("The GPS said it
+  was a road. The GPS is not from here."), Kyle ("It's four-wheel drive.
+  Only two of them were trying."), Mrs. Arsenault ("My husband said
+  'watch this'. I watched."), Garth ("Came for the potatoes. Staying,
+  apparently."), Brandon ("I've got a lift kit. It's on order."),
+  Kayleigh J. ("Landed it. Then landed it again, there."), Dustin
+  ("Somebody left a ramp on the shoulder. It was me. Last week."),
+  Lorne P. ("In my defence, the sign said nothing about ramps."), Shawn
+  ("Tell Mom it was a moose."), and as you leave, "Don't tell anybody."
+  Aimed at the man with the lifted truck and the "watch this", never at
+  somebody who's struggling.
+
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
   "automatic (it shifts, you take the credit)" and "manual (you shift; the

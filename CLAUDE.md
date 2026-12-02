@@ -182,6 +182,12 @@ After changing the Island Boo-Boo Bus or the Wee-Woo Brigade
 (`scripts/emergency/`) or people getting hit, `tools/emergency_check.gd`
 hits someone with the player's car, paints someone out, and checks a bus
 comes and sees to them, the Brigade hoses a stalled car, and one goes by.
+After changing Delayed & Lost's freight docks or recoveries
+(`DelayedLost` dock_*, `RecoveryJobs`, `PlacedProps` "loading_dock"),
+`tools/haul_check.gd` backs a rig onto every dock and pulls a stuck car
+out of a field in the real town; how a loaded truck tips and the
+jackknife stop are `tools/truck_test.gd -- --only=tip,reverse`, the
+snatch strap `tools/mud_test.gd -- --only=tow`.
 After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
 drives every move on Tenner's notepad in the Queen Parkade and lets the
 meter run out for the ticket; `tools/mission_ui_shot.gd` takes pictures of
