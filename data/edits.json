@@ -94,6 +94,48 @@
         "sidewalk": "right",
         "tca:note": "From Joe's photo driving north up University to Belvedere: no sidewalk on the Experimental Farm's side, just grass to the road."
       }
+    },
+    "711851400": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851401": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851402": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851403": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "794248927": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "794248928": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "861150911": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
     }
   },
   "new_roads": [],
@@ -456,7 +498,10 @@
           46.252493
         ]
       ],
-      "note": "From Joe's photo driving north up University to Belvedere (2026-12): the farm's corner on University and Belvedere is mowed grass going to hay, not potato drills; left out of the field so it's the rough grass."
+      "note": "From Joe (2026-12): the Experimental Farm isn't a potato field anywhere, Allen Street included; and from his photo up University to Belvedere, the corner there is mowed grass going to hay (cut out of the outline). CBC's photos (drone shots Dec 2023; the organic fields, Aug 2017) show mown grass and hay round cattail ponds west of the Confederation Trail, and fields of peas, alfalfa and cover crops east of it, not drills. Untagged, it's the rough grass and hay, and the farm's own lawns and woods inside show again.",
+      "tags": {
+        "type": null
+      }
     }
   },
   "new_features": [
@@ -18667,6 +18712,98 @@
         "direction": "157",
         "note": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): the gas station's leaf sign by the road past the burger place, prices under it."
       }
+    },
+    {
+      "id": "edit:farm_pond_reeds_north",
+      "kind": "area",
+      "tags": {
+        "type": "natural=wetland",
+        "note": "Cattails round the pond by Ravenwood Drive West, from CBC's drone photo of the Experimental Farm (Dec 2023)."
+      },
+      "ring": [
+        [
+          -63.134289,
+          46.248863
+        ],
+        [
+          -63.1342164,
+          46.2495098
+        ],
+        [
+          -63.1341852,
+          46.2496124
+        ],
+        [
+          -63.1340504,
+          46.2496915
+        ],
+        [
+          -63.1338015,
+          46.2496079
+        ],
+        [
+          -63.1337522,
+          46.2486803
+        ],
+        [
+          -63.1337652,
+          46.2485931
+        ],
+        [
+          -63.1338754,
+          46.2485535
+        ],
+        [
+          -63.1339597,
+          46.2486084
+        ]
+      ]
+    },
+    {
+      "id": "edit:farm_pond_reeds_south",
+      "kind": "area",
+      "tags": {
+        "type": "natural=wetland",
+        "note": "Cattails round the pond by Ravenwood Drive West, from CBC's drone photo of the Experimental Farm (Dec 2023)."
+      },
+      "ring": [
+        [
+          -63.134206,
+          46.2480281
+        ],
+        [
+          -63.1341113,
+          46.248056
+        ],
+        [
+          -63.1337976,
+          46.2479022
+        ],
+        [
+          -63.1338521,
+          46.2474946
+        ],
+        [
+          -63.1339285,
+          46.2474002
+        ],
+        [
+          -63.1340336,
+          46.2473174
+        ],
+        [
+          -63.1341632,
+          46.2473345
+        ],
+        [
+          -63.1341878,
+          46.2473768
+        ],
+        [
+          -63.1342552,
+          46.2475369
+        ]
+      ]
     }
   ],
   "removed_trees": [
