@@ -1742,6 +1742,28 @@ to approve or rewrite (docs/voice.md, "Pending Joe").
   time ends it.
 - **Jumps** count from the lip to where the wheels come down, if you're
   the right way up a second later.
+- **Mud runs** (December 2026, Joe's idea: "the MudRunner feel"): off the
+  streets, through mud, logs and clay, where the soft ground, the
+  transfer cases, the winch on foot and the strap all come in. The first
+  is **Plot 7**, a 1.2 km loop at the east end of the Experimental Farm
+  (Joe: "they're just wasted space anyways"; the farm's own research,
+  played straight: a soil compaction trial that needs volunteers' trucks).
+  Down off the ridge into the wet ground by the ponds (two mud holes, a
+  big tree to winch off at each), north over a log crossing between log
+  piles, up the ridge's west face in wet red clay, through the woods
+  between the research buildings, down to a hollow (the third hole) and
+  out. Gates are map spots, not streets; the GPS points straight across
+  the ground; getting out to winch doesn't stop the clock while you stay
+  within 45 m of the truck. Laid out by `tools/make_mud_course.py` (the
+  plan in game metres on the lidar's ground: run it again after changing
+  it), the mud, clay and track painted into the ground masks (bog, a
+  ploughed field and rough grass to the tyres), the logs, piles and
+  stakes PlacedProps. The board is the truck owners (Shawn M. on top,
+  Brandon K. with his lift kit on order, Lorne P. last). No lidar tree
+  stands on the trail, and recovery jobs keep 25 m off it (a stranger's
+  car dug into a timed hole would block it). Next: UPEI's
+  field across Belvedere, someone stuck on the trail to strap out, and a
+  buddy you can phone.
 - **Chase jobs:** Vern, on Water Street at Great George, has two loads at a
   time (seed potatoes, out-of-season lobster, a candidate's lawn signs,
   Gus's fridge). Picking one up is the crime "smuggling" (straight to
@@ -1760,8 +1782,9 @@ to approve or rewrite (docs/voice.md, "Pending Joe").
   looks, places and lines are placeholders for Joe's story.
 
 Checked by `tools/activities_check.gd` (every spot placed in the play
-area, a speed display, a run, a race, the ghost, every jump driven and
-clear to land), `tools/chase_check.gd`, `tools/story_check.gd` (every
+area, a speed display, a run, a race, a mud run, the ghost, every jump
+driven and clear to land), `tools/mud_run_check.gd` (a mud run driven
+round by a 2H pickup, trucks in 4L and a car: where each bogs down), `tools/chase_check.gd`, `tools/story_check.gd` (every
 mission from offered to paid) and `tools/spuddash_check.gd` (shifts and
 twists).
 

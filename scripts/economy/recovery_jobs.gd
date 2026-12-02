@@ -152,7 +152,7 @@ func scan(kind: String) -> Array:
 					while d <= float(off[1]):
 						var q := p + o * (edge + d)
 						var r := p + o * maxf(0.0, e.half_width - 1.6)
-						if _ground_round(w, q, along, GROUND[kind]) and w.is_in_play_area(q) and not _blocked(w, q, r):
+						if _ground_round(w, q, along, GROUND[kind]) and w.is_in_play_area(q) and not _on_mud_run(w, q) and not _blocked(w, q, r):
 							out.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), snappedf(r.x, 0.1), snappedf(r.y, 0.1),
 								snappedf(along.x, 0.001), snappedf(along.y, 0.001), e.name])
 							break
@@ -201,6 +201,38 @@ func _blocked(w: Node, q: Vector2, r: Vector2) -> bool:
 			for pth: Array in paths:
 				if Geometry2D.segment_intersects_segment(pth[0], pth[1], wall[i], wall[i + 1]) != null:
 					return true
+	return false
+
+
+## Clear of a mud run's course (data/activities.json "mud_runs"): its mud
+## is soft ground by a street like any, but a stranger's car dug into a
+## timed hole would block the trail.
+const MUD_RUN_CLEAR := 25.0
+var _courses: Array[PackedVector2Array] = []
+var _courses_ready := false
+
+
+func _on_mud_run(w: Node, q: Vector2) -> bool:
+	if not _courses_ready:
+		_courses_ready = true
+		for r: Dictionary in Activities.load_data().get("mud_runs", []):
+			var line := PackedVector2Array()
+			var specs: Array = [r.get("start", {})]
+			specs.append_array(r.get("checkpoints", []))
+			specs.append(r.get("finish", {}))
+			for g: Variant in specs:
+				if not (g is Dictionary) or not (g as Dictionary).has("pos"):
+					continue
+				for ll: Variant in (g as Dictionary).get("via", []):
+					var v: Vector3 = w.call("edit_xform", {"pos": ll}, 0.0).origin
+					line.append(Vector2(v.x, v.z))
+				var at: Vector3 = w.call("edit_xform", g, 0.0).origin
+				line.append(Vector2(at.x, at.z))
+			_courses.append(line)
+	for line in _courses:
+		for i in line.size() - 1:
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, line[i], line[i + 1])) < MUD_RUN_CLEAR:
+				return true
 	return false
 
 

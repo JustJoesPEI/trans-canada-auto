@@ -24,7 +24,11 @@ const KINDS := ["bench", "picnic_table", "waste_basket", "post_box", "fire_hydra
 	"cannon", "cow_statue", "bronze_statue", "judges_stand", "gangway_tower",
 	"waste_carts", "compost_cart", "patio_set", "patio_table", "soccer_goal", "basketball_hoop", "tennis_net",
 	"headstone", "headstone_dark", "marble_tablet", "iron_arch", "swan_lamp", "sandwich_board", "flowers", "pallet_stack", "sailboat", "motorboat", "lobster_boat", "lobster_traps", "stratford_sign", "red_portal",
-	"shrub", "fern", "fallen_tree", "sapling"]
+	"shrub", "fern", "fallen_tree", "sapling", "log_crossing", "log_pile", "trail_stake"]
+## Kinds a car drives over rather than into (a mud run's log crossing):
+## their shapes are ground, which the wheels ride up on, as a jump's ramp
+## is, and rough to the tyres (a wet log isn't pavement).
+const DRIVE_OVER := ["log_crossing"]
 ## Kinds a car knocks over (Breakaway's kind for each): their shapes go in
 ## a body of their own per kind.
 const BREAKAWAY := {"waste_carts": "black_cart", "compost_cart": "green_cart"}
@@ -73,6 +77,7 @@ const SHADOW_SHAPES := {
 	"stratford_sign": ShadowProxy.Shape.BOX, "red_portal": ShadowProxy.Shape.SELF,
 	"shrub": ShadowProxy.Shape.ROUND, "fern": ShadowProxy.Shape.ROUND,
 	"fallen_tree": ShadowProxy.Shape.SELF, "sapling": ShadowProxy.Shape.POST,
+	"log_crossing": ShadowProxy.Shape.BOX, "log_pile": ShadowProxy.Shape.BOX, "trail_stake": ShadowProxy.Shape.POST,
 }
 ## Shadows of props this size and up (m, tallest side) are drawn as far as
 ## the props themselves; smaller ones only within ShadowProxy.DISTANCE.
@@ -182,7 +187,18 @@ static func _shape(kind: String, half: Vector3, y: float, x := 0.0, z := 0.0) ->
 	box.size = half * 2.0
 	if not _shapes.has(kind):
 		_shapes[kind] = []
-	_shapes[kind].append([box, Vector3(x, y, z)])
+	_shapes[kind].append([box, Vector3(x, y, z), Basis.IDENTITY])
+
+
+## A log lying along local X (radius r, length l) at `at`: a cylinder, so a
+## wheel rolls up it rather than hitting a step.
+static func _log_shape(kind: String, r: float, l: float, at: Vector3) -> void:
+	var cyl := CylinderShape3D.new()
+	cyl.radius = r
+	cyl.height = l
+	if not _shapes.has(kind):
+		_shapes[kind] = []
+	_shapes[kind].append([cyl, at, Basis(Vector3.BACK, PI * 0.5)])
 
 
 func _init(owner: StreetProps) -> void:
@@ -198,7 +214,16 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 	body.collision_layer = Layers.SOLID
 	body.collision_mask = 0
 	var loose: Dictionary = {} ## Breakaway kind -> its own StaticBody3D
+	var ground_body: StaticBody3D = null
 	var body_for := func(kind: String) -> StaticBody3D:
+		if kind in DRIVE_OVER:
+			if ground_body == null:
+				ground_body = StaticBody3D.new()
+				ground_body.name = "PlacedProps_ground"
+				ground_body.collision_layer = Layers.GROUND
+				ground_body.collision_mask = 0
+				GroundMap.uniform(GroundMap.ROUGH).attach(ground_body)
+			return ground_body
 		if not BREAKAWAY.has(kind):
 			return body
 		var bk: String = BREAKAWAY[kind]
@@ -220,7 +245,7 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 				for sh: Array in _shapes.get(kind, []):
 					var cs := CollisionShape3D.new()
 					cs.shape = sh[0]
-					cs.transform = Transform3D(xf.basis.orthonormalized(), xf * (sh[1] as Vector3))
+					cs.transform = Transform3D(xf.basis.orthonormalized() * (sh[2] as Basis), xf * (sh[1] as Vector3))
 					(body_for.call(kind) as StaticBody3D).add_child(cs)
 	for p in props.chunk.points:
 		if not p.type.begins_with("prop="):
@@ -238,12 +263,14 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 		for sh: Array in _shapes.get(kind, []):
 			var cs := CollisionShape3D.new()
 			cs.shape = sh[0]
-			cs.transform = Transform3D(xf.basis, xf * (sh[1] as Vector3))
+			cs.transform = Transform3D(xf.basis * (sh[2] as Basis), xf * (sh[1] as Vector3))
 			(body_for.call(kind) as StaticBody3D).add_child(cs)
 	if by_kind.is_empty():
 		body.free()
 		for b: StaticBody3D in loose.values():
 			b.free()
+		if ground_body != null:
+			ground_body.free()
 		return
 	for kind: String in by_kind:
 		var reach := float(_reach.get(kind, DRAW_DISTANCE))
@@ -252,6 +279,8 @@ func build(root: Node3D, extra: Dictionary = {}) -> void:
 		ShadowProxy.add(root, "Placed_" + kind, _meshes[kind], by_kind[kind], reach, _shadows[kind],
 			reach if big else ShadowProxy.DISTANCE)
 	root.add_child(body)
+	if ground_body != null:
+		root.add_child(ground_body)
 	# After the MultiMeshes: one knocked over earlier is built down again.
 	for bk: String in loose:
 		Breakaway.mark_shapes(loose[bk], bk, root)
@@ -1384,6 +1413,13 @@ static func _yard_and_park_props() -> void:
 	_shape("fallen_tree", Vector3(0.2, 0.2, 3.6), 0.18, 0.0, -0.4)
 	_shape("fallen_tree", Vector3(1.0, 0.85, 0.22), 0.65, 0.0, 3.55)
 	_meshes["sapling"] = _sapling()
+	# A mud run's course (data/activities.json "mud_runs", the map edits).
+	_meshes["log_crossing"] = _log_crossing()
+	for z: float in LOG_ROWS:
+		_log_shape("log_crossing", 0.18, 5.6, Vector3(0.0, 0.18 * 0.55, z))
+	_meshes["log_pile"] = _log_pile()
+	_shape("log_pile", Vector3(2.1, 0.55, 0.75), 0.55)
+	_meshes["trail_stake"] = _trail_stake()
 
 
 ## Waste Watch at the end of the driveway: the black cart (waste) or, with
@@ -2130,3 +2166,73 @@ static func _sapling() -> ArrayMesh:
 
 
 const MULCH_BROWN := Color(0.33, 0.21, 0.13)
+
+
+# --- a mud run's course ------------------------------------------------------------------------
+
+## Where a log crossing's logs lie, front to back (m along local Z).
+const LOG_ROWS := [-0.6, 0.0, 0.6]
+const BARK := Color(0.29, 0.26, 0.23) ## spruce, grey-brown
+const CUT_END := Color(0.78, 0.64, 0.46)
+
+
+## A log along local X, radius r and length l, centre at `at`: bark, and the
+## sawn ends pale.
+static func _log(kit: MeshKit, at: Vector3, r: float, l: float, shade: float) -> void:
+	_col(kit, BARK * shade)
+	StreetProps._limb(kit, at - Vector3(l * 0.5, 0, 0), at + Vector3(l * 0.5, 0, 0), r, r * 0.92)
+	_col(kit, CUT_END * shade)
+	for sx: float in [-1.0, 1.0]:
+		var c := at + Vector3(sx * l * 0.5, 0, 0)
+		var rr := r if sx < 0.0 else r * 0.92
+		for k in 6:
+			var a0 := TAU * k / 6.0
+			var a1 := TAU * (k + 1) / 6.0
+			var p0 := c + Vector3(0, cos(a0), sin(a0)) * rr
+			var p1 := c + Vector3(0, cos(a1), sin(a1)) * rr
+			kit.tri(c, p0, p1, Vector3(sx, 0, 0))
+
+
+## Logs laid across a mud run's trail to drive over: three spruce logs
+## side by side, a third sunk in the mud, 5.6 m long (wider than the trail).
+static func _log_crossing() -> ArrayMesh:
+	var kit := _kit()
+	var k := 0
+	for z: float in LOG_ROWS:
+		_log(kit, Vector3(0.0, 0.18 * 0.55, z), 0.18, 5.6, [1.0, 0.9, 1.05][k])
+		k += 1
+	return _commit(kit, 0.9)
+
+
+## A woodlot's log pile, cut to length and stacked beside the trail: rows
+## of 4 m logs, six at the bottom up to three on top, about a metre high.
+## Solid, and something to hook a winch to.
+static func _log_pile() -> ArrayMesh:
+	var kit := _kit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var r := 0.15
+	for row in 4:
+		var count := 6 - row
+		for i in count:
+			var z := (float(i) - float(count - 1) * 0.5) * r * 2.05
+			var y := r + float(row) * r * 1.75
+			_log(kit, Vector3(rng.randf_range(-0.15, 0.15), y, z), r * rng.randf_range(0.9, 1.08), 4.0, rng.randf_range(0.88, 1.06))
+	return _commit(kit, 0.9)
+
+
+## A trail marker: a pale wooden stake with orange flagging tape tied at
+## the top, a pair every so often to show the way.
+static func _trail_stake() -> ArrayMesh:
+	var kit := _kit()
+	_col(kit, Color(0.72, 0.62, 0.46))
+	StreetProps._bar(kit, Vector3(0, -0.2, 0), Vector3(0, 1.25, 0), 0.025)
+	_col(kit, Color(0.98, 0.42, 0.08))
+	for side: float in [-1.0, 1.0]:
+		# The tape's two tails hanging from the knot, both faces drawn.
+		var top := Vector3(0.03 * side, 1.18, 0.0)
+		var tip := top + Vector3(0.08 * side, -0.45, 0.03)
+		var w := Vector3(0, 0, 0.035)
+		kit.quad(top - w, top + w, tip + w, tip - w, Vector3(side, 0, 0))
+		kit.quad(top + w, top - w, tip - w, tip + w, Vector3(-side, 0, 0))
+	return _commit(kit, 0.7)

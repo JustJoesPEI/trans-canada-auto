@@ -19491,6 +19491,1208 @@
         "width": "1.4",
         "height": "0.95"
       }
+    },
+    {
+      "id": "edit:plot7_trail",
+      "kind": "area",
+      "tags": {
+        "type": "tca:ground=trail",
+        "note": "Plot 7 mud run: the trail, a dirt track through the hay and the woods (tools/make_mud_course.py)."
+      },
+      "ring": [
+        [
+          -63.130762,
+          46.249282
+        ],
+        [
+          -63.1314099,
+          46.249219
+        ],
+        [
+          -63.1320583,
+          46.249165
+        ],
+        [
+          -63.1326416,
+          46.2491021
+        ],
+        [
+          -63.1332097,
+          46.2490583
+        ],
+        [
+          -63.1334762,
+          46.2492264
+        ],
+        [
+          -63.1335771,
+          46.2495763
+        ],
+        [
+          -63.1335514,
+          46.2499322
+        ],
+        [
+          -63.133474,
+          46.2502902
+        ],
+        [
+          -63.1333575,
+          46.2506495
+        ],
+        [
+          -63.1332538,
+          46.2510094
+        ],
+        [
+          -63.1331649,
+          46.2512913
+        ],
+        [
+          -63.1329488,
+          46.251458
+        ],
+        [
+          -63.1325791,
+          46.2514238
+        ],
+        [
+          -63.1321268,
+          46.2513341
+        ],
+        [
+          -63.1316709,
+          46.2512618
+        ],
+        [
+          -63.1312158,
+          46.2512166
+        ],
+        [
+          -63.130757,
+          46.2511712
+        ],
+        [
+          -63.130301,
+          46.2512254
+        ],
+        [
+          -63.129879,
+          46.2512254
+        ],
+        [
+          -63.1295381,
+          46.2511799
+        ],
+        [
+          -63.1292052,
+          46.2512354
+        ],
+        [
+          -63.1289397,
+          46.2513056
+        ],
+        [
+          -63.1284964,
+          46.251244
+        ],
+        [
+          -63.1280459,
+          46.2511547
+        ],
+        [
+          -63.1276664,
+          46.2510406
+        ],
+        [
+          -63.1274164,
+          46.2508237
+        ],
+        [
+          -63.1273152,
+          46.2505605
+        ],
+        [
+          -63.1272897,
+          46.2502951
+        ],
+        [
+          -63.1273536,
+          46.2499846
+        ],
+        [
+          -63.127481,
+          46.2497195
+        ],
+        [
+          -63.1277343,
+          46.2494559
+        ],
+        [
+          -63.1281136,
+          46.2492804
+        ],
+        [
+          -63.1285625,
+          46.2491914
+        ],
+        [
+          -63.1285447,
+          46.2491481
+        ],
+        [
+          -63.1280861,
+          46.2492391
+        ],
+        [
+          -63.1276875,
+          46.2494234
+        ],
+        [
+          -63.1274222,
+          46.2496996
+        ],
+        [
+          -63.1272903,
+          46.2499742
+        ],
+        [
+          -63.1272246,
+          46.2502934
+        ],
+        [
+          -63.127251,
+          46.2505679
+        ],
+        [
+          -63.1273572,
+          46.2508444
+        ],
+        [
+          -63.1276258,
+          46.2510774
+        ],
+        [
+          -63.1280241,
+          46.2511972
+        ],
+        [
+          -63.1284811,
+          46.2512878
+        ],
+        [
+          -63.1289453,
+          46.2513522
+        ],
+        [
+          -63.1292243,
+          46.2512784
+        ],
+        [
+          -63.1295396,
+          46.2512259
+        ],
+        [
+          -63.1298728,
+          46.2512704
+        ],
+        [
+          -63.1303065,
+          46.2512704
+        ],
+        [
+          -63.130758,
+          46.2512167
+        ],
+        [
+          -63.1312067,
+          46.2512612
+        ],
+        [
+          -63.1316591,
+          46.251306
+        ],
+        [
+          -63.1321107,
+          46.2513777
+        ],
+        [
+          -63.1325659,
+          46.2514679
+        ],
+        [
+          -63.1329741,
+          46.2515057
+        ],
+        [
+          -63.1332246,
+          46.2513125
+        ],
+        [
+          -63.1333172,
+          46.2510186
+        ],
+        [
+          -63.1334209,
+          46.2506588
+        ],
+        [
+          -63.1335378,
+          46.2502984
+        ],
+        [
+          -63.133616,
+          46.2499367
+        ],
+        [
+          -63.1336422,
+          46.2495729
+        ],
+        [
+          -63.1335356,
+          46.2492031
+        ],
+        [
+          -63.1332317,
+          46.2490113
+        ],
+        [
+          -63.132633,
+          46.2490575
+        ],
+        [
+          -63.1320495,
+          46.2491205
+        ],
+        [
+          -63.1314015,
+          46.2491744
+        ],
+        [
+          -63.130753,
+          46.2492374
+        ],
+        [
+          -63.130762,
+          46.249282
+        ]
+      ]
+    },
+    {
+      "id": "edit:plot7_mud1",
+      "kind": "area",
+      "tags": {
+        "type": "natural=mud",
+        "note": "Plot 7 mud run: Pond hole (bog to the tyres)."
+      },
+      "ring": [
+        [
+          -63.1333644,
+          46.2491418
+        ],
+        [
+          -63.133319,
+          46.2491451
+        ],
+        [
+          -63.1332684,
+          46.2491388
+        ],
+        [
+          -63.1332151,
+          46.2491285
+        ],
+        [
+          -63.1331528,
+          46.2491079
+        ],
+        [
+          -63.13309,
+          46.2490721
+        ],
+        [
+          -63.1330472,
+          46.2490293
+        ],
+        [
+          -63.1330318,
+          46.248992
+        ],
+        [
+          -63.1330318,
+          46.2489626
+        ],
+        [
+          -63.1330382,
+          46.248936
+        ],
+        [
+          -63.1330602,
+          46.2489153
+        ],
+        [
+          -63.1331083,
+          46.2489127
+        ],
+        [
+          -63.1331728,
+          46.2489334
+        ],
+        [
+          -63.1332335,
+          46.2489673
+        ],
+        [
+          -63.133284,
+          46.249003
+        ],
+        [
+          -63.1333311,
+          46.2490399
+        ],
+        [
+          -63.1333713,
+          46.2490812
+        ],
+        [
+          -63.133386,
+          46.2491195
+        ],
+        [
+          -63.1333644,
+          46.2491418
+        ]
+      ]
+    },
+    {
+      "id": "edit:plot7_mud2",
+      "kind": "area",
+      "tags": {
+        "type": "natural=mud",
+        "note": "Plot 7 mud run: Basin hole (bog to the tyres)."
+      },
+      "ring": [
+        [
+          -63.133362,
+          46.2507332
+        ],
+        [
+          -63.1333305,
+          46.2507304
+        ],
+        [
+          -63.1333057,
+          46.2507082
+        ],
+        [
+          -63.1332985,
+          46.2506662
+        ],
+        [
+          -63.1333093,
+          46.2506182
+        ],
+        [
+          -63.1333285,
+          46.2505755
+        ],
+        [
+          -63.1333501,
+          46.2505359
+        ],
+        [
+          -63.1333775,
+          46.2504974
+        ],
+        [
+          -63.1334128,
+          46.2504709
+        ],
+        [
+          -63.1334474,
+          46.2504699
+        ],
+        [
+          -63.1334713,
+          46.2504924
+        ],
+        [
+          -63.1334849,
+          46.2505242
+        ],
+        [
+          -63.1334945,
+          46.2505584
+        ],
+        [
+          -63.1334986,
+          46.2505997
+        ],
+        [
+          -63.1334881,
+          46.2506484
+        ],
+        [
+          -63.1334608,
+          46.2506915
+        ],
+        [
+          -63.133426,
+          46.2507169
+        ],
+        [
+          -63.1333931,
+          46.2507278
+        ],
+        [
+          -63.133362,
+          46.2507332
+        ]
+      ]
+    },
+    {
+      "id": "edit:plot7_mud3",
+      "kind": "area",
+      "tags": {
+        "type": "natural=mud",
+        "note": "Plot 7 mud run: Wood hollow (bog to the tyres)."
+      },
+      "ring": [
+        [
+          -63.1272591,
+          46.2502516
+        ],
+        [
+          -63.1272905,
+          46.2502562
+        ],
+        [
+          -63.1273166,
+          46.2502806
+        ],
+        [
+          -63.1273334,
+          46.2503128
+        ],
+        [
+          -63.1273452,
+          46.2503454
+        ],
+        [
+          -63.127354,
+          46.250381
+        ],
+        [
+          -63.1273532,
+          46.25042
+        ],
+        [
+          -63.1273366,
+          46.2504521
+        ],
+        [
+          -63.1273089,
+          46.250467
+        ],
+        [
+          -63.1272798,
+          46.250467
+        ],
+        [
+          -63.1272525,
+          46.2504613
+        ],
+        [
+          -63.1272244,
+          46.2504506
+        ],
+        [
+          -63.1271981,
+          46.2504272
+        ],
+        [
+          -63.1271832,
+          46.2503904
+        ],
+        [
+          -63.1271848,
+          46.2503513
+        ],
+        [
+          -63.1271972,
+          46.2503191
+        ],
+        [
+          -63.1272127,
+          46.2502921
+        ],
+        [
+          -63.1272319,
+          46.2502672
+        ],
+        [
+          -63.1272591,
+          46.2502516
+        ]
+      ]
+    },
+    {
+      "id": "edit:plot7_clay",
+      "kind": "area",
+      "tags": {
+        "type": "tca:ground=clay",
+        "note": "Plot 7 mud run: the climb up the ridge's west face, wet red clay."
+      },
+      "ring": [
+        [
+          -63.1321289,
+          46.2513252
+        ],
+        [
+          -63.1316733,
+          46.2512529
+        ],
+        [
+          -63.1312177,
+          46.2512077
+        ],
+        [
+          -63.1307569,
+          46.2511621
+        ],
+        [
+          -63.1302961,
+          46.2512169
+        ],
+        [
+          -63.1303114,
+          46.2512789
+        ],
+        [
+          -63.1307581,
+          46.2512258
+        ],
+        [
+          -63.1312048,
+          46.2512701
+        ],
+        [
+          -63.1316567,
+          46.2513149
+        ],
+        [
+          -63.1321086,
+          46.2513866
+        ],
+        [
+          -63.1321289,
+          46.2513252
+        ]
+      ]
+    },
+    {
+      "id": "edit:plot7_logs1",
+      "kind": "point",
+      "pos": [
+        -63.1332466,
+        46.2511759
+      ],
+      "tags": {
+        "type": "prop=log_crossing",
+        "direction": "12.3",
+        "note": "Plot 7: logs laid across the trail to drive over."
+      }
+    },
+    {
+      "id": "edit:plot7_logs2",
+      "kind": "point",
+      "pos": [
+        -63.1287221,
+        46.2513019
+      ],
+      "tags": {
+        "type": "prop=log_crossing",
+        "direction": "101.3",
+        "note": "Plot 7: logs laid across the trail to drive over."
+      }
+    },
+    {
+      "id": "edit:plot7_pile1",
+      "kind": "point",
+      "pos": [
+        -63.1329897,
+        46.2512325
+      ],
+      "tags": {
+        "type": "prop=log_pile",
+        "direction": "102.3",
+        "note": "Plot 7: a log pile beside the trail (hook the winch to it)."
+      }
+    },
+    {
+      "id": "edit:plot7_pile2",
+      "kind": "point",
+      "pos": [
+        -63.1334534,
+        46.251422
+      ],
+      "tags": {
+        "type": "prop=log_pile",
+        "direction": "132.0",
+        "note": "Plot 7: a log pile beside the trail (hook the winch to it)."
+      }
+    },
+    {
+      "id": "edit:plot7_pile3",
+      "kind": "point",
+      "pos": [
+        -63.1309627,
+        46.2493402
+      ],
+      "tags": {
+        "type": "prop=log_pile",
+        "direction": "352.0",
+        "note": "Plot 7: a log pile beside the trail (hook the winch to it)."
+      }
+    },
+    {
+      "id": "edit:plot7_pile4",
+      "kind": "point",
+      "pos": [
+        -63.1283024,
+        46.2513991
+      ],
+      "tags": {
+        "type": "prop=log_pile",
+        "direction": "195.9",
+        "note": "Plot 7: a log pile beside the trail (hook the winch to it)."
+      }
+    },
+    {
+      "id": "edit:plot7_pile5",
+      "kind": "point",
+      "pos": [
+        -63.1275791,
+        46.2507505
+      ],
+      "tags": {
+        "type": "prop=log_pile",
+        "direction": "255.1",
+        "note": "Plot 7: a log pile beside the trail (hook the winch to it)."
+      }
+    },
+    {
+      "id": "edit:plot7_fallen1",
+      "kind": "point",
+      "pos": [
+        -63.129137,
+        46.2514278
+      ],
+      "tags": {
+        "type": "prop=fallen_tree",
+        "direction": "69.1",
+        "note": "Plot 7: a tree down beside the trail."
+      }
+    },
+    {
+      "id": "edit:plot7_fallen2",
+      "kind": "point",
+      "pos": [
+        -63.1275424,
+        46.250942
+      ],
+      "tags": {
+        "type": "prop=fallen_tree",
+        "direction": "141.3",
+        "note": "Plot 7: a tree down beside the trail."
+      }
+    },
+    {
+      "id": "edit:plot7_fallen3",
+      "kind": "point",
+      "pos": [
+        -63.1274127,
+        46.2498265
+      ],
+      "tags": {
+        "type": "prop=fallen_tree",
+        "direction": "198.4",
+        "note": "Plot 7: a tree down beside the trail."
+      }
+    },
+    {
+      "id": "edit:plot7_tree1",
+      "kind": "point",
+      "pos": [
+        -63.1330262,
+        46.2489448
+      ],
+      "tags": {
+        "type": "natural=tree",
+        "note": "Plot 7: a big tree to winch off, by a mud hole."
+      }
+    },
+    {
+      "id": "edit:plot7_tree2",
+      "kind": "point",
+      "pos": [
+        -63.1336096,
+        46.2507081
+      ],
+      "tags": {
+        "type": "natural=tree",
+        "note": "Plot 7: a big tree to winch off, by a mud hole."
+      }
+    },
+    {
+      "id": "edit:plot7_tree3",
+      "kind": "point",
+      "pos": [
+        -63.1271016,
+        46.2504382
+      ],
+      "tags": {
+        "type": "natural=tree",
+        "note": "Plot 7: a big tree to winch off, by a mud hole."
+      }
+    },
+    {
+      "id": "edit:plot7_stake0",
+      "kind": "point",
+      "pos": [
+        -63.1311367,
+        46.2491929
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "262.0"
+      }
+    },
+    {
+      "id": "edit:plot7_stake1",
+      "kind": "point",
+      "pos": [
+        -63.1315332,
+        46.249216
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "263.2"
+      }
+    },
+    {
+      "id": "edit:plot7_stake2",
+      "kind": "point",
+      "pos": [
+        -63.1319092,
+        46.2491249
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "263.2"
+      }
+    },
+    {
+      "id": "edit:plot7_stake3",
+      "kind": "point",
+      "pos": [
+        -63.1323059,
+        46.2491456
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "261.2"
+      }
+    },
+    {
+      "id": "edit:plot7_stake4",
+      "kind": "point",
+      "pos": [
+        -63.1326791,
+        46.2490467
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "263.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake5",
+      "kind": "point",
+      "pos": [
+        -63.1330751,
+        46.2490759
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "263.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake6",
+      "kind": "point",
+      "pos": [
+        -63.1334254,
+        46.2491238
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "312.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake7",
+      "kind": "point",
+      "pos": [
+        -63.1335113,
+        46.2493847
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "348.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake8",
+      "kind": "point",
+      "pos": [
+        -63.1335424,
+        46.2499128
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "2.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake9",
+      "kind": "point",
+      "pos": [
+        -63.1335726,
+        46.2501858
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "8.5"
+      }
+    },
+    {
+      "id": "edit:plot7_stake10",
+      "kind": "point",
+      "pos": [
+        -63.1334149,
+        46.2504397
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "12.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake11",
+      "kind": "point",
+      "pos": [
+        -63.1334151,
+        46.2507157
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "11.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake12",
+      "kind": "point",
+      "pos": [
+        -63.133255,
+        46.2509687
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "11.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake13",
+      "kind": "point",
+      "pos": [
+        -63.1332566,
+        46.2512446
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "12.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake14",
+      "kind": "point",
+      "pos": [
+        -63.1326235,
+        46.2514805
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "97.6"
+      }
+    },
+    {
+      "id": "edit:plot7_stake15",
+      "kind": "point",
+      "pos": [
+        -63.1322652,
+        46.251354
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "105.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake16",
+      "kind": "point",
+      "pos": [
+        -63.1318667,
+        46.2513463
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "102.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake17",
+      "kind": "point",
+      "pos": [
+        -63.1315005,
+        46.2512376
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "98.1"
+      }
+    },
+    {
+      "id": "edit:plot7_stake18",
+      "kind": "point",
+      "pos": [
+        -63.1311034,
+        46.2512582
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "98.1"
+      }
+    },
+    {
+      "id": "edit:plot7_stake19",
+      "kind": "point",
+      "pos": [
+        -63.1307173,
+        46.2511686
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "80.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake20",
+      "kind": "point",
+      "pos": [
+        -63.1303484,
+        46.2512727
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "80.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake21",
+      "kind": "point",
+      "pos": [
+        -63.1295614,
+        46.2512362
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "100.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake22",
+      "kind": "point",
+      "pos": [
+        -63.1291767,
+        46.2512352
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "69.1"
+      }
+    },
+    {
+      "id": "edit:plot7_stake23",
+      "kind": "point",
+      "pos": [
+        -63.1288145,
+        46.2513414
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "101.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake24",
+      "kind": "point",
+      "pos": [
+        -63.1284542,
+        46.2512282
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "105.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake25",
+      "kind": "point",
+      "pos": [
+        -63.1280567,
+        46.2512111
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "105.9"
+      }
+    },
+    {
+      "id": "edit:plot7_stake26",
+      "kind": "point",
+      "pos": [
+        -63.1277271,
+        46.251051
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "113.4"
+      }
+    },
+    {
+      "id": "edit:plot7_stake27",
+      "kind": "point",
+      "pos": [
+        -63.1274133,
+        46.2509046
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "141.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake28",
+      "kind": "point",
+      "pos": [
+        -63.1273526,
+        46.2506299
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "165.1"
+      }
+    },
+    {
+      "id": "edit:plot7_stake29",
+      "kind": "point",
+      "pos": [
+        -63.1272218,
+        46.2503727
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "176.2"
+      }
+    },
+    {
+      "id": "edit:plot7_stake30",
+      "kind": "point",
+      "pos": [
+        -63.1273389,
+        46.2501071
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "188.1"
+      }
+    },
+    {
+      "id": "edit:plot7_stake31",
+      "kind": "point",
+      "pos": [
+        -63.1273475,
+        46.2498323
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "198.4"
+      }
+    },
+    {
+      "id": "edit:plot7_stake32",
+      "kind": "point",
+      "pos": [
+        -63.1275916,
+        46.2496174
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "213.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake33",
+      "kind": "point",
+      "pos": [
+        -63.1277784,
+        46.2493727
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "236.3"
+      }
+    },
+    {
+      "id": "edit:plot7_stake34",
+      "kind": "point",
+      "pos": [
+        -63.1281415,
+        46.2492823
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "254.1"
+      }
+    },
+    {
+      "id": "edit:plot7_sign",
+      "kind": "point",
+      "pos": [
+        -63.1307192,
+        46.2491998
+      ],
+      "tags": {
+        "type": "sign=custom",
+        "direction": "82.0",
+        "note": "Plot 7 mud run: the sign at the start (words pending Joe, docs/voice.md).",
+        "text": "SOIL COMPACTION TRIAL|PLOT 7|Volunteers bring own truck.|Results pending since 2009.",
+        "colour": "#f2efe6",
+        "text_colour": "#1f6b45",
+        "width": "2.6",
+        "height": "1.3"
+      }
     }
   ],
   "removed_trees": [

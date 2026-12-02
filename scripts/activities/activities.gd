@@ -546,7 +546,7 @@ func _add_app() -> void:
 			box.add_child(phone.make_button(ActivityLines.APP_STOP, func() -> void:
 				runs.abandon("cancel")
 				phone.refresh()))
-		for kind: String in ["speed_trap", "jump", "street_run", "race"]:
+		for kind: String in ["speed_trap", "jump", "street_run", "race", "mud_run"]:
 			var title := HudStyle.label(17, true, HudStyle.GOLD, false)
 			title.text = str(ActivityLines.KIND_NAMES[kind]) + "s"
 			box.add_child(title)

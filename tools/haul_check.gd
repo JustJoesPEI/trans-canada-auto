@@ -218,6 +218,11 @@ func _recovery() -> void:
 		var all: Dictionary = JSON.parse_string(f.get_as_text())
 		f.close()
 		all["field"] = good
+		var out_list: Array = all.get("left_out", [])
+		for sp: Array in listed:
+			if not good.has(sp):
+				out_list.append([sp[0], sp[1]])
+		all["left_out"] = out_list
 		f = FileAccess.open(RecoveryJobs.SPOTS_FILE, FileAccess.WRITE)
 		f.store_string(JSON.stringify(all, "", false) + "\n")
 		f.close()

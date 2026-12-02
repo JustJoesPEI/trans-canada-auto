@@ -28,6 +28,7 @@ const PAGES := {
 	"big": ["iron_arch", "car_wash", "judges_stand", "red_portal", "stratford_sign"],
 	"water": ["sailboat", "motorboat", "lobster_boat", "gangway_tower", "tennis_net"],
 	"woods": ["shrub", "fern", "sapling", "fallen_tree"],
+	"course": ["log_crossing", "log_pile", "trail_stake"],
 }
 ## Pages framed on their tops (lamp heads, the flag) rather than whole.
 const TOPS := {"lamps": 0.5, "flag": 0.85}

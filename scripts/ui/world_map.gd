@@ -98,6 +98,7 @@ const KINDS := {
 	"jump": [HudStyle.PLATE, "challenges", "Jump"],
 	"street_run": [HudStyle.PLATE, "challenges", "Street run"],
 	"race": [HudStyle.PLATE, "challenges", "Race"],
+	"mud_run": [HudStyle.PLATE, "challenges", "Mud run"],
 }
 const GROUPS := [["all", "All"], ["work", "Work"], ["challenges", "Challenges"], ["landmarks", "Landmarks"], ["outdoors", "Outdoors"], ["food", "Food"], ["shops", "Shops"], ["services", "Services"]]
 ## Kinds that are only scenery (points of interest, hidden by default)

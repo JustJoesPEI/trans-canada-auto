@@ -1167,6 +1167,11 @@ sound code, using Godot's movie mode. See the top of the file.
   is a 3 m deck of grey planks with a raised timber edge and no railing,
   over red sandstone riprap down to the harbour, as along the west
   waterfront.
+* **Plot 7, the mud run** at the Experimental Farm: a 1.2 km dirt track
+  with three mud holes, a log crossing, log piles, a wet red clay climb
+  and big trees to winch off, timed with a record board like the street
+  runs (docs/design.md 8½, "Mud runs"; laid out by
+  `tools/make_mud_course.py`, driven by `tools/mud_run_check.gd`).
 * **The look**: daylight with a warm, fairly low sun, soft shadows, a deep
   blue sky that fades to haze at the horizon, and a light haze over
   distance. Colours go through AgX tonemapping (so bright skies and white
