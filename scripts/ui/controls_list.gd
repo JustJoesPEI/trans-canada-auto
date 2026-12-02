@@ -56,6 +56,7 @@ const ROWS := [
 ## Shown in developer mode only (DevMode has what each does).
 const DEV_ROWS := [
 	["Developer keys"],
+	["Fly camera (T map view, G drop here)", "F2", ""],
 	["Frame rate and draw calls", "F3", ""],
 	["Every weapon, hoppers full", "F11", ""],
 	["Wanted level up, down (Shift)", "F5", ""],

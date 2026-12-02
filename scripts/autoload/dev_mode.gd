@@ -8,6 +8,7 @@ extends RefCounted
 ## turn it off again).
 ##
 ## What it unlocks (each checks `DevMode.on()`):
+##   F2   the fly camera, to look the town over from above (FlyCam)
 ##   F3   the frame rate and draw-call overlay (Graphics)
 ##   F10  steps the graphics setting (Graphics; players use Settings)
 ##   F11  every weapon, every hopper full (main.gd)

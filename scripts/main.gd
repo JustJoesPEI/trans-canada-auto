@@ -41,6 +41,8 @@ var weapon_wheel: WeaponWheel
 var vehicle_wheel: VehicleWheel
 ## Where a lobbed shot will land, while getting ready to let it go.
 var throw_arc: ThrowArc
+## Developer mode's fly camera, for looking the town over from above (F2).
+var fly_cam: FlyCam
 ## A crime against the same target again within this (s) is the same crime.
 const CRIME_REPEAT := 4.0
 ## s after someone paints you that painting them back isn't a crime.
@@ -122,6 +124,10 @@ func _ready() -> void:
 	editor_server.player = player
 	add_child(editor_server)
 	editor_server.start()
+	fly_cam = FlyCam.new()
+	fly_cam.name = "FlyCam"
+	fly_cam.main = self
+	add_child(fly_cam)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
