@@ -111,6 +111,8 @@ var passenger := false
 var passenger_seat: PassengerSeat
 ## Holds the trigger off (the weapon wheel is open).
 var fire_blocked := false
+## Reload held off (X is also the winch's key on foot: Main, WinchHand).
+var reload_blocked := false
 ## The paintball marker (trigger, hopper, reloads).
 var marker: PaintMarker
 ## Paint and hits on this player.
@@ -318,7 +320,7 @@ func _physics_process(delta: float) -> void:
 
 	# The marker: pull or hold Fire while aiming.
 	marker.trigger = (input_enabled and not fire_blocked and Input.is_action_pressed("fire")) or (bot_aiming and bot_fire)
-	if input_enabled and Input.is_action_just_pressed("reload"):
+	if input_enabled and not reload_blocked and Input.is_action_just_pressed("reload"):
 		marker.reload()
 	# From the hip counts as ready to fire, with the hip's spread (aim_amount
 	# stays low), and keeps the quiet top-up from starting mid-burst.

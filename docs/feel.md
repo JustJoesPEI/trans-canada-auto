@@ -321,9 +321,31 @@ run at it, and lets go with a bang if you overdo it.
   yanks it out (34 kN), at 55 breaks the strap. Each snatch jolts the
   camera, kicks the pad and creaks.
 
+- *The winch on foot (2026-12-02, Joe: "you should be able to winch with
+  the remote"; "it should be able to pull your truck").* At a winch (a
+  four-by-four's bumper, a rollback's deck) the hitch key takes the hook;
+  the drum free-spools as you walk, 30 m of cable, and holds you at its
+  end. Hook a tow eye, or a tree, a pole or a post; the strap key runs it
+  through a snatch block (Maple Tire, $95; every rollback has one) and
+  back to your truck. Within 10 m of the winch its keys work it on the
+  remote, and the prompt says what it's pulling, if it's stalled, and if
+  it's dragging your truck (`WinchHand`, `TowLine.carried`,
+  `return_local`).
+- *Stuck means stuck.* Pulled from outside, a tyre dug into soft ground is
+  held by the mud until it breaks out (`Car.STUCK_HOLD`: 1.2 times its
+  weight, the ground's softness and its sink over its radius, gone once
+  it rolls), and the "never stuck for good" limit only applies while its
+  own engine's pushing. So a dug-in car takes a real pull: a pickup in 2H
+  spins its back tyres before a car in a field comes out (4H does it, or a
+  run at the strap), and a Rammer on the road can't hold a dug-in 8.8 t
+  truck: its winch drags it 7 m toward it; through a snatch block the
+  truck comes out and the Rammer holds. Driving out yourself is as it was.
+
 **Check:** `tools/truck_test.gd` ("tip", "reverse", "load"),
 `tools/mud_test.gd -- --only=tow` (the snatch), `tools/haul_check.gd` (the
-docks and a recovery in the town).
+docks and a recovery in the town), `tools/winch_check.gd` (the winch on
+foot: the walk, the remote, the heavy truck, the block, pulling yourself
+out on a post).
 
 ## Practice
 
@@ -359,6 +381,7 @@ can compare with other players once the game's online.
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |
+| The winch on foot: walk the hook out, hook a tow eye or a tree, the remote, the snatch block, a stuck truck that drags a light one | waiting for his drive | |
 | Driving overall, 2026-12-01 | "driving feels good" | yes |
 | Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |
 | Civique at 140, help off, swerving full lock | "I cannot make the car break traction": twice the lock at speed with the help off, the back's grip 1.12 to 1.02 of the front; now a 43 degree slide on the throttle (waiting for his drive). The squeal now has a hint at 80% of the grip (`limit_feel.gd`), the back tyres working nearer their limit | |

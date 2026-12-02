@@ -19,6 +19,8 @@ const LOCAL_PLAYER_ID := "local"
 
 @onready var world: WorldBuilder = $World
 @onready var player: PlayerController = $Player
+## A winch worked on foot: the hook walked out, hooked on, the remote.
+var winch_hand: WinchHand
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var hud: Hud = $HUD
 
@@ -47,6 +49,7 @@ var _crime_at := {} ## target instance id -> when it was last a crime
 
 
 func _ready() -> void:
+	winch_hand = WinchHand.new(player)
 	paint_shots = PaintShots.new()
 	paint_shots.name = "PaintShots"
 	add_child(paint_shots)
@@ -630,8 +633,97 @@ var _card_key := Vector4i.ZERO
 var _foot_prompt_t := 0.0
 
 
+func _physics_process(_delta: float) -> void:
+	if winch_hand == null:
+		return
+	var msg := winch_hand.step()
+	if msg != "":
+		hud.show_title(msg)
+	winch_hand.remote(_winches())
+	player.reload_blocked = winch_hand.carrying() or _foot_prompt[0] == hud.key_for("hitch")
+
+
+## The vehicles near enough to have a winch worked (the player's own and
+## the yard's, a job's lent truck, any truck in the street).
+func _winches() -> Array:
+	var out: Array = []
+	var p := player.global_position
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		var c := n as Car
+		if c != null and WinchHand.has_winch(c) and c.global_position.distance_squared_to(p) < 2500.0:
+			out.append(c)
+	return out
+
+
+## On foot with a winch about: what the hitch key does there, as the
+## prompt ([] if nothing).
+func _winch_prompt() -> Array:
+	var cars := _winches()
+	var t := hud.key_for("hitch")
+	if winch_hand.carrying():
+		var l := winch_hand.line
+		var out := "%d of %d m out" % [roundi(l.length), roundi(l.cable)]
+		var target := winch_hand.hook_target()
+		if target.is_empty():
+			return [t, "Let the hook go  ·  %s" % out]
+		var text := "Hook on %s" % str(target["name"])
+		if bool(target["block"]) and winch_hand.has_block():
+			text += "  ·  %s through the snatch block (twice the pull)" % hud.key_for("strap")
+		return [t, text + "  ·  " + out]
+	var on := winch_hand.hooked_near(cars)
+	if on != null:
+		return [t, "Unhook the winch from the %s" % on.other_name()]
+	var w := winch_hand.takeable(cars)
+	if w != null:
+		return [t, "Take the winch hook off the %s" % w.display_name()]
+	var r := WinchHand.remote_car
+	if r != null:
+		var l := WinchHand.line_of(r)
+		var how := "slack"
+		if l.stalled:
+			how = "STALLED: it can't pull that"
+		elif l.pull() > 1500.0:
+			how = "pulling %.0f kN" % (l.pull() / 1000.0)
+		if absf(r.speed) > 0.25 and l.pull() > 1500.0:
+			how += ", and dragging your %s" % r.display_name()
+		return ["%s / %s" % [hud.key_for("aux_in"), hud.key_for("aux_out")], "Winch in / out on the remote  ·  %s" % how]
+	return []
+
+
+## The hitch key on foot: take the hook, hook it on, let it go, unhook.
+func _winch_action(block := false) -> bool:
+	var cars := _winches()
+	if winch_hand.carrying():
+		var target := winch_hand.hook_target()
+		if target.is_empty():
+			if block:
+				return false
+			winch_hand.drop()
+			hud.show_title("Hook let go", "the drum took the slack back in")
+			return true
+		if block and not (bool(target["block"]) and winch_hand.has_block()):
+			return false
+		var msg := winch_hand.hook(target, block)
+		hud.show_title(msg, "" if msg.begins_with("Not") else "wind it in on the remote (%s / %s), standing well back" % [hud.key_for("aux_in"), hud.key_for("aux_out")])
+		return true
+	if block:
+		return false
+	var on := winch_hand.hooked_near(cars)
+	if on != null:
+		hud.show_title(winch_hand.unhook(on))
+		return true
+	var w := winch_hand.takeable(cars)
+	if w != null:
+		hud.show_title(winch_hand.take(w), "%s on a tow eye, a tree or a post" % hud.key_for("hitch"))
+		return true
+	return false
+
+
 ## The prompt on foot: [key, text] for what's in reach.
 func _on_foot_prompt() -> Array:
+	var wp := _winch_prompt() if winch_hand != null else []
+	if not wp.is_empty() and (winch_hand.carrying() or _nearest_car() == null):
+		return wp
 	var deck := _nearest_deck()
 	var parked := _nearest_parked()
 	var near := _nearest_car()
@@ -698,6 +790,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		# X shifts down with the manual gearbox: it hitches once stopped.
 		if not (event is InputEventJoypadButton and DriveSettings.manual_on() and absf(player.vehicle.speed) * 3.6 > 5.0):
 			_hitch()
+			return
+	if player.vehicle == null and winch_hand != null:
+		if event.is_action_pressed("hitch") and _winch_action():
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("strap") and _winch_action(true):
+			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("strap"):
 		_strap()

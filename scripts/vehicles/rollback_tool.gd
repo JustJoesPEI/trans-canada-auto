@@ -96,7 +96,7 @@ func _winch(delta: float) -> void:
 		return
 	# The cable leaves the drum on the deck, wherever the deck is now.
 	line.a_local = deck_xform(deck) * _winch_local
-	line.lever = _axis("aux_out", "aux_in")
+	line.lever = _axis("aux_out", "aux_in") if car.driver != null else WinchHand.lever_for(car) # (or on the remote)
 	line.physics(delta)
 
 

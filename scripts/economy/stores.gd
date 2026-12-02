@@ -9,8 +9,8 @@ extends Node
 ## fuel (decided). Masks wait for clothes that can show one.
 ##
 ## Maple Tire: car gear, bought into GameState.items for the custom shop to
-## fit ("winch_kit": 1...), and the long recovery strap, which works as
-## soon as you have it (Car.strap_length). Maple Money: MAPLE_BACK of the
+## fit ("winch_kit": 1...), and the long recovery strap and the snatch
+## block, which work as soon as you have them (Car.strap_length, WinchHand). Maple Money: MAPLE_BACK of the
 ## cash paid comes back, kept in GameState.items["maple_money"] in cents,
 ## and is spent before cash on the next purchase there.
 ##
@@ -44,6 +44,8 @@ const MARKERS := [
 const GEAR := [
 	{"id": "recovery_strap", "name": "Recovery strap, 15 m", "price": 120, "max": 1,
 		"note": "Every car carries a 9 m strap; this one reaches 15 m and stretches more. Yours as soon as you buy it."},
+	{"id": "snatch_block", "name": "Snatch block", "price": 95, "max": 1,
+		"note": "A pulley for the winch line: run it through, hook it back to your truck, and it pulls twice as hard at half the speed. Physics, on sale."},
 	{"id": "all_terrain_tires", "name": "All-terrain tires", "price": 1100,
 		"note": "A set of four that bite in the mud and sand. Fitted at the custom shop."},
 	{"id": "lift_kit", "name": "Lift kit", "price": 2400,

@@ -18,8 +18,18 @@ extends Node3D
 ## driving away. Hit it too hard (past `break_force`) and it lets go with
 ## a bang (`snapped`).
 ##
-## Drawn as one thin cylinder stretched from end to end (one shared
-## material per kind of line).
+## A winch's line can be walked out by hand (WinchHand): `other` is then
+## the person carrying the hook, the drum free-spools (`carried`: it pays
+## out as they walk, never pulls), up to the cable's length (`cable`).
+##
+## Through a snatch block (`return_local`, a second point on `car`): the
+## line runs from the winch out to a pulley on what it's hooked to and back
+## to the vehicle, so what it pulls gets twice the line's pull, at half the
+## speed, and the vehicle takes it twice over too, where both legs are
+## fixed.
+##
+## Drawn as one thin cylinder stretched from end to end, a second for the
+## block's return leg (one shared material per kind of line).
 
 const CABLE_K := 160000.0 ## N per metre of stretch: steel cable
 ## A recovery strap's stiffness times its length (N): 60 kN stretches it a
@@ -67,7 +77,16 @@ var reel_rate := 0.0
 var stalled := false
 
 var is_strap := false
+## Walked out by hand: free-spooling, never pulling (WinchHand).
+var carried := false
+## How much cable the drum holds (m): how far it can be walked out.
+var cable := 30.0
+## Through a snatch block: the line's return leg is fixed here on `car` (its
+## frame); INF for a single line.
+var return_local := Vector3.INF
 var _mesh: MeshInstance3D
+var _mesh2: MeshInstance3D
+var _block: MeshInstance3D
 static var _materials := {}
 
 
@@ -123,6 +142,24 @@ func _ready() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.visible = false
 	add_child(_mesh)
+	_mesh2 = MeshInstance3D.new()
+	_mesh2.mesh = cyl
+	_mesh2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh2.visible = false
+	add_child(_mesh2)
+	# The snatch block: a steel pulley the size of a fist and a half.
+	var pulley := CylinderMesh.new()
+	pulley.top_radius = 0.09
+	pulley.bottom_radius = 0.09
+	pulley.height = 0.07
+	pulley.radial_segments = 10
+	pulley.rings = 1
+	pulley.material = _materials[key]
+	_block = MeshInstance3D.new()
+	_block.mesh = pulley
+	_block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_block.visible = false
+	add_child(_block)
 
 
 func a_point() -> Vector3:
@@ -148,11 +185,25 @@ func physics(delta: float) -> void:
 	var span := b - a
 	var d := span.length()
 	var dir := span / maxf(d, 0.001) # from this end toward the hook
+	# Through a block: the return leg, from the block back to the vehicle.
+	var doubled := return_local != Vector3.INF
+	var c_pt := car.global_transform * return_local if doubled else Vector3.ZERO
+	var span2 := c_pt - b
+	var d2 := span2.length() if doubled else 0.0
+	var dir2 := span2 / maxf(d2, 0.001) # from the block back toward the vehicle
+	var total := d + d2
+	if carried:
+		# Walked out: the drum free-spools as they go, up to the cable.
+		length = clampf(maxf(length, total + 0.3), 0.5, cable)
+		reel_rate = 0.0
+		tension = 0.0
+		shown_tension = 0.0
+		return
 	var want := lever * (reel_speed if lever > 0.0 else payout_speed)
 	var full := maxf(reel_speed, 0.1)
 	reel_rate = VehicleTool.ease_rate(reel_rate, want, full, delta)
 	if reel_rate < 0.0:
-		length += -reel_rate * delta
+		length = minf(cable, length + -reel_rate * delta)
 	var body := other as RigidBody3D
 	var v_b := Vector3.ZERO
 	var m := car.mass
@@ -161,10 +212,13 @@ func physics(delta: float) -> void:
 		m = body.mass * car.mass / (body.mass + car.mass)
 	var state := PhysicsServer3D.body_get_direct_state(car.get_rid())
 	var stretch_rate := (v_b - state.get_velocity_at_local_position(a - car.global_position)).dot(dir)
+	if doubled:
+		stretch_rate += (state.get_velocity_at_local_position(c_pt - car.global_position) - v_b).dot(dir2)
+		m *= 0.25 # (the body's moved twice as far along the line per metre: a quarter the mass as it feels)
 	var c := 2.0 * damping * sqrt(stiffness * m)
 	tension = 0.0
-	if d > length:
-		tension = maxf(0.0, stiffness * (d - length) + c * stretch_rate)
+	if total > length:
+		tension = maxf(0.0, stiffness * (total - length) + c * stretch_rate)
 	if reel_rate > 0.0 and tension < max_force * 0.95:
 		length = maxf(0.5, length - reel_rate * delta)
 	stalled = false
@@ -182,32 +236,56 @@ func physics(delta: float) -> void:
 		# strap at full stretch.
 		tension = max_force
 		stalled = reel_speed > 0.0
-		length = maxf(length, d - max_force / stiffness)
+		length = maxf(length, total - max_force / stiffness)
 	shown_tension = lerpf(shown_tension, tension, 1.0 - exp(-delta / 0.4))
 	if tension > 0.0:
+		var on_b := -dir * tension
+		if doubled:
+			on_b += dir2 * tension
+			car.apply_force(-dir2 * tension, c_pt - car.global_position)
 		if body != null and not body.freeze:
-			body.apply_force(-dir * tension, b - body.global_position)
+			body.apply_force(on_b, b - body.global_position)
 		car.apply_force(dir * tension, a - car.global_position)
+
+
+## The pull on what it's hooked to (N): twice the line's through a block.
+func pull() -> float:
+	return shown_tension * (2.0 if return_local != Vector3.INF else 1.0)
 
 
 func _process(_delta: float) -> void:
 	if not valid():
 		_mesh.visible = false
+		_mesh2.visible = false
+		_block.visible = false
 		return
 	var a := a_point()
 	var b := b_point()
-	var span := b - a
-	var l := span.length()
-	if l < 0.01:
-		_mesh.visible = false
-		return
+	var doubled := return_local != Vector3.INF
+	var c_pt := car.global_transform * return_local if doubled else b
+	var total := a.distance_to(b) + (c_pt.distance_to(b) if doubled else 0.0)
 	# Slack, it sags a little: drawn a touch below the straight line.
-	var sag := clampf((length - l) * 0.3, 0.0, 0.6)
-	_mesh.visible = true
+	var sag := clampf((length - total) * 0.3, 0.0, 0.6)
+	_leg(_mesh, a, b, sag)
+	_leg(_mesh2, b, c_pt, sag if doubled else -1.0)
+	_block.visible = doubled
+	if doubled:
+		_block.global_position = b
+		_block.reset_physics_interpolation()
+
+
+## One leg of the line drawn from `p` to `q`, sagging `sag` (< 0: hidden).
+func _leg(mi: MeshInstance3D, p: Vector3, q: Vector3, sag: float) -> void:
+	var span := q - p
+	var l := span.length()
+	if sag < 0.0 or l < 0.01:
+		mi.visible = false
+		return
+	mi.visible = true
 	var y := span / l
 	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 	var z := x.cross(y)
-	_mesh.global_transform = Transform3D(Basis(x, y * l, z), (a + b) * 0.5 - Vector3.UP * sag)
+	mi.global_transform = Transform3D(Basis(x, y * l, z), (p + q) * 0.5 - Vector3.UP * sag)
 
 
 ## The name of what it's hooked to, for the HUD.

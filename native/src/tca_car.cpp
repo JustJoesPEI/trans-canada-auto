@@ -16,6 +16,7 @@ using namespace godot;
 static const double SINK_DRAG = 0.5;
 static const double DIG_RATE = 0.09;
 static const double CLIMB_OUT = 0.05;
+static const double STUCK_HOLD = 1.2; // Car.STUCK_HOLD
 static const double SPIN_LOSS = 0.35;
 // A tyre's grip lets go a little past its peak (car.gd TYRE_FALLOFF).
 static const double TYRE_FALLOFF = 0.15;
@@ -461,6 +462,7 @@ PackedFloat32Array TcaCar::soft_ground(double delta, double speed, double thrott
 	double sunk = 0.0;
 	int64_t down = 0;
 	const double v = std::abs(speed);
+	const bool powered = std::abs(throttle) > 0.05;
 	for (int64_t i = 0; i < n; i++) {
 		const Wheel &x = w[i];
 		if (x.hit.get_type() == Variant::NIL || x.leg) {
@@ -475,7 +477,10 @@ PackedFloat32Array TcaCar::soft_ground(double delta, double speed, double thrott
 		ground_soft = std::max(ground_soft, gk.soft);
 		sunk += x.sink;
 		down += 1;
-		const double r = gk.rolling + gk.churn * v + SINK_DRAG * x.sink / x.radius;
+		double r = gk.rolling + gk.churn * v + SINK_DRAG * x.sink / x.radius;
+		if (!powered) {
+			r += STUCK_HOLD * gk.soft * clampf(x.sink / x.radius, 0.0, 0.5) * (1.0 - smoothstep(0.05, 0.6, v));
+		}
 		o[i] = float(load * r);
 		total += double(o[i]);
 		if (x.drive_share > 0.0) {
@@ -491,7 +496,7 @@ PackedFloat32Array TcaCar::soft_ground(double delta, double speed, double thrott
 		}
 	}
 	const double lim = CRAWL_RESERVE * push;
-	if (total > lim && push > 0.0) {
+	if (total > lim && push > 0.0 && powered) {
 		const double keep = lerpf(lim / total, 1.0, smoothstep(0.8, 1.8, v));
 		for (int64_t i = 0; i <= n; i++) {
 			o[i] = float(double(o[i]) * keep);

@@ -360,6 +360,13 @@ const SINK_DRAG := 0.5
 const DIG_RATE := 0.09
 ## Rolling on, a sunk tyre comes up this far (m) per metre travelled.
 const CLIMB_OUT := 0.05
+## A tyre dug into soft ground, pulled from outside (by a strap or a winch,
+## its own engine not pushing): the mud's hold on it until it breaks out,
+## times its weight, the ground's softness and how deep it's sunk (as a
+## share of its radius); gone once it's rolling (0.6 m/s). An 8.8 t truck
+## dug 20 cm into a bog holds about 50 kN more: more than a pickup can
+## anchor against.
+const STUCK_HOLD := 1.2
 ## A tyre spinning in mud pushes this much less (times the ground's softness).
 const SPIN_LOSS := 0.35
 ## At a crawl the soft ground holds back no more than this share of what
@@ -1828,6 +1835,8 @@ func _physics_step(delta: float) -> void:
 			tow_line.lever = 0.0
 			if driver != null and tow_line.reel_speed > 0.0:
 				tow_line.lever = Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
+			elif driver == null:
+				tow_line.lever = WinchHand.lever_for(self) # on the remote
 			var before := tow_line.tension
 			tow_line.physics(delta)
 			# Snatched tight: you feel it (the camera, the pad, a creak).
@@ -3101,6 +3110,7 @@ func _soft_ground(delta: float, tyres: Dictionary) -> PackedFloat32Array:
 	var sunk := 0.0
 	var down := 0
 	var v := absf(speed)
+	var powered := absf(_throttle) > 0.05
 	for i in _n:
 		if _hits[i] == null or _is_leg[i]:
 			continue
@@ -3113,6 +3123,9 @@ func _soft_ground(delta: float, tyres: Dictionary) -> PackedFloat32Array:
 		sunk += _sink[i]
 		down += 1
 		var r := float(gk["rolling"]) + float(gk["churn"]) * v + SINK_DRAG * _sink[i] / _radius[i]
+		if not powered:
+			# Dug in and pulled from outside: the mud holds it until it breaks out.
+			r += STUCK_HOLD * float(gk["soft"]) * clampf(_sink[i] / _radius[i], 0.0, 0.5) * (1.0 - smoothstep(0.05, 0.6, v))
 		out[i] = load * r
 		total += out[i]
 		if _drive_share[i] > 0.0:
@@ -3126,8 +3139,10 @@ func _soft_ground(delta: float, tyres: Dictionary) -> PackedFloat32Array:
 			total += out[_n]
 	# At a crawl, never more than the driven wheels can push against, so
 	# a car is never stuck for good (bogged down to walking pace, though).
+	# Only while its own engine's pushing: dead, or pulled by a strap or a
+	# winch, a car dug in holds with all of it (what makes a recovery one).
 	var lim := CRAWL_RESERVE * push
-	if total > lim and push > 0.0:
+	if total > lim and push > 0.0 and powered:
 		var keep := lerpf(lim / total, 1.0, smoothstep(0.8, 1.8, v))
 		for i in _n + 1:
 			out[i] *= keep

@@ -125,6 +125,15 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
+  for the winch line: run it through, hook it back to your truck, and it
+  pulls twice as hard at half the speed. Physics, on sale." The prompts
+  and titles: "Hook in hand: walk it out (30 m of cable)", "That's all the
+  cable", "Hook let go / the drum took the slack back in", "Not enough
+  cable for the block: get the truck closer", "You left the hook on the
+  ground", "STALLED: it can't pull that", "and dragging your Rammer".
+  Plain first, as controls are.
+
 
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,

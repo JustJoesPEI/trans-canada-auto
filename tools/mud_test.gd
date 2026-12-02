@@ -14,7 +14,8 @@ extends SceneTree
 ##   rocking   floored until bogged, then back and forth: does it get out
 ## and on pavement and lawn the time to 60 km/h, for comparison.
 ##
-##   --only=tow  instead: a pickup on the road straps a car out of a field,
+##   --only=tow  instead: a pickup on the road straps a car out of a field
+##               (in 4H: in 2H its back tyres spin before the car breaks out),
 ##               and a four-by-four winches itself out of a bog on a post;
 ##               then the snatch: the pickup takes the strap's slack at 15,
 ##               30 and 55 km/h (it should yank the car out at 15 and 30 and
@@ -217,6 +218,8 @@ func _strap_test() -> void:
 	puller.global_transform = Transform3D(Basis.IDENTITY, stuck.global_position + Vector3(0, 0.3, -float(stuck.shape["length"]) * 0.5 - float(puller.shape["length"]) * 0.5 - 4.0))
 	for i in 60:
 		await physics_frame
+	# A dug-in car holds more than two driven wheels can pull (Car.STUCK_HOLD): 4H.
+	puller.set_drive_mode("4H")
 	var msg := puller.line_action()
 	var start := stuck.global_position
 	var peak := 0.0

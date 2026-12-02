@@ -747,6 +747,13 @@ streets change: mud beside a street is scarce since the farms became hay
 and grass, 35 spots on 8 streets). Pay by distance, time
 and the knocks it takes coming out.
 
+Winching on foot (scripts/vehicles/winch_hand.gd): take the hook off a
+winch, walk the cable out (30 m), hook a tow eye or a tree or post, and
+work it on the remote from up to 10 m off. A snatch block (Maple Tire)
+doubles the line back to your truck. Your truck only stays put while its
+brakes and tyres hold it: a light truck winching something heavy and dug
+in gets dragged toward it, so you work out how to rig it.
+
 The yard's gate is off Walker Drive, just up from Garfield Street, under
 the company's pylon (Joe kept turning in at that corner; the old gate
 on the Garfield stub was hard to find and is fenced off now).
@@ -754,7 +761,7 @@ on the Garfield stub was hard to find and is fenced off now).
 **Events** pay as in section 4.
 
 ### Spending
-- **Maple Tire** (big box): car gear: a recovery strap, winches, roof
+- **Maple Tire** (big box): car gear: a recovery strap, a snatch block, winches, roof
   lights, lift kits, all-terrain tires (they matter in the mud and sand),
   roof racks. All but the strap go into your items (GameState.items) for
   the custom shop to fit. **Maple Money**: 5% back on the cash paid, kept

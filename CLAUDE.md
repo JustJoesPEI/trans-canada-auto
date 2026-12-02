@@ -189,7 +189,9 @@ out of a field in the real town (and fails if `data/recovery_spots.json`
 is out of date: after changing the ground masks or the streets, run
 `tools/make_recovery_spots.gd`); how a loaded truck tips and the
 jackknife stop are `tools/truck_test.gd -- --only=tip,reverse`, the
-snatch strap `tools/mud_test.gd -- --only=tow`.
+snatch strap `tools/mud_test.gd -- --only=tow`, the winch worked on foot
+(`WinchHand`: the hook walked out, the remote, the snatch block, a stuck
+truck dragging a light one) `tools/winch_check.gd`.
 After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
 drives every move on Tenner's notepad in the Queen Parkade and lets the
 meter run out for the ticket; `tools/mission_ui_shot.gd` takes pictures of
