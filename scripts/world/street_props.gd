@@ -1248,9 +1248,14 @@ func _trees(root: Node3D) -> void:
 func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[Array], spruce_xforms: Array[Array], trunk_spots: PackedVector3Array,
 		birch_xforms: Array[Array]) -> void:
 	var woods: Array[PackedVector2Array] = []
+	# A mud run's track, holes and climb (tools/make_mud_course.py): cut
+	# through, no tree standing in the way.
+	var cut: Array[PackedVector2Array] = []
 	for a in chunk.areas:
 		if a.type in ["natural=wood", "landuse=forest"]:
 			woods.append(a.ring)
+		elif a.type in CUT_THROUGH:
+			cut.append(a.ring)
 	var mapped: Array[Vector2] = []
 	for p in chunk.points_of_type("natural=tree"):
 		mapped.append(p.pos)
@@ -1282,6 +1287,13 @@ func _lidar_trees(root: Node3D, trunk_xforms: Array[Array], light_xforms: Array[
 				skip = true
 				break
 		if skip:
+			continue
+		var on_trail := false
+		for ring in cut:
+			if Geometry2D.is_point_in_polygon(p, ring):
+				on_trail = true
+				break
+		if on_trail:
 			continue
 		var hit := net.nearest_on_streets(p, 25.0)
 		if not hit.is_empty():
@@ -1508,6 +1520,8 @@ func _planted() -> Array[Vector4]:
 	return out
 
 
+## Areas cleared of the lidar's trees: a mud run's track, holes and climb.
+const CUT_THROUGH := ["tca:ground=trail", "natural=mud", "tca:ground=clay"]
 ## The share of broadleaf trees inside mapped woods drawn as white birch.
 const BIRCH_SHARE := 0.4
 const CROWN_Y := 6.4 ## height of the middle of the crown, metres (before scaling)

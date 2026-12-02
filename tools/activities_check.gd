@@ -65,7 +65,7 @@ func _run() -> void:
 		return
 	var data := Activities.load_data()
 	var wanted := 0
-	for k: String in ["speed_traps", "jumps", "street_runs", "races"]:
+	for k: String in ["speed_traps", "jumps", "street_runs", "races", "mud_runs"]:
 		wanted += (data.get(k, []) as Array).size()
 	_check(acts.spots.size() == wanted, "every spot placed (%d of %d)" % [acts.spots.size(), wanted])
 	for s in acts.spots:
@@ -123,7 +123,7 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	# --- a run, gate by gate (the car put at each in turn, moving) ---
-	for kind: String in ["street_run", "race"]:
+	for kind: String in ["street_run", "race", "mud_run"]:
 		var run: Dictionary = {}
 		for s in acts.runs.runs:
 			if s["kind"] == kind:

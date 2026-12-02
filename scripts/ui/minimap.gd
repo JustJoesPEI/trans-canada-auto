@@ -523,7 +523,7 @@ func _icon(kind: String, at: Vector2, k: float, on_rim: bool) -> void:
 		"mission":
 			# The map's steering wheel, a little bigger than a dot.
 			MapIcons.draw(_batch, kind, at, k * 1.1, _font)
-		"speed_trap", "jump", "street_run", "race":
+		"speed_trap", "jump", "street_run", "race", "mud_run":
 			MapIcons.draw(_batch, kind, at, k * 0.9, _font)
 		"fip":
 			_batch.draw_rect(Rect2(at - Vector2(6, 6) * k, Vector2(12, 12) * k), dark)

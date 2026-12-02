@@ -312,7 +312,8 @@ func _woods(a: StreetData.GroundArea) -> void:
 		return
 	var clearings: Array[PackedVector2Array] = []
 	for b in props.chunk.areas:
-		if b != a and b.type in ["natural=water", "leisure=pitch", "leisure=playground", "landuse=grass", "amenity=parking", "leisure=garden", "landuse=recreation_ground"]:
+		if b != a and (b.type in ["natural=water", "leisure=pitch", "leisure=playground", "landuse=grass", "amenity=parking", "leisure=garden", "landuse=recreation_ground"]
+				or b.type in StreetProps.CUT_THROUGH):
 			clearings.append(b.ring)
 	var trails: Array = []
 	for r: StreetData.Road in _minor_near(area.grow(10.0)):

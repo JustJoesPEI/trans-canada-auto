@@ -136,6 +136,15 @@ moves to a table above.
   Plain first, as controls are.
 
 
+- **Plot 7, the mud run (2026-12-02)** (`tools/make_mud_course.py`,
+  `ActivityLines`): the Experimental Farm's sign at the start, "SOIL
+  COMPACTION TRIAL / PLOT 7 / Volunteers bring own truck. / Results
+  pending since 2009." (the federal research farm, aimed at research that
+  never concludes); the kind's name "Mud run" and its board head
+  "Quickest out"; the board, Shawn M. (the moose), Kayleigh J., Clayton V.,
+  Wade E., Brandon K. (the lift kit on order, from the recoveries), Gord W.,
+  Lorne P.
+
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
   "automatic (it shifts, you take the credit)" and "manual (you shift; the

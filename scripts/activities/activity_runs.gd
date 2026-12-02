@@ -22,6 +22,14 @@ extends Node
 ## A run doesn't start while you're on a job (Jobs.active), and stops if
 ## you get out, wander far off, take a job, or take so long the town's
 ## slowest would have done it twice.
+##
+## A mud run (kind "mud_run", the data's "mud_runs") is off the streets: its
+## gates are map editor spots ({"pos": [longitude, latitude], "direction",
+## "half"}), the way between them is straight across the ground (through
+## the gate's "via" spots, if it has any), the GPS points straight at the
+## next gate, and getting out doesn't stop it while you stay within
+## ON_FOOT of the truck: winching yourself out is part of the run, and the
+## clock keeps going while you do.
 
 ## How fast a run's par is driven, on average, unless the run says ("pace",
 ## m/s): the third of the town's five (Activities.BOARD_SHARE).
@@ -34,6 +42,9 @@ const GATE_SLACK := 4.0
 const START_FROM := 4.0
 ## Off: this much further from the next gate than the last gate was.
 const OFF_BY := 450.0
+## A mud run carries on while you're on foot this close to its truck (m):
+## out with the winch hook (30 m of cable) and a bit.
+const ON_FOOT := 45.0
 ## How far the start's posts and board show (they're the only ones always up).
 const START_SEEN := 220.0
 ## How much of the course past the next gate the GPS shows (m): enough to
@@ -52,6 +63,7 @@ var _clock: ActivityClock
 var _ghost: ActivityGhost
 var _cool := {} ## id -> true while you're still in its start after a run
 var _told_job := ""
+var _car: Car ## the car the run started in
 var _ui: CanvasLayer
 
 
@@ -74,6 +86,8 @@ func setup(a: Activities, data: Dictionary) -> void:
 		_add(d, "street_run")
 	for d: Dictionary in data.get("races", []):
 		_add(d, "race")
+	for d: Dictionary in data.get("mud_runs", []):
+		_add(d, "mud_run")
 
 
 func _add(d: Dictionary, kind: String) -> void:
@@ -83,7 +97,12 @@ func _add(d: Dictionary, kind: String) -> void:
 	var gates: Array[Dictionary] = []
 	for spec: Variant in specs:
 		var sp := {}
-		if spec is Dictionary:
+		if spec is Dictionary and (spec as Dictionary).has("pos"):
+			var xf := acts.world.edit_xform(spec, 0.0)
+			var fwd := -xf.basis.z
+			sp = {"at": Vector2(xf.origin.x, xf.origin.z), "dir": Vector2(fwd.x, fwd.z).normalized(),
+				"half": float((spec as Dictionary).get("half", 3.0)), "via": _via(spec)}
+		elif spec is Dictionary:
 			sp = acts.street_point(spec)
 		elif spec is Array:
 			sp = acts.street_point({"streets": spec})
@@ -92,7 +111,8 @@ func _add(d: Dictionary, kind: String) -> void:
 		if sp.is_empty():
 			push_warning("Activities: %s %s: a gate's streets weren't found (%s)" % [kind, d.get("id"), spec])
 			return
-		gates.append({"at": sp["at"], "dir": sp["dir"], "r": maxf(GATE_MIN, float(sp["half"]) + GATE_SLACK)})
+		gates.append({"at": sp["at"], "dir": sp["dir"], "r": maxf(GATE_MIN, float(sp["half"]) + GATE_SLACK),
+			"via": sp.get("via", PackedVector2Array())})
 	# The way between gates, as the GPS finds it: its length sets the par,
 	# and its heading at each gate which way the posts stand.
 	var net := acts.world.network
@@ -100,7 +120,14 @@ func _add(d: Dictionary, kind: String) -> void:
 	for i in range(1, gates.size()):
 		var a: Vector2 = gates[i - 1]["at"]
 		var b: Vector2 = gates[i]["at"]
-		var way := Gps.find_route(net, a, b, true)
+		var way := PackedVector2Array()
+		if kind == "mud_run":
+			# Straight across the ground, through the gate's via spots.
+			way.append(a)
+			way.append_array(gates[i]["via"])
+			way.append(b)
+		else:
+			way = Gps.find_route(net, a, b, true)
 		var l := 0.0
 		for k in range(1, way.size()):
 			l += way[k - 1].distance_to(way[k])
@@ -108,7 +135,8 @@ func _add(d: Dictionary, kind: String) -> void:
 		gates[i]["way"] = way if way.size() >= 2 else PackedVector2Array([a, b])
 		# Posts square to the way you arrive.
 		var tail := (way[-1] - way[-2]).normalized() if way.size() >= 2 else Vector2.ZERO
-		gates[i]["dir"] = tail if tail != Vector2.ZERO else (b - a).normalized()
+		if kind != "mud_run":
+			gates[i]["dir"] = tail if tail != Vector2.ZERO else (b - a).normalized()
 	if (gates[0]["dir"] as Vector2) == Vector2.ZERO:
 		gates[0]["dir"] = ((gates[1]["at"] as Vector2) - (gates[0]["at"] as Vector2)).normalized()
 	var s := d.duplicate()
@@ -119,6 +147,15 @@ func _add(d: Dictionary, kind: String) -> void:
 	acts._register(s)
 	runs.append(s)
 	_place_start(s)
+
+
+## A mud run gate's "via" spots ([[longitude, latitude], ...]), on the ground.
+func _via(spec: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for ll: Variant in spec.get("via", []):
+		var xf := acts.world.edit_xform({"pos": ll}, 0.0)
+		out.append(Vector2(xf.origin.x, xf.origin.z))
+	return out
 
 
 ## The start: flag posts either side and a sandwich board on the right
@@ -172,15 +209,18 @@ func _physics_process(delta: float) -> void:
 		_idle(car)
 		return
 	if car == null:
-		abandon("left")
-		return
+		if not _on_foot_by_truck():
+			abandon("left")
+			return
+		car = _car
 	var jobs := acts.economy.jobs
 	if jobs != null and not jobs.active.is_empty():
 		abandon("job")
 		return
 	_t += delta
 	_clock.set_time(_t)
-	_ghost.record(car, _t)
+	if car == acts.player_car():
+		_ghost.record(car, _t)
 	_ghost.at(_t)
 	var gates: Array = running["gates"]
 	var g: Dictionary = gates[_next]
@@ -194,7 +234,8 @@ func _physics_process(delta: float) -> void:
 		abandon("far")
 		return
 	var worst := float(Activities.board(running)[-1][1])
-	if _t > worst * 2.0:
+	# A mud run allows for digging out and winching.
+	if _t > worst * (4.0 if str(running.get("kind", "")) == "mud_run" else 2.0):
 		abandon("slow")
 
 
@@ -226,10 +267,21 @@ func _idle(car: Car) -> void:
 		return
 
 
+## On a mud run, out of the truck but within ON_FOOT of it (the winch).
+func _on_foot_by_truck() -> bool:
+	if str(running.get("kind", "")) != "mud_run" or not is_instance_valid(_car):
+		return false
+	var p: Node = acts.economy.player
+	if p == null or not (p is Node3D) or p.get("vehicle") != null:
+		return false
+	return (p as Node3D).global_position.distance_to(_car.global_position) <= ON_FOOT
+
+
 ## Starts running `s` now, from its start line (`lap` past the first on
 ## a practice loop, with no card: the last lap's is up).
 func start(s: Dictionary, car: Car, lap := 1) -> void:
 	running = s
+	_car = car
 	_lap = lap
 	_t = 0.0
 	_next = 1
@@ -279,6 +331,9 @@ func _point_gps() -> void:
 		gps.set_waypoint(acts.ground(gates[_next]["at"]), ActivityLines.RUN_FINISH if last else ActivityLines.RUN_CHECKPOINT % [_next, gates.size() - 2], "route")
 		gps.set_meta("run", true)
 		gps.set_beyond(_beyond())
+		if str(running.get("kind", "")) == "mud_run":
+			gps.set_meta("trail", true) # straight at the gate, not round the streets
+			gps.call("reroute_now")
 
 
 ## The course past the gate being driven to, BEYOND metres of it: the next
@@ -349,6 +404,8 @@ func _end() -> void:
 	var gps := Gps.find(get_tree())
 	if gps != null and gps.has_meta("run"):
 		gps.remove_meta("run")
+	if gps != null and gps.has_meta("trail"):
+		gps.remove_meta("trail")
 		gps.clear()
 
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## Pending Joe's yes or no (docs/voice.md, "Pending Joe").
 
 ## What each kind is called, on cards, the map and the phone.
-const KIND_NAMES := {"speed_trap": "Speed display", "street_run": "Street run", "race": "Race", "jump": "Jump"}
+const KIND_NAMES := {"speed_trap": "Speed display", "street_run": "Street run", "race": "Race", "jump": "Jump", "mud_run": "Mud run"}
 
 ## The board over each speed display.
 const SIGN_BOARD := "YOUR SPEED"
@@ -24,12 +24,14 @@ const LOCALS := {
 	"street_run": ["Darren's boy", "Kayleigh J.", "Tanner O.", "Siobhan L.", "Brent S.", "Marlene T.", "Lorne P."],
 	"race": ["Darren's boy", "Tanner O.", "Kayleigh J.", "Wade E.", "Heather D.", "Doug R.", "Lorne P."],
 	"jump": ["Kayleigh J.", "Tanner O.", "Clayton V.", "Brent S.", "Wade E.", "Gord W.", "Lorne P."],
+	# The mud runs: the ones who own the trucks, and Shawn (the moose).
+	"mud_run": ["Shawn M.", "Kayleigh J.", "Clayton V.", "Wade E.", "Brandon K.", "Gord W.", "Lorne P."],
 }
 ## What a board's last place is known for (always Lorne).
 const LAST_PLACE_NOTE := "Lorne P. has a record everywhere. It's the slowest one."
 
 ## The record boards' header, by kind.
-const BOARD_HEAD := {"speed_trap": "Fastest past it", "street_run": "Quickest", "race": "Quickest", "jump": "Furthest"}
+const BOARD_HEAD := {"speed_trap": "Fastest past it", "street_run": "Quickest", "race": "Quickest", "jump": "Furthest", "mud_run": "Quickest out"}
 
 ## The card after a go, by how it went.
 const NEW_BEST := "Your best."

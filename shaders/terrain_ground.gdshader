@@ -1,7 +1,7 @@
 // The open ground between the streets, draped over the real terrain.
 // The ground mask says what covers each spot (R lawn, G parking and other
 // asphalt, B what else it is: 255 stone-paved square, 190 farm field, 125
-// wetland, 60 sand, 30 woodland floor; A path: 255 brick, 100 gravel trail); anything else is
+// wetland, 60 sand, 30 woodland floor, 95 mud, 160 clay; A path: 255 brick, 100 gravel trail, 180 dirt track); anything else is
 // rough grass. The four are packed into one byte a pixel (read_mask).
 // Colours are written in sRGB and converted.
 shader_type spatial;
@@ -69,21 +69,22 @@ vec3 pavers(vec2 m, vec3 col, vec3 joint, float len, float wid, float px) {
 
 // The mask packs the four layers into a byte a pixel, a quarter of the
 // memory of RGBA (tools/make_ground_mask.py, pack): bit 0 lawn (R), bit 1
-// asphalt (G), bits 2-3 the path (A: 1 gravel, 2 brick), bits 4-6 the B
-// kind (1 sand, 2 wetland, 3 field, 4 plaza, 5 woodland floor). It's read as the four pixels
+// asphalt (G), bits 2-3 the path (A: 1 gravel, 2 brick, 3 dirt track), bits 4-6 the B
+// kind (1 sand, 2 wetland, 3 field, 4 plaza, 5 woodland floor, 6 mud,
+// 7 clay). It's read as the four pixels
 // round the spot, each unpacked, and blended as the texture filter blended
 // the RGBA mask (`raw`, R, G and A as they were). B holds one kind per
 // pixel, so each pixel is sorted into what it is before blending (`k`:
 // plaza, field, wetland, sand; `woods` apart): two neighbouring kinds
 // never smear into a third between them.
-void read_mask(vec2 uv, out vec4 raw, out vec4 k, out float woods) {
+void read_mask(vec2 uv, out vec4 raw, out vec4 k, out vec4 more) {
 	ivec2 sz = textureSize(ground_mask, 0);
 	vec2 t = uv * vec2(sz) - 0.5;
 	ivec2 i0 = ivec2(floor(t));
 	vec2 f = fract(t);
 	raw = vec4(0.0);
 	k = vec4(0.0);
-	woods = 0.0;
+	more = vec4(0.0); // woodland floor, mud, clay, dirt track
 	for (int j = 0; j < 4; j++) {
 		ivec2 c = ivec2(j & 1, j >> 1);
 		int v = int(texelFetch(ground_mask, clamp(i0 + c, ivec2(0), sz - 1), 0).r * 255.0 + 0.5);
@@ -94,7 +95,7 @@ void read_mask(vec2 uv, out vec4 raw, out vec4 k, out float woods) {
 		vec2 wt = mix(1.0 - f, f, vec2(c));
 		raw += one_raw * (wt.x * wt.y);
 		k += one * (wt.x * wt.y);
-		woods += float(kind == 5) * (wt.x * wt.y);
+		more += vec4(float(kind == 5), float(kind == 6), float(kind == 7), float(path == 3)) * (wt.x * wt.y);
 	}
 }
 
@@ -104,10 +105,13 @@ void fragment() {
 	vec4 raw = vec4(0.0);
 	vec3 soft = vec3(0.0); // field, wetland, sand
 	float floor_w = 0.0; // woodland floor
+	vec2 dirt = vec2(0.0); // mud, clay
+	float track = 0.0; // a mud run's dirt track
 	if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
 		vec4 k;
-		float woods;
-		read_mask(uv, raw, k, woods);
+		vec4 more;
+		read_mask(uv, raw, k, more);
+		float woods = more.x;
 		w = vec4(raw.rg, k.x, raw.a);
 		// Crisp edges: the map is half a metre per pixel, so sharpen the
 		// blend between areas into a clean line a few centimetres wide.
@@ -118,7 +122,11 @@ void fragment() {
 		// The wood's edge is ragged and wide: the litter thins out into the
 		// grass over a couple of metres, as it does under the outer trees.
 		floor_w = smoothstep(0.15, 0.85, woods + (gn(wpos.xz * 0.35 + 17.0).g - 0.5) * 0.7);
+		// Mud and clay edges churned ragged by the tyres that go round.
+		dirt = smoothstep(vec2(0.25), vec2(0.75), more.yz + vec2((gn(wpos.xz * 0.5 + 71.0).r - 0.5) * 0.6));
+		track = smoothstep(0.3, 0.7, more.w + (gn(wpos.xz * 0.7 + 63.0).g - 0.5) * 0.5);
 	}
+	float wet_shine = 0.0;
 	float fine = vnoise(wpos.xz * 1.7);
 	// Ground nobody has mapped: rough grass, a little duller than a lawn.
 	vec3 lot = lin(mix(vec3(0.3, 0.34, 0.2), vec3(0.46, 0.44, 0.3), gn(wpos.xz * 0.04).g)) * (0.85 + 0.25 * fine);
@@ -215,6 +223,33 @@ void fragment() {
 		litter_col = mix(litter_col, lin(vec3(0.17, 0.15, 0.1)), damp * 0.4);
 		c = mix(c, litter_col * (0.9 + 0.16 * fine), floor_w);
 	}
+	if (track > 0.0) {
+		// A mud run's track: bare brown dirt churned by tyres, damp and
+		// darker in the low bits, the odd tuft of grass left standing.
+		vec4 tn = gn(wpos.xz * 0.4 + 41.0);
+		vec3 tdirt = lin(mix(vec3(0.36, 0.31, 0.25), vec3(0.28, 0.24, 0.19), tn.b)) * (0.9 + 0.15 * fine);
+		tdirt = mix(tdirt, lin(vec3(0.3, 0.33, 0.17)), smoothstep(0.62, 0.8, tn.r) * 0.6);
+		c = mix(c, tdirt, track);
+	}
+	if (dirt.x > 0.0) {
+		// Mud (the mud run's holes): dark, wet, churned brown, with
+		// standing water in the low spots that shines like the bog's.
+		vec4 mn = gn(wpos.xz * 0.3 + 83.0);
+		float puddle = smoothstep(0.55, 0.68, mn.a);
+		vec3 mud = lin(mix(vec3(0.27, 0.2, 0.14), vec3(0.2, 0.15, 0.1), mn.r)) * (0.88 + 0.18 * fine);
+		mud = mix(mud, lin(vec3(0.16, 0.14, 0.11)), puddle * 0.8);
+		c = mix(c, mud, dirt.x);
+		wet_shine = max(wet_shine, dirt.x * (0.35 + 0.65 * puddle));
+	}
+	if (dirt.y > 0.0) {
+		// Clay (the climb): the Island's red clay, wet, smeared darker
+		// where it's been spun up. Red here is a track, not a field.
+		vec4 cn = gn(wpos.xz * 0.25 + 97.0);
+		vec3 clay = lin(mix(vec3(0.42, 0.23, 0.16), vec3(0.34, 0.19, 0.13), cn.g)) * (0.9 + 0.12 * fine);
+		clay = mix(clay, lin(vec3(0.26, 0.15, 0.11)), smoothstep(0.55, 0.75, cn.b) * 0.6);
+		c = mix(c, clay, dirt.y);
+		wet_shine = max(wet_shine, dirt.y * 0.3);
+	}
 	if (w.g > 0.0) {
 		// Parking lots: asphalt like the streets, with darker oil stains and
 		// lighter patched areas. The stall lines are painted on separately.
@@ -243,7 +278,7 @@ void fragment() {
 		c = mix(c, path, brick);
 	}
 	ALBEDO = c;
-	ROUGHNESS = mix(mix(0.97, 0.88, max(w.g, w.b)), 0.15, pool * soft.y);
+	ROUGHNESS = mix(mix(mix(0.97, 0.88, max(w.g, w.b)), 0.15, pool * soft.y), 0.3, wet_shine);
 	if (gfx_detail > 0.5 && near > 0.0) {
 		NORMAL = d_bump(NORMAL, VERTEX, blades * 0.006 * near * w.r, 1.0);
 	}

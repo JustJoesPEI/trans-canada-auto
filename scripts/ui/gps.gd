@@ -114,6 +114,8 @@ func set_waypoint(at: Vector3, name := "", help := "route") -> void:
 		remove_meta("story") # nor the story's (Story sets it again after)
 	if has_meta("run"):
 		remove_meta("run") # nor a run's (ActivityRuns sets it again after)
+	if has_meta("trail"):
+		remove_meta("trail") # nor straight across a mud run's ground
 	beyond = PackedVector2Array()
 	mode = help if help in ["route", "directions", "address"] else "route"
 	_gen += 1
@@ -242,11 +244,25 @@ func _ahead_and_beyond() -> PackedVector2Array:
 
 
 ## Works the route out now (a waypoint just set: it shows at once).
+## Works the route out again now (a mud run's gate just changed).
+func reroute_now() -> void:
+	_reroute()
+
+
+## Off the streets (a mud run, "trail" set by ActivityRuns): straight from
+## where you are to the waypoint, across the ground.
+func _straight() -> PackedVector2Array:
+	var p := player.global_position
+	return PackedVector2Array([Vector2(p.x, p.z), Vector2(target.x, target.z)])
+
+
 func _reroute() -> void:
 	_since_route = 0.0
 	var found := PackedVector2Array()
 	var net: RoadNetwork = world.get("network") if world != null else null
-	if net != null and player != null and is_instance_valid(player):
+	if has_meta("trail") and player != null and is_instance_valid(player):
+		found = _straight()
+	elif net != null and player != null and is_instance_valid(player):
 		var p := player.global_position
 		found = _route_for(net, Vector2(p.x, p.z), Vector2(target.x, target.z), _driving())
 	_use_route(found)
@@ -260,6 +276,9 @@ func _reroute_later() -> void:
 		return
 	var net: RoadNetwork = world.get("network") if world != null else null
 	if net == null or player == null or not is_instance_valid(player):
+		return
+	if has_meta("trail"):
+		_use_route(_straight())
 		return
 	var p := player.global_position
 	_answer = []
