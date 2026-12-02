@@ -250,7 +250,10 @@ the fence and the pole sign pointing to North River Road.
 
 Street tags `tca:width`, `tca:sidewalk` and `tca:shoulder` (metres) set a
 street's curb-to-curb width, sidewalk width and shoulder, overriding the
-class defaults and `street_overrides`. Building heights in the editor are the
+class defaults and `street_overrides`. OSM's `sidewalk=left` or
+`sidewalk=right` (the side of the way as it's drawn) keeps the sidewalk on
+that side only, the other side grass to the curb (University Avenue beside
+the Experimental Farm). Building heights in the editor are the
 lidar tags (`lidar_eave` the wall height, `lidar_top` the peak, `lidar_roof`
 flat, gabled or hipped), which the building generator already prefers.
 
