@@ -85,7 +85,7 @@ ENGINES = {
         "intake_hz": 260.0, "intake": 0.35, "mech": 0.05,
         "drive": 2.2, "loudness": 0.7,
         "pop": 1.0,
-        "cycles": {"seed": 23, "rungs": 13, "cyl_amp": 0.08, "cyl_deg": 0.8,
+        "cycles": {"seed": 23, "rungs": 25, "cyl_amp": 0.08, "cyl_deg": 0.8,
                    "var_on": 0.05, "var_off": 0.16, "lope": 0.1, "stumble": 0.1,
                    "off_blow": 0.22, "off_dull": 0.5, "rasp_hz": 4500.0, "intake_q": 1.6,
                    "throttle_hiss": 0.15, "block_hz": 1600.0, "block": 0.18,
@@ -109,7 +109,7 @@ ENGINES = {
         "intake_hz": 520.0, "intake": 0.5, "mech": 0.12,
         "drive": 1.7, "loudness": 0.78,
         "pop": 0.0,
-        "cycles": {"seed": 11, "rungs": 13, "cyl_amp": 0.04, "cyl_deg": 0.5,
+        "cycles": {"seed": 11, "rungs": 25, "cyl_amp": 0.04, "cyl_deg": 0.5,
                    "var_on": 0.03, "var_off": 0.1, "lope": 0.03, "stumble": 0.03,
                    "off_blow": 0.18, "off_dull": 0.6, "rasp_hz": 5000.0, "intake_q": 2.0,
                    "throttle_hiss": 0.25, "block_hz": 2200.0, "block": 0.25,
@@ -1263,8 +1263,9 @@ def tyre_squeal(seed, seconds=4.0):
     return loopify(y, n, fade)
 
 
-def road_roar(seed, seconds=4.0):
-    """Tyres rolling on asphalt: a low rumble with the road's grain in it."""
+def road_roar(seed, seconds=12.0):
+    """Tyres rolling on asphalt: a low rumble with the road's grain in it.
+    Twelve seconds, so its swells don't come round often enough to hear."""
     rng = np.random.default_rng(seed)
     fade = int(0.35 * FS)
     n = int(seconds * FS)
@@ -1333,15 +1334,17 @@ def mud(seed, seconds=4.0):
     return loopify(y, n, fade)
 
 
-def wind(seed, seconds=5.0):
-    """Air rushing past the body, gusting a little."""
+def wind(seed, seconds=16.0):
+    """Air rushing past the body, gusting a little. Sixteen seconds and gentle
+    gusts: a five-second loop with one big gust in it came round every five
+    seconds at speed, a whoosh like something going past (Joe, 2026-12-02)."""
     rng = np.random.default_rng(seed)
     fade = int(0.4 * FS)
     n = int(seconds * FS)
     total = n + fade
     x = pink(rng, total)
     x = filt(x, "bp", 520, 0.5) + 0.35 * filt(x, "bp", 1900, 0.9)
-    gust = np.clip(1 + 0.3 * smooth_noise(rng, total, 0.6) + 0.1 * smooth_noise(rng, total, 5), 0.3, 2)
+    gust = np.clip(1 + 0.12 * smooth_noise(rng, total, 0.6) + 0.06 * smooth_noise(rng, total, 5), 0.3, 2)
     # a faint whistle round the mirrors, coming up with the gusts
     whistle = filt(rng.standard_normal(total), "bp", 1450, 18)
     whistle *= np.clip(gust - 0.8, 0, 1)

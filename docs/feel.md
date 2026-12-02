@@ -175,6 +175,18 @@ at once, and blip up to meet a lower gear, with a click as it goes in.
 the fall and the blip), `tools/sound_drive.gd -- --manual` (records it),
 `tools/rev_hud_shot.gd` (pictures of the strip).
 
+**Repeats and swishes (Joe, 2026-12-02: "every 2.4, that's the drown";
+"a noise at 9-10 s, like passing something"):** the engine loops were 2.6 s,
+so their pattern came round every couple of seconds; the Civique's and the
+Pony GT's are now 8 s, and every engine's level and pitch wander a little,
+slowly (`CarAudio` WANDER). The swish was the muffler's tones in each clip
+sliding up as a clip is sped up to the revs, then snapping back at the next
+clip: the Civique's and the Pony GT's ladders are now 25 clips (about 10%
+apart, were 13 at about 21%), which takes a third to a half off it
+(`tools/rev_sweep.gd` sweeps an engine alone). The wind's loop is 16 s
+with gentler gusts (was 5 s with one big gust: a whoosh every five
+seconds), the road's 12 s.
+
 **Sound (2026-12-02):** the Civique and the Pony GT are built cycle by
 cycle (`make_car_sounds.py` `render_cycles`): loops with no join, the
 rungs in step so the blend is one engine, pulling and coasting 7 to 13 dB
