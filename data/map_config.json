@@ -2685,8 +2685,16 @@
     },
     "489387412": {
       "name": "Petro-Canada, 475 University Avenue at Belvedere",
-      "_comment": "Best guess (no photo or article): Kiosk with a gabled roof under a red and white canopy. Gas station; stand-in Petro-North. Joe's photo should correct it.",
-      "sign": "Petro-North"
+      "_comment": "From Joe's photo up University to Belvedere: the store is a small red-brick box under a brown shingled gable with the convenience store's red sign on the gable end, the red canopy beside it and the maple-leaf pole sign out by the road (edit:univ_petronorth_pylon). Stand-in Petro-North.",
+      "sign": "Square Q",
+      "style": "brick",
+      "colour": "#8a4a3a",
+      "roof": "gabled",
+      "roof_colour": "#5b4b40",
+      "trim": "white",
+      "sign_colour": "#da291c",
+      "sign_text": "#ffffff",
+      "awning": "none"
     },
     "390615845": {
       "name": "KFC, University Avenue",
@@ -2736,10 +2744,11 @@
     },
     "28331522": {
       "name": "Farm Centre, 420 University Avenue",
-      "_comment": "Best guess (no photo or article): One/two-storey 1970s office, buff brick, flat roof (7.9 m), glass entrance, a sign on the lawn. Home of PEI farm organizations, on the experimental farm frontage; its legacy garden and community plots are behind. Joe's photo should correct it.",
-      "wall_height": 7.5,
+      "_comment": "From CBC photos of the Legacy Garden behind it (Mar 2024; a video frame, Jul 2014): seen from the garden across its back lot, a two-storey flat-roofed office block, the lower storey darker brown brick with a long run of dark glass, the upper storey cream panels and pinkish-tan brick, a brown-brick stair tower a storey above the roof. The University Avenue front wasn't seen. Home of the P.E.I. Farm Centre Association, which runs the Legacy Garden (200+ plots) behind it. Joe's photo should correct it.",
       "style": "brick",
-      "colour": "#c4a77e",
+      "colour": "#d8cab6",
+      "base_colour": "#7a5a47",
+      "base_height": 3.4,
       "roof": "flat",
       "trim": "black",
       "cornice": false,
@@ -2747,7 +2756,8 @@
       "sign": "Farm Centre",
       "sign_colour": "#2e6b3a",
       "sign_text": "#ffffff",
-      "front_street": "University Avenue"
+      "front_street": "University Avenue",
+      "wall_height": 7.5
     },
     "28331503": {
       "name": "CBC P.E.I. building, 430 University Avenue",
@@ -8987,13 +8997,15 @@
       "shop": false
     },
     "711851404": {
-      "name": "Tool shed (Experimental Farm)",
-      "_comment": "Best guess (no photo or article): Small white or red shed. 1.5 m tall shed. Joe's photo should correct it.",
-      "wall_height": 2.6,
+      "name": "Legacy Garden tool shed (Farm Centre)",
+      "_comment": "From a CBC photo across the Legacy Garden (Mar 2017; small and far): a weathered timber shed with a shallow single-pitch roof, open along the front behind wire mesh, shelves of tools and pots inside. That this footprint is that shed is a guess from where it stands in the garden's path grid. Joe's photo should correct it.",
       "style": "plain",
-      "colour": "#a23a2e",
-      "roof": "gabled",
-      "shop": false
+      "colour": "#8a7a66",
+      "roof": "flat",
+      "wall_height": 2.6,
+      "trim": "cream",
+      "shop": false,
+      "cornice": false
     },
     "420911476": {
       "name": "Dino's Pizza, 364 University Avenue",
@@ -9434,19 +9446,20 @@
     },
     "28331975": {
       "name": "CFIA Charlottetown Laboratory, 93 Mount Edward Road",
-      "_comment": "From news and listings (no photo): Guess: a mid-1990s federal lab, 2 storeys, buff/tan brick or precast with bands of windows, a long pitched metal roof (dark green or grey), rooftop mechanical units, small greenhouses at the back. A federal 'Canada' wordmark sign on the lawn. Canadian Food Inspection Agency plant-health lab, built 1996, the only plant-health lab in the region: potato, grain, oilseed and soil pathogen testing (PCR, sequencing). Recent federal tenders: chiller/cooling replacement and a greenhouse replacement study. Lidar: eave 5.8 m, long gabled ridge 12.3 m. Joe's photo should correct it. Sources: https://inspection.canada.ca/en/science-and-research/our-laboratories/charlottetown",
-      "style": "brick",
-      "colour": "#c4a27a",
+      "_comment": "From CBC's photos across the Experimental Farm's organic fields on Belvedere Avenue (Aug 2017): a long white two-storey building, the upper storey a continuous band of glass in white mullions (a greenhouse range along the top), glazed panels below, small units on the roof, a row of round trees along Belvedere. Canadian Food Inspection Agency plant-health lab. Lidar: eave 5.8 m, a long low ridge (the glazed top). Joe's photo should correct it.",
+      "style": "modern",
+      "colour": "#f2f2ee",
       "roof": "gabled",
       "pitch": 11.7,
-      "roof_colour": "#4f6158",
+      "roof_colour": "#cfd8dc",
       "wall_height": 6.0,
       "shop": false,
       "cornice": false,
       "front_street": "Mount Edward Road",
       "sign": "Plant Health Laboratory",
       "sign_colour": "#ffffff",
-      "sign_text": "#222222"
+      "sign_text": "#222222",
+      "trim": "white"
     },
     "1237123121": {
       "name": "'The Pearl' apartments, 132 St Peters Road",
@@ -9773,115 +9786,125 @@
     },
     "1427789107": {
       "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "colour": "#c4c7c8",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 4.0,
+      "cap_colour": "#3a3d41",
+      "cap_height": 0.6,
+      "wall_height": 4.5,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1427789101": {
-      "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "style": "brick",
+      "colour": "#8d4a39",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 6.0,
+      "base_colour": "#6f7173",
+      "base_height": 1.2,
+      "cap_colour": "#3a3d41",
+      "cap_height": 3.4,
+      "wall_height": 14.0,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1427789099": {
       "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "colour": "#c4c7c8",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 9.0,
+      "cap_colour": "#3a3d41",
+      "cap_height": 0.6,
+      "wall_height": 8.0,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1269125415": {
-      "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "style": "brick",
+      "colour": "#8d4a39",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 12.0,
+      "base_colour": "#6f7173",
+      "base_height": 1.2,
+      "cap_colour": "#3a3d41",
+      "cap_height": 3.4,
+      "wall_height": 17.5,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1269125414": {
-      "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "style": "brick",
+      "colour": "#8d4a39",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 15.0,
+      "base_colour": "#6f7173",
+      "base_height": 1.2,
+      "cap_colour": "#3a3d41",
+      "cap_height": 3.4,
+      "wall_height": 31.5,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1269125412": {
-      "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "style": "brick",
+      "colour": "#8d4a39",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 15.0,
+      "base_colour": "#6f7173",
+      "base_height": 1.2,
+      "cap_colour": "#3a3d41",
+      "cap_height": 3.4,
+      "wall_height": 11.0,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
     },
     "1269125413": {
-      "style": "modern",
-      "colour": "#dfe2e3",
-      "trim": "white",
+      "style": "brick",
+      "colour": "#8d4a39",
+      "trim": "black",
       "roof": "flat",
       "cornice": false,
       "awning": "none",
       "shop": false,
-      "base_colour": "#8e4a3b",
-      "base_height": 4.0,
-      "cap_colour": "#2f6fb5",
-      "cap_height": 1.0,
-      "wall_height": 28.0,
+      "base_colour": "#6f7173",
+      "base_height": 1.2,
+      "cap_colour": "#3a3d41",
+      "cap_height": 3.4,
+      "wall_height": 19.0,
       "name": "Residence and Performing Arts Centre, UPEI",
-      "_comment": "The newest residence (CBC, 2021: the tallest building on campus) with the 400-seat theatre in its south tower (CBC, 2023). Light panels over a brick podium with a blue band, from the photos taken while it went up; heights are estimates (no lidar: it's newer than 2020)."
+      "_comment": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): red-brown brick with the top floor in charcoal panels over a grey plinth, and a full-height glass stair corner on the south-west end looking down University at the junction (edit:upei_res_glass). Heights from OSM's storey counts: the five-storey block nearest the corner, the nine-storey tower behind it (the tallest building on campus, CBC 2021); the 400-seat theatre (CBC, 2023) is in here too."
+    },
+    "edit:upei_res_glass": {
+      "name": "UPEI residence, glass stair corner (map editor)",
+      "_comment": "From Joe's photo up University Avenue: the residence's south-west end is glass top to bottom, a stair you can see the lights going up at night. Drawn as its own box standing just proud of the brick (data/edits.json).",
+      "style": "modern",
+      "colour": "#5d7f96",
+      "trim": "black",
+      "roof": "flat",
+      "cornice": false,
+      "awning": "none",
+      "shop": false,
+      "cap_colour": "#2e3134",
+      "cap_height": 0.6,
+      "wall_height": 20.0
     },
     "28482720": {
       "style": "brick",
@@ -9893,13 +9916,22 @@
       "name": "Blanchard Hall (residence), UPEI"
     },
     "37504743": {
+      "name": "Andrew Hall (residence), UPEI",
       "style": "brick",
-      "colour": "#904e3c",
+      "colour": "#8f4b3d",
       "trim": "cream",
+      "roof": "flat",
       "roof_colour": "#3b3a3d",
+      "wall_height": 17.5,
+      "cornice": false,
       "awning": "none",
       "shop": false,
-      "name": "Andrew Hall (residence), UPEI"
+      "base_colour": "#d3c7a3",
+      "base_height": 3.6,
+      "sign": "Residence",
+      "sign_colour": "#6b3b33",
+      "sign_text": "#f2ece0",
+      "_comment": "From CBC's photos (2020 and 2015): five storeys of red brick with cream precast bands at every floor and cream sills, the ground floor in buff split-face block, flat roof; over the doors a deep canopy on buff block piers with the name in white serif capitals on a maroon fascia. Joe's photo should correct it. The canopy carries its donors' names on the real one; here just Residence."
     },
     "37504717": {
       "style": "brick",
@@ -9929,17 +9961,29 @@
       "name": "Chemistry Centre, UPEI"
     },
     "37504703": {
+      "name": "McDougall Hall (business), UPEI",
       "style": "brick",
-      "colour": "#8a4a3a",
-      "trim": "cream",
+      "colour": "#9b5440",
+      "trim": "black",
+      "roof": "flat",
       "roof_colour": "#3b3a3d",
+      "cornice": false,
       "awning": "none",
       "shop": false,
-      "name": "McDougall Hall, UPEI",
-      "roof": "flat",
-      "cornice": false,
-      "cap_colour": "#5f6368",
-      "cap_height": 0.8
+      "cap_colour": "#4f3b31",
+      "cap_height": 6.0,
+      "wall_signs": [
+        {
+          "facing": 245,
+          "at": 0.15,
+          "sign": "School of Business",
+          "sign_colour": "wall",
+          "sign_text": "#f2ece0",
+          "sign_height": 0.9,
+          "sign_y": 8.0
+        }
+      ],
+      "_comment": "From CBC's photo (2017, winter sun): a tall block of orange-red brick with the name in white serif capitals, beside a long box of dark chocolate-brown metal panels with a few slot windows, cantilevered over a ground floor of glass; a low brick wall along the walk. The cap band stands in for the brown box; the facing of the name wall is a guess. Joe's photo should correct it. The real hall carries its donors' names; here it says what it's for."
     },
     "1427765180": {
       "style": "brick",
@@ -10141,28 +10185,59 @@
       "cornice": false
     },
     "28482657": {
+      "name": "Atlantic Veterinary College, UPEI",
       "style": "brick",
-      "colour": "#6f4b3c",
+      "colour": "#9a5442",
       "trim": "white",
-      "roof_colour": "#3b3a3d",
+      "roof": "flat",
+      "roof_colour": "#5b6062",
+      "cornice": false,
       "awning": "none",
       "shop": false,
-      "name": "Atlantic Veterinary College, UPEI",
+      "cap_colour": "#42707a",
+      "cap_height": 1.8,
+      "_comment": "From CBC's photos (AVC's own, 2025; CBC 2020 and 2024): orange-red brick, not brown, in stepped wings two and three storeys high; each storey topped by a deep teal-green metal fascia, and the top storey wrapped in a band of teal louvred metal under a teal coping; low glazed entrances under teal canopies; a white-trimmed glass block at the west end. The name isn't on the building: it's on low brick sign walls with a white precast cap and a green AVC crest out front (left off the walls here). Joe's photo should correct it."
+    },
+    "375616192": {
+      "name": "Clubhouse, UPEI Alumni Canada Games Place",
+      "style": "painted",
+      "colour": "#3d6a3a",
       "roof": "flat",
+      "roof_colour": "#3a3a3a",
+      "trim": "white",
       "cornice": false,
-      "cap_colour": "#4a4440",
+      "cap_colour": "#3c3d3c",
       "cap_height": 0.6,
-      "wall_signs": [
-        {
-          "facing": 248,
-          "at": 0.5,
-          "sign": "Veterinary College",
-          "sign_colour": "wall",
-          "sign_text": "#f2ead2",
-          "sign_height": 1.6
-        }
-      ],
-      "_comment": "A long brown-brick block of wings (best guess; no close photo)."
+      "awning": "none",
+      "shop": false,
+      "_comment": "From CBC's photo (2024, snow): a single storey of dark green siding under a flat overhanging roof, white-framed windows, behind the chain-link fence. Joe's photo should correct it."
+    },
+    "375616190": {
+      "name": "Press box, UPEI Alumni Canada Games Place",
+      "style": "painted",
+      "colour": "#3d6a3a",
+      "roof": "flat",
+      "roof_colour": "#3a3a3a",
+      "trim": "white",
+      "cornice": false,
+      "cap_colour": "#3c3d3c",
+      "cap_height": 0.6,
+      "awning": "none",
+      "shop": false,
+      "_comment": "From CBC's photo (2024, snow): two storeys of dark green siding under a flat roof with a deep dark overhang, an outside steel stair, a Tickets/Billets window. Which of the two footprints by the track is which is a guess. Joe's photo should correct it."
+    },
+    "258650911": {
+      "name": "Fieldhouse by the UPEI Turf Field (best guess at which footprint)",
+      "style": "painted",
+      "colour": "#7d3a3a",
+      "roof": "gabled",
+      "roof_colour": "#8e9294",
+      "trim": "white",
+      "cap_colour": "#8b8f92",
+      "cap_height": 1.0,
+      "awning": "none",
+      "shop": false,
+      "_comment": "From CBC's photos (2016): a long low building beside the turf, barn-red siding with a grey band under the eaves, white-framed windows, a grey metal gabled roof, aluminium bleachers along its front facing the field. That it's this footprint (29 by 14 m, gabled, just north-west of the turf) is a guess. Joe's photo should correct it."
     },
     "28482689": {
       "name": "Robertson Library, UPEI",
@@ -10215,14 +10290,38 @@
       "_comment": "From CBC's photo (2018): maroon panels over pink precast, a white gable over the doors."
     },
     "28482691": {
-      "style": "brick",
-      "colour": "#8d4b3a",
-      "trim": "cream",
-      "roof_colour": "#3b3a3d",
+      "name": "W.A. Murphy Student Centre, UPEI",
+      "style": "plain",
+      "colour": "#b9bcbb",
+      "roof_colour": "#8f9690",
+      "trim": "white",
+      "base_colour": "#94503f",
+      "base_height": 5.0,
+      "cornice": false,
+      "windows": false,
       "awning": "none",
       "shop": false,
-      "name": "W.A. Murphy Student Centre, UPEI",
-      "_comment": "Red brick like the quad round it (CBC's photos of the campus (2016 to 2025))."
+      "wall_signs": [
+        {
+          "facing": 249,
+          "at": 0.45,
+          "sign": "University of Prince Eddie Island",
+          "sign_colour": "wall",
+          "sign_text": "#2e2d30",
+          "sign_height": 1.1,
+          "sign_y": 8.2
+        },
+        {
+          "facing": 249,
+          "at": 0.65,
+          "sign": "Student Centre",
+          "sign_colour": "wall",
+          "sign_text": "#f4f1ea",
+          "sign_height": 0.8,
+          "sign_y": 3.9
+        }
+      ],
+      "_comment": "From CBC's photos (2020, 2021, 2024): a low ring of red brick striped with bands of dark grey split-face block, the centre's name in white letters on it, in front of a tall hall clad in pale grey ribbed metal under a shallow barrel-vaulted grey-green metal roof, the university's name in big dark letters with the crest along it; a corner of tall glass; a drum of darker red brick with a round porthole window. The lidar's hipped roof stands in for the barrel. The facing of the signs is a guess (toward University Avenue). Joe's photo should correct it."
     },
     "28482705": {
       "style": "brick",
@@ -10245,14 +10344,23 @@
       "_comment": "Red brick like the quad round it (CBC's photos of the campus (2016 to 2025))."
     },
     "28482694": {
+      "name": "Memorial Hall, UPEI",
       "style": "brick",
       "colour": "#8c4636",
       "trim": "cream",
-      "roof_colour": "#3b3a3d",
+      "roof": "hipped",
+      "pitch": 30,
+      "roof_colour": "#45484b",
+      "chimneys": 2,
+      "portico": true,
+      "portico_width": 4.5,
+      "front_toward_spot": [
+        46.2568,
+        -63.1389
+      ],
       "awning": "none",
       "shop": false,
-      "name": "Memorial Hall, UPEI",
-      "_comment": "From CBC's photos (2020): red brick, the observatory's silver dome on the flat roof of the newer section (not modelled yet)."
+      "_comment": "From CBC's photos (2018 aerial from orientation, 2023 rally on the quad): three storeys of red brick on a raised base, sandstone string courses, a dark slate-grey hipped roof, a central pavilion rising to a gable with a cross on its peak and a tall round-arched window under it, a small gabled entry porch with a crest over the doors, facing the tree-filled quad with brick paths. Which building it is isn't captioned: by its size (three storeys, 39 m front, the footprint's stepped north front) it's Memorial Hall, but it could be the Main Building. The observatory dome (CBC 2020, 2024) is on the flat-roofed newer section behind, still not modelled. Joe's photo should correct it."
     },
     "28482704": {
       "style": "brick",
@@ -10641,7 +10749,18 @@
         -63.1391
       ],
       "units": [
-        {"from": 0.72, "to": 1.0, "colour": "#7a5236", "height": 6.8, "glass": false, "sign": "Burger|Premier", "sign_colour": "#d62300", "sign_text": "#f5ebdc", "sign_height": 1.6, "_comment": "the brown entrance tower with the round logo"}
+        {
+          "from": 0.72,
+          "to": 1.0,
+          "colour": "#7a5236",
+          "height": 6.8,
+          "glass": false,
+          "sign": "Burger|Premier",
+          "sign_colour": "#d62300",
+          "sign_text": "#f5ebdc",
+          "sign_height": 1.6,
+          "_comment": "the brown entrance tower with the round logo"
+        }
       ]
     },
     "158560854": {

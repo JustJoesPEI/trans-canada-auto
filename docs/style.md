@@ -280,6 +280,7 @@ AI) doing the pass to look for on the tour.
 | No grime, grain, stains or photo noise; wear only where it tells something | Mixed realism read as placeholder | the tour |
 | Island trees: round, full crowns that hang low; no flat umbrellas on bare poles | Read as an African savanna | the tour (farm edge, Belvedere) |
 | Potato fields read green over red from the road | Bare red read as desert | the tour (farm edge) |
+| The Experimental Farm isn't potato drills, Allen Street included: rough grass and hay, its mown lawns and cattail ponds; crop rows only where a photo shows them | Joe (2026-12): "it's not a potato field in real life" | the tour (farm edge) |
 | Paint a step deep and calm (barn red, not tomato); grade saturation 1.12 | Reds read loud under the warm grade | the tour (Fitzroy) |
 | Roads a neutral grey, matte; no glare or glitter into the sun | Read purple, then brown, then sparkled | the tour (Belvedere, University) |
 | Every house has windows and a door | Bungalows and strips had blank walls | the tour (Allen, Belvedere) |

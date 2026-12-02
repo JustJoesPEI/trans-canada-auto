@@ -122,6 +122,72 @@
       "tags": {
         "tca:note": "Delayed & Lost's truck gate joins here (edit:dl_gate): Joe kept trying to turn into the yard off Walker Drive by the corner, where there was only fence."
       }
+    },
+    "390626846": {
+      "tags": {
+        "sidewalk": "right",
+        "tca:note": "From Joe's photo driving north up University to Belvedere: no sidewalk on the Experimental Farm's side, just grass to the road."
+      }
+    },
+    "390626847": {
+      "tags": {
+        "sidewalk": "right",
+        "tca:note": "From Joe's photo driving north up University to Belvedere: no sidewalk on the Experimental Farm's side, just grass to the road."
+      }
+    },
+    "711851400": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851401": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851402": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "711851403": {
+      "tags": {
+        "surface": "woodchips",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "794248927": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "794248928": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "861150911": {
+      "tags": {
+        "surface": "grass",
+        "tca:note": "The Experimental Farm's paths are mown grass and wood chip in CBC's photos of the farm and the Legacy Garden (2014 to 2024), not brick."
+      }
+    },
+    "334311313": {
+      "tags": {
+        "sidewalk": "no",
+        "tca:note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side."
+      }
+    },
+    "1561450495": {
+      "tags": {
+        "surface": "dirt",
+        "tca:note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): the path up the hill is a strip of grass worn to red mud, not paved."
+      }
     }
   },
   "new_roads": [
@@ -247,6 +313,274 @@
         ]
       ],
       "note": "From Joe (2026-11-27): the square that juts out toward the car park is a drive-under canopy for loading, not part of the store; drawn as its own building (edit:sl3_depot_canopy)."
+    },
+    "area:r4719738": {
+      "ring": [
+        [
+          -63.1369803,
+          46.252493
+        ],
+        [
+          -63.1365976,
+          46.2508541
+        ],
+        [
+          -63.136192,
+          46.2501857
+        ],
+        [
+          -63.1360059,
+          46.2498335
+        ],
+        [
+          -63.1356334,
+          46.2497797
+        ],
+        [
+          -63.1354435,
+          46.2496472
+        ],
+        [
+          -63.1356154,
+          46.2496134
+        ],
+        [
+          -63.1358019,
+          46.2497054
+        ],
+        [
+          -63.1359051,
+          46.2497297
+        ],
+        [
+          -63.1360254,
+          46.2497336
+        ],
+        [
+          -63.1362519,
+          46.2496863
+        ],
+        [
+          -63.1370031,
+          46.2494899
+        ],
+        [
+          -63.1357727,
+          46.2475791
+        ],
+        [
+          -63.135658,
+          46.2476136
+        ],
+        [
+          -63.134716,
+          46.2478967
+        ],
+        [
+          -63.1340078,
+          46.2481096
+        ],
+        [
+          -63.1338463,
+          46.2478489
+        ],
+        [
+          -63.1333761,
+          46.2471014
+        ],
+        [
+          -63.1331529,
+          46.2467466
+        ],
+        [
+          -63.1308764,
+          46.2474701
+        ],
+        [
+          -63.1297556,
+          46.2478263
+        ],
+        [
+          -63.1297159,
+          46.247839
+        ],
+        [
+          -63.1294364,
+          46.2479278
+        ],
+        [
+          -63.1281404,
+          46.2472215
+        ],
+        [
+          -63.1265548,
+          46.2477116
+        ],
+        [
+          -63.1258602,
+          46.2479187
+        ],
+        [
+          -63.1255079,
+          46.2480283
+        ],
+        [
+          -63.1253494,
+          46.2480997
+        ],
+        [
+          -63.1252261,
+          46.2481763
+        ],
+        [
+          -63.125211,
+          46.2482215
+        ],
+        [
+          -63.1252084,
+          46.2482702
+        ],
+        [
+          -63.1253393,
+          46.2485278
+        ],
+        [
+          -63.1255004,
+          46.2487766
+        ],
+        [
+          -63.1255445,
+          46.2488515
+        ],
+        [
+          -63.1255784,
+          46.2489089
+        ],
+        [
+          -63.1257344,
+          46.2491229
+        ],
+        [
+          -63.1258929,
+          46.249344
+        ],
+        [
+          -63.1260464,
+          46.249565
+        ],
+        [
+          -63.1261536,
+          46.2497193
+        ],
+        [
+          -63.1271231,
+          46.2511155
+        ],
+        [
+          -63.127737,
+          46.2519995
+        ],
+        [
+          -63.1294107,
+          46.2514653
+        ],
+        [
+          -63.1295801,
+          46.2517205
+        ],
+        [
+          -63.1301468,
+          46.2525529
+        ],
+        [
+          -63.1306662,
+          46.253316
+        ],
+        [
+          -63.1307749,
+          46.2534756
+        ],
+        [
+          -63.1308612,
+          46.253596
+        ],
+        [
+          -63.1292819,
+          46.2541598
+        ],
+        [
+          -63.1296338,
+          46.2545871
+        ],
+        [
+          -63.1299943,
+          46.2552577
+        ],
+        [
+          -63.1309642,
+          46.2548601
+        ],
+        [
+          -63.1317453,
+          46.2545218
+        ],
+        [
+          -63.1327667,
+          46.2540055
+        ],
+        [
+          -63.13414,
+          46.2534535
+        ],
+        [
+          -63.1343292,
+          46.2534095
+        ],
+        [
+          -63.1345036,
+          46.2533511
+        ],
+        [
+          -63.1345672,
+          46.2533066
+        ],
+        [
+          -63.1345827,
+          46.2533492
+        ],
+        [
+          -63.1346859,
+          46.2533149
+        ],
+        [
+          -63.1348107,
+          46.2532686
+        ],
+        [
+          -63.134922,
+          46.2532222
+        ],
+        [
+          -63.1350032,
+          46.2531567
+        ],
+        [
+          -63.1353593,
+          46.2530343
+        ],
+        [
+          -63.1356935,
+          46.2529194
+        ],
+        [
+          -63.1369803,
+          46.252493
+        ]
+      ],
+      "note": "From Joe (2026-12): the Experimental Farm isn't a potato field anywhere, Allen Street included; and from his photo up University to Belvedere, the corner there is mowed grass going to hay (cut out of the outline). CBC's photos (drone shots Dec 2023; the organic fields, Aug 2017) show mown grass and hay round cattail ponds west of the Confederation Trail, and fields of peas, alfalfa and cover crops east of it, not drills. Untagged, it's the rough grass and hay, and the farm's own lawns and woods inside show again.",
+      "tags": {
+        "type": null
+      }
     }
   },
   "new_features": [
@@ -18455,6 +18789,582 @@
         -63.1131119,
         46.2432681
       ]
+    },
+    {
+      "id": "edit:upei_res_glass",
+      "kind": "building",
+      "tags": {
+        "building": "yes",
+        "name": "UPEI residence, glass stair corner"
+      },
+      "ring": [
+        [
+          -63.139041,
+          46.2529969
+        ],
+        [
+          -63.1389165,
+          46.2529357
+        ],
+        [
+          -63.1388745,
+          46.2529768
+        ],
+        [
+          -63.138999,
+          46.253038
+        ]
+      ]
+    },
+    {
+      "id": "edit:univ_burgerpremier_pylon",
+      "kind": "point",
+      "pos": [
+        -63.1387564,
+        46.2517787
+      ],
+      "tags": {
+        "type": "sign=pylon",
+        "width": "3.0",
+        "height": "9.5",
+        "text": "BURGER|PREMIER",
+        "colour": "#f5ebdc",
+        "text_colour": "#d62300",
+        "height1": "2.6",
+        "text2": "DRIVE THRU",
+        "colour2": "#d62300",
+        "text_colour2": "#ffffff",
+        "height2": "0.8",
+        "direction": "157",
+        "note": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): the burger place's tall square logo box on its pole by the road, a red DRIVE THRU board under it."
+      }
+    },
+    {
+      "id": "edit:univ_petronorth_pylon",
+      "kind": "point",
+      "pos": [
+        -63.1390546,
+        46.2522465
+      ],
+      "tags": {
+        "type": "sign=pylon",
+        "width": "2.2",
+        "height": "8.0",
+        "text": "PETRO-NORTH",
+        "colour": "#da291c",
+        "text_colour": "#ffffff",
+        "height1": "1.8",
+        "text2": "REG  164.9|DSL  181.9",
+        "colour2": "#1a1a1a",
+        "text_colour2": "#ff5a3c",
+        "height2": "1.2",
+        "text3": "SQUARE Q",
+        "colour3": "#da291c",
+        "text_colour3": "#ffffff",
+        "height3": "0.7",
+        "direction": "157",
+        "note": "From Joe's photo driving north up University Avenue to Belvedere (2026-12): the gas station's leaf sign by the road past the burger place, prices under it."
+      }
+    },
+    {
+      "id": "edit:farm_pond_reeds_north",
+      "kind": "area",
+      "tags": {
+        "type": "natural=wetland",
+        "note": "Cattails round the pond by Ravenwood Drive West, from CBC's drone photo of the Experimental Farm (Dec 2023)."
+      },
+      "ring": [
+        [
+          -63.134289,
+          46.248863
+        ],
+        [
+          -63.1342164,
+          46.2495098
+        ],
+        [
+          -63.1341852,
+          46.2496124
+        ],
+        [
+          -63.1340504,
+          46.2496915
+        ],
+        [
+          -63.1338015,
+          46.2496079
+        ],
+        [
+          -63.1337522,
+          46.2486803
+        ],
+        [
+          -63.1337652,
+          46.2485931
+        ],
+        [
+          -63.1338754,
+          46.2485535
+        ],
+        [
+          -63.1339597,
+          46.2486084
+        ]
+      ]
+    },
+    {
+      "id": "edit:farm_pond_reeds_south",
+      "kind": "area",
+      "tags": {
+        "type": "natural=wetland",
+        "note": "Cattails round the pond by Ravenwood Drive West, from CBC's drone photo of the Experimental Farm (Dec 2023)."
+      },
+      "ring": [
+        [
+          -63.134206,
+          46.2480281
+        ],
+        [
+          -63.1341113,
+          46.248056
+        ],
+        [
+          -63.1337976,
+          46.2479022
+        ],
+        [
+          -63.1338521,
+          46.2474946
+        ],
+        [
+          -63.1339285,
+          46.2474002
+        ],
+        [
+          -63.1340336,
+          46.2473174
+        ],
+        [
+          -63.1341632,
+          46.2473345
+        ],
+        [
+          -63.1341878,
+          46.2473768
+        ],
+        [
+          -63.1342552,
+          46.2475369
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed1",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1513059,
+          46.2627552
+        ],
+        [
+          -63.151277,
+          46.2627732
+        ],
+        [
+          -63.1512481,
+          46.2627913
+        ],
+        [
+          -63.1512103,
+          46.2628151
+        ],
+        [
+          -63.1511803,
+          46.2628398
+        ],
+        [
+          -63.1511554,
+          46.2628605
+        ],
+        [
+          -63.1511554,
+          46.2628605
+        ],
+        [
+          -63.1511056,
+          46.2628317
+        ],
+        [
+          -63.1511305,
+          46.262811
+        ],
+        [
+          -63.151164,
+          46.2627837
+        ],
+        [
+          -63.1512048,
+          46.2627579
+        ],
+        [
+          -63.1512337,
+          46.2627398
+        ],
+        [
+          -63.1512626,
+          46.2627218
+        ],
+        [
+          -63.1512626,
+          46.2627218
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed2",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1511388,
+          46.2628743
+        ],
+        [
+          -63.1511139,
+          46.2628951
+        ],
+        [
+          -63.1510877,
+          46.2629169
+        ],
+        [
+          -63.1510554,
+          46.2629469
+        ],
+        [
+          -63.1510334,
+          46.2629692
+        ],
+        [
+          -63.1510114,
+          46.2629915
+        ],
+        [
+          -63.1510114,
+          46.2629915
+        ],
+        [
+          -63.1509579,
+          46.2629661
+        ],
+        [
+          -63.1509799,
+          46.2629438
+        ],
+        [
+          -63.1510019,
+          46.2629215
+        ],
+        [
+          -63.1510371,
+          46.2628888
+        ],
+        [
+          -63.1510641,
+          46.2628663
+        ],
+        [
+          -63.151089,
+          46.2628455
+        ],
+        [
+          -63.151089,
+          46.2628455
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed3",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1509968,
+          46.2630063
+        ],
+        [
+          -63.1509748,
+          46.2630286
+        ],
+        [
+          -63.1509529,
+          46.2630509
+        ],
+        [
+          -63.1509309,
+          46.2630732
+        ],
+        [
+          -63.1509095,
+          46.2630948
+        ],
+        [
+          -63.1508884,
+          46.263115
+        ],
+        [
+          -63.1508884,
+          46.263115
+        ],
+        [
+          -63.1508365,
+          46.263088
+        ],
+        [
+          -63.1508564,
+          46.263069
+        ],
+        [
+          -63.1508774,
+          46.2630478
+        ],
+        [
+          -63.1508994,
+          46.2630255
+        ],
+        [
+          -63.1509213,
+          46.2630032
+        ],
+        [
+          -63.1509433,
+          46.2629809
+        ],
+        [
+          -63.1509433,
+          46.2629809
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed4",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1508728,
+          46.2631294
+        ],
+        [
+          -63.1508495,
+          46.263151
+        ],
+        [
+          -63.1508261,
+          46.2631726
+        ],
+        [
+          -63.1508028,
+          46.2631942
+        ],
+        [
+          -63.1507795,
+          46.2632158
+        ],
+        [
+          -63.1507561,
+          46.2632374
+        ],
+        [
+          -63.1507561,
+          46.2632374
+        ],
+        [
+          -63.1507043,
+          46.2632104
+        ],
+        [
+          -63.1507276,
+          46.2631888
+        ],
+        [
+          -63.1507509,
+          46.2631672
+        ],
+        [
+          -63.1507743,
+          46.2631456
+        ],
+        [
+          -63.1507976,
+          46.263124
+        ],
+        [
+          -63.150821,
+          46.2631024
+        ],
+        [
+          -63.150821,
+          46.2631024
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed5",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1507406,
+          46.2632518
+        ],
+        [
+          -63.150718,
+          46.2632727
+        ],
+        [
+          -63.150696,
+          46.2632917
+        ],
+        [
+          -63.1506711,
+          46.2633124
+        ],
+        [
+          -63.1506462,
+          46.2633331
+        ],
+        [
+          -63.1506213,
+          46.2633539
+        ],
+        [
+          -63.1506213,
+          46.2633539
+        ],
+        [
+          -63.1505715,
+          46.2633251
+        ],
+        [
+          -63.1505964,
+          46.2633043
+        ],
+        [
+          -63.1506213,
+          46.2632836
+        ],
+        [
+          -63.1506462,
+          46.2632629
+        ],
+        [
+          -63.1506666,
+          46.2632452
+        ],
+        [
+          -63.1506887,
+          46.2632248
+        ],
+        [
+          -63.1506887,
+          46.2632248
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_bed6",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=flowerbed",
+        "note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side.",
+        "tca:plants": "none",
+        "tca:mulch": "#241c18"
+      },
+      "ring": [
+        [
+          -63.1506047,
+          46.2633677
+        ],
+        [
+          -63.1505805,
+          46.2633861
+        ],
+        [
+          -63.1505552,
+          46.2634007
+        ],
+        [
+          -63.1505255,
+          46.2634182
+        ],
+        [
+          -63.1504958,
+          46.2634356
+        ],
+        [
+          -63.1504661,
+          46.263453
+        ],
+        [
+          -63.1504661,
+          46.263453
+        ],
+        [
+          -63.1504243,
+          46.2634187
+        ],
+        [
+          -63.150454,
+          46.2634013
+        ],
+        [
+          -63.1504837,
+          46.2633838
+        ],
+        [
+          -63.1505133,
+          46.2633664
+        ],
+        [
+          -63.1505357,
+          46.2633535
+        ],
+        [
+          -63.1505549,
+          46.2633389
+        ],
+        [
+          -63.1505549,
+          46.2633389
+        ]
+      ]
     }
   ],
   "removed_trees": [
@@ -20008,6 +20918,86 @@
         [
           -63.1507743,
           46.263411
+        ]
+      ]
+    },
+    {
+      "id": "edit:buchanan_hill_hedge",
+      "kind": "hedge",
+      "height": 1.8,
+      "_comment": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): up the hill the road has no sidewalk, a curb, a grass verge worn to mud where people walk, then a bank of dark mulch planted with small shrubs; tall evergreens along the other side. The evergreens on the uphill-left side.",
+      "pts": [
+        [
+          -63.1514406,
+          46.2628321
+        ],
+        [
+          -63.1513827,
+          46.2628682
+        ],
+        [
+          -63.151327,
+          46.2629044
+        ],
+        [
+          -63.1512796,
+          46.262944
+        ],
+        [
+          -63.1512298,
+          46.2629855
+        ],
+        [
+          -63.151183,
+          46.2630294
+        ],
+        [
+          -63.1511391,
+          46.2630739
+        ],
+        [
+          -63.1510952,
+          46.2631184
+        ],
+        [
+          -63.1510508,
+          46.2631635
+        ],
+        [
+          -63.151003,
+          46.2632084
+        ],
+        [
+          -63.1509563,
+          46.2632516
+        ],
+        [
+          -63.1509096,
+          46.2632948
+        ],
+        [
+          -63.150863,
+          46.263338
+        ],
+        [
+          -63.1508118,
+          46.2633821
+        ],
+        [
+          -63.150762,
+          46.2634236
+        ],
+        [
+          -63.1506997,
+          46.2634725
+        ],
+        [
+          -63.1506369,
+          46.2635095
+        ],
+        [
+          -63.1505775,
+          46.2635444
         ]
       ]
     }

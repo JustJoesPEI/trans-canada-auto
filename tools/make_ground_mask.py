@@ -76,6 +76,24 @@ PLAZA = {"highway=pedestrian", "highway=footway", "area:highway=pedestrian", "ar
 # Lines painted as paths: width in metres and alpha (255 brick, 100 gravel).
 PATHS = {"footway": (2.2, 255), "pedestrian": (4.0, 255), "steps": (2.0, 255),
          "path": (2.0, 100), "cycleway": (3.0, 100), "track": (3.0, 100), "bridleway": (2.0, 100)}
+# Surfaces that make a footway a track, not brick (painted as gravel), and
+# one that leaves nothing to paint (a mown path through the grass).
+UNPAVED = {"gravel", "fine_gravel", "dirt", "ground", "earth", "woodchips", "compacted", "unpaved", "mud"}
+MOWN = {"grass"}
+
+
+def path_style(p):
+    """(width, alpha) a path line is painted with, or None for no path."""
+    hw = p.get("highway")
+    if hw not in PATHS or p.get("area") == "yes" or p.get("footway") in ("sidewalk", "crossing"):
+        return None
+    surface = p.get("surface", "")
+    if surface in MOWN:
+        return None
+    width, alpha = PATHS[hw]
+    return (width, 100) if surface in UNPAVED else (width, alpha)
+
+
 # Service roads aren't built as streets; they're painted as asphalt.
 SERVICE = {"driveway": 3.2, "parking_aisle": 6.0, "alley": 4.0, "drive-through": 3.5, "": 5.0}
 
@@ -153,6 +171,9 @@ def load_edits(path):
     for key, ch in edits.get("features", {}).items():
         if key.startswith("area:") and isinstance(ch, dict):
             changes[key[len("area:"):]] = ch
+    for rid, ch in edits.get("roads", {}).items():
+        if isinstance(ch, dict) and ch.get("tags"):
+            changes["road:" + str(rid)] = ch
     new = []
     for f in edits.get("new_features", []):
         if not isinstance(f, dict) or f.get("kind") != "area" or len(f.get("ring", [])) < 3:
@@ -193,6 +214,16 @@ def edited(areas, changes):
 def load(city, changes, new):
     roads = [f for f in json.load(open(os.path.join(city, "roads.geojson"), encoding="utf-8"))["features"]
              if f["properties"]["kind"] == "road"]
+    for f in roads:
+        # The map editor's tag changes on a way (a footway retagged as a
+        # woodchip path, say); None removes a tag.
+        ch = changes.get("road:" + str(f["properties"].get("osm_id", "")))
+        if ch:
+            for k, v in ch["tags"].items():
+                if v is None:
+                    f["properties"].pop(k, None)
+                elif not k.startswith("tca:"):
+                    f["properties"][k] = v
     areas = {}
     for path in sorted(glob.glob(os.path.join(city, "chunks", "*.geojson"))):
         for f in json.load(open(path, encoding="utf-8"))["features"]:
@@ -242,8 +273,8 @@ def paint(w, h, to_px, res, roads, areas):
             draws["parking"].line(pts, fill=255, width=max(1, int(round(width / res))), joint="curve")
             draws["grass"].line(pts, fill=0, width=max(1, int(round(width / res))), joint="curve")
             draws["plaza"].line(pts, fill=0, width=max(1, int(round(width / res))), joint="curve")
-        elif hw in PATHS and p.get("area") != "yes" and p.get("footway") not in ("sidewalk", "crossing"):
-            width, alpha = PATHS[hw]
+        elif path_style(p):
+            width, alpha = path_style(p)
             draws["path"].line(pts, fill=alpha, width=max(1, int(round(width / res))), joint="curve")
     return Image.merge("RGBA", (layers["grass"], layers["parking"], layers["plaza"], layers["path"]))
 
@@ -277,8 +308,8 @@ def paint_kinds(w, h, to_px, res, roads, areas):
         if hw == "service":
             width = SERVICE.get(p.get("service", ""), SERVICE[""])
             d.line(pts, fill=KINDS["paved"], width=max(1, int(round(width / res))), joint="curve")
-        elif hw in PATHS and p.get("area") != "yes" and p.get("footway") not in ("sidewalk", "crossing"):
-            width, alpha = PATHS[hw]
+        elif path_style(p):
+            width, alpha = path_style(p)
             d.line(pts, fill=KINDS["paved"] if alpha == 255 else KINDS["gravel"], width=max(1, int(round(width / res))), joint="curve")
     return img
 

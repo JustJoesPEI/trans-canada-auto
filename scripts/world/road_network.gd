@@ -307,7 +307,7 @@ func _build(data: StreetData, usable: Array[StreetData.Road]) -> void:
 	_detach_splits(pieces)
 	_true_rings(pieces)
 	for pc in pieces:
-		_add_edge(pc.road, pc.a, pc.b, pc.pts, pc.style, pc.oneway)
+		_add_edge(pc.road, pc.a, pc.b, pc.pts, pc.style, pc.oneway, pc.flipped)
 
 	for nid: String in incidents:
 		var list: Array = incidents[nid]
@@ -330,6 +330,8 @@ class Piece:
 	var pts: PackedVector2Array
 	var style: Vector3
 	var oneway: int
+	## Reversed from the way's own drawing order (OSM's left and right swap).
+	var flipped := false
 
 
 ## OSM splits a street into several ways wherever a tag changes (a bus
@@ -364,6 +366,8 @@ func _join_pieces(pieces: Array[Piece]) -> Array[Piece]:
 			continue # a closed loop (a whole roundabout) stays in two pieces
 		if p.oneway != q.oneway:
 			continue # one-way in opposite directions: not one street
+		if p.flipped != q.flipped and str(p.road.tags.get("sidewalk", "")) in ["left", "right"]:
+			continue # mapped in opposite directions: their sidewalks are on opposite sides
 		var bend := (p.pts[p.pts.size() - 1] - p.pts[p.pts.size() - 2]).normalized().dot((q.pts[1] - q.pts[0]).normalized())
 		if bend < 0.0:
 			continue # doubles back on itself: leave the node in
@@ -702,6 +706,7 @@ static func _flip(pc: Piece) -> void:
 	var t := pc.a
 	pc.a = pc.b
 	pc.b = t
+	pc.flipped = not pc.flipped
 	var r := pc.pts.duplicate()
 	r.reverse()
 	pc.pts = r
@@ -719,7 +724,7 @@ static func _same_build(p: Piece, q: Piece) -> bool:
 	return true
 
 
-func _add_edge(r: StreetData.Road, a: String, b: String, pts: PackedVector2Array, style: Vector3, oneway: int) -> void:
+func _add_edge(r: StreetData.Road, a: String, b: String, pts: PackedVector2Array, style: Vector3, oneway: int, flipped := false) -> void:
 	if a == b or pts.size() < 2:
 		return
 	var e := RoadEdge.new()
@@ -742,6 +747,15 @@ func _add_edge(r: StreetData.Road, a: String, b: String, pts: PackedVector2Array
 	e.hand_set = r.tags.has("tca:width") or r.tags.has("tca:sidewalk")
 	e.base = Vector3(e.half_width, e.sidewalk, e.sidewalk)
 	_apply_fit(e)
+	# OSM sidewalk=left or right: a sidewalk on that side of the way as it's
+	# drawn (University Avenue beside the Experimental Farm has none on the
+	# farm's side), the other side grass to the curb.
+	var only := str(r.tags.get("sidewalk", ""))
+	if only in ["left", "right"] and not e.hand_set:
+		if (only == "right") != flipped:
+			e.sidewalk_left = 0.0
+		else:
+			e.sidewalk_right = 0.0
 	if not e.roundabout and not e.bridge:
 		pts = round_bends(pts, _bend_radius(e), e.half_width + maxf(e.walk(1), e.walk(-1)))
 		e.points = pts
