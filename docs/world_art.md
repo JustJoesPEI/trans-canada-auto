@@ -213,7 +213,12 @@ neighbourhood's "yards": front hedge or fence with gaps for the walk and
 driveway, back fence, shed, trampoline, fire pit and chairs, the Waste
 Watch cart), OSM's benches, post boxes and bins, and its playgrounds,
 pitches (goals, hoops, nets, backstops and court fences by sport), patios
-and cemeteries (rows of headstones, no collision). Seeded by the building
+and cemeteries (rows of headstones, no collision), and what grows under
+the woods (undergrowth, ferns, fallen trees, the replanting: four prop
+kinds, all but the fallen trees without collision; undergrowth to 70 m and ferns to 35 m,
+since a far line of small bushes between the trunks only shimmers).
+Wooden paths (surface=wood: Victoria Park's boardwalk) are built into the
+ground paint as planks and edge timbers, so they cost no draw call. Seeded by the building
 or area, so a yard is the same every time. A placed prop of the same kind
 within 4 m of an OSM point stands in for it. `tools/near.py` lists what's
 on the map round a spot, for placing things by hand.

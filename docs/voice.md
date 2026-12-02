@@ -124,6 +124,16 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **Victoria Park's woods (2026-12-02)** (`data/edits.json`,
+  `edit:vp_*`): the trailhead boards, "WOODLAND TRAILS / Stay on the
+  trail. / The trees have been / through enough."; the forest restoration
+  stake signs, "FOREST RESTORATION / Replanted after Fiona. / And the
+  Norway maples. / And somebody's bike trail." (all three true, CBC: Fiona
+  2022, the invasive Norway maples pulled out in 2025, 30-40 trees cut by
+  Dead Man's Pond for an unapproved bike trail in 2025; aimed at the
+  vandals); and by the pond, "DEAD MAN'S POND / No swimming. / No
+  skating. / It's in the name."
+
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
   "automatic (it shifts, you take the credit)" and "manual (you shift; the

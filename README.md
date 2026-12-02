@@ -1154,7 +1154,19 @@ sound code, using Godot's movie mode. See the top of the file.
   so the outline is leaves, the middle is open and sky shows through.
   Spruces are whorls of drooping branch cards (texture drawn by
   `tools/make_needle_branch.py`). Trunks and branches use a photographed
-  bark texture.
+  bark texture. In mapped woods two in five broadleaf trees are white
+  birch (slim, chalk-white bark with dark marks and a black foot), as
+  Victoria Park's woods were mostly birch before Fiona.
+* **The woods** (`TownDressing._woods`). No wood is a lawn with trees on
+  it: the floor is green growth over last autumn's leaves, the edge a
+  thicket of undergrowth, ferns in clumps further in, and the trees Fiona
+  blew down (September 2022) still lying where they fell, root plate on
+  end. In Victoria Park (`map_config.json` "woods_replanting") the city's
+  replanting stands along the edge, young trees staked in rings of mulch,
+  and signs at the trailheads and Dead Man's Pond. The park's **boardwalk**
+  is a 3 m deck of grey planks with a raised timber edge and no railing,
+  over red sandstone riprap down to the harbour, as along the west
+  waterfront.
 * **The look**: daylight with a warm, fairly low sun, soft shadows, a deep
   blue sky that fades to haze at the horizon, and a light haze over
   distance. Colours go through AgX tonemapping (so bright skies and white
@@ -1257,7 +1269,8 @@ sound code, using Godot's movie mode. See the top of the file.
   playing fields, parking lots and driveways, stone-paved squares, brick
   footpaths and gravel trails, farm fields of red soil in potato rows,
   wetland with standing water, sand on the beaches and the golf course's
-  bunkers, and Victoria Row's brick street, painted onto
+  bunkers, the woodland floor under the woods, and Victoria Row's brick
+  street, painted onto
   the terrain so they follow the slope. Commercial and industrial land is
   asphalt; ground nobody has mapped is rough grass. **Parking lots** are
   asphalt with oil stains and white stall lines: along every parking aisle
@@ -1514,7 +1527,8 @@ in it). The whole city loads in a few seconds.
   driveway.
 * **Fences, walls and hedges:** **Line** draws chain-link (with or without
   barbed wire), wood privacy, picket and split-rail fences, hedges, stone,
-  brick and concrete walls, guardrails and banks of armour stone. Fences
+  brick and concrete walls, guardrails and banks of armour stone (grey, or
+  the Island's red sandstone, as along Victoria Park's shore). Fences
   and walls leave a gap where they cross a street.
 * **Signs:** in the Props list. Road signs (speed limit, stop, yield, no
   parking, one way, do not enter, school zone, pedestrian crossing,

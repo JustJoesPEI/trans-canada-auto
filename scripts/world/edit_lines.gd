@@ -5,13 +5,15 @@ extends RefCounted
 ## `lines`). Built by StreetProps in full-detail chunks: each chunk builds
 ## the 3 m pieces whose middles are inside it, so a line crossing several
 ## chunks is built once. Fences and walls leave a gap where they cross a
-## street; guardrails and stone don't. All solid.
+## street; guardrails and stone don't. All solid. Sandstone riprap is armour
+## stone in the Island's red sandstone, as the harbour's shore is armoured
+## along Victoria Park and the waterfront boardwalk (CBC photos).
 
 ## Every kind the editor offers, with its default height (metres).
 const KINDS := {
 	"chain_link": 1.8, "chain_link_barbed": 2.2, "wood_fence": 1.8, "picket_fence": 1.0,
 	"split_rail": 1.1, "hedge": 1.3, "stone_wall": 1.0, "brick_wall": 1.8, "concrete_wall": 2.4,
-	"guardrail": 0.75, "armour_stone": 0.9,
+	"guardrail": 0.75, "armour_stone": 0.9, "sandstone_riprap": 0.9,
 	"patio_rail": 1.0, "string_lights": 5.0,
 	"retaining_wall": 1.2,
 }
@@ -22,6 +24,7 @@ var _solid := MeshKit.new() ## vertex-coloured: walls, boards, hedges, posts
 var _wire := MeshKit.new() ## chain-link fabric
 var _faces := PackedVector3Array()
 var _rocks: Array[Transform3D] = []
+var _red_rocks: Array[Transform3D] = []
 var _bulbs := MeshKit.new() ## string lights' bulbs, lit
 
 
@@ -70,6 +73,11 @@ func build(root: Node3D, extra: Array[Dictionary] = []) -> void:
 		xf.assign(_rocks)
 		ShadowProxy.add(root, "EditArmourStone", StreetProps._rock, xf, WorldLod.draw_distance(StreetProps._rock),
 			ShadowProxy.for_mesh(StreetProps._rock, ShadowProxy.Shape.ROUND), 40.0)
+	if drawn and not _red_rocks.is_empty():
+		var xf: Array = []
+		xf.assign(_red_rocks)
+		ShadowProxy.add(root, "EditSandstone", StreetProps._sandstone, xf, WorldLod.draw_distance(StreetProps._sandstone),
+			ShadowProxy.for_mesh(StreetProps._sandstone, ShadowProxy.Shape.ROUND), 40.0)
 	if not _faces.is_empty():
 		var body := StaticBody3D.new()
 		body.name = "EditLineCollision"
@@ -88,7 +96,7 @@ func _build_line(line: Dictionary) -> void:
 	var kind := str(line["kind"])
 	var pts: PackedVector2Array = line["pts"]
 	var h := float(line["height"])
-	var gaps := kind not in ["guardrail", "armour_stone", "patio_rail"]
+	var gaps := kind not in ["guardrail", "armour_stone", "sandstone_riprap", "patio_rail"]
 	var own: bool = line.get("own", false)
 	if kind == "string_lights":
 		_string_lights(pts, h, own)
@@ -227,7 +235,7 @@ func _piece(kind: String, q0: Vector2, q1: Vector2, h: float, u0: float, first: 
 			_wall_faces(q0, q1, g0, g1, top)
 		"retaining_wall":
 			_retaining(q0, q1, h, first, last)
-		"armour_stone":
+		"armour_stone", "sandstone_riprap":
 			var length := q0.distance_to(q1)
 			var count := maxi(1, int(length / 1.1))
 			for j in count:
@@ -236,7 +244,7 @@ func _piece(kind: String, q0: Vector2, q1: Vector2, h: float, u0: float, first: 
 				rng.seed = hash(Vector2i(roundi(a.x * 10.0), roundi(a.y * 10.0)))
 				var s := rng.randf_range(0.8, 1.3) * h / 0.9
 				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(1.0, 1.4), s, s))
-				_rocks.append(Transform3D(basis, MeshKit.v3(a, t.h2(a) + 0.1 * s)))
+				(_red_rocks if kind == "sandstone_riprap" else _rocks).append(Transform3D(basis, MeshKit.v3(a, t.h2(a) + 0.1 * s)))
 			_wall_faces(q0, q1, g0, g1, h * 0.8)
 
 

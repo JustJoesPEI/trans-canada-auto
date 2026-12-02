@@ -23,7 +23,8 @@ const KINDS := ["bench", "picnic_table", "waste_basket", "post_box", "fire_hydra
 	"car_wash", "tyre_stack", "oil_drums",
 	"cannon", "cow_statue", "bronze_statue", "judges_stand", "gangway_tower",
 	"waste_carts", "compost_cart", "patio_set", "patio_table", "soccer_goal", "basketball_hoop", "tennis_net",
-	"headstone", "headstone_dark", "marble_tablet", "iron_arch", "swan_lamp", "sandwich_board", "flowers", "pallet_stack", "sailboat", "motorboat", "lobster_boat", "lobster_traps", "stratford_sign", "red_portal"]
+	"headstone", "headstone_dark", "marble_tablet", "iron_arch", "swan_lamp", "sandwich_board", "flowers", "pallet_stack", "sailboat", "motorboat", "lobster_boat", "lobster_traps", "stratford_sign", "red_portal",
+	"shrub", "fern", "fallen_tree", "sapling"]
 ## Kinds a car knocks over (Breakaway's kind for each): their shapes go in
 ## a body of their own per kind.
 const BREAKAWAY := {"waste_carts": "black_cart", "compost_cart": "green_cart"}
@@ -70,6 +71,8 @@ const SHADOW_SHAPES := {
 	"sandwich_board": ShadowProxy.Shape.BOX, "flowers": ShadowProxy.Shape.BOX, "pallet_stack": ShadowProxy.Shape.BOX,
 	"sailboat": ShadowProxy.Shape.BOX, "motorboat": ShadowProxy.Shape.BOX, "lobster_boat": ShadowProxy.Shape.BOX, "lobster_traps": ShadowProxy.Shape.BOX,
 	"stratford_sign": ShadowProxy.Shape.BOX, "red_portal": ShadowProxy.Shape.SELF,
+	"shrub": ShadowProxy.Shape.ROUND, "fern": ShadowProxy.Shape.ROUND,
+	"fallen_tree": ShadowProxy.Shape.SELF, "sapling": ShadowProxy.Shape.POST,
 }
 ## Shadows of props this size and up (m, tallest side) are drawn as far as
 ## the props themselves; smaller ones only within ShadowProxy.DISTANCE.
@@ -160,6 +163,10 @@ static func prepare() -> void:
 	# The shelter's glass casts no shadow: its frame alone stands in.
 	_shadows["bus_shelter"] = ShadowProxy.for_mesh(_shelter_frame, ShadowProxy.Shape.SELF)
 	_reach["car_wash"] = WorldLod.draw_distance(_meshes["car_wash"], BUILDING_DISTANCE)
+	# The woods' undergrowth only near: a far line of small bushes between
+	# the trunks only shimmers (flicker.py), and the trunks hide it anyway.
+	_reach["shrub"] = minf(float(_reach["shrub"]), 70.0)
+	_reach["fern"] = minf(float(_reach["fern"]), 35.0)
 
 
 ## True if the mesh already has automatic LODs.
@@ -1302,6 +1309,14 @@ static func _yard_and_park_props() -> void:
 	_shape("pallet_stack", Vector3(0.6, 0.55, 0.5), 0.55)
 	_meshes["swan_lamp"] = _swan_lamp(Materials.get_shared())
 	_shape("swan_lamp", Vector3(0.1, 1.9, 0.1), 1.9)
+	# The woods (TownDressing._woods): undergrowth, ferns, what Fiona
+	# blew down, and the city's replanting. Only the fallen trees are solid.
+	_meshes["shrub"] = _shrub()
+	_meshes["fern"] = _fern()
+	_meshes["fallen_tree"] = _fallen_tree()
+	_shape("fallen_tree", Vector3(0.2, 0.2, 3.6), 0.18, 0.0, -0.4)
+	_shape("fallen_tree", Vector3(1.0, 0.85, 0.22), 0.65, 0.0, 3.55)
+	_meshes["sapling"] = _sapling()
 
 
 ## Waste Watch at the end of the driveway: the black cart (waste) or, with
@@ -1859,3 +1874,192 @@ static func _maple_leaf(kit: MeshKit, c: Vector3, size: float, off: float) -> vo
 		var s0 := c + z + Vector3(-0.025, -0.48, 0.0) * size
 		var s1 := c + z + Vector3(0.025, -0.27, 0.0) * size
 		kit.quad(s0, Vector3(s1.x, s0.y, s0.z), s1, Vector3(s0.x, s1.y, s0.z), Vector3(0.0, 0.0, f))
+
+
+# --- the woods (TownDressing._woods) ---------------------------------------------------------
+
+## Leaves in the woods' understory: a little lighter and yellower than the
+## crowns overhead, as the shade-grown leaves of hazel and young maple are.
+const UNDERSTOREY := Color(0.27, 0.4, 0.15)
+
+
+## A lumpy ball of leaves (centre c, radii r), smooth-shaded so it reads as
+## a mass of leaves and not a cut stone, shaded darker low down and
+## underneath, as a bush is in the shade of its own leaves.
+static func _leaf_blob(kit: MeshKit, c: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator) -> void:
+	var rings := 4
+	var segs := 7
+	var grid: Array[PackedVector3Array] = []
+	var nrm: Array[PackedVector3Array] = []
+	for i in rings + 1:
+		var lat := PI * float(i) / float(rings)
+		var row := PackedVector3Array()
+		var nrow := PackedVector3Array()
+		for j in segs:
+			var lon := TAU * (float(j) + 0.5 * float(i % 2)) / float(segs)
+			var d := Vector3(sin(lat) * cos(lon), cos(lat), sin(lat) * sin(lon))
+			row.append(c + d * r * (rng.randf_range(0.88, 1.1) if i > 0 and i < rings else 1.0))
+			nrow.append((d * 0.8 + Vector3.UP * 0.25).normalized())
+		grid.append(row)
+		nrm.append(nrow)
+	for i in rings:
+		for j in segs:
+			var j1 := (j + 1) % segs
+			var mid := (grid[i][j] + grid[i][j1] + grid[i + 1][j1] + grid[i + 1][j]) * 0.25
+			var shade := 0.5 + 0.5 * clampf((mid.y - (c.y - r.y)) / (2.0 * r.y), 0.0, 1.0)
+			_col(kit, col * shade * rng.randf_range(0.95, 1.05))
+			kit.quad_smooth(grid[i][j], grid[i][j1], grid[i + 1][j1], grid[i + 1][j],
+				nrm[i][j], nrm[i][j1], nrm[i + 1][j1], nrm[i + 1][j], (mid - c).normalized())
+
+
+## Undergrowth: a clump of hazel, alder and young maple about 1.5 m high,
+## a few bare stems at its foot. In a wood's understorey and thick along
+## its edge, where the light gets in. Many small lumps, so its outline is
+## ragged like leaves, not one rounded boulder.
+static func _shrub() -> ArrayMesh:
+	var kit := _kit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8128
+	_col(kit, Color(0.3, 0.24, 0.18))
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.4
+		StreetProps._bar(kit, Vector3(cos(a) * 0.08, 0.0, sin(a) * 0.08), Vector3(cos(a) * 0.45, 0.7, sin(a) * 0.45), 0.02)
+	for k in 10:
+		var a := TAU * k / 10.0 + rng.randf_range(-0.3, 0.3)
+		var out := rng.randf_range(0.25, 0.7) if k < 8 else 0.1
+		var y := rng.randf_range(0.55, 1.0) if k < 8 else rng.randf_range(1.15, 1.4)
+		var rr := rng.randf_range(0.32, 0.48)
+		_leaf_blob(kit, Vector3(cos(a) * out, y, sin(a) * out), Vector3(rr, rr * 0.85, rr), UNDERSTOREY * rng.randf_range(0.88, 1.12), rng)
+	return _commit(kit, 0.9)
+
+
+## A clump of ferns (bracken and lady fern), nine fronds rising and arching
+## out, about 0.55 m high: each frond a strip tapering to its tip with a
+## notched edge for its leaflets, both faces drawn, lighter at the tips
+## where the sun gets them.
+static func _fern() -> ArrayMesh:
+	var kit := _kit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1597
+	var green := Color(0.3, 0.46, 0.16)
+	var steps := 6
+	for f in 9:
+		var a := TAU * f / 9.0 + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var side := Vector3(-out.z, 0.0, out.x)
+		var reach := rng.randf_range(0.45, 0.65)
+		var rise := rng.randf_range(0.4, 0.6)
+		var pts: Array[Vector3] = []
+		var widths: Array[float] = []
+		for k in steps + 1:
+			var t := float(k) / float(steps)
+			pts.append(out * reach * sin(t * PI * 0.5) + Vector3.UP * (rise * sin(t * PI * 0.8) + 0.02))
+			# Widest a third of the way out, notched at every other step.
+			var w := 0.12 * sin(minf(t * 1.6, 1.0) * PI * 0.5) * (1.0 - t) * 1.5
+			widths.append(w * (1.0 if k % 2 == 1 else 0.55))
+		for k in steps:
+			var p0 := pts[k]
+			var p1 := pts[k + 1]
+			var w0 := side * widths[k]
+			var w1 := side * maxf(widths[k + 1], 0.004)
+			var n := (p1 - p0).cross(side).normalized()
+			if n.y < 0.0:
+				n = -n
+			_col(kit, green * lerpf(0.65, 1.15, float(k) / float(steps - 1)))
+			kit.quad(p0 - w0, p0 + w0, p1 + w1, p1 - w1, n)
+			kit.quad(p0 + w0, p0 - w0, p1 - w1, p1 + w1, -n)
+	return _commit(kit, 0.9)
+
+
+## What Fiona left (September 2022: more than a quarter of Victoria Park's
+## trees down, white birch the most): a birch lying where it fell, about
+## 8 m, its top to -Z, and at its foot the root plate torn up on end, a
+## disc of the Island's red soil with the roots sticking out of it.
+## Origin at the middle of the log's length, on the ground.
+static func _fallen_tree() -> ArrayMesh:
+	var kit := _kit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2022
+	var white := Color(0.8, 0.79, 0.74)
+	var scar := Color(0.2, 0.19, 0.17)
+	# The trunk in lengths, white with a few dark scars of uneven length,
+	# sinking a little into the leaves.
+	var r_foot := 0.18
+	var r_top := 0.06
+	var z0 := 3.4
+	var z1 := -4.2
+	var cuts := [0.0, 0.09, 0.12, 0.3, 0.34, 0.52, 0.55, 0.68, 0.7, 1.0]
+	for k in cuts.size() - 1:
+		var t0: float = cuts[k]
+		var t1: float = cuts[k + 1]
+		var ra := lerpf(r_foot, r_top, t0)
+		var rb := lerpf(r_foot, r_top, t1)
+		_col(kit, scar if k % 2 == 1 else white * rng.randf_range(0.93, 1.02))
+		StreetProps._limb(kit, Vector3(0, ra - 0.03, lerpf(z0, z1, t0)), Vector3(0, rb - 0.03, lerpf(z0, z1, t1)), ra, rb)
+	# Broken limbs, grey and bare, reaching up and out; the ones underneath
+	# snapped off when it landed.
+	_col(kit, Color(0.45, 0.42, 0.38))
+	for k in 4:
+		var z := lerpf(-1.0, -3.8, float(k) / 3.0)
+		var sgn := 1.0 if k % 2 == 0 else -1.0
+		var base := Vector3(sgn * 0.05, 0.14, z)
+		StreetProps._limb(kit, base, base + Vector3(sgn * rng.randf_range(0.4, 0.8), rng.randf_range(0.5, 0.9), -rng.randf_range(0.3, 0.6)), 0.04, 0.012)
+	# The root plate: on end at the foot, facing the log, its bottom edge in
+	# the ground (the hole it came out of is behind it). Dark earth with
+	# the Island's red in it, its edge ragged, roots out all round.
+	var soil := Color(0.26, 0.18, 0.13)
+	var red := Color(0.35, 0.2, 0.14)
+	var c := Vector3(0, 0.7, z0 + 0.15)
+	var n_rim := 13
+	for layer in 2:
+		var lc := c + Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(-0.1, 0.1), -0.08 * layer)
+		var size := 1.0 - 0.25 * layer
+		var ring_out: Array[Vector3] = []
+		var ring_back: Array[Vector3] = []
+		for k in n_rim:
+			var a := TAU * k / n_rim
+			var rr := rng.randf_range(0.7, 1.15) * size
+			var off := Vector3(cos(a) * rr * 1.05, sin(a) * rr * 0.9, 0.0)
+			ring_out.append(lc + off + Vector3(0, 0, -0.14 - rng.randf_range(0.0, 0.1)))
+			ring_back.append(lc + off * 0.85 + Vector3(0, 0, 0.2))
+		for k in n_rim:
+			var k1 := (k + 1) % n_rim
+			_col(kit, (red if (k + layer) % 3 == 0 else soil) * rng.randf_range(0.9, 1.0))
+			kit.tri(lc + Vector3(0, 0, -0.25), ring_out[k1], ring_out[k], Vector3(0, 0, -1))
+			_col(kit, soil * 0.7)
+			kit.tri(lc + Vector3(0, 0, 0.24), ring_back[k], ring_back[k1], Vector3(0, 0, 1))
+			var nrm := ((ring_out[k] + ring_out[k1]) * 0.5 - lc).normalized()
+			kit.quad(ring_out[k], ring_out[k1], ring_back[k1], ring_back[k], nrm)
+	# Roots out of the rim and the face, dark, thick at the plate.
+	_col(kit, Color(0.22, 0.17, 0.13))
+	for k in 12:
+		var a := TAU * k / 12.0 + rng.randf_range(-0.2, 0.2)
+		var from := c + Vector3(cos(a) * 0.6, sin(a) * 0.55, -0.15)
+		var to := from + Vector3(cos(a) * rng.randf_range(0.35, 0.8), sin(a) * rng.randf_range(0.25, 0.6), rng.randf_range(-0.4, 0.05))
+		StreetProps._limb(kit, from, to, 0.05, 0.012)
+	return _commit(kit, 0.9)
+
+
+## The city's replanting (the Victoria Park forest restoration, after Fiona
+## and again after the invasive Norway maple came out, 2025): a young red
+## oak or red maple about 2.4 m, tied to a pale wooden stake, in a ring of
+## fresh brown mulch.
+static func _sapling() -> ArrayMesh:
+	var kit := _kit()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2025
+	_col(kit, MULCH_BROWN)
+	StreetProps._lathe(kit, [[0.0, 0.0], [0.55, 0.0], [0.5, 0.05], [0.0, 0.07]], 8)
+	_col(kit, Color(0.78, 0.68, 0.5))
+	StreetProps._bar(kit, Vector3(0.12, 0.0, 0.0), Vector3(0.12, 1.45, 0.0), 0.025)
+	_col(kit, Color(0.35, 0.27, 0.2))
+	StreetProps._limb(kit, Vector3(0, 0.0, 0), Vector3(0.02, 1.9, 0.0), 0.025, 0.012)
+	_col(kit, Color(0.15, 0.15, 0.15))
+	StreetProps._bar(kit, Vector3(0.0, 1.1, 0.0), Vector3(0.12, 1.1, 0.0), 0.012)
+	for b: Array in [[Vector3(0.0, 2.0, 0.0), Vector3(0.38, 0.3, 0.38)], [Vector3(0.18, 1.75, 0.1), Vector3(0.28, 0.22, 0.28)],
+			[Vector3(-0.18, 1.7, -0.08), Vector3(0.26, 0.2, 0.26)], [Vector3(0.02, 2.3, 0.0), Vector3(0.22, 0.2, 0.22)]]:
+		_leaf_blob(kit, b[0], b[1], Color(0.32, 0.46, 0.16), rng)
+	return _commit(kit, 0.9)
+
+
+const MULCH_BROWN := Color(0.33, 0.21, 0.13)

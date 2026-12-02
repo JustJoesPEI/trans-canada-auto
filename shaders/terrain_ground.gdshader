@@ -1,7 +1,7 @@
 // The open ground between the streets, draped over the real terrain.
 // The ground mask says what covers each spot (R lawn, G parking and other
 // asphalt, B what else it is: 255 stone-paved square, 190 farm field, 125
-// wetland, 60 sand; A path: 255 brick, 100 gravel trail); anything else is
+// wetland, 60 sand, 30 woodland floor; A path: 255 brick, 100 gravel trail); anything else is
 // rough grass. The four are packed into one byte a pixel (read_mask).
 // Colours are written in sRGB and converted.
 shader_type spatial;
@@ -70,19 +70,20 @@ vec3 pavers(vec2 m, vec3 col, vec3 joint, float len, float wid, float px) {
 // The mask packs the four layers into a byte a pixel, a quarter of the
 // memory of RGBA (tools/make_ground_mask.py, pack): bit 0 lawn (R), bit 1
 // asphalt (G), bits 2-3 the path (A: 1 gravel, 2 brick), bits 4-6 the B
-// kind (1 sand, 2 wetland, 3 field, 4 plaza). It's read as the four pixels
+// kind (1 sand, 2 wetland, 3 field, 4 plaza, 5 woodland floor). It's read as the four pixels
 // round the spot, each unpacked, and blended as the texture filter blended
 // the RGBA mask (`raw`, R, G and A as they were). B holds one kind per
 // pixel, so each pixel is sorted into what it is before blending (`k`:
-// plaza, field, wetland, sand): two neighbouring kinds never smear into a
-// third between them.
-void read_mask(vec2 uv, out vec4 raw, out vec4 k) {
+// plaza, field, wetland, sand; `woods` apart): two neighbouring kinds
+// never smear into a third between them.
+void read_mask(vec2 uv, out vec4 raw, out vec4 k, out float woods) {
 	ivec2 sz = textureSize(ground_mask, 0);
 	vec2 t = uv * vec2(sz) - 0.5;
 	ivec2 i0 = ivec2(floor(t));
 	vec2 f = fract(t);
 	raw = vec4(0.0);
 	k = vec4(0.0);
+	woods = 0.0;
 	for (int j = 0; j < 4; j++) {
 		ivec2 c = ivec2(j & 1, j >> 1);
 		int v = int(texelFetch(ground_mask, clamp(i0 + c, ivec2(0), sz - 1), 0).r * 255.0 + 0.5);
@@ -93,6 +94,7 @@ void read_mask(vec2 uv, out vec4 raw, out vec4 k) {
 		vec2 wt = mix(1.0 - f, f, vec2(c));
 		raw += one_raw * (wt.x * wt.y);
 		k += one * (wt.x * wt.y);
+		woods += float(kind == 5) * (wt.x * wt.y);
 	}
 }
 
@@ -101,9 +103,11 @@ void fragment() {
 	vec4 w = vec4(0.0);
 	vec4 raw = vec4(0.0);
 	vec3 soft = vec3(0.0); // field, wetland, sand
+	float floor_w = 0.0; // woodland floor
 	if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
 		vec4 k;
-		read_mask(uv, raw, k);
+		float woods;
+		read_mask(uv, raw, k, woods);
 		w = vec4(raw.rg, k.x, raw.a);
 		// Crisp edges: the map is half a metre per pixel, so sharpen the
 		// blend between areas into a clean line a few centimetres wide.
@@ -111,6 +115,9 @@ void fragment() {
 		float edge_n = gn(wpos.xz * 0.9).r - 0.5;
 		w = smoothstep(vec4(0.36), vec4(0.64), w + vec4(edge_n * 0.35, edge_n * 0.12, edge_n * 0.12, 0.0));
 		soft = smoothstep(vec3(0.3), vec3(0.7), k.yzw + vec3(edge_n * 0.3));
+		// The wood's edge is ragged and wide: the litter thins out into the
+		// grass over a couple of metres, as it does under the outer trees.
+		floor_w = smoothstep(0.15, 0.85, woods + (gn(wpos.xz * 0.35 + 17.0).g - 0.5) * 0.7);
 	}
 	float fine = vnoise(wpos.xz * 1.7);
 	// Ground nobody has mapped: rough grass, a little duller than a lawn.
@@ -190,6 +197,23 @@ void fragment() {
 		// Sand: beaches and the golf course's bunkers.
 		vec3 sand = lin(vec3(0.74, 0.67, 0.52)) * (0.9 + 0.15 * fine);
 		c = mix(c, sand, soft.z);
+	}
+	if (floor_w > 0.0) {
+		// Woodland floor (Victoria Park's woods, the woodlots): in summer
+		// mostly green under the trees (ferns, wild sarsaparilla, moss and
+		// seedlings) over last autumn's leaves, dark brown where they show
+		// through in drifts and along the damp hollows. Brown, never the
+		// red of a ploughed field (that read as desert, style.md "Fix
+		// once"). Broad patches only, from the noise texture (no grain).
+		vec4 fn = gn(wpos.xz * 0.21 + 33.0);
+		float bare = smoothstep(0.5, 0.72, fn.r);
+		float damp = smoothstep(0.6, 0.82, fn.b);
+		float drift = gn(wpos.xz * 0.06 + 51.0).a;
+		vec3 growth = lin(mix(vec3(0.2, 0.28, 0.11), vec3(0.27, 0.35, 0.13), drift));
+		vec3 litter = lin(mix(vec3(0.26, 0.2, 0.14), vec3(0.33, 0.26, 0.17), drift));
+		vec3 litter_col = mix(growth, litter, bare * 0.85);
+		litter_col = mix(litter_col, lin(vec3(0.17, 0.15, 0.1)), damp * 0.4);
+		c = mix(c, litter_col * (0.9 + 0.16 * fine), floor_w);
 	}
 	if (w.g > 0.0) {
 		// Parking lots: asphalt like the streets, with darker oil stains and
