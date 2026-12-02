@@ -360,7 +360,7 @@ func _build_credits() -> VBoxContainer:
 		["Map data © OpenStreetMap contributors, under the Open Database License.", 19, false],
 		["Elevation, building heights and trees: Natural Resources Canada, HRDEM. Contains information licensed under the Open Government Licence – Canada.", 19, false],
 		["Sound and pictures", 28, true],
-		["Engine recordings: Bryan Gold and Dramatic Cat, from the Sonniss #GameAudioGDC bundle.", 19, false],
+		["The Pony GT's starter motor: Bryan Gold, from the Sonniss #GameAudioGDC bundle.", 19, false],
 		["Bark texture: Poly Haven (polyhaven.com), CC0.", 19, false],
 		["Made with the Godot Engine (godotengine.org).", 19, false],
 		["The fine print", 28, true],

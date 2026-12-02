@@ -61,6 +61,16 @@ var _rungs: Array[float] = [] # the revs of each clip on the ladder
 ## pitch". Recorded engines whose recording covers a narrower range than the
 ## game car revs through use less, from their engine.json.
 var _pitch_exponent := 1.0
+## Engines built cycle by cycle (engine.json "aligned", tools/make_car_sounds.py
+## render_cycles): every clip holds a whole number of the engine's cycles and
+## starts on cylinder 1's firing, so a clip coming in is started at the same
+## point of the engine's turn as one already playing, and the two blend as one
+## engine instead of two a little out of step. Clips in step add up more than
+## unrelated ones, so neighbouring rungs are blended by how alike they are
+## ("blend_correlation", measured when they were made) to keep the level even.
+var _aligned := false
+var _blend_rho := 0.0
+var _rung_of := {} # an aligned engine loop's player -> its rung's revs
 var _on: Array[AudioStreamPlayer3D] = []
 var _off: Array[AudioStreamPlayer3D] = []
 var _start: AudioStreamPlayer3D
@@ -208,9 +218,14 @@ func _build_engine() -> bool:
 		var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(info_path))
 		if info is Dictionary:
 			_pitch_exponent = float((info as Dictionary).get("pitch_exponent", 1.0))
+			_aligned = bool((info as Dictionary).get("aligned", false))
+			_blend_rho = float((info as Dictionary).get("blend_correlation", 0.0))
 	for r in _rungs:
 		_on.append(_player(_load_stream(dir + "on_%d.ogg" % int(r), true)))
 		_off.append(_player(_load_stream(dir + "off_%d.ogg" % int(r), true)))
+		if _aligned:
+			_rung_of[_on[-1]] = r
+			_rung_of[_off[-1]] = r
 	_start = _player(null)
 	return true
 
@@ -307,12 +322,40 @@ func _update_engine(delta: float) -> void:
 	for i in n:
 		var w := 0.0
 		if i == lo:
-			w = cos(f * PI * 0.5)
+			w = _rung_weight(1.0 - f)
 		elif i == lo + 1:
-			w = sin(f * PI * 0.5)
+			w = _rung_weight(f)
 		var pitch := clampf(pow(_rpm / _rungs[i], _pitch_exponent), 0.5, 2.0)
 		_drive_loop(_on[i], w * g_on, pitch, ENGINE_DB)
 		_drive_loop(_off[i], w * g_off, pitch, ENGINE_DB)
+
+
+## A rung's share of the blend, u of the way to it: by power for clips that
+## play out of step (cos and sin), by amount for clips in step, as alike as
+## the engine's clips are.
+func _rung_weight(u: float) -> float:
+	if not _aligned:
+		return sin(u * PI * 0.5)
+	var v := 1.0 - u
+	return u / sqrt(u * u + v * v + 2.0 * _blend_rho * u * v)
+
+
+## Where a looping clip starts: anywhere, so two cars never sound in step;
+## an aligned engine's clip at the same point of the engine's turn as one
+## of its clips already playing (a cycle, two turns, is 120 / revs seconds of
+## a clip). Godot's playback runs up to 128 samples ahead of what's heard;
+## half of that is allowed for.
+func _loop_start(p: AudioStreamPlayer3D) -> float:
+	var length := p.stream.get_length()
+	if _rung_of.has(p):
+		var cyc := 120.0 / float(_rung_of[p])
+		for q: AudioStreamPlayer3D in _rung_of:
+			if q != p and q.playing:
+				var qc := 120.0 / float(_rung_of[q])
+				var turn := fposmod(q.get_playback_position() - 64.0 / 44100.0, qc) / qc
+				var whole := float(randi_range(0, maxi(int(length / cyc) - 1, 0)))
+				return (whole + turn) * cyc
+	return randf() * length
 
 
 func _pop_burst(count: int) -> void:
@@ -476,7 +519,7 @@ func _drive_loop(p: AudioStreamPlayer3D, gain: float, pitch: float, db: float) -
 	p.volume_db = db + linear_to_db(gain)
 	if not p.playing:
 		# Start each loop somewhere new, so two cars never sound in step.
-		p.play(randf() * p.stream.get_length())
+		p.play(_loop_start(p))
 
 
 func _oneshot(s: AudioStream, db: float, pitch: float) -> void:

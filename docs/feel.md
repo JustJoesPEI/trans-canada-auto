@@ -155,6 +155,12 @@ shift down that would over-rev it doesn't happen, and stopped, it drops
 back into first. Holding the brake when stopped still reverses.
 **Check:** `tools/car_test.gd` ("manual": 0-100 shifting by hand, the
 Civique's 9.8 s against the automatic's 9.6).
+**Sound (2026-12-02):** the Civique and the Pony GT are built cycle by
+cycle (`make_car_sounds.py` `render_cycles`): loops with no join, the
+rungs in step so the blend is one engine, pulling and coasting 7 to 13 dB
+and a whole tone apart, the ladder from 0.9 of idle to past the redline.
+`tools/audit_engine_sounds.py` measures every engine folder;
+`tools/sound_drive.gd` records a drive.
 **Open:** a real clutch pedal and an H-shifter for wheels (stalling,
 revving it in neutral, reverse as a gear), and gearbox upgrades in the
 custom shop.
@@ -240,6 +246,7 @@ can compare with other players once the game's online.
 
 | Change | What Joe said | Kept? |
 |---|---|---|
+| Civique and Pony GT engines rebuilt cycle by cycle (no loop joins, rungs blend in step, coasting its own sound; the Pony keeps its real starter) | waiting for his listen | |
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |

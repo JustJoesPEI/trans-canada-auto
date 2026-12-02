@@ -64,43 +64,56 @@ def v8_cross_plane(order, bank_of):
 
 
 ENGINES = {
-    # Fjord Pony GT: a 5 litre cross-plane V8, lumpy cam, true dual exhaust
-    # with light mufflers. Ford-style firing order 1-8-4-3-6-5-7-2, cylinders
-    # 1-4 on the right bank, 5-8 on the left.
+    # Fjord Pony GT: the 1985 Mustang GT's 5.0 HO, a cross-plane V8 with the
+    # 351's firing order (1-3-7-2-6-5-4-8), cylinders 1-4 on the right
+    # bank, a four-barrel carb, shorty headers, an H-pipe joining the banks
+    # and two light mufflers. Each bank's firings come unevenly (90, 180,
+    # 270 degrees apart), which is the burble; the H-pipe rounds it off
+    # into a roar up top. Built cycle by cycle (render_cycles).
     "pony_gt": {
-        "firings": v8_cross_plane([1, 8, 4, 3, 6, 5, 7, 2],
+        "firings": v8_cross_plane([1, 3, 7, 2, 6, 5, 4, 8],
                                   {1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 1, 7: 1, 8: 1}),
         "banks": [
-            {"header": 0.85, "pipe": 2.7, "tail_delay": 0.0},
-            {"header": 0.95, "pipe": 2.75, "tail_delay": 0.00045},
+            {"header": 0.55, "pipe": 2.9, "tail_delay": 0.0},
+            {"header": 0.63, "pipe": 2.95, "tail_delay": 0.0004, "gain": 0.86, "muffler_scale": 1.08},
         ],
         "merge": False,
         "reflect": -0.3, "pipe_damp": 0.5,
-        "muffler": [(85.0, 1.6, 5.0), (220.0, 2.0, 2.5), (700.0, 1.5, -3.0)],
-        "lowpass": 3200.0, "bark": 0.55, "flow": 0.55,
+        "muffler": [(80.0, 1.6, 5.0), (210.0, 2.0, 2.5), (650.0, 1.5, -2.0)],
+        "lowpass": 3000.0, "bark": 0.55, "flow": 0.6,
         "spread": 0.07, "idle_spread": 0.22, "lope": 0.035,
-        "intake_hz": 520.0, "intake": 0.22, "mech": 0.05,
-        "drive": 2.2, "loudness": 1.0,
-        "idle": 850.0, "redline": 7000.0,
-        "rpms": [850, 1150, 1550, 2050, 2700, 3500, 4500, 5700, 7200],
+        "intake_hz": 260.0, "intake": 0.35, "mech": 0.05,
+        "drive": 2.2, "loudness": 0.7,
         "pop": 1.0,
+        "cycles": {"seed": 23, "rungs": 13, "cyl_amp": 0.08, "cyl_deg": 0.8,
+                   "var_on": 0.05, "var_off": 0.16, "lope": 0.1, "stumble": 0.1,
+                   "off_blow": 0.22, "off_dull": 0.5, "rasp_hz": 4500.0, "intake_q": 1.6,
+                   "throttle_hiss": 0.15, "block_hz": 1600.0, "block": 0.18,
+                   "belt": 2.5, "belt_level": 0.012, "crossover": 0.3,
+                   # The starter: the 1967 Corvette's (Bryan Gold, Sonniss
+                   # #GameAudioGDC 2024), cranking until it catches.
+                   "crank": {"file": "pony_gt_crank.ogg", "db": -6.0, "flare": 0.6}},
     },
-    # Hanaka Civique: a 1.8 litre inline four, firing 1-3-4-2 every 180
-    # degrees, a 4-2-1 header into one pipe and a proper muffler. Most of
-    # its character is intake and valvetrain; it gets raspy up top.
+    # Hanaka Civique: the 1992 Civic DX's 1.5 SOHC sixteen-valve four,
+    # firing every half turn, a cast manifold into one small pipe, a
+    # resonator and a stock muffler. Busy and a bit buzzy, the valves
+    # ticking at idle; up top the airbox honks and the pipe rasps.
     "civique": {
         "firings": [(0.0, 0), (180.0, 0), (360.0, 0), (540.0, 0)],
-        "banks": [{"header": 0.62, "pipe": 3.3, "tail_delay": 0.0}],
+        "banks": [{"header": 0.55, "pipe": 3.1, "tail_delay": 0.0}],
         "merge": False,
         "reflect": -0.28, "pipe_damp": 0.55,
-        "muffler": [(120.0, 1.4, 2.5), (380.0, 2.5, 2.0), (1150.0, 2.0, 3.5)],
-        "lowpass": 2400.0, "bark": 0.42, "flow": 0.4,
+        "muffler": [(110.0, 1.4, 1.5), (420.0, 2.0, 2.5), (1250.0, 2.0, 3.0)],
+        "lowpass": 2800.0, "bark": 0.45, "flow": 0.55,
         "spread": 0.05, "idle_spread": 0.1, "lope": 0.008,
-        "intake_hz": 950.0, "intake": 0.42, "mech": 0.13,
-        "drive": 1.6, "loudness": 0.62,
-        "idle": 800.0, "redline": 6600.0,
-        "rpms": [800, 1100, 1500, 2000, 2650, 3450, 4450, 5600, 6900],
+        "intake_hz": 520.0, "intake": 0.5, "mech": 0.12,
+        "drive": 1.7, "loudness": 0.78,
         "pop": 0.0,
+        "cycles": {"seed": 11, "rungs": 13, "cyl_amp": 0.04, "cyl_deg": 0.5,
+                   "var_on": 0.03, "var_off": 0.1, "lope": 0.03, "stumble": 0.03,
+                   "off_blow": 0.18, "off_dull": 0.6, "rasp_hz": 5000.0, "intake_q": 2.0,
+                   "throttle_hiss": 0.25, "block_hz": 2200.0, "block": 0.25,
+                   "belt": 2.5, "belt_level": 0.02},
     },
     # Halfton pickup: a big lazy small-block V8 (GM-style order 1-8-4-3-6-5-7-2,
     # odd cylinders left), banks joined in a Y-pipe with unequal headers,
@@ -430,6 +443,15 @@ ENGINES.update({
 
 C_HOT = 520.0  # speed of sound in hot exhaust gas, m/s
 
+
+def car_spec(car):
+    """idle and redline from CarModels (read from the GDScript, so they can't drift apart)."""
+    import re
+    src = open(os.path.join(ROOT, "scripts", "vehicles", "car_models.gd")).read()
+    i = src.index('\n\t"%s": {' % car)
+    m = re.search(r'"idle_rpm":\s*([\d.]+),\s*"redline_rpm":\s*([\d.]+)', src[i:])
+    return float(m.group(1)), float(m.group(2))
+
 # --------------------------------------------------------------------------------------------
 # Filters
 # --------------------------------------------------------------------------------------------
@@ -743,6 +765,336 @@ def forced_induction(cfg, rpm_curve, load_curve, seed):
     return out
 
 
+# --------------------------------------------------------------------------------------------
+# Engines built cycle by cycle ("cycles" in an engine's settings)
+# --------------------------------------------------------------------------------------------
+#
+# The same physical model as render_engine, with three things a player hears
+# when a car drives through its revs:
+#
+#  * Seamless loops. Each steady clip holds a whole number of engine cycles
+#    (two turns of the crank), and everything in it, every firing's
+#    strength and timing and every hiss, repeats exactly after that many
+#    cycles. It's rendered three times over and the middle copy kept, so
+#    even the pipes' echoes wrap round: there's no join to hear at all.
+#  * One engine across the whole ladder. Every clip, on the throttle and
+#    off, at every rung, starts on cylinder 1's firing, and each cylinder
+#    has the same small quirks in every clip (one a touch stronger, one a
+#    hair late: what gives a real engine its own lumpy voice). CarAudio
+#    starts a clip that comes in at the same point of the engine's turn as
+#    the one already playing (engine.json "aligned"), so two clips blended
+#    halfway between rungs fire together and sound like one engine, not
+#    two a little out of step.
+#  * On and off the throttle are different sounds, not one at two
+#    volumes. Pulling: strong, sharp firings, the gas tearing out of the
+#    pipe, the intake roaring. Coasting: the throttle shut, weak hollow
+#    pulses that stumble (a V8 burbles), the air hissing past the closed
+#    throttle, and the belts and valves you can hear underneath.
+
+
+def cylinder_quirks(cfg):
+    """Each cylinder's own small differences, the same in every clip."""
+    rng = np.random.default_rng(cfg["cycles"]["seed"])
+    n = len(cfg["firings"])
+    q = cfg["cycles"]
+    return {
+        "amp": 1.0 + rng.normal(0, q["cyl_amp"], n),
+        "deg": rng.normal(0, q["cyl_deg"], n),
+        "decay": 1.0 + rng.normal(0, 0.08, n),
+    }
+
+
+def periodic_noise(rng, n, period, kind="white"):
+    """Noise for n samples that repeats every period samples (period=None: plain)."""
+    m = period or n
+    if kind == "pink":
+        w = np.fft.rfft(rng.standard_normal(m))
+        f = np.fft.rfftfreq(m, 1 / FS)
+        f[0] = f[1]
+        base = np.fft.irfft(w / np.sqrt(f), m)
+        base /= np.std(base)
+    else:
+        base = rng.standard_normal(m)
+    return np.tile(base, n // m + 1)[:n] if period else base
+
+
+def half_sine_pulse(buf, t0, dur, amp):
+    i0 = int(np.floor(t0 * FS))
+    n = int(dur * FS) + 2
+    i1 = min(len(buf), i0 + n)
+    if i1 <= i0 or i0 < 0:
+        return
+    t = np.arange(i0, i1) / FS - t0
+    buf[i0:i1] += amp * np.sin(np.pi * np.clip(t / dur, 0, 1))
+
+
+def cycle_pulse(buf, t0, rpm, blow, hump, decay_scale, soft):
+    """One exhaust pulse, as add_pulse, with a softer front at low revs and
+    off the throttle (soft 0 to 1): a thump, not a click."""
+    valve = 235.0 / (6.0 * max(rpm, 150.0))
+    tau_d = np.clip(0.11 * valve, 0.0006, 0.0045) * decay_scale
+    tau_r = np.clip(0.018 * valve, 0.00012, 0.0008) * (1.0 + 1.5 * soft)
+    tau_d = max(tau_d, tau_r * 2.5)
+    length = valve + 5 * tau_d
+    i0 = int(np.floor(t0 * FS))
+    i1 = min(len(buf), i0 + int(length * FS) + 2)
+    if i1 <= i0 or i0 < 0:
+        return
+    t = np.maximum(np.arange(i0, i1) / FS - t0, 0.0)
+    p = blow * (np.exp(-t / tau_d) - np.exp(-t / tau_r))
+    ph = np.clip(t / valve, 0, 1)
+    p += hump * np.sin(np.pi * ph) ** 2 * (1 - ph) * 1.6
+    buf[i0:i1] += p
+
+
+def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, jake=0.0, period=None):
+    """The engine's sound for given rpm and load curves (one value per sample).
+
+    period: (cycles, samples) for a steady loop: the rpm curve is constant
+    and that many cycles fill exactly that many samples; the curves are
+    three loops long and the middle one is what's kept (by the caller).
+    """
+    q = cfg["cycles"]
+    quirks = cylinder_quirks(cfg)
+    rng = np.random.default_rng(seed)
+    n = len(rpm_curve)
+    idle, redline = cfg["idle"], cfg["redline"]
+    nfire = len(cfg["firings"])
+    per_n = period[1] if period else None
+    cycles_in_loop = period[0] if period else 1 << 30
+
+    # Each cycle's own variation (repeating every loop when there's a period).
+    n_var = period[0] if period else int(np.sum(rpm_curve) / FS / 60.0 * 0.5) + 4
+    var_amp = rng.standard_normal((n_var, nfire))
+    var_deg = rng.standard_normal((n_var, nfire))
+    var_burn = rng.uniform(0, 1, (n_var, nfire))
+    # A slow swell over the cycles (a lumpy cam hunting at idle): smooth,
+    # and round the loop.
+    k = np.arange(n_var)
+    swell = sum(rng.normal(0, 1) * np.cos(2 * np.pi * h * k / n_var + rng.uniform(0, 6.3)) for h in (1, 2, 3)) / 1.7
+
+    # Crank angle, from cylinder 1's firing at the first sample.
+    crank = np.concatenate([[0.0], np.cumsum(rpm_curve[:-1] / 60.0 * 360.0 / FS)])
+    nb = len(cfg["banks"])
+    pulses = [np.zeros(n) for _ in range(nb)]
+    flow_env = [np.zeros(n) for _ in range(nb)]
+    intake_p = np.zeros(n)
+    ticks = np.zeros(n)
+    bursts = np.zeros(n)
+    total_cycles = int(crank[-1] // 720) + 1
+    for cyc in range(-1, total_cycles + 1):
+        ci = cyc % cycles_in_loop % n_var
+        for slot, (ang, bank) in enumerate(cfg["firings"]):
+            a = cyc * 720.0 + ang
+            if a < 0 or a > crank[-1]:
+                continue
+            idx = int(np.searchsorted(crank, a))
+            idx = min(max(idx, 1), n - 1)
+            c0, c1 = crank[idx - 1], crank[idx]
+            tf = (idx - 1 + (a - c0) / max(c1 - c0, 1e-9)) / FS
+            rpm = rpm_curve[idx]
+            load = load_curve[idx]
+            deg_s = 1.0 / (6.0 * max(rpm, 150.0))  # seconds per crank degree
+            rfrac = np.clip((rpm - idle) / (redline - idle), 0, 1)
+            low = np.clip(1.0 - rfrac * 2.5, 0, 1)  # near idle
+            # How much each firing varies: little when pulling hard, more
+            # coasting and at idle (a lumpy cam's overlap).
+            sd = q["var_on"] * load + q["var_off"] * (1 - load) + q["lope"] * low
+            amp = quirks["amp"][slot] * (1 + sd * var_amp[ci, slot] + q["lope"] * low * 1.5 * swell[ci])
+            # Coasting, now and then a cylinder barely lights (a stumble in
+            # the burble); pulling, never.
+            if load < 0.5 and var_burn[ci, slot] < q["stumble"] * (1 - 2 * load):
+                amp *= 0.35
+            amp = max(amp, 0.1)
+            when = tf + (quirks["deg"][slot] + var_deg[ci, slot] * (0.6 + 1.2 * (1 - load))) * deg_s
+            # Pulling: a hard blowdown crack and a strong push. Coasting:
+            # the cylinder's nearly empty, a soft, dull pulse.
+            blow = pulse_gain * amp * (q["off_blow"] + (1 - q["off_blow"]) * load) * (0.8 + 0.4 * rfrac)
+            hump = pulse_gain * amp * (0.35 + 0.35 * load)
+            decay = quirks["decay"][slot] * (1.0 + q["off_dull"] * (1 - load))
+            cycle_pulse(pulses[bank], when, rpm, blow, hump, decay, (1 - load) * 0.7 + low * 0.3)
+            j = int(when * FS)
+            if 0 <= j < n:
+                flow_env[bank][j] += blow + 0.3 * hump
+                bursts[j] += amp * load
+            # The intake stroke a turn later: the cylinder pulls on the
+            # intake, a suction pulse lasting most of half a turn.
+            ti = when + 380.0 * deg_s
+            half_sine_pulse(intake_p, ti, 200.0 * deg_s, -(0.25 + 0.75 * load) * amp)
+            # The valves seating (two clicks a cylinder, a little apart).
+            for dv in (130.0, 500.0):
+                jt = int((when + dv * deg_s) * FS)
+                if 0 <= jt < n:
+                    ticks[jt] += 0.7 + 0.3 * var_burn[ci, slot]
+
+    if pops:
+        for tf, strength in pops:
+            i = min(int(tf * FS), n - 1)
+            b = int(rng.integers(nb))
+            add_pulse(pulses[b], tf, rpm_curve[i], strength * 2.2, strength * 0.2, decay_scale=0.35)
+            flow_env[b][i] += strength * 2.0
+
+    rfrac_c = np.clip((rpm_curve - idle) / (redline - idle), 0, 1)
+    mean_load = float(np.mean(load_curve))
+
+    # Down the pipes. The gas tearing out with each pulse is turbulent: a
+    # rasp riding on the pulses, most of what you hear above a few hundred
+    # hertz when it's pulling.
+    outs = []
+    for b, bank in enumerate(cfg["banks"]):
+        env = signal.lfilter([1.0], [1, -np.exp(-1.0 / (0.0015 * FS))], flow_env[b])
+        turb = periodic_noise(rng, n, per_n, "pink")
+        turb = filt(filt(turb, "hp", 350, 0.6), "lp", q["rasp_hz"], 0.6)
+        x = pulses[b] + turb * env * cfg["flow"]
+        x = tube(x, bank["header"], -0.12, 0.35)
+        outs.append(x)
+    if q.get("crossover", 0.0) > 0.0 and nb == 2:
+        # An H-pipe: each bank hears a little of the other, a moment late.
+        c = q["crossover"]
+        a, b = outs
+        outs = [a + c * frac_delay(b, 0.0007), b + c * frac_delay(a, 0.0007)]
+    def muffle(x, scale=1.0):
+        for f0, qq, g in cfg["muffler"]:
+            x = filt(x, "peak", f0 * scale, qq, g)
+        return x
+
+    if cfg["merge"]:
+        y = muffle(tube(sum(outs), cfg["banks"][0]["pipe"], cfg["reflect"], cfg["pipe_damp"]))
+    else:
+        # Two pipes, two mufflers, never quite alike (one a little louder,
+        # its chambers a little off the other's): heard together from
+        # behind, that difference is much of a V8's burble.
+        y = sum(frac_delay(muffle(tube(x, bank["pipe"], cfg["reflect"], cfg["pipe_damp"]),
+                                  bank.get("muffler_scale", 1.0)) * bank.get("gain", 1.0), bank["tail_delay"])
+                for x, bank in zip(outs, cfg["banks"]))
+    # Pulling, the muffler's passed more of the top end (more flow, more
+    # rasp); coasting it's duller.
+    lp = cfg["lowpass"] * (0.7 + 0.3 * mean_load)
+    y = filt(y, "lp", lp, 0.6)
+    y = filt(y, "lp", lp * 1.8, 0.5)
+    b1, a1 = signal.butter(1, 250.0 / (FS / 2), "high")
+    y = (1 - cfg["bark"]) * y + cfg["bark"] * signal.lfilter(b1, a1, y) * 1.6
+    y = filt(y, "hp", 28.0, 0.7)
+    y_rms = np.sqrt(np.mean(y ** 2)) + 1e-9
+
+    # The intake: the cylinders' suction rings the airbox (its own note,
+    # the "honk" a four has up high), with the roar of air through the
+    # filter riding on it. All of it with the throttle open; shut, just a
+    # thin hiss past the throttle plate.
+    ih = cfg["intake_hz"]
+    honk = filt(intake_p, "bp", ih, q["intake_q"]) + 0.5 * filt(intake_p, "bp", ih * 2.1, 3.0)
+    ienv = signal.lfilter([1.0], [1, -np.exp(-1.0 / (0.004 * FS))], np.abs(np.diff(intake_p, prepend=0.0)))
+    ienv /= np.max(ienv) + 1e-9
+    roar = filt(periodic_noise(rng, n, per_n), "bp", ih * 1.4, 0.9) * (0.4 + ienv)
+    honk /= np.sqrt(np.mean(honk ** 2)) + 1e-9
+    roar /= np.sqrt(np.mean(roar ** 2)) + 1e-9
+    open_ = load_curve ** 1.3 * (0.2 + 0.8 * rfrac_c ** 1.2)
+    intake = (honk * 0.8 + roar * 0.6) * open_ * cfg["intake"]
+    hiss = filt(filt(periodic_noise(rng, n, per_n), "bp", 2600, 1.2), "lp", 5000)
+    hiss *= (1 - load_curve) * (0.1 + 0.9 * rfrac_c) * q["throttle_hiss"]
+
+    # Combustion through the block: a short, hard burst with every firing
+    # when it's pulling (the rasp you hear from the front of the car).
+    bk = signal.lfilter([1.0], [1, -np.exp(-1.0 / (0.0012 * FS))], bursts)
+    block = filt(periodic_noise(rng, n, per_n), "bp", q["block_hz"], 1.1) * bk
+    block /= np.sqrt(np.mean(block ** 2)) + 1e-9
+
+    # The valvetrain ticking, and the belts' whine (alternator and pumps,
+    # a fixed multiple of the crank), more noticeable with the throttle shut.
+    tk = signal.lfilter([1.0], [1, -0.9], ticks)
+    mech = filt(periodic_noise(rng, n, per_n) * tk, "hp", 3000, 0.7)
+    mech /= np.sqrt(np.mean(mech ** 2)) + 1e-9
+    ph = np.cumsum(rpm_curve / 60.0 * q["belt"] / FS) * 2 * np.pi
+    belt = (np.sin(ph) + 0.3 * np.sin(2 * ph + 0.5)) * (0.4 + 0.6 * rfrac_c)
+
+    y = (y + y_rms * (intake * 1.6 + hiss + block * q["block"] * (0.3 + 0.7 * rfrac_c)
+                      + mech * cfg["mech"] * (1.4 - 0.6 * load_curve) + belt * q["belt_level"]))
+    y = saturate(y, cfg["drive"] * (0.55 + 0.45 * mean_load))
+    y += periodic_noise(rng, n, per_n, "pink") * y_rms * 0.004
+    if period:
+        # the ground's bounce, wrapped round the loop like everything else
+        y = outdoors(np.concatenate([y[-per_n:], y]), rng)[per_n:]
+    else:
+        y = outdoors(y, rng)
+    return y
+
+
+def cycle_loop(cfg, rpm, load, seed, seconds=2.6):
+    """A seamless steady loop at rpm: a whole number of cycles, rendered
+    three times over with the middle copy kept. Returns (clip, exact rpm)."""
+    cycle = 120.0 / rpm
+    cycles = max(4, int(round(seconds / cycle)))
+    m = int(round(cycles * cycle * FS))
+    exact = cycles * 120.0 * FS / m
+    rpm_curve = np.full(3 * m, exact)
+    load_curve = np.full(3 * m, float(load))
+    y = render_cycles(cfg, rpm_curve, load_curve, seed, period=(cycles, m))
+    return y[m:2 * m]
+
+
+def blend_correlation(cfg, clips):
+    """How alike neighbouring on-throttle clips are, halfway between them,
+    as CarAudio plays them: pitched to the same revs and started in step to
+    within the 128 samples Godot's playback runs ahead (it allows for half
+    of that, so up to 64 either way). CarAudio blends by this
+    (engine.json "blend_correlation"): clips that add up like one sound
+    need less of each to keep the level steady through the blend."""
+    rng = np.random.default_rng(5)
+    out = []
+    rpms = cfg["rpms"]
+    n = FS // 2
+    for ra, rb in zip(rpms, rpms[1:]):
+        mid = np.sqrt(ra * rb)
+        a, b = clips[f"on_{ra}"], clips[f"on_{rb}"]
+        for _ in range(4):
+            off = rng.uniform(-64, 64)
+            ia = (np.arange(n) * mid / ra) % len(a)
+            ib = (off + np.arange(n) * mid / rb) % len(b)
+            pa = np.interp(ia, np.arange(len(a)), a)
+            pb = np.interp(ib, np.arange(len(b)), b)
+            out.append(np.sum(pa * pb) / np.sqrt(np.sum(pa * pa) * np.sum(pb * pb)))
+    return float(np.clip(np.mean(out), 0.0, 0.9))
+
+
+SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sound_sources")
+
+
+def recorded_crank_start(cfg, seed):
+    """Key on with a real starter motor ("crank" in the cycle settings: a
+    recording of one cranking, up to the moment it catches), handing over
+    to this engine catching, flaring and settling to idle. A starter's
+    whirr and the crank heaving against each compression is hard to
+    make up; the engine after it is ours."""
+    c = cfg["cycles"]["crank"]
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(SOURCES, c["file"]),
+                          "-ac", "1", "-ar", str(FS), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    crank = np.frombuffer(raw, "<f4").astype(np.float64).copy()
+    total = int(1.3 * FS)
+    t = np.arange(total) / FS
+    idle = cfg["idle"]
+    flare = idle * (1 + c.get("flare", 0.5) * np.exp(-np.maximum(t - 0.12, 0) / 0.22) * np.clip(t / 0.12, 0, 1))
+    rpm = 260.0 + (flare - 260.0) * np.clip(t / 0.08, 0, 1)
+    load = 0.25 * np.exp(-t / 0.25)
+    eng = render_cycles(cfg, rpm, load, seed)
+    eng[: int(0.01 * FS)] *= np.linspace(0, 1, int(0.01 * FS))
+    settled = np.sqrt(np.mean(eng[-int(0.4 * FS):] ** 2))
+    crank *= settled * 10 ** (c["db"] / 20) / (np.sqrt(np.mean(crank ** 2)) + 1e-9)
+    xf = int(0.04 * FS)
+    w = np.linspace(0, np.pi / 2, xf)
+    return np.concatenate([crank[:-xf], crank[-xf:] * np.cos(w) + eng[:xf] * np.sin(w), eng[xf:]])
+
+
+def engine_renderer(cfg):
+    return render_cycles if "cycles" in cfg else render_engine
+
+
+def cycle_ladder(idle, redline, rungs):
+    """From just under idle (CarAudio holds the revs at 0.9 of it at least)
+    to just past the redline (1.05), evenly spaced in pitch."""
+    r = np.geomspace(idle * 0.9, redline * 1.06, rungs)
+    return [int(round(x / 10.0) * 10) for x in r]
+
+
 def render_electric(cfg, rpm_curve, load_curve, seed):
     """An electric drive: no firings at all. The motor's magnetic hum at
     its pole-passing frequency and harmonics, the inverter's thin whine an
@@ -830,7 +1182,7 @@ def starter(cfg, seed):
                    idle + idle * 0.5 * np.exp(-np.maximum(tc - 0.12, 0) / 0.22) * np.clip(tc / 0.12, 0, 1))
     load = np.where(tc < 0, 0.0, 0.2 * np.exp(-np.maximum(tc, 0) / 0.25))
     rpm_eng = np.maximum(rpm, 200.0)
-    eng = render_engine(cfg, rpm_eng, load, seed + 1)
+    eng = engine_renderer(cfg)(cfg, rpm_eng, load, seed + 1)
     gate = np.clip((tc + 0.02) / 0.04, 0, 1)
     eng *= gate
 
@@ -865,7 +1217,7 @@ def shutdown(cfg, seed):
     rpm = cfg["idle"] * np.maximum(1 - t / 0.55, 0) ** 0.7
     rpm = np.maximum(rpm, 180.0)
     load = np.zeros(total)
-    y = render_engine(cfg, rpm, load, seed, pulse_gain=1.0)
+    y = engine_renderer(cfg)(cfg, rpm, load, seed, pulse_gain=1.0)
     y *= np.clip(1 - (t - 0.35) / 0.35, 0, 1) ** 1.5
     return y
 
@@ -879,7 +1231,7 @@ def pop_shot(cfg, seed):
     k = rng.integers(1, 4)
     times = np.sort(rng.uniform(0.01, 0.28, k))
     pops = [(tt, rng.uniform(0.7, 1.4)) for tt in times]
-    return render_engine(cfg, rpm, load, seed, pops=pops, pulse_gain=0.0)
+    return engine_renderer(cfg)(cfg, rpm, load, seed, pops=pops, pulse_gain=0.0)
 
 
 # --------------------------------------------------------------------------------------------
@@ -1361,16 +1713,28 @@ def level_ladder(cfg, clips):
     sp *= 10 ** ((idle_db - rms_db(sp[: int(0.15 * FS)])) / 20)
 
 
+# The engines built cycle by cycle take their idle and redline from the car
+# itself, and their rev ladder from those.
+for _car, _cfg in ENGINES.items():
+    if "cycles" in _cfg:
+        _cfg["idle"], _cfg["redline"] = car_spec(_car)
+        _cfg["rpms"] = cycle_ladder(_cfg["idle"], _cfg["redline"], _cfg["cycles"]["rungs"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wav", action="store_true", help="keep .wav copies next to the .ogg files")
     ap.add_argument("--car", help="only this car")
+    ap.add_argument("--out", help="write into this folder instead of sounds/cars (to try changes)")
     ap.add_argument("--siren", action="store_true", help="only the police siren")
     ap.add_argument("--work", action="store_true", help="only the working vehicles' sounds (alarms, air, hydraulics...)")
     ap.add_argument("--ground", action="store_true", help="only the tyres-off-the-pavement sounds (grass, mud)")
     args = ap.parse_args()
     if not shutil.which("ffmpeg"):
         sys.exit("needs ffmpeg (for the Ogg Vorbis encode)")
+    global OUT
+    if args.out:
+        OUT = args.out
 
     if args.work:
         for name, (y, level) in work_sounds().items():
@@ -1395,7 +1759,8 @@ def main():
         print(car)
         # A car whose engine is built from recordings (tools/make_recorded_engines.py)
         # keeps it; only its overrun pops still come from here.
-        recorded = os.path.exists(os.path.join(OUT, car, "engine.json"))
+        info = os.path.join(OUT, car, "engine.json")
+        recorded = os.path.exists(info) and '"recorded"' in open(info).read()
         if recorded:
             clips = {f"pop_{k}": pop_shot(cfg, 50 + k) for k in range(4)}
             ref = max(np.max(np.abs(engine_loop(cfg, r, 1.0, 1000 + i))) for i, r in enumerate(cfg["rpms"]))
@@ -1403,10 +1768,22 @@ def main():
                 write(os.path.join(OUT, car, name + ".ogg"), y, ref / (0.9 * cfg["loudness"]), args.wav)
             continue
         clips = {}
+        cycles = "cycles" in cfg
         for i, r in enumerate(cfg["rpms"]):
-            clips[f"on_{r}"] = engine_loop(cfg, r, 1.0, 1000 + i)
-            clips[f"off_{r}"] = engine_loop(cfg, r, 0.0, 2000 + i)
-        clips["start"] = starter(cfg, 31)
+            loop = cycle_loop if cycles else engine_loop
+            clips[f"on_{r}"] = loop(cfg, r, 1.0, 1000 + i)
+            clips[f"off_{r}"] = loop(cfg, r, 0.0, 2000 + i)
+        if cycles:
+            # A new ladder: clear the old rungs out, and tell CarAudio the
+            # clips are in step (engine.json "aligned").
+            os.makedirs(os.path.join(OUT, car), exist_ok=True)
+            for f in os.listdir(os.path.join(OUT, car)):
+                if f.startswith(("on_", "off_")) and f.endswith(".ogg"):
+                    os.remove(os.path.join(OUT, car, f))
+            rho = blend_correlation(cfg, clips)
+            with open(info, "w") as fh:
+                fh.write('{\n "source": "synth",\n "aligned": true,\n "blend_correlation": %.2f\n}\n' % rho)
+        clips["start"] = recorded_crank_start(cfg, 31) if "crank" in cfg.get("cycles", {}) else starter(cfg, 31)
         clips["stop"] = shutdown(cfg, 41)
         if not cfg.get("electric"):
             for k in range(4):
