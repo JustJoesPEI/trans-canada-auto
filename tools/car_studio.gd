@@ -201,6 +201,7 @@ func _run() -> void:
 			var dl := (_args["dials"] as String).split_floats(",")
 			car.speed = dl[0] / 3.6 / Car.SPEEDO_SCALE
 			car.rpm = dl[1] if dl.size() > 1 else 900.0
+			car.shown_rpm = car.rpm
 			for i in 4:
 				car.show_gauges(1.0)
 		if _args.has("dirt"):

@@ -387,6 +387,7 @@ func _process(delta: float) -> void:
 		camera_rig.stick_taken = car.tool != null and car.tool.levers_held()
 		camera_rig.drive_turn = car.speed * car.yaw_rate
 		hud.set_speed(absf(car.speed) * 3.6 * SPEEDO_SCALE, _gear_text(car))
+		_show_revs(car)
 		hud.set_crosshair(0.0)
 		hud.set_scope(0.0)
 		hud.set_windscreen(car.get_node_or_null("PaintCoverage") as PaintCoverage, camera_rig.cockpit, camera_rig.camera)
@@ -413,6 +414,17 @@ func _process(delta: float) -> void:
 			_foot_prompt_t = 0.1
 			_foot_prompt = _on_foot_prompt()
 		hud.set_prompt(_foot_prompt[0], _foot_prompt[1])
+
+
+## The rev strip over the speedometer: the revs, the redline, the shift
+## window with the manual (Car.shift_rpm) and the limiter. Hidden for a
+## vehicle with no gears to change (an electric car, a forklift).
+func _show_revs(car: Car) -> void:
+	if car.spec.get("engine") == null or (car.spec["gearbox"]["ratios"] as Array).size() <= 1:
+		hud.set_revs(0.0, 0.0)
+		return
+	var shift_at := car.shift_rpm(car.gear) if car.manual_gears and car.gear > 0 else 0.0
+	hud.set_revs(car.shown_rpm, float(car.spec["engine"]["redline_rpm"]), shift_at, car.at_limiter())
 
 
 ## The gear for the speedometer: "R" backing up, the gear number going forward.

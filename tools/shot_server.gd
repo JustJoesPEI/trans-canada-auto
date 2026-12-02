@@ -301,6 +301,7 @@ func _seat(yaw: float) -> void:
 	# The dials reading a speed (km/h, as the dial says) and revs.
 	car.speed = float(cfg.get("speed", 0.0)) / 3.6 / Car.SPEEDO_SCALE
 	car.rpm = float(cfg.get("rpm", 850.0))
+	car.shown_rpm = car.rpm
 	for i in 4:
 		car.show_gauges(1.0)
 	_cam.near = float(cfg.get("near", 0.1)) # the game camera's (camera_rig.tscn)

@@ -43,6 +43,25 @@ const KNOCK_DB := -1.0
 const BUMP_DB := -5.0
 const POP_DB := -2.0
 const HORN_DB := -4.0
+## The gearbox's small sounds (tools/make_dash_sounds.py): the click into
+## gear, and the chime at the shift point (the player's car, the manual).
+const CLICK_DB := -13.0
+const CHIME_DB := -9.0
+
+## The rev limiter: at the redline with the throttle down the fuel's cut,
+## the revs drop LIMIT_DIP and catch again, LIMIT_HZ times a second, the
+## engine firing only for the first LIMIT_ON of each bounce. It's the sound
+## that says "change up" in every car, and the one this used to be missing:
+## the engine just held one steady note.
+const LIMIT_HZ := 17.0
+const LIMIT_DIP := 380.0
+const LIMIT_ON := 0.45
+## While the fuel's cut the engine goes this much quieter (dB): with only
+## the coasting sound swapped in the stutter was too polite to notice.
+const LIMIT_CUT_DB := -10.0
+## Up near the redline the engine works harder: the on-throttle sound comes
+## up this much (dB) over the top quarter of the revs, so you hear it climb.
+const TOP_END_DB := 2.5
 
 ## The road's roar under load (cornering or braking hard): from LOAD_FROM g,
 ## all of it LOAD_SPAN g later, up to (1 + LOAD_SWELL) times as loud.
@@ -88,6 +107,11 @@ var _offset := Transform3D.IDENTITY
 var _knock_cool := 0.0
 var _pop_cool := 0.0
 var _was_shifting := false
+var _limit_phase := 0.0
+var _limit_cut := 0.0 # 1 while the limiter has the fuel cut, eased a few ms
+var _chime: AudioStreamPlayer # the dash chime, in the cabin wherever the camera is
+var _chime_armed := true
+var _chime_gear := 0
 var _rig: CameraRig
 var _mine := false # the player's car: its sounds go through the PlayerCar bus
 var _inside := 0.0 # how far into the driver's seat view, 0 to 1
@@ -251,6 +275,7 @@ func _update_engine(delta: float) -> void:
 	var redline := float(eng["redline_rpm"])
 	var throttle := absf(car.throttle_input())
 	var shifting := car.is_shifting()
+	var limiting := car.at_limiter() and _running
 
 	# Engine gain: in once the key-on clip has caught, out at key-off.
 	if _running:
@@ -266,13 +291,28 @@ func _update_engine(delta: float) -> void:
 		_engine_gain = move_toward(_engine_gain, 0.0, delta / 0.08)
 
 	# Revs and load, with a touch of the engine's own inertia.
-	var target := clampf(car.rpm, idle * 0.9, redline * 1.05)
-	_rpm = lerpf(_rpm, target, 1.0 - exp(-delta / (0.04 if target > _rpm else 0.07)))
+	var target := clampf(car.shown_rpm, idle * 0.9, redline * 1.05)
 	var want_load := 0.15 if shifting else throttle
 	if car.tool != null:
 		# Driving the hydraulic pump loads the engine too.
 		want_load = maxf(want_load, car.tool.motion() * 0.7)
-	_load = lerpf(_load, want_load, 1.0 - exp(-delta / 0.06))
+	if limiting:
+		# Bouncing off the limiter: the revs fall away while the fuel's cut
+		# and snap back as it fires, quicker than the usual easing follows.
+		_limit_phase = fmod(_limit_phase + delta * LIMIT_HZ, 1.0)
+		var firing := _limit_phase < LIMIT_ON
+		var fall := 0.0 if firing else (_limit_phase - LIMIT_ON) / (1.0 - LIMIT_ON)
+		target = redline - LIMIT_DIP * sqrt(fall)
+		want_load = 1.0 if firing else 0.05
+		_rpm = lerpf(_rpm, target, 1.0 - exp(-delta / 0.012))
+		_load = lerpf(_load, want_load, 1.0 - exp(-delta / 0.01))
+		_limit_cut = lerpf(_limit_cut, 0.0 if firing else 1.0, 1.0 - exp(-delta / 0.006))
+	else:
+		_limit_phase = 0.0
+		_limit_cut = move_toward(_limit_cut, 0.0, delta / 0.03)
+		# (Through a shift Car.shown_rpm falls, or blips up, to the new gear.)
+		_rpm = lerpf(_rpm, target, 1.0 - exp(-delta / (0.04 if target > _rpm else 0.07)))
+		_load = lerpf(_load, want_load, 1.0 - exp(-delta / 0.06))
 
 	# Overrun pops: lifting off at high revs, the odd one on an upshift, and
 	# now and then while coasting down from high revs.
@@ -286,7 +326,12 @@ func _update_engine(delta: float) -> void:
 		elif high and throttle < 0.05 and randf() < delta * 0.7 * pops:
 			_pop_burst(1)
 	_prev_throttle = throttle
+	if _running and _engine_gain > 0.5 and shifting != _was_shifting and not shifting:
+		# The gearbox taking the new gear.
+		var cs := _load_stream(DIR + "shared/gear_click_%d.ogg" % randi_range(0, 2), false)
+		_oneshot(cs, CLICK_DB + 4.0 * _inside, randf_range(0.94, 1.06))
 	_was_shifting = shifting
+	_update_chime()
 
 	# Where the revs sit on the ladder, and the two clips either side.
 	var n := _rungs.size()
@@ -302,8 +347,9 @@ func _update_engine(delta: float) -> void:
 				break
 	var lo := mini(int(x), n - 2)
 	var f := x - lo
-	var g_on := sin(_load * PI * 0.5) * _engine_gain
-	var g_off := cos(_load * PI * 0.5) * _engine_gain
+	var cut := db_to_linear(LIMIT_CUT_DB * _limit_cut)
+	var g_on := sin(_load * PI * 0.5) * _engine_gain * cut * db_to_linear(TOP_END_DB * smoothstep(0.75, 1.0, _rpm / redline))
+	var g_off := cos(_load * PI * 0.5) * _engine_gain * cut
 	for i in n:
 		var w := 0.0
 		if i == lo:
@@ -313,6 +359,32 @@ func _update_engine(delta: float) -> void:
 		var pitch := clampf(pow(_rpm / _rungs[i], _pitch_exponent), 0.5, 2.0)
 		_drive_loop(_on[i], w * g_on, pitch, ENGINE_DB)
 		_drive_loop(_off[i], w * g_off, pitch, ENGINE_DB)
+
+
+## The shift chime (DriveSettings "shift_chime", the manual only, the
+## player's own car): once as the revs come into the shift window
+## (Car.shift_rpm) on the throttle, then not again in that gear until the
+## revs have dropped well back or the gear's changed.
+func _update_chime() -> void:
+	if not _mine or not car.manual_gears or not DriveSettings.chime_on():
+		_chime_armed = true
+		return
+	var at := car.shift_rpm(car.gear)
+	if car.gear != _chime_gear:
+		_chime_gear = car.gear
+		_chime_armed = car.shown_rpm < at
+	if at <= 0.0 or car.is_shifting():
+		return
+	if not _chime_armed:
+		_chime_armed = car.shown_rpm < at - 600.0
+	elif car.shown_rpm >= at and absf(car.throttle_input()) > 0.4:
+		_chime_armed = false
+		if _chime == null:
+			_chime = AudioStreamPlayer.new()
+			_chime.stream = _load_stream(DIR + "shared/shift_chime.ogg", false)
+			_chime.volume_db = CHIME_DB
+			add_child(_chime)
+		_chime.play()
 
 
 func _pop_burst(count: int) -> void:

@@ -229,6 +229,19 @@ var _throttle := 0.0
 var _brake := 0.0
 var _handbrake := false
 var _shift_timer := 0.0
+var _shift_len := 0.0 # how long the shift under way takes, s
+var _shift_from := 0.0 # the revs when it began: they fall (or blip up) from there to the new gear's
+var _limiting := false
+var _shown_gear := 0
+## The revs as seen and heard, with the fall and blip through a shift
+## (_show_revs); `rpm` is the engine's own, for the physics.
+var shown_rpm := 800.0
+var _shift_rpms: Array[float] = [] # shift_rpm(), worked out once
+## The shift window never starts later than this share of the redline, so
+## there's always a moment to see it and hear the chime before the limiter
+## (about half a second in first). Most engines here pull hardest right up
+## to the redline, as the real ones do, so this is usually where it starts.
+const SHIFT_WINDOW_MAX := 0.9
 ## Starts as if it had been sitting a while, so a car placed far from the
 ## camera holds still from the first frame instead of falling before the
 ## street under it has loaded.
@@ -1118,7 +1131,7 @@ func show_gauges(delta: float) -> void:
 		if str(n[1]) == "speed":
 			want = absf(speed) * 3.6 * SPEEDO_SCALE
 		elif not stalled and _has_engine:
-			want = rpm
+			want = shown_rpm
 		var shown := float(n[3])
 		shown = lerpf(shown, want, 1.0 - exp(-delta * 9.0))
 		n[3] = shown
@@ -1224,6 +1237,38 @@ func throttle_input() -> float:
 ## True for the moment the gearbox is between gears.
 func is_shifting() -> bool:
 	return _shift_timer > 0.0 and gear > 0
+
+
+## True while the engine is bouncing off its rev limiter: the throttle down
+## and the revs at the redline, so the fuel's cut (the HUD's rev strip and
+## CarAudio's stutter both say so).
+func at_limiter() -> bool:
+	return _limiting
+
+
+## The revs to change up at from gear `g` (1 is first): the first revs where
+## the next gear pushes the car as hard as this one, from this engine's own
+## torque curve (the automatic's rule), and no higher than just under the
+## redline. 0 in top gear. Worked out once per gear.
+func shift_rpm(g: int) -> float:
+	if spec.get("engine") == null:
+		return 0.0
+	var ratios: Array = spec["gearbox"]["ratios"]
+	if g < 1 or g >= ratios.size():
+		return 0.0
+	if _shift_rpms.is_empty():
+		var redline := float(spec["engine"]["redline_rpm"])
+		for i in ratios.size() - 1:
+			var step := float(ratios[i + 1]) / float(ratios[i])
+			var at := redline * SHIFT_WINDOW_MAX
+			var r := redline * 0.5
+			while r < redline:
+				if _torque_at(r * step) * float(ratios[i + 1]) >= _torque_at(r) * float(ratios[i]):
+					at = minf(r, at)
+					break
+				r += 25.0
+			_shift_rpms.append(at)
+	return float(_shift_rpms[g - 1])
 
 
 ## True if the player `player_id` may get in: the car is theirs or
@@ -2580,8 +2625,38 @@ func _suspension_and_tyres(delta: float) -> void:
 			CarParity.step(self, delta, found, legs_down)
 		else:
 			_native.call("step", delta, found, legs_down)
+		_show_revs()
 		return
 	_springs_and_tyres_gd(delta, found, legs_down)
+	_show_revs()
+
+
+## The revs you see and hear (`shown_rpm`: the dials, the HUD's rev strip,
+## CarAudio), worked out from the engine's after each physics step, which
+## the native TcaCar and the GDScript take the same way and this leaves
+## alone. Between gears the clutch is in and the engine's free: on the way
+## up the revs fall to the new gear's over the shift instead of at once,
+## and on the way down they blip up to meet it (the throttle blipped for
+## you). Also whether it's on the limiter (at_limiter).
+func _show_revs() -> void:
+	if spec.get("engine") == null or rpm <= 0.0:
+		shown_rpm = rpm
+		_limiting = false
+		_shown_gear = gear
+		return
+	if gear != _shown_gear:
+		if gear > 0 and _shown_gear > 0 and _shift_timer > 0.0:
+			_shift_from = shown_rpm
+			_shift_len = _shift_timer
+		else:
+			_shift_len = 0.0
+		_shown_gear = gear
+	var redline := float(spec["engine"]["redline_rpm"])
+	_limiting = driver != null and _throttle > 0.3 and gear > 0 and _shift_timer <= 0.0 and rpm >= redline * 0.995
+	shown_rpm = rpm
+	if _shift_timer > 0.0 and _shift_len > 0.0:
+		var left := clampf(_shift_timer / _shift_len, 0.0, 1.0)
+		shown_rpm = lerpf(rpm, _shift_from, left * left if _shift_from > rpm else pow(left, 4.0))
 
 
 ## What happens to the forces worked out below: applied (null), or, while

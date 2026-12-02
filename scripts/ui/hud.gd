@@ -6,7 +6,8 @@ extends CanvasLayer
 ##     when the game starts, the driving keys the first time you drive),
 ##   * your money (bottom right, over the weapon and the speedometer), with what came in or went out beside it,
 ##   * a prompt when there's something to use, like "E  Get in" (bottom centre),
-##   * your speed in km/h and the gear while driving (bottom right),
+##   * your speed in km/h and the gear while driving (bottom right), under
+##     a rev strip with the shift point and the limiter on it,
 ##   * a crosshair while aiming (centre), with a tick when your paint hits
 ##     someone, and the balls left in the hopper beside it,
 ##   * the paint meter (CombatHud: hits taken, arrows to whoever hit you), and OUT when you're out,
@@ -59,8 +60,14 @@ var _prompt_text: Label
 var _speed_panel: PanelContainer
 var _speed: Label
 var _speed_unit: Label
-var _speed_bar: Control
-var _speed_kmh := 0.0
+var _revs: Control # the rev strip over the speed (set_revs)
+var _rev_rpm := 0.0
+var _rev_redline := 0.0
+var _rev_shift := 0.0 # where the gold shift window starts; 0 for none
+var _rev_limit := false
+var _gear_box: StyleBoxFlat
+var _gear_text := ""
+var _gear_up := false
 var _title: Label
 var _subtitle: Label
 var _title_time := 0.0
@@ -322,11 +329,45 @@ func set_speed(kmh: float, gear := "") -> void:
 			_drove = true
 			_show_help("drive")
 		_speed.text = "%d" % roundi(kmh)
-		_gear.text = gear
+		_gear_text = gear
 		_gear.visible = gear != ""
-		if absf(kmh - _speed_kmh) > 0.5:
-			_speed_kmh = kmh
-			_speed_bar.queue_redraw()
+		_show_gear()
+
+
+## The rev strip: the engine's revs and redline, where the shift window
+## starts (Car.shift_rpm; 0 for none, as with the automatic) and whether
+## it's on the limiter. A redline of 0 hides it (no gears to change: an
+## electric car, a forklift).
+func set_revs(rpm: float, redline: float, shift_at := 0.0, limiting := false) -> void:
+	_revs.visible = redline > 0.0
+	if redline <= 0.0:
+		return
+	if absf(rpm - _rev_rpm) > 20.0 or redline != _rev_redline or shift_at != _rev_shift or limiting != _rev_limit or limiting:
+		_rev_rpm = rpm
+		_rev_redline = redline
+		_rev_shift = shift_at
+		_rev_limit = limiting
+		_revs.queue_redraw()
+		_show_gear()
+
+
+## The gear's gold box, with a ▲ once it's time to change up, red clay on
+## the limiter.
+func _show_gear() -> void:
+	var up := _rev_shift > 0.0 and _rev_rpm >= _rev_shift and _revs.visible
+	_gear.text = _gear_text
+	_gear_box.bg_color = HudStyle.WARN if _rev_limit and _limit_lit() else HudStyle.ACCENT
+	if up != _gear_up:
+		# Room on the right of the box for the arrow (drawn, not a glyph).
+		_gear_up = up
+		_gear_box.content_margin_right = 24 if up else 8
+		_gear.update_minimum_size()
+		_gear.queue_redraw()
+
+
+## On the limiter the strip and the gear pulse, about seven times a second.
+func _limit_lit() -> bool:
+	return fmod(Time.get_ticks_msec() / 1000.0 * REV_PULSE_HZ, 1.0) < 0.6
 
 
 ## The key (or controller button) for an action, as the player would
@@ -626,7 +667,7 @@ func _build_bottom_right() -> void:
 
 
 ## The speedometer: the speed big in Bebas Neue, km/h small beside it, the
-## gear in a gold box, and a thin bar under them that fills to 120 km/h.
+## gear in a gold box, and over them the rev strip (_draw_revs).
 func _build_speed() -> void:
 	_speed_panel = PanelContainer.new()
 	_speed_panel.add_theme_stylebox_override("panel", HudStyle.panel())
@@ -643,12 +684,18 @@ func _build_speed() -> void:
 	_gear.add_theme_font_size_override("font_size", 24)
 	_gear.add_theme_color_override("font_color", HudStyle.INK)
 	var gb := StyleBoxFlat.new()
+	_gear_box = gb
 	gb.bg_color = HudStyle.ACCENT
 	gb.set_corner_radius_all(4)
 	gb.content_margin_left = 8
 	gb.content_margin_right = 8
 	_gear.add_theme_stylebox_override("normal", gb)
-	_gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gear.draw.connect(func() -> void:
+		if _gear_up:
+			var x := _gear.size.x - 18.0
+			var y := _gear.size.y * 0.5 - 1.0
+			_gear.draw_colored_polygon(PackedVector2Array([Vector2(x, y + 5.0), Vector2(x + 12.0, y + 5.0), Vector2(x + 6.0, y - 6.0)]), HudStyle.INK))
+	_gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gear.custom_minimum_size.x = 30
 	_gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_gear)
@@ -666,16 +713,58 @@ func _build_speed() -> void:
 	_speed.add_theme_color_override("font_color", HudStyle.TEXT)
 	_speed_unit.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_speed_unit)
-	_speed_bar = Control.new()
-	_speed_bar.custom_minimum_size = Vector2(170, 5)
-	_speed_bar.draw.connect(func() -> void:
-		var s := _speed_bar.size
-		_speed_bar.draw_rect(Rect2(Vector2.ZERO, s), Color(HudStyle.PAPER, 0.14))
-		var f := clampf(_speed_kmh / 120.0, 0.0, 1.0)
-		_speed_bar.draw_rect(Rect2(Vector2.ZERO, Vector2(s.x * f, s.y)), HudStyle.ACCENT.lerp(HudStyle.WARN, smoothstep(0.6, 1.0, f))))
-	col.add_child(_speed_bar)
+	_revs = Control.new()
+	_revs.custom_minimum_size = Vector2(REV_WIDTH, REV_HEIGHT + 19)
+	_revs.draw.connect(_draw_revs)
+	col.add_child(_revs)
+	col.move_child(_revs, 0)
 	_bottom_right.add_child(_speed_panel)
 	_speed_panel.visible = false
+
+
+## The rev strip: REV_SEGMENTS segments from nothing to a little past the
+## redline (the next 500 rpm past it plus a bit), the thousands under them. Lit segments are paper; the shift
+## window (from Car.shift_rpm to the redline) is outlined in sticker gold
+## and fills gold as the revs reach it; past the redline is red clay. On the
+## limiter everything lit goes red clay and pulses. The tourism board's
+## dash: flat segments, no glow (docs/style.md, panels).
+const REV_WIDTH := 260.0
+const REV_HEIGHT := 16.0
+const REV_SEGMENTS := 28
+const REV_GAP := 2.0
+const REV_PULSE_HZ := 7.0
+
+
+func _draw_revs() -> void:
+	var top := ceilf((_rev_redline + 300.0) / 500.0) * 500.0
+	if top <= 0.0:
+		return
+	var w := (_revs.size.x - REV_GAP * (REV_SEGMENTS - 1)) / REV_SEGMENTS
+	var lit_red := _rev_limit and _limit_lit()
+	for i in REV_SEGMENTS:
+		var at := (i + 0.5) / REV_SEGMENTS * top
+		var r := Rect2(i * (w + REV_GAP), 0.0, w, REV_HEIGHT)
+		var on := at <= _rev_rpm
+		if at >= _rev_redline:
+			_revs.draw_rect(r, HudStyle.WARN if on else Color(HudStyle.WARN, 0.35))
+		elif _rev_shift > 0.0 and at >= _rev_shift:
+			if on:
+				_revs.draw_rect(r, HudStyle.WARN if lit_red else HudStyle.ACCENT)
+			else:
+				_revs.draw_rect(r, Color(HudStyle.ACCENT, 0.12))
+				_revs.draw_rect(r.grow(-0.75), HudStyle.ACCENT, false, 1.5)
+		elif on:
+			_revs.draw_rect(r, HudStyle.WARN if lit_red else HudStyle.PAPER)
+		else:
+			_revs.draw_rect(r, Color(HudStyle.PAPER, 0.12))
+	var font := HudStyle.heading_font()
+	var k := 0
+	while k * 1000.0 <= top:
+		var x := k * 1000.0 / top * _revs.size.x
+		var t := str(k)
+		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_revs.draw_string(font, Vector2(clampf(x - tw * 0.5, 0.0, _revs.size.x - tw), REV_HEIGHT + 16.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HudStyle.DIM)
+		k += 1
 
 
 ## A small ring and dot in the middle of the screen, outlined so it shows

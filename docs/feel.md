@@ -155,6 +155,27 @@ shift down that would over-rev it doesn't happen, and stopped, it drops
 back into first. Holding the brake when stopped still reverses.
 **Check:** `tools/car_test.gd` ("manual": 0-100 shifting by hand, the
 Civique's 9.8 s against the automatic's 9.6).
+**Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
+shift"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
+paper segments to the revs, the shift window outlined in sticker gold
+(from `Car.shift_rpm`: the first revs where the next gear pulls as hard,
+from the car's own torque curve, never later than nine tenths of the
+redline; with these engines it's nearly always that cap, as in the real
+cars), filling gold with a ▲ on the gear as you reach it, red clay past the
+redline, and the whole strip and the gear pulsing red clay on the limiter.
+The automatic gets the strip without the gold. You hear it too
+(`CarAudio`): one soft chime as you reach the window (the manual only,
+Controls, "Shift chime", on to start; `tools/make_dash_sounds.py`), the
+limiter stutters (17 bounces a second, the revs dipping 380 and the engine
+10 dB quieter while the fuel's cut; it used to hold one steady note, which
+sounded like cruising), and the on-throttle sound hardens by 2.5 dB over
+the top quarter of the revs. Through a shift the revs you see and hear
+(`Car.shown_rpm`, worked out after the physics, which it leaves alone)
+fall to the new gear's over the shift (about a quarter second) instead of
+at once, and blip up to meet a lower gear, with a click as it goes in.
+**Check:** `tools/shift_check.gd` (the window in each gear, the limiter,
+the fall and the blip), `tools/sound_drive.gd -- --manual` (records it),
+`tools/rev_hud_shot.gd` (pictures of the strip).
 **Open:** a real clutch pedal and an H-shifter for wheels (stalling,
 revving it in neutral, reverse as a gear), and gearbox upgrades in the
 custom shop.

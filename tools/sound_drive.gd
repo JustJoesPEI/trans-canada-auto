@@ -17,11 +17,18 @@ extends SceneTree
 ## in the chase view all the way (with --fixed-fps under 60 that's the game
 ## at a lower frame rate: the camera and the car's sounds move out of step
 ## with the physics just as they do when playing).
+##
+## --manual drives the manual gearbox instead, in the chase view (the shift
+## chime only plays for the player's car, which the rig makes it): flat out
+## in first and held on the limiter a moment, then changing up at the shift
+## point (Car.shift_rpm, the chime) through second and third, a lift, and
+## two shifts down (the blip).
 
 var _driver := Node3D.new()
 var _cam := Camera3D.new()
 var _car: Car
 var _rig: CameraRig
+var _trace := false # --trace prints the gear and revs four times a second
 
 
 func _initialize() -> void:
@@ -32,12 +39,18 @@ func _run() -> void:
 	var id := "pony_gt"
 	var cockpit := false
 	var chase := false
+	var manual := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--car="):
 			id = a.trim_prefix("--car=")
 		elif a == "--cockpit":
 			cockpit = true
 		elif a == "--chase":
+			chase = true
+		elif a == "--trace":
+			_trace = true
+		elif a == "--manual":
+			manual = true
 			chase = true
 	var pad := StaticBody3D.new()
 	pad.collision_layer = Layers.GROUND
@@ -82,6 +95,9 @@ func _run() -> void:
 		Input.action_release("accelerate")
 		await _wait(0.9)
 	await _wait(0.6)
+	if manual:
+		await _manual_run()
+		return
 	if _rig != null:
 		_rig.set_cockpit(true)
 	Input.action_press("accelerate")
@@ -117,6 +133,40 @@ func _run() -> void:
 	quit()
 
 
+func _manual_run() -> void:
+	DriveSettings.manual = true
+	DriveSettings.shift_chime = true
+	var redline := float(_car.spec["engine"]["redline_rpm"])
+	Input.action_press("accelerate")
+	# First: on the limiter for a second and a bit.
+	await _until(func() -> bool: return _car.rpm >= redline * 0.99, 8.0)
+	await _wait(1.3)
+	for g in 3:
+		await _tap("shift_up")
+		if g == 2:
+			break
+		var at: float = _car.call("shift_rpm", _car.gear) if _car.has_method("shift_rpm") else redline * 0.9
+		await _until(func() -> bool: return _car.rpm >= at + 150.0, 12.0)
+	await _wait(2.0)
+	Input.action_release("accelerate")
+	await _wait(1.0)
+	Input.action_press("brake_reverse")
+	await _wait(1.2)
+	Input.action_release("brake_reverse")
+	for i in 2:
+		await _tap("shift_down")
+		await _wait(1.1)
+	_car.driver = null # key off
+	await _wait(2.0)
+	quit()
+
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await _wait(0.07)
+	Input.action_release(action)
+
+
 func _wait(seconds: float) -> void:
 	var t := 0.0
 	while t < seconds:
@@ -134,6 +184,8 @@ func _until(cond: Callable, limit: float) -> void:
 
 
 func _follow() -> void:
+	if _trace and _car != null and Engine.get_process_frames() % 15 == 0:
+		print("TRACE %.2f s gear %d %.0f km/h rpm %.0f shown %.0f%s" % [Engine.get_process_frames() / 60.0, _car.gear, _car.speed * 3.6, _car.rpm, _car.get("shown_rpm") if _car.get("shown_rpm") != null else 0.0, " LIMIT" if _car.has_method("at_limiter") and _car.call("at_limiter") else ""])
 	if _car == null or _rig != null:
 		return
 	var back := _car.global_basis.z

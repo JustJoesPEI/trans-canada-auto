@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The settings in the Controls menu: the mouse (sensitivity, inverted
 ## looking), the way to the keyboard page (KeyBindsPanel), the driving
 ## help (DriveSettings: steering and traction, full, some or off), the gearbox
-## (automatic or manual), and the
+## (automatic or manual) and its shift chime, and the
 ## controller: aim assist, response curve, vibration, look and aim sensitivity, and the
 ## deadzones (AimSettings). Every change is saved straight away. Works with
 ## a controller: up and down move between rows, left and right move a slider.
@@ -17,6 +17,7 @@ var _invert: Button
 var _steer_help: Button
 var _traction_help: Button
 var _gearbox: Button
+var _chime: Button
 var _keys: Button
 var _assist: Button
 var _curve: Button
@@ -49,6 +50,10 @@ func _ready() -> void:
 		DriveSettings.save()
 		DriveSettings.apply_buttons()
 		refresh())
+	_chime = _button(func() -> void:
+		DriveSettings.shift_chime = not DriveSettings.chime_on()
+		DriveSettings.save()
+		refresh())
 	var title := HudStyle.menu_heading("Controller")
 	add_child(title)
 	_assist = _button(_next_assist)
@@ -71,6 +76,7 @@ func refresh() -> void:
 	_steer_help.text = "Steering help: " + ["off (the car's full lock)", "some (room to overdo it)", "full (lock matched to the grip)"][DriveSettings.steering_level()]
 	_traction_help.text = "Traction help: " + ["off (all the power, all the time)", "some (a little slide is your business)", "full (eases off when the tail steps out)"][DriveSettings.traction_level()]
 	_gearbox.text = "Gearbox: %s" % ("manual (you shift; the clutch is on us)" if DriveSettings.manual_on() else "automatic (it shifts, you take the credit)")
+	_chime.text = "Shift chime: %s" % ("on (one ding when it's time; manual only)" if DriveSettings.chime_on() else "off (the limiter will tell you)")
 	_assist.text = "Aim assist: %s" % AimSettings.assist_label()
 	_curve.text = "Response curve: %s" % AimSettings.curve_label()
 	_vibration.text = "Vibration: %s" % ("on" if AimSettings.vibration else "off")

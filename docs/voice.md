@@ -124,6 +124,10 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The shift chime setting (2026-12-02)** (`AimSettingsPanel`): "Shift
+  chime: on (one ding when it's time; manual only)" and "off (the limiter
+  will tell you)".
+
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,
   "automatic (it shifts, you take the credit)" and "manual (you shift; the
