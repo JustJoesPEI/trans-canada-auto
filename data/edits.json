@@ -13,6 +13,34 @@
     "edit:ervins_gate_in": [
       -63.112815,
       46.2433851
+    ],
+    "14184386147": [
+      -63.1313578,
+      46.2404829
+    ],
+    "edit:williams_a": [
+      -63.130891,
+      46.2406395
+    ],
+    "edit:williams_b": [
+      -63.1307891,
+      46.2406587
+    ],
+    "4365091534": [
+      -63.1305585,
+      46.2407361
+    ],
+    "edit:elm_lane_bend": [
+      -63.1317586,
+      46.243319
+    ],
+    "14232529224": [
+      -63.1337326,
+      46.2440867
+    ],
+    "14232529188": [
+      -63.1335537,
+      46.2441434
     ]
   },
   "roads": {
@@ -188,6 +216,181 @@
         "surface": "dirt",
         "tca:note": "From CBC's photo (Nov 2021, the steep muddy path along Buchanan Drive between Walmart and Sleep Country): the path up the hill is a strip of grass worn to red mud, not paved."
       }
+    },
+    "400623186": {
+      "delete": true,
+      "tags": {
+        "tca:note": "An unnamed lane mapped a few metres beside Ravenwood Drive East for 60 m, leaving it in two with trees between (the overhead check, 2026-12-02)."
+      }
+    },
+    "200064405": {
+      "tags": {
+        "oneway": "-1",
+        "lanes": "1",
+        "tca:note": "The two sides of Lewis Point Road's boulevard, mapped as two two-way streets 12 m apart, each with a sidewalk down the middle: one-way each, so they meet as a divided road with a median (the overhead check, 2026-12-02)."
+      }
+    },
+    "200064406": {
+      "tags": {
+        "oneway": "yes",
+        "lanes": "1",
+        "tca:note": "The two sides of Lewis Point Road's boulevard, mapped as two two-way streets 12 m apart, each with a sidewalk down the middle: one-way each, so they meet as a divided road with a median (the overhead check, 2026-12-02)."
+      }
+    },
+    "1382420240": {
+      "nodes": [
+        "12798836081",
+        "12798836082",
+        "12798836083",
+        "12798836063",
+        "12798836064",
+        "12798836065",
+        "12798836066",
+        "12798836106",
+        "12798836113",
+        "12798836067",
+        "12798836068",
+        "12798836069",
+        "12798836070",
+        "12798836090",
+        "12798836071",
+        "12798836072"
+      ],
+      "tags": {
+        "tca:note": "OSM ran each carriageway out to a stray point 2 m off the Brackley Point Road junction and back: taken out, it jogged the highway sideways through the junction (the overhead check, 2026-12-02)."
+      }
+    },
+    "1382420241": {
+      "nodes": [
+        "12798836072",
+        "12798836073",
+        "12798836088",
+        "12798836074",
+        "12798836075",
+        "12798836076",
+        "12798836077",
+        "12798836114",
+        "12798836105",
+        "12798836080",
+        "12798836078",
+        "12798836089",
+        "12798836079",
+        "12798836084",
+        "12798836111",
+        "12798836085",
+        "12798836086",
+        "12798836081"
+      ],
+      "tags": {
+        "tca:note": "OSM ran each carriageway out to a stray point 2 m off the Brackley Point Road junction and back: taken out, it jogged the highway sideways through the junction (the overhead check, 2026-12-02)."
+      }
+    },
+    "479535517": {
+      "nodes": [
+        "12798836106",
+        "12798836104",
+        "12798836103",
+        "12798836101"
+      ],
+      "tags": {
+        "tca:note": "Brackley Point Road between the highway's carriageways was mapped twice, a one-way each way over the same two points: now one two-way piece (edit:brackley_median)."
+      }
+    },
+    "479535519": {
+      "nodes": [
+        "12798836101",
+        "12798836102",
+        "12954193",
+        "12798836098",
+        "12798836106"
+      ],
+      "tags": {
+        "tca:note": "See 479535517."
+      }
+    },
+    "401082846": {
+      "nodes": [
+        "4035455948",
+        "4036527358",
+        "4035455951",
+        "10858044",
+        "4035455946",
+        "1887716480",
+        "13946305123",
+        "10858042",
+        "1887716454"
+      ],
+      "tags": {
+        "tca:note": "University Avenue split into one-ways, met again at Browns Court, split for 19 m and met again: now it runs two-way to Browns Court and divides there, and the mall's way in and out is one two-way drive, so the corner is one junction of five streets instead of seven (the overhead check, 2026-12-02)."
+      }
+    },
+    "1577272332": {
+      "delete": true,
+      "tags": {
+        "tca:note": "University Avenue split into one-ways, met again at Browns Court, split for 19 m and met again: now it runs two-way to Browns Court and divides there, and the mall's way in and out is one two-way drive, so the corner is one junction of five streets instead of seven (the overhead check, 2026-12-02)."
+      }
+    },
+    "401082847": {
+      "nodes": [
+        "1887716454",
+        "14363571121",
+        "3916608257",
+        "3916607925",
+        "12185772564",
+        "10858041",
+        "12185772573",
+        "10858040",
+        "12185772514",
+        "5739731378",
+        "10858033"
+      ],
+      "tags": {
+        "tca:note": "University Avenue split into one-ways, met again at Browns Court, split for 19 m and met again: now it runs two-way to Browns Court and divides there, and the mall's way in and out is one two-way drive, so the corner is one junction of five streets instead of seven (the overhead check, 2026-12-02)."
+      }
+    },
+    "606133531": {
+      "tags": {
+        "oneway": "no",
+        "tca:note": "University Avenue split into one-ways, met again at Browns Court, split for 19 m and met again: now it runs two-way to Browns Court and divides there, and the mall's way in and out is one two-way drive, so the corner is one junction of five streets instead of seven (the overhead check, 2026-12-02)."
+      }
+    },
+    "1530199462": {
+      "nodes": [
+        "13946305112",
+        "1887716460"
+      ],
+      "tags": {
+        "tca:note": "University Avenue split into one-ways, met again at Browns Court, split for 19 m and met again: now it runs two-way to Browns Court and divides there, and the mall's way in and out is one two-way drive, so the corner is one junction of five streets instead of seven (the overhead check, 2026-12-02)."
+      }
+    },
+    "438859384": {
+      "nodes": [
+        "4365091935",
+        "14184386147",
+        "edit:williams_a",
+        "edit:williams_b",
+        "4365091534"
+      ],
+      "tags": {
+        "tca:note": "OSM's line for Williams Lane ran 1.3 m from the house on its south side (building 438859387), so the street went through it: moved north between the houses (the overhead check, 2026-12-02)."
+      }
+    },
+    "4722926": {
+      "nodes": [
+        "12785433",
+        "12785437",
+        "edit:elm_lane_bend",
+        "14208126016",
+        "12785435"
+      ],
+      "tags": {
+        "tca:note": "OSM's line for Elm Lane passed 1.75 m from the corner of building 451188323, closer than the narrowest the lane can be fitted: bent 1.6 m away from it (the overhead check, 2026-12-02)."
+      }
+    },
+    "199881365": {
+      "tags": {
+        "tca:note": "OSM's line for Eden Street passed 2.3 m from building 420911541, closer than the narrowest the street can be fitted: moved 1 m away from it (the overhead check, 2026-12-02)."
+      }
     }
   },
   "new_roads": [
@@ -215,6 +418,21 @@
       "nodes": [
         "11394289426",
         "edit:ervins_gate_in"
+      ]
+    },
+    {
+      "id": "edit:brackley_median",
+      "tags": {
+        "highway": "secondary",
+        "name": "Brackley Point Road",
+        "ref": "15",
+        "lanes": "2",
+        "tca:note": "Brackley Point Road across the Arterial Highway's median, two-way, in place of two one-ways over the same points (479535517, 479535519).",
+        "tca:across_median": "yes"
+      },
+      "nodes": [
+        "12798836105",
+        "12798836106"
       ]
     }
   ],

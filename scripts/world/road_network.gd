@@ -31,8 +31,12 @@ const SHALLOW_DOT := 0.7
 ## Width of the median curb on the inner side of a divided road.
 const MEDIAN_CURB := 0.6
 ## A divided road's median narrower than twice this is paved all the way
-## across instead of being two curbs with a strip of grass between.
-const MEDIAN_FILL := 1.8
+## across instead of being two curbs with a strip of grass between (wider,
+## a paved median reads from above as a sidewalk down the middle).
+## Past it the curbs are MEDIAN_CURB, leaving at least 2 * (MEDIAN_FILL -
+## MEDIAN_CURB) of grass: where one gives way to the other the curb line
+## tapers between two of the profile's steps, like a median's nose.
+const MEDIAN_FILL := 1.2
 
 
 class RoadEdge:
@@ -65,6 +69,37 @@ class RoadEdge:
 	## Width or sidewalk set by hand in the map editor (tca:width,
 	## tca:sidewalk): never fitted.
 	var hand_set := false
+	## A street across a divided road's median, kept a street of its own
+	## between the two crossings (tca:across_median=yes, set in the map
+	## editor): see _close_pairs.
+	var across_median := false
+	## The side (+1 right a->b, -1 left) facing its twin on a divided road,
+	## 0 if none, and the median curb's width along the edge there:
+	## Vector2(metres along, width), every MEDIAN_STEP (see _find_medians).
+	## A width below 0 is where the two roadways all but touch: no curb, and
+	## the asphalt reaches that much past its usual edge to meet the twin's.
+	## The two carriageways wander closer and further apart, so one width
+	## for the whole edge left grass slits in some places and curbs lying on
+	## the other roadway in others.
+	var median_side := 0
+	var median_profile := PackedVector2Array()
+
+	## The median curb's width at `along` metres from a (median_side only).
+	func median_at(along: float) -> float:
+		var n := median_profile.size()
+		if n == 0:
+			return walk(median_side)
+		if along <= median_profile[0].x:
+			return median_profile[0].y
+		for i in range(1, n):
+			if along <= median_profile[i].x:
+				var p := median_profile[i - 1]
+				var q := median_profile[i]
+				var t := (along - p.x) / maxf(q.x - p.x, 0.001)
+				if p.y * q.y < 0.0:
+					return p.y if t < 0.5 else q.y # asphalt to curb: a step, no gap
+				return lerpf(p.y, q.y, t)
+		return median_profile[n - 1].y
 
 	## Sidewalk width on side +1 (right, a->b) or -1.
 	func walk(side: int) -> float:
@@ -196,6 +231,12 @@ func _close_pairs() -> Dictionary:
 			continue
 		if _touches_roundabout(e.a) or _touches_roundabout(e.b):
 			continue
+		# A street marked as crossing a divided road's wide median: merged,
+		# the two carriageways would be pinched into one point and jog
+		# through it. (Not done for every street between two halves: where
+		# they close in, as at most interchanges, one junction is right.)
+		if e.across_median and _crosses_median(e):
+			continue
 		var need := mouth_distance(e.a, incident_index(e.a, e, true)) + mouth_distance(e.b, incident_index(e.b, e, false))
 		if need > e.length + 0.5:
 			var ra: String = find.call(e.a)
@@ -209,6 +250,20 @@ func _close_pairs() -> Dictionary:
 		if r != x:
 			out[x] = r
 	return out
+
+
+## True if e runs across a divided road's median: from a junction on one
+## half to a junction on the other.
+func _crosses_median(e: RoadEdge) -> bool:
+	if e.median_side != 0:
+		return false
+	for ia: Incident in incidents.get(e.a, []):
+		if ia.edge == e or ia.edge.median_side == 0:
+			continue
+		for ib: Incident in incidents.get(e.b, []):
+			if ib.edge != e and ib.edge != ia.edge and ib.edge.median_side != 0 and _same_street(ia.edge, ib.edge):
+				return true
+	return false
 
 
 ## True if node nid is only where a lane or campus road meets a street (at
@@ -745,6 +800,7 @@ func _add_edge(r: StreetData.Road, a: String, b: String, pts: PackedVector2Array
 		e.bike_lane = str(r.tags.get("tca:bike_lane", "1.6")).to_float()
 	e.minor = r.highway in ["service", "track"]
 	e.hand_set = r.tags.has("tca:width") or r.tags.has("tca:sidewalk")
+	e.across_median = str(r.tags.get("tca:across_median", "")) == "yes"
 	e.base = Vector3(e.half_width, e.sidewalk, e.sidewalk)
 	_apply_fit(e)
 	# OSM sidewalk=left or right: a sidewalk on that side of the way as it's
@@ -950,7 +1006,11 @@ func degree(nid: String) -> int:
 ## Offset from the road centreline (metres) for a given level along edge e,
 ## on side +1 (right, driving a->b) or -1.
 func offset_for(e: RoadEdge, level: int, side: int = 1) -> float:
-	var w := e.walk(side)
+	return _offset_with(e, level, e.walk(side))
+
+
+## offset_for with the sidewalk (or median curb) width given.
+static func _offset_with(e: RoadEdge, level: int, w: float) -> float:
 	match level:
 		Level.CURB:
 			return e.half_width
@@ -1040,15 +1100,20 @@ func side_line(e: RoadEdge, side: int, level: int) -> PackedVector2Array:
 	var seam_b := _seam(e.b, kb, level, side < 0)
 	var la := taper_length(e, e.a, ka)
 	var lb := taper_length(e, e.b, kb)
+	var median := side == e.median_side and not e.median_profile.is_empty()
 	var out := PackedVector2Array()
 	out.append(line_corner(e.a, ka, level, side > 0))
 	for st in stations(e):
 		var along := st.x
-		var o := own
+		var here := own
+		if median:
+			var w := e.median_at(along)
+			here = _offset_with(e, level, maxf(w, 0.0)) + maxf(-w, 0.0)
+		var o := here
 		if seam_a >= 0.0 and along < la:
-			o = lerpf(seam_a, own, along / la)
+			o = lerpf(seam_a, here, along / la)
 		if seam_b >= 0.0 and e.length - along < lb:
-			o = lerpf(seam_b, own, (e.length - along) / lb)
+			o = lerpf(seam_b, here, (e.length - along) / lb)
 		var i := int(st.y)
 		if i > 0:
 			out.append(_miter(e.points[i - 1], e.points[i], e.points[i + 1], o * float(side)))
@@ -1197,7 +1262,12 @@ func stations(e: RoadEdge) -> Array[Vector2]:
 		along += e.points[i - 1].distance_to(e.points[i])
 		if along > reach_a + 0.5 and e.length - along > reach_b + 0.5:
 			out.append(Vector2(along, i))
-	for s: float in [taper_length(e, e.a, ka), e.length - taper_length(e, e.b, kb)]:
+	var extra: Array[float] = [taper_length(e, e.a, ka), e.length - taper_length(e, e.b, kb)]
+	# Where the median curb's width changes along a divided road.
+	for q in e.median_profile:
+		if q.x > reach_a + 0.5 and e.length - q.x > reach_b + 0.5:
+			extra.append(q.x)
+	for s: float in extra:
 		if s <= 0.5 or s >= e.length - 0.5:
 			continue
 		var clash := false
@@ -1407,47 +1477,162 @@ func _clear_of(a: Incident, b: Incident) -> float:
 	return a.edge.length
 
 
-## Divided roads: a one-way edge with a same-named one-way edge running the
-## other way close beside it. The side facing its twin gets a median curb
-## instead of a sidewalk.
+## Divided roads: a one-way edge with a one-way edge of the same street
+## (same name, or both unnamed and of the same kind) running the other way
+## close beside it. The side facing its twin gets a median curb instead of
+## a sidewalk, its width worked out along the edge from how far apart the
+## two really are (median_profile): a narrow median is paved over curb to
+## curb, a wider one is a curb each side with grass between, and where the
+## two roadways close up and overlap there's no curb at all.
 func _find_medians() -> void:
+	var pairs: Array = [] ## [edge, its nearest twin]
 	for e in edges:
-		if e.oneway == 0 or e.roundabout or e.name == "" or e.length < 8.0:
+		if e.oneway == 0 or e.roundabout or e.length < 8.0:
 			continue
 		var sp: Array = sample(e.points, e.length * 0.5)
 		var mid: Vector2 = sp[0]
 		var dir: Vector2 = sp[1] * float(e.oneway)
+		var best: RoadEdge = null
+		var best_d := INF
+		var hit := Vector2.ZERO
 		for o in edges_near(Rect2(mid - Vector2(45, 45), Vector2(90, 90))):
-			if o == e or o.oneway == 0 or o.name != e.name:
+			if o == e or o.oneway == 0 or o.roundabout or not _same_street(e, o):
 				continue
-			var hit := Geometry2D.get_closest_point_to_segment(mid, o.points[0], o.points[o.points.size() - 1])
-			var best_d := INF
+			var d := INF
+			var q_at := Vector2.ZERO
 			var odir := Vector2.ZERO
 			for i in range(o.points.size() - 1):
 				var q := Geometry2D.get_closest_point_to_segment(mid, o.points[i], o.points[i + 1])
-				if mid.distance_to(q) < best_d:
-					best_d = mid.distance_to(q)
-					hit = q
+				if mid.distance_to(q) < d:
+					d = mid.distance_to(q)
+					q_at = q
 					odir = (o.points[i + 1] - o.points[i]).normalized() * float(o.oneway)
-			if best_d > 40.0 or dir.dot(odir) > -0.8:
+			if d > 40.0 or dir.dot(odir) > -0.8:
 				continue
-			# Which side of e (a->b) the twin is on.
-			var side_ab := 1 if (hit - mid).dot(_perp(sp[1])) > 0.0 else -1
-			# A divided highway mapped tighter than its full width first gives
-			# up shoulder (see _fit_beside_twin).
-			if e.is_highway():
-				_fit_beside_twin(e, o)
-			# A narrow median is paved over curb to curb (each side builds its
-			# half), rather than leaving a sliver of grass between two curbs.
-			var half_gap := (best_d - e.half_width - o.half_width) * 0.5
-			var inner := MEDIAN_CURB
-			if half_gap < MEDIAN_FILL:
-				inner = clampf(half_gap + 0.15, MEDIAN_CURB, MEDIAN_FILL)
-			if side_ab > 0:
-				e.sidewalk_right = inner
-			else:
-				e.sidewalk_left = inner
-			break
+			if d < best_d:
+				best_d = d
+				best = o
+				hit = q_at
+		if best == null:
+			continue
+		# Which side of e (a->b) the twin is on.
+		e.median_side = 1 if (hit - mid).dot(_perp(sp[1])) > 0.0 else -1
+		pairs.append([e, best])
+		# A divided highway mapped tighter than its full width first gives
+		# up shoulder (see _fit_beside_twin).
+		if e.is_highway():
+			_fit_beside_twin(e, best)
+	# Every half's width is settled now: measure the medians.
+	for pair: Array in pairs:
+		var e: RoadEdge = pair[0]
+		e.median_profile = _median_profile(e, _twins_along(e, pair[1]), e.median_side)
+		var side_ab := e.median_side
+		# What everything that asks one width for the side gets (street
+		# lights, drains, hydrants): the median curb, as before.
+		var w_mid := maxf(e.median_at(e.length * 0.5), MEDIAN_CURB) if not e.median_profile.is_empty() else MEDIAN_CURB
+		if side_ab > 0:
+			e.sidewalk_right = w_mid
+		else:
+			e.sidewalk_left = w_mid
+
+
+## Two one-way edges that could be the halves of one divided street.
+static func _same_street(e: RoadEdge, o: RoadEdge) -> bool:
+	if e.name != "" or o.name != "":
+		return e.name == o.name
+	return e.highway == o.highway and e.highway != "service" and not e.minor and not o.minor
+
+
+## Every piece of e's twin street beside it, running the other way: a
+## long divided road is split into several edges at its junctions, and
+## the two halves' splits don't line up.
+func _twins_along(e: RoadEdge, best: RoadEdge) -> Array[RoadEdge]:
+	var out: Array[RoadEdge] = [best]
+	for o in edges_near(e.bounds.grow(40.0)):
+		if o == e or o == best or o.oneway == 0 or o.roundabout or not _same_street(e, o):
+			continue
+		var sp: Array = sample(o.points, o.length * 0.5)
+		var omid: Vector2 = sp[0]
+		var odir: Vector2 = sp[1] * float(o.oneway)
+		var d := INF
+		var edir := Vector2.ZERO
+		for i in range(e.points.size() - 1):
+			var q := Geometry2D.get_closest_point_to_segment(omid, e.points[i], e.points[i + 1])
+			if omid.distance_to(q) < d:
+				d = omid.distance_to(q)
+				edir = (e.points[i + 1] - e.points[i]).normalized() * float(e.oneway)
+		if d <= 40.0 and edir.dot(odir) < -0.8:
+			out.append(o)
+	return out
+
+
+## How far apart samples of the median profile are.
+const MEDIAN_STEP := 4.0
+## Grass shorter than this between paved stretches of a median is paved.
+const MEDIAN_SHORT := 16.0
+## A median narrower than twice this is no median: the two roadways' asphalt
+## meets across it (a sliver of curb there would be covered by the twin's
+## roadway and leave a crack).
+const MEDIAN_TOUCH := 0.25
+
+## The median curb's width along e, on side `side`, from the gap to the
+## nearest of its twins at each step (see RoadEdge.median_profile). Steps
+## where the width carries on in a straight line are left out.
+func _median_profile(e: RoadEdge, twins: Array[RoadEdge], side: int) -> PackedVector2Array:
+	var raw := PackedVector2Array()
+	var halves: Array[float] = []
+	var grass: Array[bool] = [] # a curbed grass median here (raw is 32-bit, so not compared to MEDIAN_CURB)
+	var steps := maxi(2, int(ceil(e.length / MEDIAN_STEP)) + 1)
+	for k in steps:
+		var along := e.length * float(k) / float(steps - 1)
+		var sp := sample(e.points, along)
+		var p: Vector2 = sp[0]
+		var gap := INF
+		for o in twins:
+			# The nearest piece of the twin (a long divided road is split
+			# into several edges at its junctions).
+			var d := distance_to_edge(o, p) - o.half_width
+			if d < gap:
+				gap = d
+		gap -= e.half_width
+		var w := MEDIAN_CURB
+		var half := gap * 0.5
+		if half < MEDIAN_TOUCH:
+			w = -(maxf(half, 0.0) + 0.1) # all but touching: asphalt across
+		elif half <= MEDIAN_FILL:
+			w = half + 0.15 # paved across, meeting the twin's half
+		raw.append(Vector2(along, w))
+		halves.append(half)
+		grass.append(half > MEDIAN_FILL)
+	# A short run of grass between paved stretches (a median wandering
+	# about the width where one gives way to the other) is paved too, so
+	# the curb doesn't zigzag in and out.
+	var r := 0
+	while r < raw.size():
+		if not grass[r]:
+			r += 1
+			continue
+		var j := r
+		while j + 1 < raw.size() and grass[j + 1]:
+			j += 1
+		var paved_before := r > 0 and not grass[r - 1]
+		var paved_after := j + 1 < raw.size() and not grass[j + 1]
+		if paved_before and paved_after and raw[j].x - raw[r].x < MEDIAN_SHORT:
+			for k in range(r, j + 1):
+				raw[k] = Vector2(raw[k].x, halves[k] + 0.15)
+		r = j + 1
+	# Drop steps the line through their neighbours already gives.
+	var out := PackedVector2Array([raw[0]])
+	for i in range(1, raw.size() - 1):
+		var p := out[out.size() - 1]
+		var n := raw[i + 1]
+		var t := (raw[i].x - p.x) / maxf(n.x - p.x, 0.001)
+		if absf(lerpf(p.y, n.y, t) - raw[i].y) > 0.05:
+			out.append(raw[i])
+	out.append(raw[raw.size() - 1])
+	if out.size() == 2 and absf(out[0].y - out[1].y) < 0.05 and absf(out[0].y - MEDIAN_CURB) < 0.05:
+		return PackedVector2Array() # a curb all along: no profile needed
+	return out
 
 
 ## A divided highway whose two carriageways OSM maps closer together than
@@ -1553,6 +1738,22 @@ static func distance_to_edge(e: RoadEdge, p: Vector2) -> float:
 ## point past either end of the street (beyond the junction it ends at, or
 ## on the next street along) is not beside it at all, so it's INF there.
 ## The roadway is a flat-ended strip, not one with round caps.
+## Which side of e (+1 right driving a->b, -1 left) p is on, by the
+## stretch of centreline nearest it.
+static func side_of(e: RoadEdge, p: Vector2) -> int:
+	var best := INF
+	var side := 1
+	for i in range(e.points.size() - 1):
+		var s0 := e.points[i]
+		var s1 := e.points[i + 1]
+		var q := Geometry2D.get_closest_point_to_segment(p, s0, s1)
+		var d := p.distance_squared_to(q)
+		if d < best:
+			best = d
+			side = 1 if (p - s0).dot(_perp(s1 - s0)) > 0.0 else -1
+	return side
+
+
 static func distance_across_edge(e: RoadEdge, p: Vector2) -> float:
 	var best := INF
 	var last := e.points.size() - 2

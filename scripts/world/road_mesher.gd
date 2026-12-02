@@ -526,11 +526,12 @@ static func find_crosswalks(net: RoadNetwork, data: StreetData) -> void:
 		var e: RoadNetwork.RoadEdge = hit["edge"]
 		if e.is_highway() or e.roundabout:
 			continue
-		var lo := net.mouth_distance(e.a, net.incident_index(e.a, e, true)) + CROSSWALK_DEPTH * 0.5 + 0.3
-		var hi := e.length - net.mouth_distance(e.b, net.incident_index(e.b, e, false)) - CROSSWALK_DEPTH * 0.5 - 0.3
-		if hi < lo:
+		var r := _crosswalk_range(net, e)
+		if r.y < r.x:
 			continue
-		var along := clampf(float(hit["along"]), lo, hi)
+		var along := clampf(float(hit["along"]), r.x, r.y)
+		if _crosswalk_overlapped(net, e, along):
+			continue
 		var list: Array = net.crosswalks.get(e, [])
 		var clash := false
 		for d: float in list:
@@ -538,6 +539,93 @@ static func find_crosswalks(net: RoadNetwork, data: StreetData) -> void:
 		if not clash:
 			list.append(along)
 			net.crosswalks[e] = list
+	_line_up_twins(net)
+
+
+## Where along e a crosswalk can go: clear of the junction boxes at both
+## ends (x to y; empty if y < x).
+static func _crosswalk_range(net: RoadNetwork, e: RoadNetwork.RoadEdge) -> Vector2:
+	var lo := net.mouth_distance(e.a, net.incident_index(e.a, e, true)) + CROSSWALK_DEPTH * 0.5 + 0.3
+	var hi := e.length - net.mouth_distance(e.b, net.incident_index(e.b, e, false)) - CROSSWALK_DEPTH * 0.5 - 0.3
+	return Vector2(lo, hi)
+
+
+## How far along e the nearest point to p is.
+static func _along_of(e: RoadNetwork.RoadEdge, p: Vector2) -> float:
+	var best := INF
+	var out := 0.0
+	var run := 0.0
+	for i in range(e.points.size() - 1):
+		var q := Geometry2D.get_closest_point_to_segment(p, e.points[i], e.points[i + 1])
+		if p.distance_to(q) < best:
+			best = p.distance_to(q)
+			out = run + e.points[i].distance_to(q)
+		run += e.points[i].distance_to(e.points[i + 1])
+	return out
+
+
+## A crossing over a divided road is mapped once on each half, each placed
+## on its own; left alone they land a few metres apart and square to their
+## own half, and where the halves meet at an angle the stripes cross. Move
+## one of the two onto the other's line, so it reads as one crossing.
+static func _line_up_twins(net: RoadNetwork) -> void:
+	var done := {}
+	for e: RoadNetwork.RoadEdge in net.crosswalks.keys():
+		if e.oneway == 0:
+			continue
+		var list: Array = net.crosswalks[e]
+		for i in list.size():
+			var s: Array = RoadNetwork.sample(e.points, list[i])
+			var p: Vector2 = s[0]
+			for o in net.edges_near(Rect2(p - Vector2(15, 15), Vector2(30, 30))):
+				if o == e or o.oneway == 0 or done.has(o) or not net.crosswalks.has(o):
+					continue
+				var olist: Array = net.crosswalks[o]
+				for j in olist.size():
+					var t: Array = RoadNetwork.sample(o.points, olist[j])
+					var q: Vector2 = t[0]
+					# The other half of the same road: close by, running the other way
+					# (the name can change at the junction, as Malpeque Road does).
+					if p.distance_to(q) > 15.0 or (s[1] as Vector2).dot(t[1]) > -0.7:
+						continue
+					var ro := _crosswalk_range(net, o)
+					var re := _crosswalk_range(net, e)
+					var on_o := _along_of(o, p)
+					var on_e := _along_of(e, q)
+					if on_o >= ro.x and on_o <= ro.y:
+						olist[j] = on_o
+					elif on_e >= re.x and on_e <= re.y:
+						list[i] = on_e
+					else:
+						# Both are against a junction: slide the pair along together
+						# to the nearest place both fit.
+						for k in range(1, 21):
+							var hit := false
+							for sgn: float in [1.0, -1.0]:
+								var a: float = list[i] + sgn * k * 0.5
+								if a < re.x or a > re.y:
+									continue
+								var b := _along_of(o, RoadNetwork.sample(e.points, a)[0])
+								if b >= ro.x and b <= ro.y:
+									list[i] = a
+									olist[j] = b
+									hit = true
+									break
+							if hit:
+								break
+		done[e] = true
+
+## True if another roadway lies over the crosswalk at `along` on e, as
+## where a slip road peels off beside a divided road: the stripes would be
+## drawn across both at different angles, crossing each other.
+static func _crosswalk_overlapped(net: RoadNetwork, e: RoadNetwork.RoadEdge, along: float) -> bool:
+	for dl: float in [-CROSSWALK_DEPTH * 0.5, CROSSWALK_DEPTH * 0.5]:
+		var s: Array = RoadNetwork.sample(e.points, clampf(along + dl, 0.0, e.length))
+		var n := RoadNetwork._perp(s[1])
+		for side: float in [-1.0, 0.0, 1.0]:
+			if net.road_at(s[0] + n * side * maxf(e.half_width - 0.5, 0.0), e, 0.3, true) != null:
+				return true
+	return false
 
 ## Stretches of street paved in brick, from map_config.json "brick_streets":
 ## each entry names a street and the two cross streets it runs between.
@@ -607,6 +695,10 @@ func _walk_covered(c: Vector2, e: RoadNetwork.RoadEdge) -> bool:
 	for o in net.edges_near(Rect2(c - Vector2(2, 2), Vector2(4, 4))):
 		if o == e or o.bridge != e.bridge or not RoadNetwork.outranks(o, e) or _corner_neighbours(e, o):
 			continue
+		# The two halves of a divided road each lay their own half of the
+		# median between them: it's not under the other's (outer) sidewalk.
+		if e.median_side != 0 and o.median_side != 0 and RoadNetwork.side_of(o, c) == o.median_side:
+			continue
 		var d := RoadNetwork.distance_across_edge(o, c)
 		if d < o.half_width + maxf(o.walk(1), o.walk(-1)):
 			return true
@@ -669,6 +761,8 @@ func _sidewalks(e: RoadNetwork.RoadEdge) -> void:
 			# Top surface.
 			var wd0 := curb[i].distance_to(back[i])
 			var wd1 := curb[i + 1].distance_to(back[i + 1])
+			if wd0 < 0.02 and wd1 < 0.02:
+				continue # no curb here (a divided road's halves touching)
 			if _walk_covered((curb[i] + curb[i + 1] + back[i] + back[i + 1]) * 0.25, e):
 				continue
 			_concrete.quad_uv2(_v(curb[i], SW_H), _v(curb[i + 1], SW_H), _v(back[i + 1], SW_H), _v(back[i], SW_H), Vector3.UP,
