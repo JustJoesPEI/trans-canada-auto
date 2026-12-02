@@ -164,10 +164,18 @@ func _recovery() -> void:
 	var spots: Array[Dictionary] = []
 	var t0 := Time.get_ticks_msec()
 	for i in 12:
-		var s := rec.find_spot(Vector2(near.x, near.z), 300.0, 2600.0, RecoveryJobs.KINDS["field"]["off"])
+		var s := rec.find_spot(Vector2(near.x, near.z), 150.0, 9000.0, "field")
 		if not s.is_empty():
 			spots.append(s)
-	_ok(spots.size() >= 10, "found %d of 12 field recovery spots beside streets (%.0f ms each)" % [spots.size(), (Time.get_ticks_msec() - t0) / 12.0])
+	_ok(spots.size() >= 12, "picked 12 field recovery spots (%.1f ms each; %d in data/recovery_spots.json, %d ramp)" % [(Time.get_ticks_msec() - t0) / 12.0, RecoveryJobs.spots("field").size(), RecoveryJobs.spots("ramp").size()])
+	# Each listed spot still has the ground it was picked for (the masks
+	# change: make_recovery_spots.gd again if this fails).
+	var stale := 0
+	for kind: String in ["field", "ramp"]:
+		for sp: Array in RecoveryJobs.spots(kind):
+			if not (RecoveryJobs.GROUND[kind] as Array).has(rec._kind_at(world, Vector2(sp[0], sp[1]))):
+				stale += 1
+	_ok(stale == 0, "every listed spot is still on its ground (%d aren't: run tools/make_recovery_spots.gd)" % stale)
 	var streets := {}
 	for s in spots:
 		streets[s["street"]] = true
@@ -214,12 +222,17 @@ func _recovery() -> void:
 	var msg := puller.line_action()
 	_ok(puller.tow_line != null, "strapped on: \"%s\"" % msg)
 	var t := 0.0
+	var on_road := false
 	while t < 60.0 and not rec.out_of_it(job):
 		await physics_frame
 		t += 1.0 / 60.0
 		# Drive toward the street, and on along it once there.
 		var here := Vector2(puller.global_position.x, puller.global_position.z)
-		var target := road + way * 14.0
+		# Up onto the street, then along it, as a driver would.
+		var along: Vector2 = spot["along"]
+		if here.distance_to(road) < 4.0:
+			on_road = true
+		var target := road + along * 30.0 if on_road else road
 		var f := -puller.global_basis.z
 		var to := (target - here)
 		var turn := Vector2(f.x, f.z).angle_to(to)
@@ -249,7 +262,7 @@ func _recovery() -> void:
 	dl.remove_body(car)
 	puller.queue_free()
 	# The other kind: dug in just off the road, for the rollback.
-	var rs := rec.find_spot(Vector2(near.x, near.z), 300.0, 2600.0, RecoveryJobs.KINDS["ramp"]["off"])
+	var rs := rec.find_spot(Vector2(near.x, near.z), 150.0, 9000.0, "ramp")
 	_ok(not rs.is_empty(), "a ramp recovery spot turns up%s" % ("" if rs.is_empty() else " off %s" % rs["street"]))
 	if not rs.is_empty():
 		var rj := rec.job("ramp", rs)

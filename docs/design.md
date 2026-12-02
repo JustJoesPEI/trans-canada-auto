@@ -736,11 +736,15 @@ the tank yard, in by a gate off the gas station's drive), Red Odds (the
 east edge of its big lot) and the Seaport (its lot by the marina road).
 
 Recoveries (scripts/economy/recovery_jobs.gd): a car stuck on real soft
-ground (the ground maps' field, bog or sand) 10 to 24 m off a street, dug
+ground (the ground maps' field, bog or sand) 8 to 60 m off a street, dug
 in, its driver waiting beside it with a line; the yard lends a
 four-by-four, and it counts once the car's back on the pavement with
-nothing hooked to it. Or dug in 5 to 10 m off the road after a ramp: the
-rollback winches it up and brings it to the yard. Pay by distance, time
+nothing hooked to it. Or dug in 4 to 10 m off the road after a ramp (any
+open ground): the rollback winches it up and brings it to the yard. The
+spots are worked out once into data/recovery_spots.json
+(tools/make_recovery_spots.gd; run it again when the ground masks or the
+streets change: mud beside a street is scarce since the farms became hay
+and grass, 35 spots on 8 streets). Pay by distance, time
 and the knocks it takes coming out.
 
 The yard's gate is off Walker Drive, just up from Garfield Street, under

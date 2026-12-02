@@ -5,17 +5,17 @@ extends RefCounted
 ## Offered at the dispatch window once you've done a couple of tows
 ## (DelayedLost.LICENCES "recovery"); the yard lends what each needs.
 ##
-##   field   bogged in a field, a bog or the sand, 10 to 24 m off the
+##   field   bogged in a field, a bog or the sand, 8 to 60 m off the
 ##           street: the yard lends a four-by-four (KINDS "field" truck)
 ##           and you strap it out (or winch it, the Rammer has one), back
 ##           onto the pavement. Drive in too far and you're the next job.
-##   ramp    went off a ramp or the edge of the road and dug in 5 to 10 m
+##   ramp    went off a ramp or the edge of the road and dug in 4 to 10 m
 ##           out: the rollback winches it up its deck from the road and
 ##           brings it in, as a tow does, only harder to reach.
 ##
-## Where: a spot on soft ground (GroundMap FIELD, WET, SAND) beside a
-## street, found from the ground maps the town is built with, so it's
-## really mud where the car sits. The car is put there dug in (Car._sink)
+## Where: a spot beside a street from data/recovery_spots.json (spots()),
+## worked out from the ground maps the town is built with, so a field job's
+## car really sits in mud (GroundMap FIELD, WET, SAND). The car is put there dug in (Car._sink)
 ## and won't start; its driver waits beside it with a line over their head
 ## and gets out of the way once you're there. Pay: by the distance, the
 ## time and the knocks the car takes on its way out (DelayedLost's tow
@@ -26,8 +26,8 @@ const SOFT := [GroundMap.FIELD, GroundMap.WET, GroundMap.SAND]
 ## pavement, gravel; not lawn, where a car this dug in would sink again).
 const OUT_KINDS := [GroundMap.PAVED, GroundMap.GRAVEL]
 const KINDS := {
-	"field": {"truck": "rammer", "off": [10.0, 24.0], "sink": 0.17},
-	"ramp": {"truck": "rollback", "off": [5.0, 10.0], "sink": 0.12},
+	"field": {"truck": "rammer", "off": [8.0, 60.0], "sink": 0.17},
+	"ramp": {"truck": "rollback", "off": [4.0, 10.0], "sink": 0.12},
 }
 ## Clients by kind: who, and their line (docs/voice.md: dry, local, aimed up).
 const LINES := {
@@ -72,50 +72,100 @@ func offers(near: Vector3, n: int) -> Array:
 	var out: Array = []
 	for i in n:
 		var kind := "field" if randf() < 0.6 else "ramp"
-		var spot := find_spot(Vector2(near.x, near.z), 300.0, 2600.0, KINDS[kind]["off"])
+		var spot := find_spot(Vector2(near.x, near.z), 300.0, 2600.0, kind)
+		if spot.is_empty():
+			# Mud's scarce near some parts of town: anywhere in it, then.
+			spot = find_spot(Vector2(near.x, near.z), 150.0, 9000.0, kind)
 		if spot.is_empty():
 			continue
 		out.append(job(kind, spot))
 	return out
 
 
-## Somewhere soft beside a street, `off` metres (min, max) out from its
-## edge, `min_m` to `max_m` from `near`: {"pos": Vector2, "road": the
-## nearest point of the street's edge, "along": the street's way there,
-## "street": its name}, or {} if none turned up.
-func find_spot(near: Vector2, min_m: float, max_m: float, off: Array) -> Dictionary:
+## Where cars can be stuck: every spot beside a street with the right
+## ground under a car's footprint, worked out once from the ground maps and
+## the streets (tools/make_recovery_spots.gd writes SPOTS_FILE; run it again
+## after the ground masks or the streets change). {"field": [...], "ramp":
+## [...]}, each spot [x, z, road x, road z, along x, along z, street].
+const SPOTS_FILE := "res://data/recovery_spots.json"
+static var _spots := {}
+
+
+static func spots(kind: String) -> Array:
+	if _spots.is_empty():
+		var f := FileAccess.open(SPOTS_FILE, FileAccess.READ)
+		var j: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_spots = j if j is Dictionary else {"field": [], "ramp": []}
+	return _spots.get(kind, [])
+
+
+## A spot of `kind` `min_m` to `max_m` from `near`: {"pos": Vector2, "road":
+## the street's edge nearest it, "along": the street's way there, "street":
+## its name}, or {} if there's none.
+func find_spot(near: Vector2, min_m: float, max_m: float, kind: String) -> Dictionary:
+	var fits: Array = []
+	for sp: Array in spots(kind):
+		var d := near.distance_to(Vector2(sp[0], sp[1]))
+		if d >= min_m and d <= max_m:
+			fits.append(sp)
+	if fits.is_empty():
+		return {}
+	var sp: Array = fits.pick_random()
+	return {"pos": Vector2(sp[0], sp[1]), "road": Vector2(sp[2], sp[3]), "along": Vector2(sp[4], sp[5]), "street": str(sp[6])}
+
+
+## The ground under a stuck car, by kind: real mud for a field job (it has
+## to hold the car), any open ground off a ramp (it's dug in and dead; the
+## rollback's winch does the work).
+const GROUND := {"field": SOFT, "ramp": [GroundMap.FIELD, GroundMap.WET, GroundMap.SAND, GroundMap.ROUGH, GroundMap.LAWN]}
+## One spot a side every this many metres of street, at most (mud beside
+## a street is scarce, rough grass isn't).
+const SCAN_STEP := {"field": 15.0, "ramp": 60.0}
+
+
+## Every spot of `kind` in town (for tools/make_recovery_spots.gd): each
+## named street, both sides, every SCAN_STEP m, the first offset out that
+## has the ground right round a car's footprint.
+func scan(kind: String) -> Array:
 	var w := dl.economy.world if dl.economy != null else null
-	if w == null or w.network == null or w.data == null:
-		return {}
-	var edges: Array = w.network.edges
-	if edges.is_empty():
-		return {}
-	for attempt in 1500:
-		var e: RoadNetwork.RoadEdge = edges.pick_random()
-		if e.minor or e.bridge or e.roundabout or e.is_highway() or e.length < 30.0 or e.name == "" or e.points.size() < 2:
+	var out: Array = []
+	if w == null or w.network == null:
+		return out
+	var off: Array = KINDS[kind]["off"]
+	for e: RoadNetwork.RoadEdge in w.network.edges:
+		if e.minor or e.bridge or e.roundabout or e.is_highway() or e.name == "" or e.points.size() < 2:
 			continue
-		var k := randi() % (e.points.size() - 1)
-		var a := e.points[k]
-		var b := e.points[k + 1]
-		var p := a.lerp(b, randf_range(0.2, 0.8))
-		if p.distance_to(near) < min_m or p.distance_to(near) > max_m:
-			continue
-		var along := (b - a).normalized()
-		var side := 1.0 if randf() < 0.5 else -1.0
-		var out := Vector2(-along.y, along.x) * side
-		var edge := e.half_width + e.walk(1 if side > 0.0 else -1) + e.shoulder
-		var q := p + out * (edge + randf_range(float(off[0]), float(off[1])))
-		if not _soft_round(w, q, along):
-			continue
-		return {"pos": q, "road": p + out * maxf(0.0, e.half_width - 1.6), "along": along, "street": e.name}
-	return {}
+		var step := float(SCAN_STEP[kind])
+		var run := step * 0.5
+		for k in e.points.size() - 1:
+			var a := e.points[k]
+			var b := e.points[k + 1]
+			var seg := a.distance_to(b)
+			var along := (b - a) / maxf(seg, 0.001)
+			while run < seg:
+				var p := a + along * run
+				run += step
+				for side: float in [1.0, -1.0]:
+					var o := Vector2(-along.y, along.x) * side
+					var edge := e.half_width + e.walk(1 if side > 0.0 else -1) + e.shoulder
+					var d := float(off[0])
+					while d <= float(off[1]):
+						var q := p + o * (edge + d)
+						if _ground_round(w, q, along, GROUND[kind]) and w.is_in_play_area(q):
+							var r := p + o * maxf(0.0, e.half_width - 1.6)
+							out.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), snappedf(r.x, 0.1), snappedf(r.y, 0.1),
+								snappedf(along.x, 0.001), snappedf(along.y, 0.001), e.name])
+							break
+						d += 3.0
+			run -= seg
+	return out
 
 
-## Soft ground right round a car's footprint at `q`.
-func _soft_round(w: Node, q: Vector2, along: Vector2) -> bool:
+## `kinds` of ground right round a car's footprint at `q`.
+func _ground_round(w: Node, q: Vector2, along: Vector2, kinds: Array) -> bool:
 	var across := Vector2(-along.y, along.x)
-	for o: Vector2 in [Vector2.ZERO, along * 3.0, -along * 3.0, across * 2.0, -across * 2.0]:
-		if not SOFT.has(_kind_at(w, q + o)):
+	for o: Vector2 in [Vector2.ZERO, along * 2.0, -along * 2.0, across * 1.2, -across * 1.2]:
+		if not kinds.has(_kind_at(w, q + o)):
 			return false
 	return true
 

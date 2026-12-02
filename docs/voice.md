@@ -108,6 +108,7 @@ Baron, Gulf and Budget Lodge all were).
 | The big boxes' names and banners (2026-12-01): Spud Country Furniture ("NO PAYMENTS TILL HARVEST"), Dollar-ish ("PRICES MAY VARY"), Floor Fair ("CLOSING SALE SINCE 2011"), Mattress Mountain ("EVERYTHING MUST GO. AGAIN."), Party & Seasonal ("CHRISTMAS IN AUGUST"), the walk-in clinic ("NOT ACCEPTING NEW PATIENTS"), the Provincial Services Annex ("TAKE A NUMBER"), Atlantic Contact Centre ("NOW HIRING ALL SHIFTS"), Harbourside Mortgage ("RATES SUBJECT TO EVERYTHING"), Bridgeview Storage ("UNITS AVAILABLE. APARTMENTS AREN'T."), Charlatown Pallet & Crate, Tidewater Refrigeration, Back Forty Seed Potatoes ("CERTIFIED, MOSTLY"), South Shore Fasteners ("BOLTS BY THE POUND") | Joe approved them all. A name on a sign-shop board and the honest line on a vinyl banner; every name searched first (nothing starting "Red": Red Island Storage and Red Isle Produce are real) |
 | The commercial strip's stand-ins (2026-12-01), from the mall's directory and Plaza REIT's plans: BOF, Bank of French (Joe's name); Best Bye and Sheep Country (Joe's pick over Next Best Buy and Sleep Province); Old Army, Michelle's, Hallmarked; Royalty Crossing's Arlene, The Bric-a-Brac, Benjamin More, Messa, Firehall Subs, Tommy Cuts, Bone & Biscotti, Judy's Chicken, Yummy Sushi; Buchanan Drive Plaza's HomeScents, Marcs, Morrices, Global Pet Feeds, The Locale, Moon Life Financial; Buchanan Street Plaza's Rightmans, Pennytons, Fourth Choice Haircutters, Domineer's Pizza, Taco Boiz; Spencer Drive Plaza's Whicker Empire, TK's Windows & Doors, Supplement Duke, Supercutz, UPD, Reactive Dental, Knead Addicts; University Plaza's Medium Tiger, Pet Value, Deluxe Paints, Mucha Burrito, M&N Food Market, Smithy's, Fat Cat Bakeshop; Belvedere's Bulk Barren, Glad Wok; Spring Park's Top Fresher Asian Market, Bombay Bistro | Joe approved them all. Close sound-alikes, a few with the honest line in the name (Fourth Choice, Medium Tiger, Knead Addicts); every one searched first |
 | The plaza signs (2026-12-01): Harvest's and Swiss Chateau (Harvey's, Swiss Chalet), Sobeys' loyalty board "Collect Here! AIR METRES" (Air Miles; in metres, it's Canada), PetSpend's GROOMING, and the area's pylons listing the approved stand-ins | Joe approved them all. The honest line in the metric joke; every name searched first |
+| The hauling pass's lines (2026-12-02): the yard gate's "TRUCK ENTRANCE / OPEN 7 TO 5 / ARRIVALS APPROXIMATE"; "Wheels up / ease off the wheel: it's the load that decides now"; "The strap let go / a run that hard was going to end one way or the other"; "That one'll show"; the dock bonus ("Backed in like you'd done it before. Receiving noticed.", "Tidy. The forklift guy didn't even look up."); the stuck drivers (`RecoveryJobs.LINES`: Tyler, 19, Doreen's GPS "not from here", Kyle's "only two of them were trying", Mrs. Arsenault's "watch this", Brandon's lift kit "on order", Shawn's "Tell Mom it was a moose") and "Don't tell anybody." | Joe: "Those lines are OK." Aimed at the "watch this" and the lifted truck, never the person stuck |
 
 | Didn't land | Lesson |
 |---|---|
@@ -124,25 +125,6 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
-- **Hauling and recoveries (2026-12-02).** The yard gate's sign "TRUCK
-  ENTRANCE / OPEN 7 TO 5 / ARRIVALS APPROXIMATE" (the company is Delayed
-  & Lost). Tipping: "Wheels up / ease off the wheel: it's the load that
-  decides now". The strap: "The strap let go / a run that hard was going
-  to end one way or the other". Freight knocks: "That one'll show".
-  The dock bonus: "Backed in like you'd done it before. Receiving
-  noticed." and "Tidy. The forklift guy didn't even look up." The
-  stuck drivers (`RecoveryJobs.LINES`): Tyler, 19 ("The jump at the end
-  of the field looked smaller from the road."), Doreen ("The GPS said it
-  was a road. The GPS is not from here."), Kyle ("It's four-wheel drive.
-  Only two of them were trying."), Mrs. Arsenault ("My husband said
-  'watch this'. I watched."), Garth ("Came for the potatoes. Staying,
-  apparently."), Brandon ("I've got a lift kit. It's on order."),
-  Kayleigh J. ("Landed it. Then landed it again, there."), Dustin
-  ("Somebody left a ramp on the shoulder. It was me. Last week."),
-  Lorne P. ("In my defence, the sign said nothing about ramps."), Shawn
-  ("Tell Mom it was a moose."), and as you leave, "Don't tell anybody."
-  Aimed at the man with the lifted truck and the "watch this", never at
-  somebody who's struggling.
 
 - **Driving settings and the practice loop (2026-12-01)**
   (`AimSettingsPanel`, `ActivityLines.LOOP_*`): the gearbox button,

@@ -185,7 +185,9 @@ comes and sees to them, the Brigade hoses a stalled car, and one goes by.
 After changing Delayed & Lost's freight docks or recoveries
 (`DelayedLost` dock_*, `RecoveryJobs`, `PlacedProps` "loading_dock"),
 `tools/haul_check.gd` backs a rig onto every dock and pulls a stuck car
-out of a field in the real town; how a loaded truck tips and the
+out of a field in the real town (and fails if `data/recovery_spots.json`
+is out of date: after changing the ground masks or the streets, run
+`tools/make_recovery_spots.gd`); how a loaded truck tips and the
 jackknife stop are `tools/truck_test.gd -- --only=tip,reverse`, the
 snatch strap `tools/mud_test.gd -- --only=tow`.
 After changing a mission (`scripts/missions/`), `tools/garage_check.gd`
