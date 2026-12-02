@@ -945,18 +945,25 @@ pop on the overrun), the tyres squealing when they slide, spin or lock,
 road roar and wind that come up with speed, a thud over curbs and
 landings, and a crunch when you hit something.
 
-**The Pony GT and the Civique have real engines**: a 1967 Corvette V8 and
-an Audi Q2 four, from the free Sonniss #GameAudioGDC 2024 sound bundle.
-`tools/make_recorded_engines.py` follows the revs through each recording
-from the pitch of its firing, collects every moment near each rung of revs
-(rising revs for on the throttle, falling for coasting), resamples each to
-hold exactly steady, and joins them into seamless loops. The recordings
-themselves stay out of the repository (they go in `raw/sounds/`; the top
-of the script lists them); the loops cut from them are in `sounds/cars/`.
-The Corvette recording covers fewer revs than the Pony GT reaches, so its
-`engine.json` tells the game to stretch the pitch less between rungs.
+**The Pony GT and the Civique are built cycle by cycle**
+(`render_cycles` in `tools/make_car_sounds.py`): each loop is a whole
+number of the engine's cycles with every firing and hiss repeating exactly,
+so there's no join to hear; every clip starts on cylinder 1's firing and
+each cylinder keeps its own quirks in every clip, so CarAudio starts a clip
+in step with the one already playing and two rungs blend as one engine
+(`engine.json` "aligned" and "blend_correlation"); and pulling and coasting
+are different sounds, not one at two volumes. Thirteen rungs from just
+under idle to just past the redline, read from the car in CarModels. The
+Pony GT's starter is a real one (Bryan Gold's 1967 Corvette, from the
+Sonniss #GameAudioGDC 2024 bundle, in `tools/sound_sources/`).
+`tools/audit_engine_sounds.py` measures every engine folder (the ladder
+against the car's revs, loop joins, loudness per rung, tone, the blend).
 
-Everything else is synthesized, as is the Halfton's engine.
+Until 2026-12-02 those two played loops cut from recordings
+(`tools/make_recorded_engines.py`, a Corvette and an Audi Q2): road noise,
+tone jumping inside each loop, and coasting only quieter than pulling.
+
+Everything else is synthesized the older way, as is the Halfton's engine.
 `tools/make_car_sounds.py` builds those sounds from a model of what makes
 the noise, so they don't come out sounding like a synthesizer:
 
@@ -1881,7 +1888,6 @@ siding, shingles, stone, metal) are drawn by
 `tools/make_building_materials.py`. The leaf and
 spruce-branch textures are drawn by `tools/make_leaf_atlas.py` and
 `tools/make_needle_branch.py`. The car sounds are synthesized by
-`tools/make_car_sounds.py`, apart from two engines: the Pony GT's is a
-1967 Corvette recorded by Bryan Gold and the Civique's an Audi Q2 recorded
-by Dramatic Cat, both from the Sonniss #GameAudioGDC 2024 bundle
-(sonniss.com).
+`tools/make_car_sounds.py`, apart from the Pony GT's starter motor, a
+1967 Corvette recorded by Bryan Gold, from the Sonniss #GameAudioGDC 2024
+bundle (sonniss.com).

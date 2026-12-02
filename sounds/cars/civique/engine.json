@@ -1,4 +1,5 @@
 {
- "source": "recorded",
- "pitch_exponent": 1.0
+ "source": "synth",
+ "aligned": true,
+ "blend_correlation": 0.30
 }

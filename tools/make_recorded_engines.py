@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Builds a car's engine sounds from real recordings instead of synthesis.
 
+Not in use since 2026-12-02: the Pony GT and the Civique are now built
+cycle by cycle in make_car_sounds.py (render_cycles); running this would
+put the old recorded loops back. Kept for a better recording, should one
+turn up (a steady-revs dyno recording, not a drive with the road in it).
+
     pip install numpy scipy
     python3 tools/make_recorded_engines.py            # every car listed in SOURCES
     python3 tools/make_recorded_engines.py --car civique --wav
