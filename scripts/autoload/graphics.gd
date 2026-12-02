@@ -259,7 +259,10 @@ func _ready() -> void:
 	# full resolution and coming down meant a set of full-size buffers held
 	# through the loading, then a change of scale on top of the town just
 	# loaded: the highest the memory ever went (tools/memory_budget.gd).
-	if level == Level.LOW and auto_res:
+	# Medium too (Dec 2026): Joe's laptop crashed on Medium driving
+	# Belvedere at 117 km/h, drawn at 70%. Medium's full-size buffers with
+	# MSAA then a change of scale took it from 425 to 618 MB.
+	if level != Level.HIGH and auto_res:
 		render_scale = SCALE_MIN
 		_first_fit = true
 		_apply_fxaa()
@@ -576,9 +579,10 @@ var _ready_seen := false
 ## made a second set: tools/memory_budget.gd). Through 25%, the old set is
 ## gone before the new one is made, and what overlaps is the tiny set's
 ## 4 MB. Those frames are blurry, but three frames at the moment the card
-## is struggling (or behind the loading screen) beat a crash. Only on Low,
-## the level for chips sharing a small slice of the computer's memory; the
-## others change scale straight away.
+## is struggling (or behind the loading screen) beat a crash. On Low and
+## Medium (laptops sharing a small slice of the computer's memory play on
+## both: at 1080p a straight change on Medium, with its MSAA buffers, was
+## 150-190 MB on top of 425); High changes scale straight away.
 const SWAP_SCALE := 0.25
 const SWAP_FRAMES := 3
 var _swap_frames := 0
@@ -588,9 +592,9 @@ func _set_scale(s: float) -> void:
 	var old := render_scale
 	render_scale = clampf(snappedf(s, 0.05), scale_min(), SCALE_MAX)
 	_scale_changes += 1
-	if level != Level.LOW:
-		# Medium and High (cards with memory of their own, as a rule): straight
-		# to the new scale, no blurry frames. The overlap is a frame's worth.
+	if level == Level.HIGH:
+		# High (cards with memory of their own, as a rule): straight to the
+		# new scale, no blurry frames. The overlap is a frame's worth.
 		get_viewport().scaling_3d_scale = render_scale
 		_apply_fxaa()
 	else:
