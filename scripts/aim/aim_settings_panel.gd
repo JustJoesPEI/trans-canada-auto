@@ -15,7 +15,7 @@ signal keys_requested
 const ROW_WIDTH := 560.0
 ## The stick's deadzone steps (DriveSettings.DEADZONES), what each is for.
 const STICK_DEADZONE_LINES := {
-	20: "(as it came: forgives a pad that drifts)",
+	20: "(forgives a pad that drifts on its own)",
 	10: "(a pad that's been dropped)",
 	6: "(a pad with a few winters on it)",
 	3: "(a pad that's still nice)",

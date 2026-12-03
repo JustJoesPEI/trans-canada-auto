@@ -162,10 +162,13 @@ const MODELS := {
 			"drivetrain": "fwd",
 			# The same tyres all round; the back barely surer than the front
 			# (1.02, was 1.12: Joe couldn't make it let go swerving at 140),
-			# so a hard swerve steps the tail out, as the real one does.
+			# so a hard swerve steps the tail out, as the real one does. With
+			# the back that light, the handbrake (0.7, was 0.5: what it leaves
+			# the back tyres) swung it 331 degrees from 50, round and on round;
+			# now about 230, near the others (Joe, 2026-12-03).
 			"tyres": {"grip": 1.0, "rear_grip": 1.02, "stiffness": 82000.0, "rear_stiffness": 1.3, "spin_grip": 0.4},
 			"suspension": {"spring_hz": 1.6, "damping": 0.38, "travel": 0.13, "anti_roll": 0.5},
-			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.7},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},
 		},
 	},

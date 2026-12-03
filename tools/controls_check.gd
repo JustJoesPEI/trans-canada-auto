@@ -184,14 +184,15 @@ func _lock_at_speed() -> float:
 ## The pad's stick settings.
 func _check_stick() -> void:
 	var setup: Node = root.get_node("InputSetup")
-	# To start, exactly as before there were settings: the input map's 20%,
-	# the curve at Car.STICK_CURVE, the wheel at Car.STICK_RATE.
-	_check(DriveSettings.deadzone_percent() == 20 and is_equal_approx(DriveSettings.deadzone(), setup.DEADZONE),
-		"the stick's deadzone starts at the input map's own (%d%%)" % DriveSettings.deadzone_percent())
-	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.2) and is_equal_approx(InputMap.action_get_deadzone("steer_right"), 0.2),
-		"the steering's deadzone in the input map is 20%")
+	# To start: the steering's deadzone 6% (the rest of the input map keeps
+	# its own), the curve at Car.STICK_CURVE, the wheel at Car.STICK_RATE.
+	_check(DriveSettings.deadzone_percent() == 6 and is_equal_approx(DriveSettings.deadzone(), 0.06),
+		"the stick's deadzone starts at 6%% (%d%%)" % DriveSettings.deadzone_percent())
+	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.06) and is_equal_approx(InputMap.action_get_deadzone("steer_right"), 0.06)
+		and is_equal_approx(InputMap.action_get_deadzone("accelerate"), setup.DEADZONE),
+		"the steering's deadzone in the input map is 6%, the throttle's its own")
 	_check(DriveSettings.curve_scale() == 1.0 and DriveSettings.speed_scale() == 1.0, "the stick's curve and speed start as they were")
-	_check(is_equal_approx(_axis_steer(-0.6), 0.5) and _axis_steer(-0.15) == 0.0, "20%%: the stick at 60%% steers half (%.3f), at 15%% nothing" % _axis_steer(-0.6))
+	_check(is_equal_approx(_axis_steer(-0.53), 0.5) and _axis_steer(-0.05) == 0.0, "6%%: the stick at 53%% steers half (%.3f), at 5%% nothing" % _axis_steer(-0.53))
 	var car := Car.new()
 	car.speed = 100.0 / 3.6
 	_check(is_equal_approx(car._stick_steer(0.5), 0.3125), "some curve: half the stick at 100 km/h is %.3f of the lock" % car._stick_steer(0.5))
@@ -237,9 +238,9 @@ func _check_stick() -> void:
 	odd.save(DriveSettings.SAVE_PATH)
 	DriveSettings._loaded = false
 	DriveSettings.ensure_loaded()
-	_check(DriveSettings.deadzone_percent() == 20 and DriveSettings.stick_curve == 2, "a deadzone that isn't a step reads as 20%, a curve past lots as lots")
+	_check(DriveSettings.deadzone_percent() == 6 and DriveSettings.stick_curve == 2, "a deadzone that isn't a step reads as 6%, a curve past lots as lots")
 	DriveSettings.reset_defaults()
-	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.2), "reset: the input map's 20% back")
+	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.06), "reset: 6% back")
 	Input.parse_input_event(_axis_event(0.0))
 	Input.flush_buffered_events()
 

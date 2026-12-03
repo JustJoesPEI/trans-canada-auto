@@ -21,8 +21,8 @@ extends RefCounted
 ##   stick_deadzone   how far (percent) the stick goes before the wheel
 ##                    turns: the steer actions' deadzone in the input map
 ##                    (apply_deadzone), the rest of the travel still
-##                    reaching full lock. 20, as the input map always had
-##                    it (InputSetup.DEADZONE), to start; 0 is really 0.
+##                    reaching full lock. 6 to start (the rest of the
+##                    input map keeps InputSetup.DEADZONE); 0 is really 0.
 ##   stick_curve      how calm the middle of the stick is at speed
 ##                    (Car._stick_steer: Car.STICK_CURVE times this, 1 to
 ##                    start; parking speeds stay straight across)
@@ -47,9 +47,12 @@ static var traction := FULL
 static var manual := false
 static var _loaded := false
 
-## The stick's deadzone steps (percent), the menu's order: as it came first.
-const DEADZONES: Array[int] = [20, 10, 6, 3, 0]
-const DEFAULT_DEADZONE := 20
+## The stick's deadzone steps (percent), the menu's order: the start first.
+## 6 to start (Joe, 2026-12-03): past most worn sticks' drift and near what
+## pad sim players use; it was the input map's 20%, which left the first
+## fifth of the stick doing nothing (10 and 20 for a pad that drifts).
+const DEADZONES: Array[int] = [6, 3, 0, 10, 20]
+const DEFAULT_DEADZONE := 6
 ## The stick's curve, straight, some or lots: Car.STICK_CURVE times these.
 const CURVES: Array[float] = [0.0, 1.0, 1.6]
 const CURVE_NAMES: Array[String] = ["straight", "some", "lots"]

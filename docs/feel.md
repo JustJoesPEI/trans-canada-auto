@@ -153,11 +153,11 @@ throttle (held, just), the Pony GT and the Halfton spin.
 The help only takes away, so with less of it a good driver is quicker.
 A pad's stick has the settings every driving sim has, in Controls under
 Driving (`DriveSettings`, saved in `controls.cfg` "driving"; none of them
-touch the keyboard or the computer drivers): the **deadzone** (20%, 10%,
-6%, 3%, 0%; the steer actions' own in the input map, so what's past it
-still reaches full lock, and 0 is really 0; 20% to start, what the input
-map always had, though sim players run 0 to 3% and only a worn pad needs
-more), the **curve** (straight, some, lots: `Car.STICK_CURVE` times 0, 1
+touch the keyboard or the computer drivers): the **deadzone** (6%, 3%,
+0%, 10%, 20%; the steer actions' own in the input map, so what's past it
+still reaches full lock, and 0 is really 0; 6% to start (Joe, 2026-12-03),
+past most worn sticks' drift and near the 0 to 3% sim players run; it was
+the input map's 20%, the first fifth of the stick doing nothing), the **curve** (straight, some, lots: `Car.STICK_CURVE` times 0, 1
 or 1.6, half the stick at 100 km/h a half, 0.31 or 0.2 of the lock;
 straight across at parking speeds either way) and the **steering speed**
 (slower, normal, quicker: `Car.STICK_RATE` times 0.7, 1 or 1.4). None
@@ -475,7 +475,7 @@ can compare with other players once the game's online.
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |
-| Pad stick settings: deadzone (20% to start, down to 0), curve (straight, some, lots), steering speed (slower, normal, quicker) | waiting for his drive | |
+| Pad stick settings: deadzone (6% to start, was 20%; down to 0), curve (straight, some, lots), steering speed (slower, normal, quicker) | waiting for his drive | |
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |
@@ -493,4 +493,5 @@ can compare with other players once the game's online.
 | "Some" steering help a real middle rung (SOME_LOCK) | waiting for his drive | |
 | 4L held to 48 km/h on the part-time trucks (and the 56 km/h limit working at all with the native physics) | waiting for his drive | |
 | The Hauler's engine brake | waiting for his drive | |
+| Civique handbrake turn tamed: handbrake_rear_grip 0.7, was 0.5 (331 to 233 degrees from 50); rear grip kept at 1.02 for the 140 swerve | "meet in the middle" (waiting for his drive) | |
 | Front-drivers on the handbrake | "should do a burnout, since the hand brake is rear brakes": revs held up, the back wheels hold at a crawl (waiting for his drive) | |

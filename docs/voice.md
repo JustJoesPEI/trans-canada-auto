@@ -148,10 +148,10 @@ moves to a table above.
   now.", then "Maple Avenue has stopped looking up."
 
 - **The pad's stick settings (2026-12-03)** (`AimSettingsPanel`, under
-  Driving): "Stick deadzone: 20% (as it came: forgives a pad that
-  drifts)", "10% (a pad that's been dropped)", "6% (a pad with a few
-  winters on it)", "3% (a pad that's still nice)", "0% (none: every
-  twitch steers)"; "Stick curve: straight (half the stick, half the
+  Driving): "Stick deadzone: 6% (a pad with a few winters on it)", the
+  start, "3% (a pad that's still nice)", "0% (none: every twitch
+  steers)", "10% (a pad that's been dropped)", "20% (forgives a pad that
+  drifts on its own)"; "Stick curve: straight (half the stick, half the
   lock)", "some (calm in the middle at speed)", "lots (lane changes by
   the millimetre)"; "Stick steering speed: slower (smooth, and a step
   behind)", "normal (keeps up with your thumb)", "quicker (there before

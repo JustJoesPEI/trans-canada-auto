@@ -12,7 +12,7 @@ extends Node
 ## are left alone.
 
 ## Every action's deadzone on a stick or trigger (the steering's is the
-## player's, DriveSettings.stick_deadzone, which starts at this).
+## player's, DriveSettings.stick_deadzone, 6% to start).
 const DEADZONE := 0.2
 
 # action name -> list of bindings. A binding is one of:
@@ -166,7 +166,7 @@ func _enter_tree() -> void:
 			InputMap.action_add_event(pair[0], j)
 	_load_keys()
 	DriveSettings.apply_buttons()
-	DriveSettings.apply_deadzone() # steering's own, the player's (20%, DEADZONE, to start)
+	DriveSettings.apply_deadzone() # steering's own, the player's (6% to start)
 
 
 ## The row's binding as it is now: {"key": physical keycode} or
