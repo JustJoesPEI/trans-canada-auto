@@ -250,19 +250,48 @@ func _drive_test(id: String) -> void:
 		_follow(car)
 		await physics_frame
 	_hold("steer_left", true)
+	# Four seconds on full lock, throttle held to keep the speed up. The
+	# first two wind in; the last two are the steady turn, measured off the
+	# path the truck drives (how fast its direction of travel turns), not
+	# its yaw rate (which a slide or a spin-in adds to) and not a one-frame
+	# peak. If the speed falls away, the line says what speed it held.
 	var peak := 0.0
 	var roll := 0.0
 	var min_wheels := car.wheels_down
+	var steady_from := 120
+	var turned := 0.0 # radians the path turned in the steady part
+	var dist := 0.0 # metres driven in the steady part
+	var secs := 0.0
+	var lat_sum := 0.0 # sideways acceleration (v x path turn rate), summed
+	var slip_most := 0.0
+	var last_dir := Vector2.ZERO
+	var last_pos := car.global_position
 	for i in 240:
 		_follow(car)
 		await physics_frame
 		_hold("accelerate", car.speed * 3.6 < corner, 0.6)
+		var v := car.linear_velocity
+		var flat := Vector2(v.x, v.z)
+		var dir := flat.normalized() if flat.length() > 0.3 else last_dir
+		var dt := 1.0 / Engine.physics_ticks_per_second
 		peak = maxf(peak, absf(car.speed * car.angular_velocity.y) / 9.81)
 		roll = maxf(roll, absf(car.global_basis.get_euler().z))
 		min_wheels = mini(min_wheels, car.wheels_down)
-	var radius := absf(car.speed / maxf(0.01, car.angular_velocity.y))
-	print("TRUCKTEST %s full lock at %.0f km/h: %.2f g, turning circle %.1f m across, most lean %.1f deg, fewest wheels down %d%s" % [
-		id, corner, peak, radius * 2.0, rad_to_deg(roll), min_wheels, "  ROLLED" if car.global_basis.y.y < 0.5 else ""])
+		if i >= steady_from and last_dir != Vector2.ZERO and dir != Vector2.ZERO:
+			var d_ang := absf(last_dir.angle_to(dir))
+			turned += d_ang
+			dist += Vector2(car.global_position.x - last_pos.x, car.global_position.z - last_pos.z).length()
+			secs += dt
+			lat_sum += flat.length() * d_ang # v x turn rate, times dt
+			var fwd := Vector2(-car.global_basis.z.x, -car.global_basis.z.z).normalized()
+			slip_most = maxf(slip_most, rad_to_deg(absf(fwd.angle_to(dir))) if flat.length() > 1.0 else 0.0)
+		last_dir = dir
+		last_pos = car.global_position
+	var held := dist / maxf(secs, 0.001) # mean speed in the steady part, m/s
+	var g := lat_sum / maxf(secs, 0.001) / 9.81
+	var radius := dist / maxf(turned, 0.001)
+	print("TRUCKTEST %s full lock from %.0f km/h: held %.0f km/h, %.2f g steady, turning circle %.1f m across (yaw-rate peak %.2f g), slip up to %.0f deg, most lean %.1f deg, fewest wheels down %d%s" % [
+		id, corner, held * 3.6, g, radius * 2.0, peak, slip_most, rad_to_deg(roll), min_wheels, "  ROLLED" if car.global_basis.y.y < 0.5 else ""])
 	_release_all()
 	car.queue_free()
 	await physics_frame
