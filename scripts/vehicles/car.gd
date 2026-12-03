@@ -2124,6 +2124,11 @@ func keep_awake(secs := 0.5) -> void:
 
 ## The resting part of a step: true if it rested (nothing more to do).
 func _rest_step(delta: float) -> bool:
+	if resting and not freeze:
+		# Let go by someone else (a tow truck putting it down, a coupling):
+		# awake, its springs worked out again from here.
+		resting = false
+		_still_time = minf(_still_time, 0.0)
 	if resting:
 		if _may_rest() and not _touch_coming_rest():
 			# (Lamps still lit, flashing: the hazards, a cruiser's lights.)
