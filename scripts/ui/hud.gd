@@ -772,7 +772,7 @@ func _draw_revs() -> void:
 func _build_scope() -> void:
 	_scope = Control.new()
 	_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scope.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scope.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scope.visible = false
 	_scope.draw.connect(func() -> void:
 		var area := _scope.size
@@ -1061,7 +1061,7 @@ func _build_marker() -> void:
 	_marker = Control.new()
 	_marker.name = "WaypointMarker"
 	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_marker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_marker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_marker.draw.connect(_draw_marker)
 	add_child(_marker)
 

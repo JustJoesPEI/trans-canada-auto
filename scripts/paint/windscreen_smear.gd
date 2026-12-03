@@ -35,14 +35,14 @@ var _blade: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://shaders/paint_smear.gdshader")
 	material = _material
 	_blade = Control.new()
 	_blade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_blade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_blade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blade.draw.connect(_draw_blade)
 	add_child(_blade)
 

@@ -34,7 +34,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
@@ -77,11 +77,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build() -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(HudStyle.INK, 0.62)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
 	# The menu's look (HudStyle): the choices on a paper card, road-sign buttons.

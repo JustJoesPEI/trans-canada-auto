@@ -57,7 +57,7 @@ var _on_map := false ## the search circle is on the minimap (ours to clear)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wanted = get_tree().root.get_node_or_null("Wanted")
 	_build_badge()
