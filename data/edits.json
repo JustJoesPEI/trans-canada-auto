@@ -20538,18 +20538,6 @@
       "id": "edit:plot7_stake5",
       "kind": "point",
       "pos": [
-        -63.1330751,
-        46.2490759
-      ],
-      "tags": {
-        "type": "prop=trail_stake",
-        "direction": "263.7"
-      }
-    },
-    {
-      "id": "edit:plot7_stake6",
-      "kind": "point",
-      "pos": [
         -63.1334254,
         46.2491238
       ],
@@ -20559,7 +20547,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake7",
+      "id": "edit:plot7_stake6",
       "kind": "point",
       "pos": [
         -63.1335113,
@@ -20568,6 +20556,18 @@
       "tags": {
         "type": "prop=trail_stake",
         "direction": "348.7"
+      }
+    },
+    {
+      "id": "edit:plot7_stake7",
+      "kind": "point",
+      "pos": [
+        -63.1336473,
+        46.2496463
+      ],
+      "tags": {
+        "type": "prop=trail_stake",
+        "direction": "2.9"
       }
     },
     {
@@ -20610,18 +20610,6 @@
       "id": "edit:plot7_stake11",
       "kind": "point",
       "pos": [
-        -63.1334151,
-        46.2507157
-      ],
-      "tags": {
-        "type": "prop=trail_stake",
-        "direction": "11.3"
-      }
-    },
-    {
-      "id": "edit:plot7_stake12",
-      "kind": "point",
-      "pos": [
         -63.133255,
         46.2509687
       ],
@@ -20631,7 +20619,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake13",
+      "id": "edit:plot7_stake12",
       "kind": "point",
       "pos": [
         -63.1332566,
@@ -20643,7 +20631,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake14",
+      "id": "edit:plot7_stake13",
       "kind": "point",
       "pos": [
         -63.1326235,
@@ -20655,7 +20643,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake15",
+      "id": "edit:plot7_stake14",
       "kind": "point",
       "pos": [
         -63.1322652,
@@ -20667,7 +20655,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake16",
+      "id": "edit:plot7_stake15",
       "kind": "point",
       "pos": [
         -63.1318667,
@@ -20679,7 +20667,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake17",
+      "id": "edit:plot7_stake16",
       "kind": "point",
       "pos": [
         -63.1315005,
@@ -20691,7 +20679,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake18",
+      "id": "edit:plot7_stake17",
       "kind": "point",
       "pos": [
         -63.1311034,
@@ -20703,7 +20691,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake19",
+      "id": "edit:plot7_stake18",
       "kind": "point",
       "pos": [
         -63.1307173,
@@ -20715,7 +20703,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake20",
+      "id": "edit:plot7_stake19",
       "kind": "point",
       "pos": [
         -63.1303484,
@@ -20727,7 +20715,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake21",
+      "id": "edit:plot7_stake20",
       "kind": "point",
       "pos": [
         -63.1295614,
@@ -20739,7 +20727,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake22",
+      "id": "edit:plot7_stake21",
       "kind": "point",
       "pos": [
         -63.1291767,
@@ -20751,7 +20739,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake23",
+      "id": "edit:plot7_stake22",
       "kind": "point",
       "pos": [
         -63.1288145,
@@ -20763,7 +20751,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake24",
+      "id": "edit:plot7_stake23",
       "kind": "point",
       "pos": [
         -63.1284542,
@@ -20775,7 +20763,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake25",
+      "id": "edit:plot7_stake24",
       "kind": "point",
       "pos": [
         -63.1280567,
@@ -20787,7 +20775,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake26",
+      "id": "edit:plot7_stake25",
       "kind": "point",
       "pos": [
         -63.1277271,
@@ -20799,7 +20787,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake27",
+      "id": "edit:plot7_stake26",
       "kind": "point",
       "pos": [
         -63.1274133,
@@ -20811,7 +20799,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake28",
+      "id": "edit:plot7_stake27",
       "kind": "point",
       "pos": [
         -63.1273526,
@@ -20823,19 +20811,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake29",
-      "kind": "point",
-      "pos": [
-        -63.1272218,
-        46.2503727
-      ],
-      "tags": {
-        "type": "prop=trail_stake",
-        "direction": "176.2"
-      }
-    },
-    {
-      "id": "edit:plot7_stake30",
+      "id": "edit:plot7_stake28",
       "kind": "point",
       "pos": [
         -63.1273389,
@@ -20847,7 +20823,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake31",
+      "id": "edit:plot7_stake29",
       "kind": "point",
       "pos": [
         -63.1273475,
@@ -20859,7 +20835,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake32",
+      "id": "edit:plot7_stake30",
       "kind": "point",
       "pos": [
         -63.1275916,
@@ -20871,7 +20847,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake33",
+      "id": "edit:plot7_stake31",
       "kind": "point",
       "pos": [
         -63.1277784,
@@ -20883,7 +20859,7 @@
       }
     },
     {
-      "id": "edit:plot7_stake34",
+      "id": "edit:plot7_stake32",
       "kind": "point",
       "pos": [
         -63.1281415,

@@ -68,7 +68,10 @@ LOGS_ACROSS=[(-592,-1838),(-243,-1852)]   # log crossings
 LOG_PILES=[(-580,-1846,8),(-602,-1860,8),(-415,-1628,6),(-212,-1858,5),(-150,-1792,5)] # x,z,side offset
 WINCH_TREES=[(-575,-1590),(-620,-1786),(-118,-1756)]
 FALLEN=[(-275,-1866),(-152,-1812),(-142,-1688)]
-GATES=[0, 6, 12, 19, 29, len(LINE)-1] # start, checkpoints, finish (LINE indices)
+# start, checkpoints, finish (LINE indices). A checkpoint stands in the middle
+# of each mud hole (LINE 4, 9 and 28), and a mud run's gates are tight
+# (ActivityRuns.MUD_SLACK): through the mud, not round it on the grass (Joe).
+GATES=[0, 4, 9, 12, 19, 28, len(LINE)-1]
 
 
 # --- making it --------------------------------------------------------------------------------

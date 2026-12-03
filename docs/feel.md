@@ -158,6 +158,22 @@ shift down that would over-rev it doesn't happen, and stopped, it drops
 back into first. Holding the brake when stopped still reverses.
 **Check:** `tools/car_test.gd` ("manual": 0-100 shifting by hand, the
 Civique's 9.8 s against the automatic's 9.6).
+**Drifting on the automatic** (Joe, 2026-12-03: "it won't shift ... when
+I'm on the limiter", so a rear-driver couldn't drift a roundabout). The
+automatic used to shift on the road's speed alone, so sideways with the
+tyres lit it sat in first on the limiter, the fuel cut catching the
+tyres on every bounce. Rolling (over `Car.SHAFT_KMH`, 15 km/h) it now
+shifts on its output shaft, which turns with the driven tyres, spinning
+or not, as a real one does: up a gear on the limiter, but only into a gear
+turning a quarter of the redline at the road's speed (`SHAFT_UP_FLOOR`:
+second round a roundabout, not fifth); and once the tyres have been lit
+it holds that gear for `LIT_HOLD` (1.5 s) after they hook up, no kickdown
+or dropping back, so it doesn't hunt. Standing still it holds first for a
+burnout, as before. The Pony GT held at 20-25 degrees round a circle,
+floored: was first gear, 8 of 10 s on the limiter, the tyres 9 m/s ahead
+of the road; now second, 23 m/s ahead, with the throttle left to steer it.
+**Check:** `tools/drift_check.gd` (a bot holds a slide round a circle,
+the help off: gear, revs, limiter time), `tools/launch_check.gd --corner`.
 **Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
 shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
 paper segments to the revs, the shift window outlined in sticker gold
@@ -387,6 +403,9 @@ can compare with other players once the game's online.
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |
 | The tractor's fifth wheel 0.7 m back, so the trailer clears the cab | "fix the trailer clipping through the cab" (waiting for his drive) | |
 | The winch on foot: walk the hook out, hook a tow eye or a tree, the remote, the snatch block, a stuck truck that drags a light one | waiting for his drive | |
+| The automatic shifts on the spinning tyres, holding its gear through a drift (`SHAFT_KMH`, `SHAFT_UP_FLOOR`, `LIT_HOLD`) | "I can't really drift ... it won't shift when I'm on the limiter" (waiting for his drive) | |
+| Bog carries speed (churn 0.045 to 0.02 per m/s), slicker sideways (grip 0.36 to 0.32), deeper ruts (bump 0.02 to 0.05); 4L through it about 22 km/h, was 12; 2H still digs in from a stop | "the really slow mud sections are boring" (waiting for his drive) | |
+| Plot 7's checkpoints in the middle of each mud hole, mud run gates tight (`ActivityRuns.MUD_SLACK`) | "you can just go in the grass beside it" (waiting for his drive) | |
 | Driving overall, 2026-12-01 | "driving feels good" | yes |
 | Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |
 | Civique at 140, help off, swerving full lock | "I cannot make the car break traction": twice the lock at speed with the help off, the back's grip 1.12 to 1.02 of the front; now a 43 degree slide on the throttle (waiting for his drive). The squeal now has a hint at 80% of the grip (`limit_feel.gd`), the back tyres working nearer their limit | |

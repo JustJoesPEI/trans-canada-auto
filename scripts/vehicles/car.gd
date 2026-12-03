@@ -233,6 +233,9 @@ var _throttle := 0.0
 var _brake := 0.0
 var _handbrake := false
 var _shift_timer := 0.0
+## While this runs (s) the automatic won't shift down: the driven tyres were
+## lit lately (spinning well ahead of the road), as in a drift (LIT_HOLD).
+var _lit_hold := 0.0
 var _shift_len := 0.0 # how long the shift under way takes, s
 var _shift_from := 0.0 # the revs when it began: they fall (or blip up) from there to the new gear's
 var _limiting := false
@@ -2546,6 +2549,17 @@ const LAUNCH_BITE := 1.5
 ## the redline.
 const HELD_REVS := 0.75
 const HELD_KMH := 15.0
+## Above this the automatic shifts on the driven tyres' speed (spinning
+## included) rather than the road's.
+const SHAFT_KMH := 15.0
+## How long the automatic holds its gear after the tyres were last lit (s):
+## through a drift it stays in the gear it went up to, rather than dropping
+## back on the road's speed the moment they hook up and hunting.
+const LIT_HOLD := 1.5
+## Going up on the spinning tyres only into a gear turning at least this
+## share of the redline at the road's speed: second round a roundabout,
+## not fifth with the tyres doing 200.
+const SHAFT_UP_FLOOR := 0.25
 
 
 ## How far the driven tyres' treads run ahead of the road (m/s), on
@@ -2619,6 +2633,7 @@ func _drive_force(delta: float) -> float:
 	# redline still finds top gear; floored, down (kickdown) when the gear
 	# below pulls a tenth harder; and down when the revs fall away.
 	_shift_timer = maxf(0.0, _shift_timer - delta)
+	_lit_hold = maxf(0.0, _lit_hold - delta)
 	if manual_gears:
 		# The player's own shifts, with the clutch done for them: back to
 		# first once stopped, never down into a gear past the redline.
@@ -2637,15 +2652,24 @@ func _drive_force(delta: float) -> float:
 	elif gear > 0 and _shift_timer <= 0.0:
 		var next_rpm := wheel_rpm * (float(ratios[gear]) * final if gear < ratios.size() else 0.0)
 		var low_rpm := wheel_rpm * (float(ratios[gear - 2]) * final if gear > 1 else 0.0)
-		if gear < ratios.size() and (engine_rpm > redline * 0.985 or (_throttle > 0.5 and next_rpm > redline * 0.5
+		# Rolling, the box reads its output shaft, which turns with the driven
+		# tyres, spinning or not: sideways on the limiter it goes up a gear
+		# and the drift keeps its power, and it won't kick down or drop a
+		# gear while the tyres are lit or were lately (LIT_HOLD: it'd only
+		# hunt). Standing still it still holds first, for a burnout (SHAFT_KMH).
+		var shaft_rpm := turning_rpm if absf(speed) > SHAFT_KMH / 3.6 else engine_rpm
+		if turning_rpm > engine_rpm * 1.1 + 150.0 and _throttle > 0.5:
+			_lit_hold = LIT_HOLD
+		var lit := _lit_hold > 0.0 and _throttle > 0.5
+		if gear < ratios.size() and ((shaft_rpm > redline * 0.985 and (engine_rpm > redline * 0.985 or next_rpm > redline * SHAFT_UP_FLOOR)) or (_throttle > 0.5 and next_rpm > redline * 0.5
 				and _torque_at(next_rpm) * float(ratios[gear]) >= _torque_at(engine_rpm) * float(ratios[gear - 1]))):
 			gear += 1
 			_shift_timer = float(box["shift_time"])
-		elif gear > 1 and _throttle > 0.9 and low_rpm < redline * 0.9 \
+		elif gear > 1 and _throttle > 0.9 and low_rpm < redline * 0.9 and not lit \
 				and _torque_at(low_rpm) * float(ratios[gear - 2]) > _torque_at(engine_rpm) * float(ratios[gear - 1]) * 1.1:
 			gear -= 1
 			_shift_timer = float(box["shift_time"])
-		elif gear > 1 and engine_rpm < redline * 0.45 * (1.0 if _throttle > 0.5 else 0.8):
+		elif gear > 1 and (not lit or absf(speed) <= SHAFT_KMH / 3.6) and shaft_rpm < redline * 0.45 * (1.0 if _throttle > 0.5 else 0.8):
 			var lower_rpm := wheel_rpm * float(ratios[gear - 2]) * final
 			if lower_rpm < redline * 0.88:
 				gear -= 1

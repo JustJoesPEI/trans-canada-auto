@@ -38,6 +38,9 @@ const PACE := 16.0
 ## and a bit, whichever's more.
 const GATE_MIN := 9.0
 const GATE_SLACK := 4.0
+## A mud run's gates are tighter (its "half" and this): one in a mud hole
+## takes you through the mud, not round it on the grass.
+const MUD_SLACK := 1.0
 ## Starting: through the start going at least this (m/s) the right way.
 const START_FROM := 4.0
 ## Off: this much further from the next gate than the last gate was.
@@ -107,11 +110,12 @@ func _add(d: Dictionary, kind: String) -> void:
 		elif spec is Array:
 			sp = acts.street_point({"streets": spec})
 		elif spec is String and str(spec) == "start" and not gates.is_empty():
-			sp = {"at": gates[0]["at"], "dir": gates[0]["dir"], "half": float(gates[0]["r"]) - GATE_SLACK}
+			sp = {"at": gates[0]["at"], "dir": gates[0]["dir"], "half": float(gates[0]["half"])}
 		if sp.is_empty():
 			push_warning("Activities: %s %s: a gate's streets weren't found (%s)" % [kind, d.get("id"), spec])
 			return
-		gates.append({"at": sp["at"], "dir": sp["dir"], "r": maxf(GATE_MIN, float(sp["half"]) + GATE_SLACK),
+		var r := float(sp["half"]) + MUD_SLACK if kind == "mud_run" else maxf(GATE_MIN, float(sp["half"]) + GATE_SLACK)
+		gates.append({"at": sp["at"], "dir": sp["dir"], "r": r, "half": r - (MUD_SLACK if kind == "mud_run" else GATE_SLACK),
 			"via": sp.get("via", PackedVector2Array())})
 	# The way between gates, as the GPS finds it: its length sets the par,
 	# and its heading at each gate which way the posts stand.
@@ -142,7 +146,7 @@ func _add(d: Dictionary, kind: String) -> void:
 	var s := d.duplicate()
 	var at0: Vector2 = gates[0]["at"]
 	var par := float(d.get("par", length / float(d.get("pace", PACE))))
-	s.merge({"kind": kind, "at": acts.ground(at0), "dir": gates[0]["dir"], "half": float(gates[0]["r"]) - GATE_SLACK,
+	s.merge({"kind": kind, "at": acts.ground(at0), "dir": gates[0]["dir"], "half": float(gates[0]["half"]),
 		"gates": gates, "length": length, "par": snappedf(par, 0.1)}, true)
 	acts._register(s)
 	runs.append(s)
@@ -169,7 +173,7 @@ func _place_start(s: Dictionary) -> void:
 	var at: Vector2 = g["at"]
 	var dir: Vector2 = g["dir"]
 	var right := Vector2(-dir.y, dir.x)
-	var p := at + right * (float(g["r"]) - GATE_SLACK + 1.6) - dir * 2.0
+	var p := at + right * (float(g["half"]) + 1.6) - dir * 2.0
 	PlacedProps.prepare()
 	var board := MeshInstance3D.new()
 	board.mesh = PlacedProps._meshes.get("sandwich_board")
@@ -192,7 +196,7 @@ func _posts(holder: Node3D, g: Dictionary) -> void:
 	var at: Vector2 = g["at"]
 	var dir: Vector2 = g["dir"]
 	var right := Vector2(-dir.y, dir.x)
-	var w := float(g["r"]) - GATE_SLACK + 0.8
+	var w := float(g["half"]) + 0.8
 	for side: float in [1.0, -1.0]:
 		var p := at + right * side * w
 		# The flag hangs into the road from each side.

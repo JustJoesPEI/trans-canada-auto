@@ -39,7 +39,10 @@ const KINDS: Array[Dictionary] = [
 	{"name": "rough grass", "grip": 0.66, "rolling": 0.035, "churn": 0.006, "sink": 0.01, "dig": 0.03, "bump": 0.03, "soft": 0.3, "mud": Color(0.36, 0.3, 0.2)},
 	# PEI's red clay, ploughed and wet.
 	{"name": "field", "grip": 0.42, "rolling": 0.07, "churn": 0.035, "sink": 0.05, "dig": 0.11, "bump": 0.035, "soft": 1.0, "mud": Color(0.42, 0.2, 0.13)},
-	{"name": "bog", "grip": 0.36, "rolling": 0.09, "churn": 0.045, "sink": 0.08, "dig": 0.12, "bump": 0.02, "soft": 1.0, "mud": Color(0.2, 0.17, 0.11)},
+	# Deep and wet: hit it with some speed and it carries you, slithering
+	# and bucking in the ruts (Joe: the crawl through was boring); stop or
+	# spin in it and it digs you in.
+	{"name": "bog", "grip": 0.32, "rolling": 0.08, "churn": 0.02, "sink": 0.08, "dig": 0.12, "bump": 0.05, "soft": 1.0, "mud": Color(0.2, 0.17, 0.11)},
 	{"name": "sand", "grip": 0.5, "rolling": 0.08, "churn": 0.03, "sink": 0.06, "dig": 0.1, "bump": 0.01, "soft": 0.8, "mud": Color(0.72, 0.64, 0.48)},
 ]
 

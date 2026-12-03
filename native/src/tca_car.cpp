@@ -34,6 +34,9 @@ static const double SPIN_STILL = 0.85;
 static const double LAUNCH_BITE = 1.5;
 static const double HELD_REVS = 0.75;
 static const double HELD_KMH = 15.0;
+static const double SHAFT_KMH = 15.0;
+static const double LIT_HOLD = 1.5;
+static const double SHAFT_UP_FLOOR = 0.25;
 static const int64_t PAVED = 0;
 static const int64_t FIELD = 4;
 
@@ -62,14 +65,14 @@ namespace {
 struct Names {
 	StringName spec, tyres, brakes, body, engine, gearbox;
 	StringName speed, steer_angle, throttle, brake, handbrake, abs, grip_factor, power_factor, stalled, has_engine;
-	StringName gear, shift_timer, manual_gears, shift_request, rpm, wheel_radius, tool, driver, age, wheels_down, skid, anti_roll, belly;
+	StringName gear, shift_timer, lit_hold, manual_gears, shift_request, rpm, wheel_radius, tool, driver, age, wheels_down, skid, anti_roll, belly;
 	StringName ground, ground_soft, bogged, dirt, dirt_colour;
 	StringName position, normal, collider, bumped, jolt_camera, tyre_fx, full_top_speed, motion, ground_map, kind_at;
 	Names() :
 			spec("spec"), tyres("tyres"), brakes("brakes"), body("body"), engine("engine"), gearbox("gearbox"),
 			speed("speed"), steer_angle("steer_angle"), throttle("_throttle"), brake("_brake"), handbrake("_handbrake"), abs("_abs"),
 			grip_factor("grip_factor"), power_factor("power_factor"), stalled("stalled"), has_engine("_has_engine"),
-			gear("gear"), shift_timer("_shift_timer"), manual_gears("manual_gears"), shift_request("shift_request"), rpm("rpm"), wheel_radius("wheel_radius"), tool("tool"), driver("driver"),
+			gear("gear"), shift_timer("_shift_timer"), lit_hold("_lit_hold"), manual_gears("manual_gears"), shift_request("shift_request"), rpm("rpm"), wheel_radius("wheel_radius"), tool("tool"), driver("driver"),
 			age("_age"), wheels_down("wheels_down"), skid("skid"), anti_roll("_anti_roll"), belly("_belly"),
 			ground("ground"), ground_soft("ground_soft"), bogged("bogged"), dirt("dirt"), dirt_colour("dirt_colour"),
 			position("position"), normal("normal"), collider("collider"), bumped("bumped"), jolt_camera("_jolt_camera"),
@@ -366,6 +369,7 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	const double engine_rpm = wheel_rpm * ratio;
 	const double turning_rpm = (std::abs(speed) + driven_spin()) / wheel_radius * 60.0 / Math_TAU * ratio;
 	double shift_timer = std::max(0.0, double(car->get(N.shift_timer)) - delta);
+	double lit_hold = std::max(0.0, double(car->get(N.lit_hold)) - delta);
 	if (bool(car->get(N.manual_gears))) {
 		// The player's own shifts, the clutch done for them (car.gd).
 		int64_t request = car->get(N.shift_request);
@@ -390,15 +394,22 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 		// floored, kickdown when the gear below pulls a tenth harder (car.gd).
 		const double next_rpm = wheel_rpm * (gear < int64_t(sp.ratios.size()) ? sp.ratios[gear] * sp.final_ratio : 0.0);
 		const double low_rpm = wheel_rpm * (gear > 1 ? sp.ratios[gear - 2] * sp.final_ratio : 0.0);
-		if (gear < int64_t(sp.ratios.size()) && (engine_rpm > redline * 0.985 || (throttle_in > 0.5 && next_rpm > redline * 0.5
+		// Rolling, on the output shaft (the driven tyres, spinning or not);
+		// no kickdown while they're lit (car.gd).
+		const double shaft_rpm = std::abs(speed) > SHAFT_KMH / 3.6 ? turning_rpm : engine_rpm;
+		if (turning_rpm > engine_rpm * 1.1 + 150.0 && throttle_in > 0.5) {
+			lit_hold = LIT_HOLD;
+		}
+		const bool lit = lit_hold > 0.0 && throttle_in > 0.5;
+		if (gear < int64_t(sp.ratios.size()) && ((shaft_rpm > redline * 0.985 && (engine_rpm > redline * 0.985 || next_rpm > redline * SHAFT_UP_FLOOR)) || (throttle_in > 0.5 && next_rpm > redline * 0.5
 				&& torque_at(next_rpm) * sp.ratios[gear] >= torque_at(engine_rpm) * sp.ratios[gear - 1]))) {
 			gear += 1;
 			shift_timer = sp.shift_time;
-		} else if (gear > 1 && throttle_in > 0.9 && low_rpm < redline * 0.9
+		} else if (gear > 1 && throttle_in > 0.9 && low_rpm < redline * 0.9 && !lit
 				&& torque_at(low_rpm) * sp.ratios[gear - 2] > torque_at(engine_rpm) * sp.ratios[gear - 1] * 1.1) {
 			gear -= 1;
 			shift_timer = sp.shift_time;
-		} else if (gear > 1 && engine_rpm < redline * 0.45 * (throttle_in > 0.5 ? 1.0 : 0.8)) {
+		} else if (gear > 1 && (!lit || std::abs(speed) <= SHAFT_KMH / 3.6) && shaft_rpm < redline * 0.45 * (throttle_in > 0.5 ? 1.0 : 0.8)) {
 			const double lower_rpm = wheel_rpm * sp.ratios[gear - 2] * sp.final_ratio;
 			if (lower_rpm < redline * 0.88) {
 				gear -= 1;
@@ -408,6 +419,7 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	}
 	car->set(N.gear, gear);
 	car->set(N.shift_timer, shift_timer);
+	car->set(N.lit_hold, lit_hold);
 	// (`ratio` stays the gear it started the step in, as in car.gd.)
 	double launch = sp.launch_rpm;
 	if (bool(car->get(N.handbrake)) && std::abs(speed) < HELD_KMH / 3.6) {

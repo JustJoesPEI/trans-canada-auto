@@ -1752,7 +1752,11 @@ to approve or rewrite (docs/voice.md, "Pending Joe").
   big tree to winch off at each), north over a log crossing between log
   piles, up the ridge's west face in wet red clay, through the woods
   between the research buildings, down to a hollow (the third hole) and
-  out. Gates are map spots, not streets; the GPS points straight across
+  out. A checkpoint stands in the middle of each mud hole and a mud run's
+  gates are tight (Joe: "you can just go in the grass beside it"), and
+  the bog carries a truck that hits it with speed, slithering in the
+  ruts, rather than holding everything to a crawl ("the really slow mud
+  sections are boring"). Gates are map spots, not streets; the GPS points straight across
   the ground; getting out to winch doesn't stop the clock while you stay
   within 45 m of the truck. Laid out by `tools/make_mud_course.py` (the
   plan in game metres on the lidar's ground: run it again after changing
