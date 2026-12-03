@@ -2414,7 +2414,10 @@ func _read_controls(delta: float) -> void:
 				shift_request = -1
 	# The pedal: a real one gives more of the engine early in its travel
 	# (PEDAL_CURVE). Flat out is flat out, so a keyboard's no different.
-	accel = 1.0 - pow(1.0 - accel, PEDAL_CURVE)
+	# The player's foot (a tool's forced help stands in for one): the
+	# computer drivers' throttle is tuned to the engine straight.
+	if (driver != null and ai_controls == null) or steer_assist >= 0:
+		accel = 1.0 - pow(1.0 - accel, PEDAL_CURVE)
 	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
 	if stick:
 		steer_target = _stick_steer(steer_target)
@@ -2757,7 +2760,7 @@ const ENGINE_BRAKE_SLOW := 4.0
 ## half for 75%, as a real throttle opens (the air flow climbs fastest in
 ## the first part of its travel). It was straight across, and with the
 ## shift map a gentle foot took the Civique 50 s to 90 km/h.
-const PEDAL_CURVE := 2.0
+const PEDAL_CURVE := 1.5
 const SHIFT_DOWN := 0.45
 const SHIFT_FOOT := Vector2(0.3, 0.95)
 const SIDEWAYS_SHARE := 0.17
@@ -2868,13 +2871,15 @@ func _drive_force(delta: float, side := 0.0) -> float:
 		# the way from idle to the redline) and the later down; floored, up
 		# at the redline and down below 45% of it. Lifted right off it holds
 		# its gear (the engine, and an engine brake, holding the car back).
+		# In 4L it holds its low gears too: 4L's own feathering (_feather)
+		# isn't a light foot, and going up early there bogs it down.
 		var foot := smoothstep(SHIFT_FOOT.x, SHIFT_FOOT.y, absf(_throttle))
 		var light_up := lerpf(idle, redline, SHIFT_LIGHT)
 		var up_rpm := lerpf(light_up, redline * 0.985, foot)
 		var down_rpm := lerpf(maxf(idle * 1.4, light_up * SHIFT_DOWN), redline * 0.45, foot)
 		if gear < ratios.size() and ((shaft_rpm > redline * 0.985 and (engine_rpm > redline * 0.985 or next_rpm > redline * SHAFT_UP_FLOOR)) or (_throttle > 0.5 and next_rpm > redline * 0.5
 				and _torque_at(next_rpm) * float(ratios[gear]) >= _torque_at(engine_rpm) * float(ratios[gear - 1]))
-				or (not lit and _throttle > 0.0 and engine_rpm > up_rpm and next_rpm > idle * 1.5)):
+				or (not lit and _throttle > 0.0 and drive_mode != "4L" and engine_rpm > up_rpm and next_rpm > idle * 1.5)):
 			gear += 1
 			_shift_timer = float(box["shift_time"])
 		elif gear > 1 and _throttle > 0.9 and low_rpm < redline * 0.9 and not lit \

@@ -97,6 +97,20 @@ With the help off, from a standstill flat out: the Pony GT's rear tyres
 spin up to 14 m/s ahead of the road and smoke to about 55 km/h; the
 Civique chirps for a second; on the handbrake the Civique sits at about
 4,900 rpm with its fronts 10 m/s ahead, creeping to 4 km/h in 1.5 s.
+**The throttle steers a drift (2026-12-03).** A spinning tyre's tread slides
+along its slip, so the road's pull on it splits between along and across
+as it spins ahead of the road and slides across it (`Car` SPIN_SIDE_FLOOR,
+the same in `TcaCar`). It used to hold the same sideways grip however fast
+it spun, so past a third of the pedal the throttle did nothing to a drift
+but run the engine into the limiter: the Pony GT round a circle sat on it
+6.5 s of 10, the tyres 23 m/s ahead, slowing from 44 to 34 km/h. Now more
+throttle pushes the car on and lets the back out: it holds 26 degrees at
+30% of the pedal, 29 at 40, 31 at 50 and 43 at 60 (past that, the same
+hands spin it: more lock or less pedal), keeps its 44 km/h, never touches
+the limiter, the tyres 4 to 8 m/s ahead.
+**Check:** `tools/drift_throttle.gd` (a bot holds a slide with the throttle
+fixed at each amount: the band that held and whether the angle climbs),
+`tools/drift_check.gd`.
 **Check:** `tools/launch_check.gd` (`--car=pony_gt --help=0`,
 `--handbrake=2`, `--corner`), `tools/steer_feel.gd` (lane change, weave,
 slide angle, spins; `--kmh=140 --swerve`), `tools/car_test.gd`
@@ -118,6 +132,14 @@ some or off** (`DriveSettings`, a ladder to climb):
   falling with speed to twice its `high_speed_degrees`
   (`OFF_LOCK_AT_SPEED`; it was once, and at 140 the Civique couldn't be
   made to let go).
+- "some" is a rung of its own (2026-12-03): the player's lock is
+  `SOME_LOCK` (30%) of the way from full's to off's. It used to be full
+  with a third more grip, which at speed is nearly nothing: an 80 km/h
+  lane change turned the Civique 13 degrees a second against full's 10
+  and off's 33, and a full-lock swerve at 140 couldn't move its tail. Now
+  21 a second, and the swerve steps the tail out 6 degrees and catches
+  it (off: 43). The Pony GT, floored through that swerve, spins on
+  "some"; lift and it holds.
 - traction help, full: eases the power once the tail is 5 degrees out,
   or the driven tyres spin 0.4 m/s ahead of the road (`SPIN_HELP`); some:
   lets you hold a slide and only eases from 9 degrees
@@ -189,6 +211,26 @@ floored: was first gear, 8 of 10 s on the limiter, the tyres 9 m/s ahead
 of the road; now second, 23 m/s ahead, with the throttle left to steer it.
 **Check:** `tools/drift_check.gd` (a bot holds a slide round a circle,
 the help off: gear, revs, limiter time), `tools/launch_check.gd --corner`.
+Only sideways (sliding more than about 10 degrees, `SIDEWAYS_SHARE`) or
+at the top of a gear does it read the spinning tyres: straight off the
+line with the tyres lit it used to go up to second at 30 km/h, bog at the
+converter's revs for a second and a half and drop back to first at 49
+(the Pony GT, help off). Now it holds first to 68, 0-68 in 4.3 s, was 5.0.
+**The shift map and the pedal (2026-12-03).** The automatic only went up
+at the redline or on over half the pedal, so a gentle drive ran the
+Civique to 6,000 rpm in every gear (at 70 km/h in second at 4,950). Now
+the lighter the foot, the sooner it goes up (`SHIFT_LIGHT`: 30% of the
+way from idle to the redline) and the later it comes down; floored it's as
+it was; lifted right off it holds its gear, so the engine holds you back
+into a corner; in 4L it holds its low gears. At 70 km/h on a quarter of
+the pedal the Civique is in fourth at 2,450 rpm, the Rammer at 90 in
+fifth at 2,360. The pedal gives more of the engine early in its travel
+(`PEDAL_CURVE` 1.5: a quarter asks for 35%, half for 65%), as a real
+throttle opens (the player's; the computer drivers are tuned to it straight); flat out is flat out, so the keyboard and every 0-100 are
+as they were.
+**Check:** `tools/coast_check.gd` (CRUISE: the gear, revs and time at 30,
+50, 70 and 90 km/h on a light foot, `--foot=0.25,0.5`, and the shifts;
+COAST: the slowing lifting off in gear).
 **Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
 shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
 paper segments to the revs, the shift window outlined in sticker gold
@@ -249,6 +291,19 @@ kerb thumps through the seat. 4L crawls out of what 2H can't.
 **Now:** `GroundMap` and `Car._soft_ground` (sinking, digging, ruts), the
 transfer cases, the rumble (`DriveRumble`), kerbs through the seat
 (`DriverHead`).
+**4 Low is for crawling (2026-12-03).** The four part-time trucks (Halfton,
+Rammer, Haulux, Bucko) had no limit in low range: the automatic ran up
+through every gear, the Rammer to 161 km/h, and the Halfton got to 60
+quicker in 4L than in 2H, so the choice of mode was no choice. They're
+held to 48 km/h in 4L now (transfer "low_kmh"; the makers say to stay
+under about 25 to 30 mph), and the native physics apply the limit at all:
+they never did, so the Yukoner's and Tahoma's 56 km/h only held in an
+editor without the library. In mud they crawl as they did (a field at
+28 km/h, a bog at 22, sand at 40).
+A light foot is the skill in the mud: feathered, a truck goes two to four
+times as far as floored. Rocking back and forth gains nothing on the test
+pads, which are all one mud with no hole to rock out of
+(`mud_test.gd -- --only=rock`); it'll matter once the ground has holes.
 **Check:** `tools/mud_test.gd`, `tools/rumble_drive.gd`,
 `tools/head_drive.gd`.
 
@@ -337,6 +392,13 @@ run at it, and lets go with a bang if you overdo it.
   of the drives' middle, so the weight's where it was. A loose load
   braked hard now slides off the deck's front (no sleeper to stop it):
   strap it.
+- *The engine brake (2026-12-03).* The Hauler's coasting sound barked
+  like a Jake brake but the truck slowed like a car. It has one now
+  (`"engine_brake"` in its engine: 220 kW at the top of the revs, full
+  from 1,450 rpm, gone by 1,050), on whenever you lift: a gear down holds
+  harder, and below 1,050 it fades away, so downshifting for a hill
+  matters. Alone, lifting at 77 km/h: 0.105 g, was 0.071
+  (`tools/coast_check.gd`).
 - *Backing.* The camera rises over the trailer while you back
   (`CameraRig.reverse_lift`); the controls card says how far it's swung
   round; the tractor has working mirrors (one view from over the cab's
@@ -426,4 +488,9 @@ can compare with other players once the game's online.
 | Civique: second gear | "seems too quick": the engine's and wheels' turning weight added, second now 4.8 s not 4.3 (waiting for his drive) | |
 | Civique at 140, help off, swerving full lock | "I cannot make the car break traction": twice the lock at speed with the help off, the back's grip 1.12 to 1.02 of the front; now a 43 degree slide on the throttle (waiting for his drive). The squeal now has a hint at 80% of the grip (`limit_feel.gd`), the back tyres working nearer their limit | |
 | Pony GT | "good"; "I should be able to do a burnout from a dead stop with full throttle... it feels like there is some traction control on": real wheelspin, the launch bite; it lights them to 55 km/h with the help off (waiting for his drive) | |
+| The throttle steers a drift: a spinning tyre's grip split along its slip (2026-12-03) | waiting for his drive | |
+| The automatic: a shift map (up early on a light foot, holds its gear lifted), a pedal curve, no 1-2-1 on a burnout | waiting for his drive | |
+| "Some" steering help a real middle rung (SOME_LOCK) | waiting for his drive | |
+| 4L held to 48 km/h on the part-time trucks (and the 56 km/h limit working at all with the native physics) | waiting for his drive | |
+| The Hauler's engine brake | waiting for his drive | |
 | Front-drivers on the handbrake | "should do a burnout, since the hand brake is rear brakes": revs held up, the back wheels hold at a crawl (waiting for his drive) | |

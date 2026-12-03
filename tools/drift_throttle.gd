@@ -9,10 +9,11 @@ extends SceneTree
 ## that it spun or gripped up and straightened, for each throttle. Throttle steering works when more
 ## throttle means more angle, smoothly, with a band in the middle that holds.
 ##
-##   godot --headless --fixed-fps 60 --path . --script res://tools/drift_throttle.gd -- [--car=pony_gt,halfton] [--throttles=0.3,0.5,0.7,0.85,1]
+##   godot --headless --fixed-fps 60 --path . --script res://tools/drift_throttle.gd -- [--car=pony_gt,halfton] [--throttles=0.2,0.3,0.4,0.5,0.6,0.7,0.85,1]
 ##
 ## One "THROTTLE" line per run, then a "THROTTLE verdict" line per car:
-## the angles in order, and whether they climb with the throttle.
+## the angles in order, the band of throttle that held a slide, and
+## whether the angle climbs with the throttle through it.
 
 var _driver := Node3D.new()
 
@@ -37,7 +38,7 @@ func _run() -> void:
 	root.add_child(pad)
 	root.add_child(_driver)
 	var throttles: Array[float] = []
-	for s in str(args.get("throttles", "0.3,0.5,0.7,0.85,1")).split(","):
+	for s in str(args.get("throttles", "0.2,0.3,0.4,0.5,0.6,0.7,0.85,1")).split(","):
 		throttles.append(float(s))
 	for model in str(args.get("car", "pony_gt,halfton")).split(","):
 		var angles: Array[float] = []
@@ -48,20 +49,21 @@ func _run() -> void:
 			notes.append(r["how"])
 			print("THROTTLE %s at %3.0f%%: slide %4.0f deg (%s), %4.1f km/h, tyres %4.1f m/s ahead, gear %d" % [
 				model, th * 100.0, r["angle"], r["how"], r["kmh"], r["spin"], r["gear"]])
-		var climbs := true
-		for i in range(1, angles.size()):
-			if notes[i] == "spun" and i < angles.size() - 1:
-				climbs = false # spun with throttle left to give: a cliff, not a climb
-			if notes[i - 1] != "spun" and notes[i] != "spun" and angles[i] < angles[i - 1] + 1.0:
+		# The band where the throttle steers: the run of throttles that held a
+		# slide, and whether the angle climbs through it. Past it the hands'
+		# countersteer can't keep up (a player adds lock, or lifts).
+		var band: Array[int] = []
+		for i in notes.size():
+			if notes[i] == "held":
+				band.append(i)
+		var climbs := band.size() >= 2
+		for k in range(1, band.size()):
+			if angles[band[k]] < angles[band[k - 1]] + 1.0:
 				climbs = false
-		var held := 0
-		for n in notes:
-			if n == "held":
-				held += 1
-		print("THROTTLE verdict %s: %s; %s; %d of %d held a slide" % [model,
-			", ".join(angles.map(func(a: float) -> String: return "%.0f" % a)),
-			"more throttle, more angle" if climbs else "the angle doesn't follow the throttle",
-			held, angles.size()])
+		var where := "no throttle held a slide" if band.is_empty() else "held from %.0f%% to %.0f%%" % [throttles[band[0]] * 100.0, throttles[band[band.size() - 1]] * 100.0]
+		print("THROTTLE verdict %s: %s; %s, %s" % [model,
+			", ".join(angles.map(func(a: float) -> String: return "%.0f" % a)), where,
+			"more throttle, more angle" if climbs else "the angle doesn't follow the throttle"])
 	quit()
 
 

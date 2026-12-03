@@ -34,6 +34,7 @@ class TcaCar : public RefCounted {
 		double idle, redline, final_ratio, reverse, shift_time, launch_rpm, efficiency, governor_kmh;
 		bool has_governor;
 		bool has_low_limit = false;
+		bool low_range = false;
 		bool has_engine_brake = false;
 		double brake_kw = 0.0, brake_from_rpm = 0.0, brake_full_rpm = 0.0;
 		double low_kmh = 0.0;

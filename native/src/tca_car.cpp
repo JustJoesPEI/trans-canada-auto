@@ -147,7 +147,8 @@ void TcaCar::bind(RigidBody3D *p_car, const Array &p_kinds) {
 		}
 		// Low range's limit (Car "low_kmh"): read at bind, and set_drive_mode binds afresh.
 		const Variant transfer = spec.get("transfer", Variant());
-		sp.has_low_limit = String(car->get("drive_mode")) == "4L" && transfer.get_type() == Variant::DICTIONARY && Dictionary(transfer).has("low_kmh");
+		sp.low_range = String(car->get("drive_mode")) == "4L";
+		sp.has_low_limit = sp.low_range && transfer.get_type() == Variant::DICTIONARY && Dictionary(transfer).has("low_kmh");
 		sp.low_kmh = sp.has_low_limit ? dget(Dictionary(transfer), "low_kmh", 0.0) : 0.0;
 		const Array curve = eng["torque"];
 		for (int64_t i = 0; i < curve.size(); i++) {
@@ -427,7 +428,7 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in, doubl
 		const double down_rpm = lerpf(std::max(idle * 1.4, light_up * SHIFT_DOWN), redline * 0.45, foot);
 		if (gear < int64_t(sp.ratios.size()) && ((shaft_rpm > redline * 0.985 && (engine_rpm > redline * 0.985 || next_rpm > redline * SHAFT_UP_FLOOR)) || (throttle_in > 0.5 && next_rpm > redline * 0.5
 				&& torque_at(next_rpm) * sp.ratios[gear] >= torque_at(engine_rpm) * sp.ratios[gear - 1])
-				|| (!lit && throttle_in > 0.0 && engine_rpm > up_rpm && next_rpm > idle * 1.5))) {
+				|| (!lit && throttle_in > 0.0 && !sp.low_range && engine_rpm > up_rpm && next_rpm > idle * 1.5))) {
 			gear += 1;
 			shift_timer = sp.shift_time;
 		} else if (gear > 1 && throttle_in > 0.9 && low_rpm < redline * 0.9 && !lit
