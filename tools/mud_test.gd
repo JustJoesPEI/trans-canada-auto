@@ -14,6 +14,10 @@ extends SceneTree
 ##   rocking   floored until bogged, then back and forth: does it get out
 ## and on pavement and lawn the time to 60 km/h, for comparison.
 ##
+##   --only=rock instead: dug in floored, then either rocked out (six times
+##               back and forth on a feathered throttle, backing off while
+##               the tyres spin, as a driver does) or just feathered forward
+##               for as long: rocking should get it out sooner and further.
 ##   --only=tow  instead: a pickup on the road straps a car out of a field
 ##               (in 4H: in 2H its back tyres spin before the car breaks out),
 ##               and a four-by-four winches itself out of a bog on a post;
@@ -49,6 +53,14 @@ func _run() -> void:
 	for g: String in kinds:
 		_pads[g] = _pad(kinds[g], x)
 		x += 300.0
+	if str(args.get("only", "")) == "rock":
+		for id: String in cars:
+			for g: String in grounds:
+				if g in ["field", "wet", "sand"]:
+					await _rock_vs_feather(id, g, true)
+					await _rock_vs_feather(id, g, false)
+		quit()
+		return
 	if str(args.get("only", "")) == "tow":
 		await _strap_test()
 		await _winch_test()
@@ -326,4 +338,38 @@ func _winch_test() -> void:
 		msg, dug * 100.0, start.distance_to(car.global_position), peak / 1000.0, car.tow_line.length if car.tow_line != null else -1.0])
 	car.queue_free()
 	post.queue_free()
+	await physics_frame
+
+
+## Dug in (floored for 8 s), then 12 s of either rocking (a feathered foot
+## each way, 1 s a go) or feathering forward only, then 6 s feathered
+## forward: how far it got, how deep it sits, how fast at the end.
+func _rock_vs_feather(id: String, ground: String, rock: bool) -> void:
+	var car: Car = await _spawn(id, ground)
+	Input.action_press("accelerate", 1.0)
+	for i in 8 * 60:
+		await physics_frame
+	_release_all()
+	var dug := _deepest(car)
+	var start := car.global_position
+	var throttle := 0.3
+	var t := 0.0
+	var spun := 0.0
+	while t < 18.0:
+		var forward := not rock or t >= 12.0 or int(t / 1.0) % 2 == 1
+		var spin := 0.0
+		for w: float in car._wheel_spin:
+			spin = maxf(spin, w)
+		throttle = clampf(throttle + (-0.6 if spin > 0.3 else 0.15) / 60.0, 0.05, 1.0)
+		if spin > 0.3:
+			spun += 1.0 / 60.0
+		_release_all()
+		Input.action_press("accelerate" if forward else "brake_reverse", throttle)
+		await physics_frame
+		t += 1.0 / 60.0
+	print("MUDTEST %s %s %s: dug in %.0f cm, then %.0f cm, %.1f km/h at the end, %.1f m from where it dug in, spinning %.0f s" % [
+		id, ground, "rocked out" if rock else "feathered ", dug * 100.0, _deepest(car) * 100.0, car.speed * 3.6,
+		start.distance_to(car.global_position), spun])
+	_release_all()
+	car.queue_free()
 	await physics_frame

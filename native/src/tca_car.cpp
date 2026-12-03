@@ -29,6 +29,7 @@ static const double CRAWL_RESERVE = 0.6;
 static const double SPIN_KEEP = 0.85;
 static const double SPIN_FROM = 0.5;
 static const double SPIN_SLIDE = 3.0;
+static const double SPIN_SIDE_FLOOR = 0.5; // Car.SPIN_SIDE_FLOOR
 static const double SPIN_ROOM = 0.3;
 static const double SPIN_STILL = 0.85;
 static const double LAUNCH_BITE = 1.5;
@@ -37,6 +38,12 @@ static const double HELD_KMH = 15.0;
 static const double SHAFT_KMH = 15.0;
 static const double LIT_HOLD = 1.5;
 static const double SHAFT_UP_FLOOR = 0.25;
+static const double SHIFT_LIGHT = 0.3; // Car.SHIFT_LIGHT
+static const double ENGINE_BRAKE_SLOW = 4.0; // Car.ENGINE_BRAKE_SLOW
+static const double SHIFT_DOWN = 0.45;
+static const double SHIFT_FOOT_FROM = 0.3, SHIFT_FOOT_TO = 0.95;
+static const double SIDEWAYS_SHARE = 0.17; // Car.SIDEWAYS_SHARE
+static const double SIDEWAYS_MIN = 1.5;
 static const int64_t PAVED = 0;
 static const int64_t FIELD = 4;
 
@@ -131,6 +138,17 @@ void TcaCar::bind(RigidBody3D *p_car, const Array &p_kinds) {
 		sp.launch_rpm = dget(eng, "launch_rpm", sp.idle + 1800.0);
 		sp.has_governor = eng.has("governor_kmh");
 		sp.governor_kmh = dget(eng, "governor_kmh", 0.0);
+		sp.has_engine_brake = eng.has("engine_brake");
+		if (sp.has_engine_brake) {
+			const Dictionary jb = eng["engine_brake"];
+			sp.brake_kw = dget(jb, "kw");
+			sp.brake_from_rpm = dget(jb, "from_rpm");
+			sp.brake_full_rpm = dget(jb, "full_rpm");
+		}
+		// Low range's limit (Car "low_kmh"): read at bind, and set_drive_mode binds afresh.
+		const Variant transfer = spec.get("transfer", Variant());
+		sp.has_low_limit = String(car->get("drive_mode")) == "4L" && transfer.get_type() == Variant::DICTIONARY && Dictionary(transfer).has("low_kmh");
+		sp.low_kmh = sp.has_low_limit ? dget(Dictionary(transfer), "low_kmh", 0.0) : 0.0;
 		const Array curve = eng["torque"];
 		for (int64_t i = 0; i < curve.size(); i++) {
 			const Array pt = curve[i];
@@ -348,7 +366,7 @@ double TcaCar::wheel_push(int64_t i, double push, double cap, double slid, doubl
 	return road * d;
 }
 
-double TcaCar::drive_force(double delta, double speed, double throttle_in) {
+double TcaCar::drive_force(double delta, double speed, double throttle_in, double side) {
 	const Names &N = *names;
 	rot_mass = 0.0;
 	if (!bool(car->get(N.has_engine)) || bool(car->get(N.stalled))) {
@@ -396,20 +414,27 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 		const double low_rpm = wheel_rpm * (gear > 1 ? sp.ratios[gear - 2] * sp.final_ratio : 0.0);
 		// Rolling, on the output shaft (the driven tyres, spinning or not);
 		// no kickdown while they're lit (car.gd).
-		const double shaft_rpm = std::abs(speed) > SHAFT_KMH / 3.6 ? turning_rpm : engine_rpm;
+		const bool sideways = side > std::max(std::abs(speed) * SIDEWAYS_SHARE, SIDEWAYS_MIN);
+		const double shaft_rpm = std::abs(speed) > SHAFT_KMH / 3.6 && (sideways || engine_rpm > redline * 0.9) ? turning_rpm : engine_rpm;
 		if (turning_rpm > engine_rpm * 1.1 + 150.0 && throttle_in > 0.5) {
 			lit_hold = LIT_HOLD;
 		}
 		const bool lit = lit_hold > 0.0 && throttle_in > 0.5;
+		// The shift map (car.gd SHIFT_LIGHT).
+		const double foot = smoothstep(SHIFT_FOOT_FROM, SHIFT_FOOT_TO, std::abs(throttle_in));
+		const double light_up = lerpf(idle, redline, SHIFT_LIGHT);
+		const double up_rpm = lerpf(light_up, redline * 0.985, foot);
+		const double down_rpm = lerpf(std::max(idle * 1.4, light_up * SHIFT_DOWN), redline * 0.45, foot);
 		if (gear < int64_t(sp.ratios.size()) && ((shaft_rpm > redline * 0.985 && (engine_rpm > redline * 0.985 || next_rpm > redline * SHAFT_UP_FLOOR)) || (throttle_in > 0.5 && next_rpm > redline * 0.5
-				&& torque_at(next_rpm) * sp.ratios[gear] >= torque_at(engine_rpm) * sp.ratios[gear - 1]))) {
+				&& torque_at(next_rpm) * sp.ratios[gear] >= torque_at(engine_rpm) * sp.ratios[gear - 1])
+				|| (!lit && throttle_in > 0.0 && engine_rpm > up_rpm && next_rpm > idle * 1.5))) {
 			gear += 1;
 			shift_timer = sp.shift_time;
 		} else if (gear > 1 && throttle_in > 0.9 && low_rpm < redline * 0.9 && !lit
 				&& torque_at(low_rpm) * sp.ratios[gear - 2] > torque_at(engine_rpm) * sp.ratios[gear - 1] * 1.1) {
 			gear -= 1;
 			shift_timer = sp.shift_time;
-		} else if (gear > 1 && (!lit || std::abs(speed) <= SHAFT_KMH / 3.6) && shaft_rpm < redline * 0.45 * (throttle_in > 0.5 ? 1.0 : 0.8)) {
+		} else if (gear > 1 && (!lit || std::abs(speed) <= SHAFT_KMH / 3.6) && shaft_rpm < down_rpm) {
 			const double lower_rpm = wheel_rpm * sp.ratios[gear - 2] * sp.final_ratio;
 			if (lower_rpm < redline * 0.88) {
 				gear -= 1;
@@ -437,7 +462,13 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	}
 	car->set(N.rpm, rpm);
 	if (throttle_in == 0.0) {
-		return -signf(speed) * std::min(std::abs(speed) * 40.0 * std::max(1.0, double(car->get_mass()) / 2500.0), torque_at(rpm) * 0.15 * ratio / wheel_radius);
+		double held = std::min(std::abs(speed) * 40.0 * std::max(1.0, double(car->get_mass()) / 2500.0), torque_at(rpm) * 0.15 * ratio / wheel_radius);
+		if (sp.has_engine_brake && gear > 0 && shift_timer <= 0.0) {
+			// A diesel's engine brake (car.gd "engine_brake").
+			const double kw = sp.brake_kw * smoothstep(sp.brake_from_rpm, sp.brake_full_rpm, rpm) * rpm / redline;
+			held += kw * 1000.0 / std::max(std::abs(speed), ENGINE_BRAKE_SLOW);
+		}
+		return -signf(speed) * held;
 	}
 	if (shift_timer > 0.0 || turning_rpm > redline) {
 		return 0.0;
@@ -445,6 +476,10 @@ double TcaCar::drive_force(double delta, double speed, double throttle_in) {
 	double throttle = std::abs(throttle_in);
 	if (sp.has_governor && throttle_in > 0.0) {
 		throttle *= clampf((sp.governor_kmh - speed * 3.6) / 3.0, 0.0, 1.0);
+	}
+	if (sp.has_low_limit && throttle_in > 0.0) {
+		// The makers' limit in low range (car.gd).
+		throttle *= clampf((sp.low_kmh - std::abs(speed) * 3.6) / 3.0, 0.0, 1.0);
 	}
 	const double power_factor = car->get(N.power_factor);
 	if (power_factor < 1.0 && throttle_in > 0.0) {
@@ -655,7 +690,7 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 	}
 
 	// --- the engine's push and the brakes ---
-	const double drive = drive_force(delta, speed, throttle);
+	const double drive = drive_force(delta, speed, throttle, std::abs(double(lin.dot(basis.get_column(0)))));
 	held_back = sp.drag * speed * speed + sp.rolling * std::abs(speed);
 	const double downforce = sp.downforce * speed * speed;
 	const PackedFloat32Array resist = soft_ground(delta, speed, throttle);
@@ -709,7 +744,12 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 			if (x.drive_share > 0.0) {
 				const double cornering = cap * std::abs(std::tanh(stiff * slip / std::max(cap, 1.0)));
 				const double room = std::sqrt(std::max(cap * cap - cornering * cornering, std::pow(SPIN_ROOM * cap, 2.0)));
-				fx = wheel_push(i, fx, room, room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft), lerpf(SPIN_STILL, 1.0, soft), delta, speed, throttle, mass);
+				double slid = room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft);
+				if (x.wheel_spin > SPIN_FROM) {
+					const double along = x.wheel_spin / std::sqrt(x.wheel_spin * x.wheel_spin + vs * vs);
+					slid = lerpf(std::max(slid, cap * SPIN_KEEP * along), slid, soft);
+				}
+				fx = wheel_push(i, fx, room, slid, lerpf(SPIN_STILL, 1.0, soft), delta, speed, throttle, mass);
 			}
 			b = brake * sp.brake_force * x.brake_share;
 			if (rear && handbrake) {
@@ -732,7 +772,12 @@ void TcaCar::step(double delta, const Array &found, bool legs_down) {
 			dig(i, spinning, asked, load, vl, delta, belly);
 			double side_cap = std::sqrt(std::max(cap * cap - fx * fx, std::pow(sp.spin_grip * cap, 2.0)));
 			if (spinning) {
-				side_cap = std::min(side_cap, sp.spin_grip * cap * 1.6);
+				double spin_cap = sp.spin_grip * cap * 1.6;
+				if (x.wheel_spin > SPIN_FROM && x.drive_share > 0.0) {
+					const double across = std::abs(vs) / std::sqrt(x.wheel_spin * x.wheel_spin + vs * vs);
+					spin_cap = lerpf(clampf(cap * SPIN_KEEP * across, sp.spin_grip * cap * SPIN_SIDE_FLOOR, spin_cap), spin_cap, soft);
+				}
+				side_cap = std::min(side_cap, spin_cap);
 			}
 			const double over = stiff * slip / std::max(side_cap, 1.0);
 			const double gone = sp.falloff * smoothstep(FALLOFF_FROM, FALLOFF_TO, std::abs(over)) * smoothstep(FALLOFF_KMH_FROM, FALLOFF_KMH_TO, v.length() * 3.6);

@@ -33,6 +33,10 @@ class TcaCar : public RefCounted {
 		bool has_engine_spec;
 		double idle, redline, final_ratio, reverse, shift_time, launch_rpm, efficiency, governor_kmh;
 		bool has_governor;
+		bool has_low_limit = false;
+		bool has_engine_brake = false;
+		double brake_kw = 0.0, brake_from_rpm = 0.0, brake_full_rpm = 0.0;
+		double low_kmh = 0.0;
 		std::vector<double> ratios;
 		std::vector<double> torque_rpm, torque_nm;
 	};
@@ -62,7 +66,7 @@ class TcaCar : public RefCounted {
 	void push_on(RigidBody3D *on, const Vector3 &f, const Vector3 &at);
 	void push_central(const Vector3 &f);
 
-	double drive_force(double delta, double speed, double throttle);
+	double drive_force(double delta, double speed, double throttle, double side);
 	// Wheelspin (car.gd _driven_spin, _wheel_push).
 	double engine_inertia = 0.0, wheels_rot = 0.0, rot_mass = 0.0, held_back = 0.0;
 	double driven_spin() const;

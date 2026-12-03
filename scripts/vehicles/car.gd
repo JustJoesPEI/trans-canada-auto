@@ -2412,6 +2412,9 @@ func _read_controls(delta: float) -> void:
 				shift_request = 1
 			elif Input.is_action_just_pressed("shift_down"):
 				shift_request = -1
+	# The pedal: a real one gives more of the engine early in its travel
+	# (PEDAL_CURVE). Flat out is flat out, so a keyboard's no different.
+	accel = 1.0 - pow(1.0 - accel, PEDAL_CURVE)
 	var stick := stick_steer == 1 or (stick_steer < 0 and driver != null and ai_controls == null and InputDevice.controller)
 	if stick:
 		steer_target = _stick_steer(steer_target)
@@ -2434,13 +2437,17 @@ func _read_controls(delta: float) -> void:
 	# (100 km/h for a road vehicle; a forklift's top speed for a forklift).
 	var steer_help := _help_level(steer_assist, DriveSettings.steering_level())
 	var fast_lock := float(st["high_speed_degrees"])
-	if steer_help == 0 and (steer_assist == 0 or (driver != null and ai_controls == null)):
-		# The help off: more of the wheel at speed (OFF_LOCK_AT_SPEED), the
-		# player's, not the computer drivers'.
+	var players := steer_assist >= 0 or (driver != null and ai_controls == null) # (a tool forcing it stands in for a player)
+	if (steer_help == 0 or steer_help == 1) and players:
+		# The help off (and "some", partly): more of the wheel at speed
+		# (OFF_LOCK_AT_SPEED), the player's, not the computer drivers'.
 		fast_lock = minf(fast_lock * OFF_LOCK_AT_SPEED, float(st["max_degrees"]))
 	var lock := deg_to_rad(lerpf(float(st["max_degrees"]), fast_lock, smoothstep(0.0, float(st.get("lock_kmh", 100.0)), kmh)))
 	if steer_help > 0:
-		lock = _assisted_lock(lock, steer_help)
+		var helped := _assisted_lock(lock, steer_help)
+		# "Some" is a rung between full and off, not full with a little more:
+		# SOME_LOCK of the way from the help's lock to the car's own.
+		lock = lerpf(helped, maxf(lock, helped), SOME_LOCK) if steer_help == 1 and players else helped
 	steer_angle = _steer_in * lock
 
 	# W/RT drives forward and S/LT brakes; once stopped, S/LT reverses.
@@ -2596,6 +2603,12 @@ const ASSIST_GRIP := 1.2
 ## can push the tyres past their peak and start a slide, but a tap of the
 ## stick at speed still can't throw the car round.
 const ASSIST_GRIP_SOME := 1.6
+## And "some" goes this share of the way from that to the car's own lock
+## with the help off (OFF_LOCK_AT_SPEED), the player's only: at 80 and 140
+## km/h "some" used to turn the car barely more than "full" (13 degrees a
+## second in a lane change against 10, and 33 off), so there was no rung
+## between a car that can't slide and one that spins (tools/steer_feel.gd).
+const SOME_LOCK := 0.3
 ## Below this (m/s) the lock is the car's own (parking, tight turns).
 const ASSIST_FROM := 4.0
 
@@ -2686,6 +2699,15 @@ const SPIN_SLIDE := 3.0
 ## However hard it's cornering, a tyre has at least this share of its grip
 ## to push with before it spins.
 const SPIN_ROOM := 0.3
+## Spinning, a tyre's tread slides along its slip: the road's pull on it
+## splits between along and across as the tread runs ahead of the road
+## (its spin) and across it (its sideways speed), as a real sliding tyre's
+## does. So more throttle in a drift spins the tyres faster, pushes the car
+## on harder and holds the back less: the throttle sets the angle and
+## keeps the speed (tools/drift_throttle.gd). Across, it still holds at
+## least SPIN_SIDE_FLOOR of the tyre's "spin_grip". Pavement only: soft
+## ground keeps its own way (SPIN_LOSS).
+const SPIN_SIDE_FLOOR := 0.5
 ## A tyre spinning where it stands (its tread all slip) keeps this share of
 ## what a spinning one rolling along does.
 const SPIN_STILL := 0.85
@@ -2711,6 +2733,32 @@ const LIT_HOLD := 1.5
 ## share of the redline at the road's speed: second round a roundabout,
 ## not fifth with the tyres doing 200.
 const SHAFT_UP_FLOOR := 0.25
+## Only sideways does the automatic read the spinning tyres: sliding by
+## more than this share of the speed across the car (about 10 degrees), or
+## SIDEWAYS_MIN m/s, or near the top of the gear anyway. Straight on, a
+## burnout off the line holds first on the road's speed (it used to go up to second at 30 km/h on the spin, bog at
+## the converter's revs, and drop back to first at 49).
+## The automatic's shift map (docs/feel.md, "The engine and the gearbox"):
+## on a light foot (below SHIFT_FOOT.x, after PEDAL_CURVE) it goes up at SHIFT_LIGHT of the
+## way from idle to the redline, and down below SHIFT_DOWN of that (or 1.4
+## times idle); floored (SHIFT_FOOT.y) at the redline and below 45% of it.
+## It used to go up only at the redline or on over half throttle, so a
+## gentle drive ran the Civique to 6,000 rpm in every gear
+## (tools/coast_check.gd "CRUISE").
+const SHIFT_LIGHT := 0.3
+## A diesel engine brake's pull (its power over the speed) is worked out at
+## no less than this speed (m/s), so it never grows without end at a crawl.
+const ENGINE_BRAKE_SLOW := 4.0
+## The accelerator's travel to the engine: 1 - (1 - pedal)^PEDAL_CURVE, so a
+## quarter of the pedal asks for 44% of the engine's pull at those revs and
+## half for 75%, as a real throttle opens (the air flow climbs fastest in
+## the first part of its travel). It was straight across, and with the
+## shift map a gentle foot took the Civique 50 s to 90 km/h.
+const PEDAL_CURVE := 2.0
+const SHIFT_DOWN := 0.45
+const SHIFT_FOOT := Vector2(0.3, 0.95)
+const SIDEWAYS_SHARE := 0.17
+const SIDEWAYS_MIN := 1.5
 
 
 ## How far the driven tyres' treads run ahead of the road (m/s), on
@@ -2754,7 +2802,7 @@ func _wheel_push(i: int, push: float, cap: float, slid: float, still_keep: float
 ## The engine and gearbox: rpm from the driven wheels' speed, an automatic
 ## shift (or the player's, with `manual_gears`), and the push at the wheels
 ## (N, all driven wheels together).
-func _drive_force(delta: float) -> float:
+func _drive_force(delta: float, side := 0.0) -> float:
 	_rot_mass = 0.0
 	if not _has_engine or stalled:
 		# No engine, or one stalled by paint: nothing drives the wheels and
@@ -2808,19 +2856,29 @@ func _drive_force(delta: float) -> float:
 		# and the drift keeps its power, and it won't kick down or drop a
 		# gear while the tyres are lit or were lately (LIT_HOLD: it'd only
 		# hunt). Standing still it still holds first, for a burnout (SHAFT_KMH).
-		var shaft_rpm := turning_rpm if absf(speed) > SHAFT_KMH / 3.6 else engine_rpm
+		var sideways := side > maxf(absf(speed) * SIDEWAYS_SHARE, SIDEWAYS_MIN)
+		var shaft_rpm := turning_rpm if absf(speed) > SHAFT_KMH / 3.6 and (sideways or engine_rpm > redline * 0.9) else engine_rpm
 		if turning_rpm > engine_rpm * 1.1 + 150.0 and _throttle > 0.5:
 			_lit_hold = LIT_HOLD
 		var lit := _lit_hold > 0.0 and _throttle > 0.5
+		# The shift map: the lighter the foot, the sooner up (SHIFT_LIGHT of
+		# the way from idle to the redline) and the later down; floored, up
+		# at the redline and down below 45% of it. Lifted right off it holds
+		# its gear (the engine, and an engine brake, holding the car back).
+		var foot := smoothstep(SHIFT_FOOT.x, SHIFT_FOOT.y, absf(_throttle))
+		var light_up := lerpf(idle, redline, SHIFT_LIGHT)
+		var up_rpm := lerpf(light_up, redline * 0.985, foot)
+		var down_rpm := lerpf(maxf(idle * 1.4, light_up * SHIFT_DOWN), redline * 0.45, foot)
 		if gear < ratios.size() and ((shaft_rpm > redline * 0.985 and (engine_rpm > redline * 0.985 or next_rpm > redline * SHAFT_UP_FLOOR)) or (_throttle > 0.5 and next_rpm > redline * 0.5
-				and _torque_at(next_rpm) * float(ratios[gear]) >= _torque_at(engine_rpm) * float(ratios[gear - 1]))):
+				and _torque_at(next_rpm) * float(ratios[gear]) >= _torque_at(engine_rpm) * float(ratios[gear - 1]))
+				or (not lit and _throttle > 0.0 and engine_rpm > up_rpm and next_rpm > idle * 1.5)):
 			gear += 1
 			_shift_timer = float(box["shift_time"])
 		elif gear > 1 and _throttle > 0.9 and low_rpm < redline * 0.9 and not lit \
 				and _torque_at(low_rpm) * float(ratios[gear - 2]) > _torque_at(engine_rpm) * float(ratios[gear - 1]) * 1.1:
 			gear -= 1
 			_shift_timer = float(box["shift_time"])
-		elif gear > 1 and (not lit or absf(speed) <= SHAFT_KMH / 3.6) and shaft_rpm < redline * 0.45 * (1.0 if _throttle > 0.5 else 0.8):
+		elif gear > 1 and (not lit or absf(speed) <= SHAFT_KMH / 3.6) and shaft_rpm < down_rpm:
 			var lower_rpm := wheel_rpm * float(ratios[gear - 2]) * final
 			if lower_rpm < redline * 0.88:
 				gear -= 1
@@ -2843,8 +2901,14 @@ func _drive_force(delta: float) -> float:
 		# deck brings the revs up, as a real operator's foot does.
 		rpm = maxf(rpm, lerpf(idle, minf(redline * 0.75, idle * 2.2), tool.motion()))
 	if _throttle == 0.0:
-		# Lifting off: the engine holds the car back a little.
-		return -signf(speed) * minf(absf(speed) * 40.0 * maxf(1.0, mass / 2500.0), _torque_at(rpm) * 0.15 * ratio / wheel_radius)
+		# Lifting off: the engine holds the car back a little, and a diesel's
+		# engine brake ("engine_brake") a lot, more the higher it's revving.
+		var held := minf(absf(speed) * 40.0 * maxf(1.0, mass / 2500.0), _torque_at(rpm) * 0.15 * ratio / wheel_radius)
+		if eng.has("engine_brake") and gear > 0 and _shift_timer <= 0.0:
+			var jb: Dictionary = eng["engine_brake"]
+			var kw := float(jb["kw"]) * smoothstep(float(jb["from_rpm"]), float(jb["full_rpm"]), rpm) * rpm / redline
+			held += kw * 1000.0 / maxf(absf(speed), ENGINE_BRAKE_SLOW)
+		return -signf(speed) * held
 	if _shift_timer > 0.0 or turning_rpm > redline:
 		return 0.0
 	var throttle := absf(_throttle)
@@ -3096,7 +3160,8 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 			_loads[axle + 1] = maxf(0.0, _loads[axle + 1] - ar)
 
 	# --- the engine's push and the brakes ------------------------------------------
-	var drive := _drive_force(delta)
+	# (How fast it's sliding across itself: the automatic reads the tyres sideways.)
+	var drive := _drive_force(delta, absf(linear_velocity.dot(basis.x)))
 	_held_back = float(body_spec["drag"]) * speed * speed + float(body_spec["rolling"]) * absf(speed)
 	var downforce := float(body_spec["downforce"]) * speed * speed
 	var resist := _soft_ground(delta, tyres)
@@ -3151,7 +3216,12 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 				var cornering := cap * absf(tanh(stiff * slip / maxf(cap, 1.0)))
 				var room := sqrt(maxf(cap * cap - cornering * cornering, pow(SPIN_ROOM * cap, 2.0)))
 				# (On soft ground SPIN_LOSS is what a spinning tyre loses instead.)
-				fx = _wheel_push(i, fx, room, room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft), lerpf(SPIN_STILL, 1.0, soft), delta)
+				var slid := room * lerpf(SPIN_KEEP, 1.0, soft) * (1.0 - SPIN_LOSS * soft)
+				if _wheel_spin[i] > SPIN_FROM:
+					# Spinning: as much pushes along as the tread is sliding along.
+					var along := _wheel_spin[i] / sqrt(_wheel_spin[i] * _wheel_spin[i] + vs * vs)
+					slid = lerpf(maxf(slid, cap * SPIN_KEEP * along), slid, soft)
+				fx = _wheel_push(i, fx, room, slid, lerpf(SPIN_STILL, 1.0, soft), delta)
 			b = _brake * float(brakes["force"]) * _brake_share[i]
 			if rear and _handbrake:
 				b = maxf(b, cap * 0.9)
@@ -3179,7 +3249,12 @@ func _springs_and_tyres_gd(delta: float, found: Array, legs_down: bool) -> void:
 			# that (TYRE_FALLOFF): the limit you feel and catch.
 			var side_cap := sqrt(maxf(cap * cap - fx * fx, pow(float(tyres["spin_grip"]) * cap, 2.0)))
 			if spinning:
-				side_cap = minf(side_cap, float(tyres["spin_grip"]) * cap * 1.6)
+				var spin_cap := float(tyres["spin_grip"]) * cap * 1.6
+				if _wheel_spin[i] > SPIN_FROM and _drive_share[i] > 0.0:
+					# Spinning: as much holds across as the tread is sliding across.
+					var across := absf(vs) / sqrt(_wheel_spin[i] * _wheel_spin[i] + vs * vs)
+					spin_cap = lerpf(clampf(cap * SPIN_KEEP * across, float(tyres["spin_grip"]) * cap * SPIN_SIDE_FLOOR, spin_cap), spin_cap, soft)
+				side_cap = minf(side_cap, spin_cap)
 			var over := stiff * slip / maxf(side_cap, 1.0)
 			var gone := falloff * smoothstep(FALLOFF_FROM, FALLOFF_TO, absf(over)) * smoothstep(FALLOFF_KMH.x, FALLOFF_KMH.y, v.length() * 3.6)
 			fy = -side_cap * tanh(over) * (1.0 - gone)

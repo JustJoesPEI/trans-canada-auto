@@ -73,7 +73,12 @@ const MODELS := {
 		},
 		"drive": {
 			"body": {"mass": 8800.0, "weight_front": 0.56, "cg_height": 1.05, "drag": 4.2, "rolling": 85.0, "downforce": 0.0, "payload": 16000.0},
+			# "engine_brake": its Jake brake (Car.ENGINE_BRAKE...), on whenever
+			# you lift: about 220 kW of holding back at the top of the revs,
+			# from 1,450 rpm, gone by 1,050, as its coasting sound barks
+			# (make_car_sounds.py "jake"). A gear down holds harder.
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 2100.0, "launch_rpm": 1100.0, "governor_kmh": 105.0,
+				"engine_brake": {"kw": 220.0, "from_rpm": 1050.0, "full_rpm": 1450.0},
 				"torque": [[700.0, 1500.0], [1100.0, 2500.0], [1500.0, 2500.0], [1800.0, 2250.0], [2100.0, 1750.0]]},
 			"gearbox": {"ratios": [12.8, 9.25, 6.76, 4.9, 3.58, 2.61, 1.89, 1.38, 1.0, 0.73], "final": 3.55, "reverse": 12.0, "shift_time": 0.55, "efficiency": 0.9},
 			"drivetrain": "rwd",

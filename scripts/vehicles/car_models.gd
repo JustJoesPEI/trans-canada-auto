@@ -213,7 +213,10 @@ const MODELS := {
 			"gearbox": {"ratios": [2.4, 1.47, 1.0, 0.67], "final": 3.772, "reverse": 2.0, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
 			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
-			"transfer": {"low": 2.69, "part_time": true},
+			# In 4 Low the gearing alone would run to 100 and more; the makers say to
+			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
+			# so low range is for crawling, not a quicker 2H.
+			"transfer": {"low": 2.69, "part_time": true, "low_kmh": 48.0},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 115000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.33, "travel": 0.18, "anti_roll": 0.35},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -304,7 +307,10 @@ const MODELS := {
 			"gearbox": {"ratios": [4.71, 3.14, 2.11, 1.67, 1.29, 1.0, 0.84, 0.67], "final": 3.141, "reverse": 3.3, "shift_time": 0.22, "efficiency": 0.84},
 			"drivetrain": "rwd",
 			# Its transfer case (BorgWarner 44-44, 2.64 low): Car.drive_modes.
-			"transfer": {"low": 2.64, "part_time": true},
+			# In 4 Low the gearing alone would run to 100 and more; the makers say to
+			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
+			# so low range is for crawling, not a quicker 2H.
+			"transfer": {"low": 2.64, "part_time": true, "low_kmh": 48.0},
 			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.35, "damping": 0.35, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 17500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
@@ -422,7 +428,10 @@ const MODELS := {
 			"gearbox": {"ratios": [3.954, 2.141, 1.384, 1.0, 0.85], "final": 4.226, "reverse": 4.091, "shift_time": 0.3, "efficiency": 0.86},
 			"drivetrain": "rwd",
 			# Its transfer case (Toyota RF1A, 2.28 low): Car.drive_modes.
-			"transfer": {"low": 2.28, "part_time": true},
+			# In 4 Low the gearing alone would run to 100 and more; the makers say to
+			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
+			# so low range is for crawling, not a quicker 2H.
+			"transfer": {"low": 2.28, "part_time": true, "low_kmh": 48.0},
 			"tyres": {"grip": 0.92, "rear_grip": 1.08, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.4, "damping": 0.32, "travel": 0.18, "anti_roll": 0.3},
 			"brakes": {"force": 11500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
@@ -660,7 +669,10 @@ const MODELS := {
 			"gearbox": {"ratios": [2.71, 1.54, 1.0, 0.71], "final": 3.772, "reverse": 2.18, "shift_time": 0.2, "efficiency": 0.84},
 			"drivetrain": "rwd",
 			# Its transfer case (Borg-Warner 1356, 2.69 low): Car.drive_modes.
-			"transfer": {"low": 2.69, "part_time": true},
+			# In 4 Low the gearing alone would run to 100 and more; the makers say to
+			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
+			# so low range is for crawling, not a quicker 2H.
+			"transfer": {"low": 2.69, "part_time": true, "low_kmh": 48.0},
 			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 100000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.3, "travel": 0.2, "anti_roll": 0.28},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
