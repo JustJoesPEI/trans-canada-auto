@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The settings in the Controls menu: the mouse (sensitivity, inverted
 ## looking), the way to the keyboard page (KeyBindsPanel), the driving
 ## help (DriveSettings: steering and traction, full, some or off), the gearbox
-## (automatic or manual), and the
+## (automatic or manual), the stick's steering (its deadzone, curve and
+## speed), and the
 ## controller: aim assist, response curve, vibration, look and aim sensitivity, and the
 ## deadzones (AimSettings). Every change is saved straight away. Works with
 ## a controller: up and down move between rows, left and right move a slider.
@@ -12,11 +13,22 @@ extends VBoxContainer
 signal keys_requested
 
 const ROW_WIDTH := 560.0
+## The stick's deadzone steps (DriveSettings.DEADZONES), what each is for.
+const STICK_DEADZONE_LINES := {
+	20: "(as it came: forgives a pad that drifts)",
+	10: "(a pad that's been dropped)",
+	6: "(a pad with a few winters on it)",
+	3: "(a pad that's still nice)",
+	0: "(none: every twitch steers)",
+}
 
 var _invert: Button
 var _steer_help: Button
 var _traction_help: Button
 var _gearbox: Button
+var _stick_deadzone: Button
+var _stick_curve: Button
+var _stick_speed: Button
 var _keys: Button
 var _assist: Button
 var _curve: Button
@@ -49,6 +61,19 @@ func _ready() -> void:
 		DriveSettings.save()
 		DriveSettings.apply_buttons()
 		refresh())
+	_stick_deadzone = _button(func() -> void:
+		DriveSettings.next_deadzone()
+		DriveSettings.save()
+		DriveSettings.apply_deadzone()
+		refresh())
+	_stick_curve = _button(func() -> void:
+		DriveSettings.next_curve()
+		DriveSettings.save()
+		refresh())
+	_stick_speed = _button(func() -> void:
+		DriveSettings.next_speed()
+		DriveSettings.save()
+		refresh())
 	var title := HudStyle.menu_heading("Controller")
 	add_child(title)
 	_assist = _button(_next_assist)
@@ -71,6 +96,9 @@ func refresh() -> void:
 	_steer_help.text = "Steering help: " + ["off (the car's full lock)", "some (room to overdo it)", "full (lock matched to the grip)"][DriveSettings.steering_level()]
 	_traction_help.text = "Traction help: " + ["off (all the power, all the time)", "some (a little slide is your business)", "full (eases off when the tail steps out)"][DriveSettings.traction_level()]
 	_gearbox.text = "Gearbox: %s" % ("manual (you shift; the clutch is on us)" if DriveSettings.manual_on() else "automatic (it shifts, you take the credit)")
+	_stick_deadzone.text = "Stick deadzone: %d%% %s" % [DriveSettings.deadzone_percent(), STICK_DEADZONE_LINES[DriveSettings.deadzone_percent()]]
+	_stick_curve.text = "Stick curve: " + ["straight (half the stick, half the lock)", "some (calm in the middle at speed)", "lots (lane changes by the millimetre)"][DriveSettings.stick_curve]
+	_stick_speed.text = "Stick steering speed: " + ["slower (smooth, and a step behind)", "normal (keeps up with your thumb)", "quicker (there before you've decided)"][DriveSettings.stick_speed]
 	_assist.text = "Aim assist: %s" % AimSettings.assist_label()
 	_curve.text = "Response curve: %s" % AimSettings.curve_label()
 	_vibration.text = "Vibration: %s" % ("on" if AimSettings.vibration else "off")

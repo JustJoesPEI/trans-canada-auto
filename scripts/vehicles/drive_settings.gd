@@ -17,6 +17,19 @@ extends RefCounted
 ##              controller (RB stays the handbrake; stopped, X still
 ##              hitches). Off to start.
 ##
+## And a pad's stick, the settings every driving sim has:
+##   stick_deadzone   how far (percent) the stick goes before the wheel
+##                    turns: the steer actions' deadzone in the input map
+##                    (apply_deadzone), the rest of the travel still
+##                    reaching full lock. 20, as the input map always had
+##                    it (InputSetup.DEADZONE), to start; 0 is really 0.
+##   stick_curve      how calm the middle of the stick is at speed
+##                    (Car._stick_steer: Car.STICK_CURVE times this, 1 to
+##                    start; parking speeds stay straight across)
+##   stick_speed      how quick the wheel follows the stick (Car.STICK_RATE
+##                    times this, 1 to start)
+## None of them touches the keyboard or the computer drivers.
+##
 ## Both helps on to start. Off, the car is all its own: its whole lock and all
 ## its power, for those who'd rather catch it themselves. The help only
 ## ever takes something away (lock, power), so a good driver with it off is
@@ -34,6 +47,22 @@ static var traction := FULL
 static var manual := false
 static var _loaded := false
 
+## The stick's deadzone steps (percent), the menu's order: as it came first.
+const DEADZONES: Array[int] = [20, 10, 6, 3, 0]
+const DEFAULT_DEADZONE := 20
+## The stick's curve, straight, some or lots: Car.STICK_CURVE times these.
+const CURVES: Array[float] = [0.0, 1.0, 1.6]
+const CURVE_NAMES: Array[String] = ["straight", "some", "lots"]
+## The wheel following the stick, slower, normal or quicker: Car.STICK_RATE
+## times these.
+const SPEEDS: Array[float] = [0.7, 1.0, 1.4]
+const SPEED_NAMES: Array[String] = ["slower", "normal", "quicker"]
+const NORMAL := 1 ## the curve's and the speed's starting step
+
+static var stick_deadzone := DEFAULT_DEADZONE
+static var stick_curve := NORMAL
+static var stick_speed := NORMAL
+
 
 static func ensure_loaded() -> void:
 	if _loaded:
@@ -45,6 +74,11 @@ static func ensure_loaded() -> void:
 		steering = _level(cfg.get_value(SECTION, "steering_help", FULL))
 		traction = _level(cfg.get_value(SECTION, "traction_help", FULL))
 		manual = bool(cfg.get_value(SECTION, "manual_gears", false))
+		stick_deadzone = int(cfg.get_value(SECTION, "stick_deadzone", DEFAULT_DEADZONE))
+		if not DEADZONES.has(stick_deadzone):
+			stick_deadzone = DEFAULT_DEADZONE
+		stick_curve = clampi(int(cfg.get_value(SECTION, "stick_curve", NORMAL)), 0, CURVES.size() - 1)
+		stick_speed = clampi(int(cfg.get_value(SECTION, "stick_speed", NORMAL)), 0, SPEEDS.size() - 1)
 
 
 static func _level(v: Variant) -> int:
@@ -77,6 +111,54 @@ static func manual_on() -> bool:
 	return manual
 
 
+## The stick's deadzone, 0..1.
+static func deadzone() -> float:
+	ensure_loaded()
+	return stick_deadzone / 100.0
+
+
+## Car.STICK_CURVE is multiplied by this.
+static func curve_scale() -> float:
+	ensure_loaded()
+	return CURVES[stick_curve]
+
+
+## Car.STICK_RATE is multiplied by this.
+static func speed_scale() -> float:
+	ensure_loaded()
+	return SPEEDS[stick_speed]
+
+
+## The menu's buttons: the next step along, round to the first again.
+static func next_deadzone() -> void:
+	stick_deadzone = DEADZONES[(DEADZONES.find(deadzone_percent()) + 1) % DEADZONES.size()]
+
+
+static func deadzone_percent() -> int:
+	ensure_loaded()
+	return stick_deadzone
+
+
+static func next_curve() -> void:
+	ensure_loaded()
+	stick_curve = (stick_curve + 1) % CURVES.size()
+
+
+static func next_speed() -> void:
+	ensure_loaded()
+	stick_speed = (stick_speed + 1) % SPEEDS.size()
+
+
+## The steering's deadzone on the stick: the steer actions' own, so Godot
+## rescales what's past it to reach full lock (a stick at 60% with a 20%
+## deadzone steers half). Called when the input map is built and when the
+## setting changes.
+static func apply_deadzone() -> void:
+	for action: String in ["steer_left", "steer_right"]:
+		if InputMap.has_action(action):
+			InputMap.action_set_deadzone(action, deadzone())
+
+
 ## B on a controller: a second handbrake with the automatic, the shift up
 ## with the manual (RB is the handbrake either way). Called when the input
 ## map is built and when the setting changes.
@@ -99,6 +181,9 @@ static func save() -> void:
 	cfg.set_value(SECTION, "steering_help", steering)
 	cfg.set_value(SECTION, "traction_help", traction)
 	cfg.set_value(SECTION, "manual_gears", manual)
+	cfg.set_value(SECTION, "stick_deadzone", stick_deadzone)
+	cfg.set_value(SECTION, "stick_curve", stick_curve)
+	cfg.set_value(SECTION, "stick_speed", stick_speed)
 	cfg.save(SAVE_PATH)
 
 
@@ -107,4 +192,8 @@ static func reset_defaults() -> void:
 	steering = FULL
 	traction = FULL
 	manual = false
+	stick_deadzone = DEFAULT_DEADZONE
+	stick_curve = NORMAL
+	stick_speed = NORMAL
 	apply_buttons()
+	apply_deadzone()

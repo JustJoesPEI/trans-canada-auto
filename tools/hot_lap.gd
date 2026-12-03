@@ -7,13 +7,17 @@ extends SceneTree
 ## launches into the air, getting stuck, and tipping; and how the lap went.
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tools/hot_lap.gd -- [--lap=downtown] [--car=pony_gt] [--kmh=110] [--no-traffic] [--driver=human|autopilot] [--pad [--old-stick]] [--no-weight]
+##       [--stick-deadzone=0|3|6|10|20] [--stick-curve=straight|some|lots] [--stick-speed=slower|normal|quicker]
 ##
 ## The "human" driver (the default) drives the way a player does: along the
 ## route as the GPS draws it, turning in late and cutting corners, the
 ## throttle flat out or off and the steering full lock or nothing (tapping,
 ## as on a keyboard; --pad steers smoothly, as on a stick), braking late,
-## and never swerving for anything in the way. The autopilot is the police's
-## careful driver.
+## and never swerving for anything in the way. The --stick-* settings are
+## the player's (DriveSettings), for this run only; with --stick-deadzone the
+## pad's steering is its thumb, read through that deadzone as the input map
+## reads it (without, it's what the game reads past the deadzone, as
+## before). The autopilot is the police's careful driver.
 ##
 ## Laps (LAPS): downtown, university, ring. One "LAP" line per event, with
 ## where it was (game x, z and the street) for tools/shot.sh.
@@ -121,6 +125,16 @@ func _run() -> void:
 		human.car = car
 		human.top_kmh = kmh
 		human.pad = args.has("pad")
+		DriveSettings.ensure_loaded()
+		if args.has("stick-deadzone"):
+			human.deadzone = float(args["stick-deadzone"]) / 100.0
+			DriveSettings.stick_deadzone = int(args["stick-deadzone"])
+		if args.has("stick-curve"):
+			DriveSettings.stick_curve = maxi(0, DriveSettings.CURVE_NAMES.find(str(args["stick-curve"])))
+		if args.has("stick-speed"):
+			DriveSettings.stick_speed = maxi(0, DriveSettings.SPEED_NAMES.find(str(args["stick-speed"])))
+		print("stick: deadzone %d%%, curve %s, speed %s" % [DriveSettings.deadzone_percent(),
+			DriveSettings.CURVE_NAMES[DriveSettings.stick_curve], DriveSettings.SPEED_NAMES[DriveSettings.stick_speed]])
 		car.add_child(human)
 		car.ai_controls = human
 		# Steered as the player's car is (not as the computer drivers').
@@ -284,6 +298,8 @@ class Human:
 	var car: Car
 	var top_kmh := 110.0
 	var pad := false
+	## The pad's thumb read through this deadzone (-1: not, as before).
+	var deadzone := -1.0
 	var throttle := 0.0
 	var brake := 0.0
 	var steer := 0.0
@@ -362,6 +378,9 @@ class Human:
 		var want := clampf(-ang * 2.5, -1.0, 1.0)
 		if pad:
 			steer = want
+			if deadzone >= 0.0:
+				# As Godot reads a stick past an action's deadzone.
+				steer = signf(want) * clampf(inverse_lerp(deadzone, 1.0, absf(want)), 0.0, 1.0) if absf(want) >= deadzone and deadzone < 1.0 else 0.0
 		else:
 			# Tapping: the key held for a share of each fifth of a second as
 			# big as the turn wanted (a light touch is a short tap).

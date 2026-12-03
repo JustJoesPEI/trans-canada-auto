@@ -147,6 +147,16 @@ moves to a table above.
   "Lap 2. A curtain moved on Maple Avenue.", "Lap 3. That's on Kinbook
   now.", then "Maple Avenue has stopped looking up."
 
+- **The pad's stick settings (2026-12-03)** (`AimSettingsPanel`, under
+  Driving): "Stick deadzone: 20% (as it came: forgives a pad that
+  drifts)", "10% (a pad that's been dropped)", "6% (a pad with a few
+  winters on it)", "3% (a pad that's still nice)", "0% (none: every
+  twitch steers)"; "Stick curve: straight (half the stick, half the
+  lock)", "some (calm in the middle at speed)", "lots (lane changes by
+  the millimetre)"; "Stick steering speed: slower (smooth, and a step
+  behind)", "normal (keeps up with your thumb)", "quicker (there before
+  you've decided)". Plain first, as controls are.
+
 - **New prints on people's clothes (2026-11-30)** (`Outfit.EXTRA_PRINTS`,
   `tools/make_uniform_prints.py`): a T-shirt "STILL ON THE LIST / FAMILY
   DOCTOR WAITLIST #4,127" and one "RENT WAS $650 ONCE" (aimed at the

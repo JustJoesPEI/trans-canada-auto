@@ -2,7 +2,11 @@ extends SceneTree
 ## Checks the Controls menu's settings: rebinding a key (InputSetup.rebind)
 ## moves every action in its row, keeps the arrow keys and the controller,
 ## is saved and put back, and reset_keys() undoes it; and the mouse settings
-## (AimSettings.mouse_sensitivity, invert_y) save and load.
+## (AimSettings.mouse_sensitivity, invert_y) save and load; the driving
+## help; and the pad's stick (DriveSettings stick_deadzone, stick_curve,
+## stick_speed): starting as the game always had it, saved and loaded, the
+## deadzone a real stick's reading through the input map, the curve and
+## the speed in a car's steering.
 ##
 ##   godot --headless --path . --script res://tools/controls_check.gd
 ##
@@ -127,6 +131,10 @@ func _run() -> void:
 	DriveSettings.reset_defaults()
 	DriveSettings.save()
 
+	await _check_stick()
+	DriveSettings.reset_defaults()
+	DriveSettings.save()
+
 	if kept != "":
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		f.store_string(kept)
@@ -171,3 +179,116 @@ func _lock_at_speed() -> float:
 	pad.queue_free()
 	await physics_frame
 	return most
+
+
+## The pad's stick settings.
+func _check_stick() -> void:
+	var setup: Node = root.get_node("InputSetup")
+	# To start, exactly as before there were settings: the input map's 20%,
+	# the curve at Car.STICK_CURVE, the wheel at Car.STICK_RATE.
+	_check(DriveSettings.deadzone_percent() == 20 and is_equal_approx(DriveSettings.deadzone(), setup.DEADZONE),
+		"the stick's deadzone starts at the input map's own (%d%%)" % DriveSettings.deadzone_percent())
+	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.2) and is_equal_approx(InputMap.action_get_deadzone("steer_right"), 0.2),
+		"the steering's deadzone in the input map is 20%")
+	_check(DriveSettings.curve_scale() == 1.0 and DriveSettings.speed_scale() == 1.0, "the stick's curve and speed start as they were")
+	_check(is_equal_approx(_axis_steer(-0.6), 0.5) and _axis_steer(-0.15) == 0.0, "20%%: the stick at 60%% steers half (%.3f), at 15%% nothing" % _axis_steer(-0.6))
+	var car := Car.new()
+	car.speed = 100.0 / 3.6
+	_check(is_equal_approx(car._stick_steer(0.5), 0.3125), "some curve: half the stick at 100 km/h is %.3f of the lock" % car._stick_steer(0.5))
+	_axis_steer(0.0) # the stick let go
+	var normal_t: float = await _stick_wind()
+
+	# Changed: saved, loaded, and doing what they say.
+	DriveSettings.stick_deadzone = 10
+	DriveSettings.stick_curve = 0
+	DriveSettings.stick_speed = 2
+	DriveSettings.save()
+	DriveSettings.stick_deadzone = 20
+	DriveSettings.stick_curve = 1
+	DriveSettings.stick_speed = 1
+	DriveSettings._loaded = false
+	DriveSettings.ensure_loaded()
+	_check(DriveSettings.deadzone_percent() == 10 and DriveSettings.stick_curve == 0 and DriveSettings.stick_speed == 2,
+		"the stick's deadzone, curve and speed save (%d%%, %s, %s)" % [DriveSettings.deadzone_percent(),
+			DriveSettings.CURVE_NAMES[DriveSettings.stick_curve], DriveSettings.SPEED_NAMES[DriveSettings.stick_speed]])
+	DriveSettings.apply_deadzone()
+	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.1), "10%: the input map's steering deadzone follows")
+	_check(is_equal_approx(_axis_steer(-0.55), 0.5) and _axis_steer(-0.08) == 0.0 and is_equal_approx(_axis_steer(-1.0), 1.0),
+		"10%%: the stick at 55%% steers half (%.3f), at 8%% nothing, all the way is full lock" % _axis_steer(-0.55))
+	_check(is_equal_approx(_axis_steer(0.55, "steer_right"), 0.5), "10%: the same to the right")
+	_check(car._stick_steer(0.5) == 0.5, "straight curve: half the stick is half the lock at 100 km/h")
+	_axis_steer(0.0) # the stick let go
+	var quick_t: float = await _stick_wind()
+	_check(quick_t > normal_t * 1.2, "quicker: the wheel %.0f%% of the way to full lock after 3 steps, not %.0f%%" % [quick_t * 100.0, normal_t * 100.0])
+	DriveSettings.stick_curve = 2
+	_check(is_equal_approx(car._stick_steer(0.5), 0.2) and is_equal_approx(car._stick_steer(1.0), 1.0),
+		"lots of curve: half the stick is %.3f of the lock at 100 km/h, all of it still full lock" % car._stick_steer(0.5))
+	car.speed = 10.0 / 3.6
+	_check(car._stick_steer(0.5) == 0.5, "lots of curve: parking, still straight across")
+	DriveSettings.stick_deadzone = 0
+	DriveSettings.apply_deadzone()
+	_check(is_equal_approx(_axis_steer(-0.01), 0.01), "0%%: really nothing, the stick at 1%% steers 1%% (%.3f)" % _axis_steer(-0.01))
+	car.free()
+	# A file with a step that isn't one reads as the start.
+	var odd := ConfigFile.new()
+	odd.load(DriveSettings.SAVE_PATH)
+	odd.set_value(DriveSettings.SECTION, "stick_deadzone", 45)
+	odd.set_value(DriveSettings.SECTION, "stick_curve", 9)
+	odd.save(DriveSettings.SAVE_PATH)
+	DriveSettings._loaded = false
+	DriveSettings.ensure_loaded()
+	_check(DriveSettings.deadzone_percent() == 20 and DriveSettings.stick_curve == 2, "a deadzone that isn't a step reads as 20%, a curve past lots as lots")
+	DriveSettings.reset_defaults()
+	_check(is_equal_approx(InputMap.action_get_deadzone("steer_left"), 0.2), "reset: the input map's 20% back")
+	Input.parse_input_event(_axis_event(0.0))
+	Input.flush_buffered_events()
+
+
+func _axis_event(v: float) -> InputEventJoypadMotion:
+	var ev := InputEventJoypadMotion.new()
+	ev.device = 0
+	ev.axis = JOY_AXIS_LEFT_X
+	ev.axis_value = v
+	return ev
+
+
+## What the game reads as steering with the left stick held at `v`, through
+## the real input map.
+func _axis_steer(v: float, action := "steer_left") -> float:
+	Input.parse_input_event(_axis_event(v))
+	Input.flush_buffered_events()
+	return Input.get_action_strength(action)
+
+
+## How far (0..1) a stopped player's car winds its wheel in the first three
+## physics steps with the stick all the way over.
+func _stick_wind() -> float:
+	var pad := StaticBody3D.new()
+	pad.collision_layer = Layers.GROUND
+	var box := BoxShape3D.new()
+	box.size = Vector3(40, 2, 40)
+	var cs := CollisionShape3D.new()
+	cs.shape = box
+	cs.position = Vector3(0, -1, 0)
+	pad.add_child(cs)
+	root.add_child(pad)
+	var driver := Node3D.new()
+	root.add_child(driver)
+	var car := Car.new()
+	car.model_id = "civique"
+	car.stick_steer = 1
+	root.add_child(car)
+	car.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.4, 0))
+	car.driver = driver
+	for i in 20:
+		await physics_frame
+	Input.action_press("steer_left")
+	for i in 3:
+		await physics_frame
+	var n := car._steer_in
+	Input.action_release("steer_left")
+	car.queue_free()
+	driver.queue_free()
+	pad.queue_free()
+	await physics_frame
+	return n

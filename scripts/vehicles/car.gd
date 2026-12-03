@@ -2430,7 +2430,7 @@ func _read_controls(delta: float) -> void:
 	# Steering wheel: turns in at its speed, centres a bit faster.
 	var rate := float(st["speed"]) if absf(steer_target) > absf(_steer_in) and signf(steer_target) == signf(_steer_in) or _steer_in == 0.0 else float(st["return"])
 	if stick:
-		rate *= STICK_RATE
+		rate *= STICK_RATE * DriveSettings.speed_scale()
 	_steer_in = move_toward(_steer_in, steer_target, rate * delta)
 	var kmh := absf(speed) * 3.6
 	# Less lock the faster it goes, down to high_speed_degrees by lock_kmh
@@ -2531,19 +2531,22 @@ func _steer_ease_time() -> float:
 ## wheel's own speed (CarModels "steering" speed and return) is there to
 ## turn a key's all-or-nothing into a turn of the wheel; a stick already
 ## goes over at the thumb's speed, and a wheel that trails it feels like
-## steering through a sponge.
+## steering through a sponge. Times the player's steering speed
+## (DriveSettings.speed_scale: 1 to start).
 const STICK_RATE := 1.6
 ## At speed, how much of the stick's travel is the fine part: the first
 ## half of the stick turns the wheel about a third of the way (lane changes,
 ## a long bend on the highway), the rest goes to full lock. Parking and
-## tight turns it's straight across (STICK_CURVE_KMH).
+## tight turns it's straight across (STICK_CURVE_KMH). Times the player's
+## stick curve (DriveSettings.curve_scale: 0 straight, 1 to start, 1.6
+## lots). The stick's deadzone is the input map's (DriveSettings.deadzone).
 const STICK_CURVE := 0.5
 const STICK_CURVE_KMH := Vector2(25.0, 90.0)
 
 
 ## The stick's steer (-1..1) through the response curve above.
 func _stick_steer(x: float) -> float:
-	var k := STICK_CURVE * smoothstep(STICK_CURVE_KMH.x, STICK_CURVE_KMH.y, absf(speed) * 3.6)
+	var k := STICK_CURVE * DriveSettings.curve_scale() * smoothstep(STICK_CURVE_KMH.x, STICK_CURVE_KMH.y, absf(speed) * 3.6)
 	return x * (1.0 - k + k * x * x)
 
 
