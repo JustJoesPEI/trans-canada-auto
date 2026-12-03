@@ -72,7 +72,7 @@ var _grain_seed := 0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
@@ -90,7 +90,7 @@ func show_card(style_id: String, title: String, subtitle := "", credit := "") ->
 	_style = style(style_id)
 	_tint = ColorRect.new()
 	_tint.color = Color(_style["tint"], 0.0)
-	_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tint)
 	for i in 2:

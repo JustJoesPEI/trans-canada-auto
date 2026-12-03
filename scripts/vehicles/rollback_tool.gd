@@ -118,7 +118,7 @@ func hitch_action() -> String:
 	var payload := float(car.spec["body"].get("payload", 4500.0))
 	for n in car.get_tree().get_nodes_in_group("vehicles") + car.get_tree().get_nodes_in_group("cargo"):
 		var b := n as RigidBody3D
-		if b == null or b == car or (b is Car and (b as Car).driver != null) or b.freeze:
+		if b == null or b == car or (b is Car and (b as Car).driver != null) or Car.held(b):
 			continue
 		for local: Vector3 in Car.tow_points(b):
 			var p := b.global_transform * local

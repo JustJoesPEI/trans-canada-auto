@@ -38,6 +38,7 @@ var _last_colour := Color(1.0, 0.36, 0.0)
 var _hits := 0
 var _aiming := false
 var _pulse := 0.0
+var _batch: ShapeBatch
 
 
 func _ready() -> void:
@@ -98,9 +99,15 @@ func _draw() -> void:
 		return
 	var mid := size * 0.5
 	_draw_edges()
+	# The arrows and the meter in one draw call (ShapeBatch), not one a
+	# segment and one an arc.
+	if _batch == null:
+		_batch = ShapeBatch.new(self)
+	_batch.begin()
 	_draw_arrows(mid)
 	if _paint.hits > 0 or _paint.out or (_aiming and _paint.can_go_out):
 		_draw_meter(Vector2(mid.x, size.y - 150.0))
+	_batch.flush()
 
 
 ## The meter: a segment a hit, filled from the left.
@@ -112,7 +119,7 @@ func _draw_meter(at: Vector2) -> void:
 	var f := clampf(_flash / FLASH_TIME, 0.0, 1.0)
 	for i in n:
 		var r := Rect2(x0 + i * (SEG_W + SEG_GAP), at.y - SEG_H * 0.5, SEG_W, SEG_H)
-		draw_rect(r.grow(2.0), Color(HudStyle.INK, 0.7))
+		_batch.draw_rect(r.grow(2.0), Color(HudStyle.INK, 0.7))
 		if i < _paint.hits:
 			var c := METER_COLOUR
 			if regen:
@@ -120,11 +127,11 @@ func _draw_meter(at: Vector2) -> void:
 				c = c.lerp(HudStyle.BUTTER, 0.25 + 0.25 * sin(_pulse * 12.0))
 			if i == _paint.hits - 1 and f > 0.0:
 				c = c.lerp(HudStyle.PAPER, f)
-				draw_rect(r.grow(2.0 * f), c)
+				_batch.draw_rect(r.grow(2.0 * f), c)
 			else:
-				draw_rect(r, c)
+				_batch.draw_rect(r, c)
 		else:
-			draw_rect(r, Color(HudStyle.PAPER, 0.2))
+			_batch.draw_rect(r, Color(HudStyle.PAPER, 0.2))
 
 
 ## Arcs round the crosshair towards whoever hit you.
@@ -152,14 +159,14 @@ func _draw_arrows(mid: Vector2) -> void:
 		var screen := ang - PI * 0.5
 		var alpha := clampf(float(a["t"]) / HIT_ARROW_TIME, 0.0, 1.0)
 		var c: Color = a["colour"]
-		draw_arc(mid, ARROW_RADIUS, screen - ARROW_SPAN * 0.5, screen + ARROW_SPAN * 0.5, 16, Color(0, 0, 0, 0.55 * alpha), 9.0, true)
-		draw_arc(mid, ARROW_RADIUS, screen - ARROW_SPAN * 0.5, screen + ARROW_SPAN * 0.5, 16, Color(c.r, c.g, c.b, 0.95 * alpha), 5.0, true)
+		_batch.draw_arc(mid, ARROW_RADIUS, screen - ARROW_SPAN * 0.5, screen + ARROW_SPAN * 0.5, 16, Color(0, 0, 0, 0.55 * alpha), 9.0, true)
+		_batch.draw_arc(mid, ARROW_RADIUS, screen - ARROW_SPAN * 0.5, screen + ARROW_SPAN * 0.5, 16, Color(c.r, c.g, c.b, 0.95 * alpha), 5.0, true)
 		# A point on the outside, so it reads as "from there".
 		var d := Vector2.from_angle(screen)
 		var tip := mid + d * (ARROW_RADIUS + 14.0)
 		var side := d.orthogonal() * 7.0
 		var base := mid + d * (ARROW_RADIUS + 3.0)
-		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(c.r, c.g, c.b, 0.95 * alpha))
+		_batch.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(c.r, c.g, c.b, 0.95 * alpha))
 
 
 ## Nearly out: the edges of the screen in the paint's colour, pulsing.

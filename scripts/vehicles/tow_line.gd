@@ -180,6 +180,8 @@ func physics(delta: float) -> void:
 	if not valid():
 		tension = 0.0
 		return
+	if other is Car:
+		(other as Car).keep_awake() # (a resting car is frozen: nothing to pull)
 	var a := a_point()
 	var b := b_point()
 	var span := b - a
@@ -243,7 +245,7 @@ func physics(delta: float) -> void:
 		if doubled:
 			on_b += dir2 * tension
 			car.apply_force(-dir2 * tension, c_pt - car.global_position)
-		if body != null and not body.freeze:
+		if body != null and not Car.held(body):
 			body.apply_force(on_b, b - body.global_position)
 		car.apply_force(dir * tension, a - car.global_position)
 

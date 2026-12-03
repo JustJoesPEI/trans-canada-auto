@@ -949,7 +949,7 @@ func _physics_process(_delta: float) -> void:
 	data["load_v"] = seen
 	for l in _job_loads(job):
 		var b := l as RigidBody3D
-		if b == null or b.freeze or not _on_trailer(job, l):
+		if b == null or Car.held(b) or not _on_trailer(job, l):
 			continue
 		var id := b.get_instance_id()
 		var v := b.linear_velocity

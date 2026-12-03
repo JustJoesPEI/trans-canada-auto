@@ -313,6 +313,22 @@ func setup(w: WorldBuilder, root: Node, p: PlayerController, h: Node) -> void:
 	# first ones out of a cruiser don't stop the game while they're built.
 	if not TrafficDensity.server:
 		Officer.warm_looks(self)
+		_warm_cars()
+
+
+## Each force's car (its mesh and automatic LODs: a fifth of a second
+## each here, more on a laptop) built behind the loading screen, one a
+## frame, so the FIP's first SUV or the tactical unit's truck turning up
+## mid-chase doesn't stop the game. Every unit of a livery shares one.
+func _warm_cars() -> void:
+	for force: String in PoliceUnit.MODELS:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		var m: Array = PoliceUnit.MODELS[force]
+		var paint := Color.from_string(str(CarModels.LIVERIES[m[1]]["colour"]), Color.WHITE)
+		if not Car.is_warm(m[0], paint, m[1], 1):
+			Car.warm_meshes(m[0], paint, m[1], 1)
 
 
 func _ready() -> void:

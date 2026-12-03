@@ -160,7 +160,7 @@ func load_on_forks() -> Dictionary:
 	for r: Dictionary in space.intersect_shape(q, 32):
 		var b := r["collider"] as RigidBody3D
 		# (One entry per collision box, and a pallet has several.)
-		if b == null or b.freeze or seen.has(b):
+		if b == null or Car.held(b) or seen.has(b):
 			continue
 		seen[b] = true
 		# Riding on the forks: lifted clear of the ground with them.

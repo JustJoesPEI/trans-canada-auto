@@ -41,7 +41,7 @@ var _creases: Array = [] ## [from, to] in page space
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var base := load(PEN_FONT) as Font
 	_pen = _weight(base, 500)
 	_pen_bold = _weight(base, 700)

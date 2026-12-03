@@ -442,7 +442,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	for l: Dictionary in job["data"]["loads"]:
 		var b: RigidBody3D = l["body"]
-		if b == null or not is_instance_valid(b) or bool(l["delivered"]) or b.freeze:
+		if b == null or not is_instance_valid(b) or bool(l["delivered"]) or Car.held(b):
 			continue
 		var v := b.linear_velocity
 		var before: Vector3 = l.get("v", v)

@@ -399,17 +399,17 @@ func _build_loading() -> void:
 	layer.layer = 81
 	add_child(layer)
 	_loading = Control.new()
-	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_loading)
 	var bg := ColorRect.new()
 	bg.color = Color("#161819")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_loading.add_child(bg)
 	for i in 2:
 		var art := TextureRect.new()
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_loading.add_child(art)
 		_loading_art.append(art)
 	_loading_art[0].texture = load(LOADING_ART[0]) as Texture2D
@@ -512,11 +512,11 @@ func _build() -> void:
 	_shade = ColorRect.new()
 	# The town shows through, a little dimmed (the menu is over it).
 	_shade.color = Color(HudStyle.INK, 0.42)
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(_shade)
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 64)
 	# Paper cards and road-sign buttons (HudStyle).

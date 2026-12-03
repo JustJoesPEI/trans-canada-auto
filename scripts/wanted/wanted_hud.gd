@@ -42,6 +42,7 @@ const RISING := [
 var _wanted: Node
 var _badge: VBoxContainer
 var _pips: Control
+var _pips_batch: ShapeBatch
 var _name: Label
 var _pill: PanelContainer
 var _status: Label
@@ -57,7 +58,7 @@ var _on_map := false ## the search circle is on the minimap (ours to clear)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wanted = get_tree().root.get_node_or_null("Wanted")
 	_build_badge()
@@ -215,6 +216,11 @@ func _build_badge() -> void:
 ## rest a faint paper outline, both on an ink shadow so they read on sky.
 func _draw_pips() -> void:
 	var level := int(_wanted.get("level")) if _wanted != null else 0
+	# (One draw call for the lot: ShapeBatch.)
+	if _pips_batch == null:
+		_pips_batch = ShapeBatch.new(_pips)
+	var b := _pips_batch
+	b.begin()
 	var w := SHIELD.x
 	var h := SHIELD.y
 	for i in 4:
@@ -229,12 +235,13 @@ func _draw_pips() -> void:
 		var drop := PackedVector2Array()
 		for p in shield:
 			drop.append(p + Vector2(1, 2))
-		_pips.draw_colored_polygon(drop, Color(HudStyle.INK, 0.45 if i < level else 0.25))
+		b.draw_colored_polygon(drop, Color(HudStyle.INK, 0.45 if i < level else 0.25))
 		if i < level:
-			_pips.draw_colored_polygon(shield, EARNED)
-			_pips.draw_polyline(outline, HudStyle.PAPER, 2.0, true)
+			b.draw_colored_polygon(shield, EARNED)
+			b.draw_polyline(outline, HudStyle.PAPER, 2.0, true)
 		else:
-			_pips.draw_polyline(outline, Color(HudStyle.PAPER, 0.6), 1.5, true)
+			b.draw_polyline(outline, Color(HudStyle.PAPER, 0.6), 1.5, true)
+	b.flush()
 
 func _build_calling() -> void:
 	_calling = Label.new()

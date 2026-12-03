@@ -155,7 +155,7 @@ func hook_target() -> Dictionary:
 	var best_d := HOOK_REACH
 	for n in player.get_tree().get_nodes_in_group("vehicles") + player.get_tree().get_nodes_in_group("cargo"):
 		var b := n as RigidBody3D
-		if b == null or b == line.car or b.freeze or (b is Car and (b as Car).driver != null):
+		if b == null or b == line.car or Car.held(b) or (b is Car and (b as Car).driver != null):
 			continue
 		var pts := Car.tow_points(b)
 		for i in pts.size():

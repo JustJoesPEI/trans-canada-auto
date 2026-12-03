@@ -335,6 +335,12 @@ var rail_decel := 0.0
 ## it settles (the body has no velocity of its own until then).
 var rail_speed := 0.0
 var _rail_settle := 0 ## steps left held static on going on rails (set_rail)
+## Resting: stopped with nobody driving, held still where it stands
+## (frozen kinematic, its springs as they settled) until something comes
+## near enough to touch it (Car._rest).
+var resting := false
+## No car rests: `-- --no-rest` in any tool, to compare.
+static var rest_off := OS.get_cmdline_user_args().has("--no-rest")
 
 ## The springs, engine, brakes and tyres run natively (TcaCar, native/README.md)
 ## when the library's loaded; `-- --no-native` runs the GDScript here instead
@@ -1805,6 +1811,8 @@ func _physics_step(delta: float) -> void:
 	# Parked, still and well away from the camera: hold it fixed, so it can't
 	# drop through a street that's being dropped or rebuilt round it. Parked
 	# cars near the player stay real, so they can be bumped and shoved.
+	if _rest_step(delta):
+		return
 	if driver == null and linear_velocity.length() < 0.3:
 		_parked_time += delta
 	else:
@@ -2028,6 +2036,9 @@ func body_sway() -> Vector2:
 func set_rail(on: bool) -> void:
 	if on == rail:
 		return
+	if resting:
+		resting = false
+		_still_time = 0.0
 	if on:
 		rail = true
 		_sway_accel = Vector3.ZERO # (not worked out on rails: the tyre sound reads it)
@@ -2069,6 +2080,146 @@ func set_rail(on: bool) -> void:
 			_compress[i] = _travel_of[i]
 			_wheel_drop[i] = _travel_of[i]
 	sleeping = false
+
+
+## Resting (`resting`): a vehicle stopped with nobody driving it, or with
+## a computer driver told to stop (a cruiser at the end of a chase, the fire
+## engine at a call), held still where it stands, frozen, its springs and
+## tyres not worked out, until something comes near enough to touch it: a
+## pile-up of a dozen stopped vehicles round the player cost a laptop most
+## of its frame doing nothing (tools/pileup_check.gd). Moving traffic is
+## the rails' (set_rail), not this.
+## Still this long (s) before resting.
+const REST_AFTER := 1.0
+## Woken when anything moving (another car, on rails or not) would come
+## within REST_MARGIN (m) of it in the next REST_AHEAD seconds, going on as
+## it's going (the rails' look ahead: TrafficManager._touch_coming).
+const REST_AHEAD := 1.1
+const REST_MARGIN := 0.6
+## A mover is anything going faster than this (m/s, or rad/s turning).
+const REST_MOVING := 0.3
+var _still_time := 0.0
+static var _rest_movers: Array[Car] = []
+static var _rest_movers_frame := -1
+
+
+## Whether this car is one that may rest now, its stillness aside.
+func _may_rest() -> bool:
+	if rest_off or rail or driver != null or _throttle != 0.0 or free_rolling or _age < 2.0:
+		return false
+	if tool != null or tow_line != null or towing != null or towed_by != null or dropped != null:
+		return false
+	# An autopilot only once it's told to stop (moving traffic waiting at a
+	# light is the rails'); any other computer driver while it's off the
+	# pedals (_throttle, both ways).
+	if ai_controls is CarAutopilot and (ai_controls as CarAutopilot).mode != CarAutopilot.Mode.IDLE:
+		return false
+	return true
+
+
+## Held still by something (parked far off, on rails, put on a tow truck's
+## deck): not to be hooked, lifted or strapped. A resting car isn't held:
+## it's an ordinary stopped car, woken when anything takes hold of it.
+static func held(b: RigidBody3D) -> bool:
+	return b.freeze and not (b is Car and (b as Car).resting)
+
+
+## Keeps it awake (and wakes it) for `secs`: something's about to push or
+## pull it that the look ahead can't see (a winch line hooked to it).
+func keep_awake(secs := 0.5) -> void:
+	_still_time = minf(_still_time, -secs)
+	if resting:
+		_wake_rest()
+
+
+## The resting part of a step: true if it rested (nothing more to do).
+func _rest_step(delta: float) -> bool:
+	if resting and not freeze:
+		# Let go by someone else (a tow truck putting it down, a coupling):
+		# awake, its springs worked out again from here.
+		resting = false
+		_still_time = minf(_still_time, 0.0)
+	if resting:
+		if _may_rest() and not _touch_coming_rest():
+			# (Lamps still lit, flashing: the hazards, a cruiser's lights.)
+			speed = 0.0
+			plane_velocity = Vector2.ZERO
+			yaw_rate = 0.0
+			skid = 0.0
+			_last_velocity = Vector3.ZERO
+			_update_lamps()
+			return true
+		if driver != null or ground_below(self):
+			_wake_rest()
+		return false
+	if freeze or not _may_rest() or wheels_down < _n \
+			or linear_velocity.length_squared() > 0.05 * 0.05 or angular_velocity.length_squared() > 0.05 * 0.05:
+		_still_time = minf(_still_time, 0.0)
+		if not freeze and _still_time < 0.0:
+			_still_time = minf(_still_time + delta, 0.0)
+		return false
+	_still_time += delta
+	if _still_time < REST_AFTER or _touch_coming_rest():
+		return false
+	resting = true
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	freeze = true
+	_sway_body(delta, Vector3.ZERO) # (frozen: the drawn body set level)
+	return true
+
+
+func _wake_rest() -> void:
+	resting = false
+	_still_time = minf(_still_time, 0.0)
+	freeze = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	sleeping = false
+
+
+## The cars moving this physics step (worked out once a step for all).
+static func _movers_now() -> Array[Car]:
+	var f := Engine.get_physics_frames()
+	if f != _rest_movers_frame:
+		_rest_movers_frame = f
+		_rest_movers.clear()
+		for c: Car in all:
+			if c.resting or (c.freeze and not c.rail) or not c.is_inside_tree():
+				continue
+			if c.plane_velocity.length_squared() > REST_MOVING * REST_MOVING or absf(c.yaw_rate) > REST_MOVING \
+					or absf(c.linear_velocity.y) > REST_MOVING:
+				_rest_movers.append(c)
+	return _rest_movers
+
+
+## Whether anything moving will come within REST_MARGIN of this car in the
+## next REST_AHEAD seconds (each a capsule, as for the rails).
+func _touch_coming_rest() -> bool:
+	var movers := _movers_now()
+	if movers.is_empty():
+		return false
+	var p := Vector2(global_position.x, global_position.z)
+	var f3 := -global_basis.z
+	var f := Vector2(f3.x, f3.z).normalized()
+	var hl := float(shape.get("length", 4.6)) * 0.5
+	var hw := float(shape.get("width", 1.8)) * 0.5
+	for m: Car in movers:
+		if m == self:
+			continue
+		var mp := Vector2(m.global_position.x, m.global_position.z)
+		var mv := m.plane_velocity
+		var mhl := float(m.shape.get("length", 4.6)) * 0.5
+		var mhw := float(m.shape.get("width", 1.8)) * 0.5
+		if mp.distance_to(p) - (hl + mhl + REST_MARGIN) > mv.length() * REST_AHEAD:
+			continue
+		var mf3 := -m.global_basis.z
+		var mf := Vector2(mf3.x, mf3.z).normalized()
+		var n := clampi(ceili(mv.length() * REST_AHEAD / 1.5), 1, 16)
+		for k in n + 1:
+			var b := mp + mv * (REST_AHEAD * k / n)
+			if TrafficManager._seg_dist(p - f * (hl - hw), p + f * (hl - hw), b - mf * (mhl - mhw), b + mf * (mhl - mhw)) < hw + mhw + REST_MARGIN:
+				return true
+	return false
 
 
 ## One step on rails: the autopilot has placed it; what the car shows and

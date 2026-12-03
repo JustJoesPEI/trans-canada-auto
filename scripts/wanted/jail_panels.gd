@@ -60,18 +60,18 @@ func _ready() -> void:
 	for i in _panels.size():
 		_times.append(i * step)
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var bg := ColorRect.new()
 	bg.color = HudStyle.INK
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
 	var dots := TextureRect.new()
 	dots.texture = load(BACKDROP) as Texture2D
 	dots.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dots.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	dots.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dots)
 	_hint = Label.new()
 	_hint.text = "ANY KEY: SKIP"
