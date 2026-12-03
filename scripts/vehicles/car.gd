@@ -336,8 +336,8 @@ var _rail_settle := 0 ## steps left held static on going on rails (set_rail)
 ## (frozen kinematic, its springs as they settled) until something comes
 ## near enough to touch it (Car._rest).
 var resting := false
-## Tools: no car rests (tools/pileup_check.gd --no-rest compares).
-static var rest_off := false
+## No car rests: `-- --no-rest` in any tool, to compare.
+static var rest_off := OS.get_cmdline_user_args().has("--no-rest")
 
 ## The springs, engine, brakes and tyres run natively (TcaCar, native/README.md)
 ## when the library's loaded; `-- --no-native` runs the GDScript here instead

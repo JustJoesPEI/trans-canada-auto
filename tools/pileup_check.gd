@@ -45,8 +45,6 @@ func _run() -> void:
 			n = int(a.trim_prefix("--cars="))
 		elif a.begins_with("--secs="):
 			secs = float(a.trim_prefix("--secs="))
-		elif a == "--no-rest":
-			Car.rest_off = true
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 	current_scene = _main
