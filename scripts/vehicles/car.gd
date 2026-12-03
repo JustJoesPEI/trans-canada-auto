@@ -2114,6 +2114,13 @@ func _may_rest() -> bool:
 	return true
 
 
+## Held still by something (parked far off, on rails, put on a tow truck's
+## deck): not to be hooked, lifted or strapped. A resting car isn't held:
+## it's an ordinary stopped car, woken when anything takes hold of it.
+static func held(b: RigidBody3D) -> bool:
+	return b.freeze and not (b is Car and (b as Car).resting)
+
+
 ## Keeps it awake (and wakes it) for `secs`: something's about to push or
 ## pull it that the look ahead can't see (a winch line hooked to it).
 func keep_awake(secs := 0.5) -> void:

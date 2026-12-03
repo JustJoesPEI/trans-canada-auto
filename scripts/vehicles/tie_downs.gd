@@ -69,7 +69,7 @@ func loads_on_deck() -> Array[Dictionary]:
 		q.transform = Transform3D(x.basis, x * Vector3(0.0, size.y * 0.5 + 1.35, 0.0))
 		for r: Dictionary in space.intersect_shape(q, 128):
 			var b := r["collider"] as RigidBody3D
-			if b == null or seen.has(b) or b.freeze:
+			if b == null or seen.has(b) or Car.held(b):
 				continue
 			if b is Car and (b as Car).driver != null:
 				continue
@@ -145,6 +145,8 @@ func apply(delta: float) -> void:
 		if not is_instance_valid(b) or not b.is_inside_tree():
 			straps.remove_at(i)
 			continue
+		if b is Car:
+			(b as Car).keep_awake() # (strapped down: pulled by the strap)
 		if b.freeze:
 			continue
 		var target := (s["deck"] as CollisionShape3D).global_transform * (s["rel"] as Transform3D)
