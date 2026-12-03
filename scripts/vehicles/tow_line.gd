@@ -180,6 +180,8 @@ func physics(delta: float) -> void:
 	if not valid():
 		tension = 0.0
 		return
+	if other is Car:
+		(other as Car).keep_awake() # (a resting car is frozen: nothing to pull)
 	var a := a_point()
 	var b := b_point()
 	var span := b - a

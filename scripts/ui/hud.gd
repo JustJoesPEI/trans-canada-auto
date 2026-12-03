@@ -797,29 +797,42 @@ func _build_scope() -> void:
 	add_child(_scope)
 
 
+var _crosshair_batch: ShapeBatch
+
+
 func _build_crosshair() -> void:
 	_crosshair = Control.new()
 	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	_crosshair.visible = false
 	_crosshair.draw.connect(func() -> void:
-		var dark := Color(0, 0, 0, 0.55)
-		var light := Color(1, 1, 1, 0.9)
-		_crosshair.draw_arc(Vector2.ZERO, _ring, 0.0, TAU, 40, dark, 3.5, true)
-		_crosshair.draw_arc(Vector2.ZERO, _ring, 0.0, TAU, 40, light, 1.5, true)
-		_crosshair.draw_circle(Vector2.ZERO, 2.6, dark)
-		_crosshair.draw_circle(Vector2.ZERO, 1.6, light)
-		if _tick_time > 0.0:
-			# The hit tick: four short marks round the ring, white on a
-			# person, grey on a car, bigger and orange for an out.
-			var tick := HudStyle.WARN if _tick_out else (HudStyle.GOLD if _tick_head else (HudStyle.PAPER if _tick_kind == "person" else HudStyle.DIM))
-			var r0 := _ring + (4.0 if not _tick_out else 5.0)
-			var r1 := _ring + (10.0 if not _tick_out else 16.0) + (3.0 if _tick_head else 0.0)
-			for k in 4:
-				var d := Vector2.from_angle(PI * 0.25 + PI * 0.5 * k)
-				_crosshair.draw_line(d * r0, d * r1, dark, 4.5, true)
-				_crosshair.draw_line(d * r0, d * r1, tick, 2.2, true))
+		var tick := HudStyle.WARN if _tick_out else (HudStyle.GOLD if _tick_head else (HudStyle.PAPER if _tick_kind == "person" else HudStyle.DIM))
+		if _crosshair_batch == null:
+			_crosshair_batch = ShapeBatch.new(_crosshair)
+		_crosshair_batch.begin() # (one draw call: ShapeBatch)
+		draw_crosshair(_crosshair_batch, _ring, _tick_time > 0.0, tick, _tick_out, _tick_head)
+		_crosshair_batch.flush())
 	add_child(_crosshair)
+
+
+## The crosshair round (0, 0) of `ci` (a CanvasItem or a ShapeBatch), its
+## ring `ring` px across, and with `tick_on` the hit tick: four short marks
+## round the ring, white on a person, grey on a car, bigger and orange for
+## an out (`out`), further out for a head (`head`).
+static func draw_crosshair(ci: Object, ring: float, tick_on: bool, tick: Color, out := false, head := false) -> void:
+	var dark := Color(0, 0, 0, 0.55)
+	var light := Color(1, 1, 1, 0.9)
+	ci.draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40, dark, 3.5, true)
+	ci.draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40, light, 1.5, true)
+	ci.draw_circle(Vector2.ZERO, 2.6, dark)
+	ci.draw_circle(Vector2.ZERO, 1.6, light)
+	if tick_on:
+		var r0 := ring + (4.0 if not out else 5.0)
+		var r1 := ring + (10.0 if not out else 16.0) + (3.0 if head else 0.0)
+		for k in 4:
+			var d := Vector2.from_angle(PI * 0.25 + PI * 0.5 * k)
+			ci.draw_line(d * r0, d * r1, dark, 4.5, true)
+			ci.draw_line(d * r0, d * r1, tick, 2.2, true)
 
 
 ## The balls left, by the crosshair; OUT (the meter is CombatHud), low in the middle.

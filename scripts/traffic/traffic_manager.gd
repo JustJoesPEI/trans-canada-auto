@@ -1315,8 +1315,9 @@ func _rails(delta: float) -> void:
 		return
 	_movers.clear()
 	for c: Car in Car.all:
-		if c.freeze or not c.is_inside_tree():
-			continue # (on rails, or held still parked)
+		if (c.freeze and not c.resting) or not c.is_inside_tree():
+			continue # (on rails, or held still parked; a resting car's still
+			# there to be driven into, and woken as it's let go)
 		var f3 := -c.global_basis.z
 		_movers.append([Vector2(c.global_position.x, c.global_position.z), c.plane_velocity,
 			Vector2(f3.x, f3.z).normalized(), float(c.shape.get("length", 4.6)) * 0.5,

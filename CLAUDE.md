@@ -113,6 +113,11 @@ hundred:
         godot --rendering-driver vulkan --resolution 960x540 --fixed-fps 60 --path . \
         --script res://tools/view_budget.gd -- --graphics=low --why
 
+Shapes the HUD draws every frame go through a `ShapeBatch` (one draw call
+for the lot, not one a shape); `tools/hud_draw_calls.gd` (with the real
+renderer, as above) counts what the wanted shields, the paint meter and
+the crosshair cost.
+
 After changing the town map (`scripts/ui/world_map.gd`),
 `tools/map_frames.gd` (with the real renderer, as above) times its frames
 still, panning, zooming and zoomed out, against the same scene with it shut;
@@ -171,6 +176,12 @@ drivers pick their speed or place in the lane goes in
 checks the let-go and the return (`-- --no-rails` in any tool compares).
 `tools/frame_profile.gd` says where a player's frame goes on the
 processor (`--graphics=low`, `--wanted=4`, `--no-rails`).
+Stopped vehicles with nobody driving (or a computer driver told to stop:
+the police and the trucks at the end of a chase) rest, frozen, until
+something moving is about to touch them (`Car._rest_step`);
+`tools/pileup_check.gd` parks sixteen round the player, times the physics
+step (`--no-rest` compares) and checks they wake when driven into or
+given a driver (a winch line hooked to one keeps it awake: `winch_check.gd`).
 After changing people on foot (`scripts/people/`),
 `tools/pedestrian_check.gd` watches a minute of them downtown (jumps,
 walking in the road, stuck), runs one ride from hail to pay and one bus
