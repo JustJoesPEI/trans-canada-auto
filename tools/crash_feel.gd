@@ -79,12 +79,24 @@ func _solid(shape: Shape3D, xf: Transform3D, breakaway := "") -> StaticBody3D:
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
+	# Nothing's down from the last hit: Breakaway remembers a knocked post
+	# by its kind and spot (`prop_id`) and builds it down again, so the next
+	# one put there would be a ghost the car drives through.
+	Breakaway._down_lock.lock()
+	Breakaway._down.clear()
+	Breakaway._down_lock.unlock()
 	if breakaway == "post":
+		# One pole, its own body, as StreetProps builds a sign post.
+		body.position = xf.origin
+		body.basis = xf.basis
 		Breakaway.mark_whole(body, breakaway)
-	elif breakaway != "":
-		Breakaway.mark_shapes(body, breakaway)
+	else:
+		# Shapes in a body at the origin, as a chunk builds its posts (the
+		# post's id is its shape's spot).
+		cs.transform = xf
+		if breakaway != "":
+			Breakaway.mark_shapes(body, breakaway)
 	root.add_child(body)
-	body.global_transform = xf
 	return body
 
 
