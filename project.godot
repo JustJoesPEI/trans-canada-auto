@@ -9,6 +9,7 @@ config_version=5
 config/name="Trans-Canada Auto"
 config/description="Open-world driving game set in real Canadian places. First map: Sand Bar (Charlatown, our Charlottetown, PEI)."
 run/main_scene="res://scenes/main.tscn"
+run/main_scene.dedicated_server="res://scenes/net/server.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://branding/icon.png"
 boot_splash/bg_color=Color(0.0863, 0.0941, 0.098, 1)
@@ -24,6 +25,7 @@ Wanted="*res://scripts/wanted/wanted.gd"
 Graphics="*res://scripts/autoload/graphics.gd"
 Sound="*res://scripts/autoload/sound.gd"
 FieldNotes="*res://scripts/autoload/field_notes.gd"
+Online="*res://scripts/net/online.gd"
 TitleMenu="*res://scripts/autoload/title_menu.gd"
 
 [display]

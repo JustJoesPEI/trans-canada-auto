@@ -77,7 +77,7 @@ func setup(who: Node3D) -> void:
 func _process(_delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var held := InputMap.has_action("weapon_wheel") and Input.is_action_pressed("weapon_wheel") and get_tree().paused == false
+	var held := InputMap.has_action("weapon_wheel") and Input.is_action_pressed("weapon_wheel") and not GamePause.is_paused(get_tree())
 	if held and not is_open and can_open():
 		open()
 	elif is_open and (not held or not can_open()):

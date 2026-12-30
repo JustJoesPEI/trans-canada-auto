@@ -492,7 +492,9 @@ func _update_motion(delta: float) -> void:
 ## The horn sounds while it's held: in quickly, out with a short tail (an
 ## air horn's longer, sagging in pitch as the air runs out).
 func _update_horn(delta: float) -> void:
-	var held := car.driver != null and Input.is_action_pressed("horn")
+	var held := car.driver != null and Input.is_action_pressed("horn") and not car.net_puppet
+	if car.net_puppet:
+		held = car.net_horn # another player's horn, online
 	if car.driver == null and car.ai_controls != null:
 		held = car.ai_controls.get("horn") == true # a computer driver's horn (if it has one)
 	if held and (car.tool != null or car.winch_line() != null) and Input.is_action_pressed("aux_out"):

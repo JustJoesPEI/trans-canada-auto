@@ -73,10 +73,55 @@ func _ready() -> void:
 	save_game()
 
 
-func add_money(amount: int) -> void:
+func add_money(amount: int, why := "") -> void:
 	money += amount
 	money_changed.emit(money)
+	if online:
+		# The server's word is what counts: it answers with what's really
+		# there (set_money_from_server), this is shown till it does.
+		Online.ask("money", {"amount": amount, "why": why})
 	save_game()
+
+
+## Online (OnlineAccount): this holds the server's copy of the player's
+## account, not the save on this machine (left as it was, for playing
+## alone); saves go to the server.
+var online := false
+
+
+## Welcomed online: the server's copy of the account in place of the save.
+func go_online(account: Dictionary) -> void:
+	flush_save()
+	online = true
+	_apply(account)
+	money = int(account.get("money", 0))
+	_changed_all()
+
+
+## Left the server: back to this machine's own save.
+func go_offline() -> void:
+	if not online:
+		return
+	online = false
+	_dirty = false
+	_apply({}) # (nothing of the server's left, if there's no save here)
+	load_game()
+	_changed_all()
+
+
+func _changed_all() -> void:
+	money_changed.emit(money)
+	weapons_changed.emit()
+	vehicles_changed.emit()
+	properties_changed.emit()
+	items_changed.emit()
+
+
+## What the server says this player has.
+func set_money_from_server(amount: int) -> void:
+	if amount != money:
+		money = amount
+		money_changed.emit(money)
 
 
 ## Pays `amount` if there's enough money; false (and nothing spent) if not.
@@ -106,6 +151,11 @@ static var _written_seq := 0
 
 ## Saves the game: at once, or at the end of this frame (deferred_saves).
 func save_game() -> void:
+	if online:
+		if not _dirty:
+			_dirty = true
+			_flush.call_deferred()
+		return
 	if not deferred_saves:
 		_seq += 1
 		_write(_snapshot(), _seq, _paths())
@@ -134,6 +184,11 @@ func _flush() -> void:
 	if not _dirty:
 		return
 	_dirty = false
+	if online:
+		var data := _snapshot()
+		data.erase("money")
+		Online.ask("save", {"data": data})
+		return
 	_seq += 1
 	# Finished writes let go of.
 	for i in range(_writes.size() - 1, -1, -1):
@@ -226,28 +281,33 @@ func load_game() -> void:
 		if parsed != null:
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
 	if parsed is Dictionary:
-		money = int(parsed.get("money", 0))
-		impounded = parsed.get("impounded", []) if parsed.get("impounded", []) is Array else []
-		session = int(parsed.get("session", 0))
-		vehicles = parsed.get("vehicles", []) if parsed.get("vehicles", []) is Array else []
-		var props: Array[String] = []
-		for id: Variant in (parsed.get("properties", []) if parsed.get("properties", []) is Array else []):
-			props.append(str(id))
-		properties = props
-		jobs_done = parsed.get("jobs_done", {}) if parsed.get("jobs_done", {}) is Dictionary else {}
-		items = parsed.get("items", {}) if parsed.get("items", {}) is Dictionary else {}
-		home = str(parsed.get("home", ""))
-		kinbook = parsed.get("kinbook", {}) if parsed.get("kinbook", {}) is Dictionary else {}
-		missions = parsed.get("missions", {}) if parsed.get("missions", {}) is Dictionary else {}
-		records = parsed.get("records", {}) if parsed.get("records", {}) is Dictionary else {}
-		money_changed.emit(money)
-		var list: Array[String] = ["islander"]
-		var saved: Variant = parsed.get("weapons", [])
-		if saved is Array:
-			for w: String in PaintWeapons.ALL:
-				if w != "islander" and (saved as Array).has(w):
-					list.append(w)
-		owned_weapons = list
+		_apply(parsed)
+
+
+## Takes everything from a save (or the server's copy of an account).
+func _apply(parsed: Dictionary) -> void:
+	money = int(parsed.get("money", 0))
+	impounded = parsed.get("impounded", []) if parsed.get("impounded", []) is Array else []
+	session = int(parsed.get("session", 0))
+	vehicles = parsed.get("vehicles", []) if parsed.get("vehicles", []) is Array else []
+	var props: Array[String] = []
+	for id: Variant in (parsed.get("properties", []) if parsed.get("properties", []) is Array else []):
+		props.append(str(id))
+	properties = props
+	jobs_done = parsed.get("jobs_done", {}) if parsed.get("jobs_done", {}) is Dictionary else {}
+	items = parsed.get("items", {}) if parsed.get("items", {}) is Dictionary else {}
+	home = str(parsed.get("home", ""))
+	kinbook = parsed.get("kinbook", {}) if parsed.get("kinbook", {}) is Dictionary else {}
+	missions = parsed.get("missions", {}) if parsed.get("missions", {}) is Dictionary else {}
+	records = parsed.get("records", {}) if parsed.get("records", {}) is Dictionary else {}
+	money_changed.emit(money)
+	var list: Array[String] = ["islander"]
+	var saved: Variant = parsed.get("weapons", [])
+	if saved is Array:
+		for w: String in PaintWeapons.ALL:
+			if w != "islander" and (saved as Array).has(w):
+				list.append(w)
+	owned_weapons = list
 
 
 func reset_save() -> void:

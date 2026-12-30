@@ -12,6 +12,8 @@ extends Control
 var _yes_action: Callable
 var _no_action: Callable
 var _no: Button
+var _yes: Button
+var _column: VBoxContainer
 ## What had the focus before the box came up: it gets it back when the box
 ## goes, or a controller has nothing to move from.
 var _was_focused: Control
@@ -32,6 +34,41 @@ static func ask(parent: Node, title: String, line: String, yes_text: String, no_
 	box._no_action = on_no
 	parent.add_child(box)
 	box._build(title, line, yes_text, no_text, focus_yes)
+	return box
+
+
+## The same with text boxes to fill in over the buttons (Play Online's
+## name and address): `fields` is [[label, text, placeholder], ...], and
+## `on_yes` gets what's in them, as an Array of Strings. Enter in the last
+## one is the first button.
+static func ask_fields(parent: Node, title: String, line: String, fields: Array, yes_text: String, no_text: String,
+		on_yes: Callable, on_no := Callable()) -> ConfirmBox:
+	var edits: Array[LineEdit] = []
+	var box := ask(parent, title, line, yes_text, no_text, func() -> void:
+		var out: Array[String] = []
+		for e in edits:
+			out.append(e.text)
+		on_yes.call(out), on_no, true)
+	var column := box._column
+	var at := column.get_child_count() - 1 # (above the buttons)
+	for f: Array in fields:
+		var l := HudStyle.menu_label(str(f[0]), 18)
+		column.add_child(l)
+		column.move_child(l, at)
+		at += 1
+		var e := LineEdit.new()
+		e.text = str(f[1])
+		e.placeholder_text = str(f[2]) if f.size() > 2 else ""
+		e.custom_minimum_size = Vector2(460, 44)
+		e.add_theme_font_size_override("font_size", 20)
+		column.add_child(e)
+		column.move_child(e, at)
+		at += 1
+		edits.append(e)
+	if not edits.is_empty():
+		edits[-1].text_submitted.connect(func(_t: String) -> void: box._yes.pressed.emit())
+		edits[0].grab_focus.call_deferred()
+		edits[0].caret_column = edits[0].text.length()
 	return box
 
 
@@ -65,6 +102,7 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	panel.add_child(column)
+	_column = column
 	column.add_child(HudStyle.menu_heading(title, 38))
 	if line != "":
 		var l := HudStyle.menu_label(line, 20)
@@ -79,6 +117,7 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 		_close()
 		_yes_action.call())
 	row.add_child(yes)
+	_yes = yes
 	_no = _button(no_text, _answer_no)
 	HudStyle.sign_button(_no, 21, true)
 	row.add_child(_no)

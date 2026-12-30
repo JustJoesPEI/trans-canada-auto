@@ -147,6 +147,7 @@ func start(job: Dictionary) -> String:
 	active = job
 	index = 0
 	_t0 = Time.get_ticks_msec() / 1000.0
+	OnlineJobs.started(job) # online, the server's told (it checks before it pays)
 	_still = 0.0
 	_told = -1
 	_held = -1
@@ -172,6 +173,7 @@ func cancel() -> void:
 		_card.end_progress("stop%d" % index)
 	active = {}
 	_clear_gps(job)
+	OnlineJobs.ended(job)
 	var cb: Variant = job.get("on_cancel")
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call(job)
@@ -266,6 +268,7 @@ func _reach() -> void:
 		(cb as Callable).call(s, active)
 	if active.is_empty():
 		return # on_reach cancelled it
+	OnlineJobs.reached(active, index, s)
 	stop_reached.emit(active, index)
 	index += 1
 	if index >= (active["stops"] as Array).size():
@@ -285,7 +288,7 @@ func _finish() -> void:
 	active = {}
 	_clear_gps(job)
 	var gs := get_tree().root.get_node("GameState")
-	gs.call("add_money", pay)
+	gs.call("add_money", pay, OnlineJobs.why(job))
 	gs.call("add_job_done", str(job.get("kind", "job")))
 	var how := BeatLines.ON_TIME
 	if float(p.get("time", 1.0)) >= 1.1:

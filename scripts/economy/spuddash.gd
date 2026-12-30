@@ -460,13 +460,13 @@ func _finished(job: Dictionary, pay: int) -> void:
 	r["food"] = float(d["food"])
 	last_rating = r
 	if int(r["tip"]) > 0:
-		get_tree().root.get_node("GameState").call("add_money", int(r["tip"]))
+		get_tree().root.get_node("GameState").call("add_money", int(r["tip"]), OnlineJobs.why(job))
 	# The shift.
 	streak += 1
 	_last_finish = _now()
 	var bonus := roundi(float(pay) * shift_share(streak))
 	if bonus > 0:
-		get_tree().root.get_node("GameState").call("add_money", bonus)
+		get_tree().root.get_node("GameState").call("add_money", bonus, OnlineJobs.why(job))
 	# On the beat card after Jobs' "Delivered" (it queues).
 	if jobs != null:
 		var tip := int(r["tip"])

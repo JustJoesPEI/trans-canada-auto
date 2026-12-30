@@ -80,6 +80,8 @@ var _layer: CanvasLayer
 var _shade: ColorRect
 var _panel: VBoxContainer
 var _play: Button
+## Play Online, or Leave Online while there (scripts/net/, docs/online.md).
+var _online: Button
 var _map: Button
 var _phone: Button
 var _info: Label
@@ -123,13 +125,20 @@ const WARMUP_WAIT_MS := 10000
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if Online.is_server:
+		return # the dedicated server shows nothing
 	_build()
 	_build_loading()
 	_show(true)
 	_layer.visible = false
+	Online.joined_session.connect(_on_online_joined)
+	Online.join_failed.connect(_on_online_failed)
+	Online.left_session.connect(func(_r: String) -> void: _refresh_online())
 
 
 func _process(_delta: float) -> void:
+	if _loading == null:
+		return # (the dedicated server)
 	if _loading.visible:
 		_animate_loading()
 		var scene := get_tree().current_scene
@@ -205,7 +214,7 @@ func _show(first: bool) -> void:
 	# car's throttle and steering too, and the police, the meter and the
 	# traffic would carry on without you.
 	if not first:
-		get_tree().paused = true
+		GamePause.set_paused(get_tree(), true)
 	_play.grab_focus.call_deferred()
 
 
@@ -214,7 +223,7 @@ func _resume() -> void:
 	_started = true
 	_layer.visible = false
 	_set_hud(true)
-	get_tree().paused = false
+	GamePause.set_paused(get_tree(), false)
 	var p := _player()
 	if p != null and p.get("vehicle") == null:
 		p.set("input_enabled", true)
@@ -233,6 +242,46 @@ func _play_pressed() -> void:
 	_settings_page("")
 	ConfirmBox.ask(_layer, "Welcome to Sand Bar", "\n".join(WELCOME), "Let's go", "Controls", _resume,
 		func() -> void: _settings_page("controls"), true)
+
+
+## Play Online: the name to go by (and, under it, the server's address,
+## blank for the town's own), then into town once the server's welcomed
+## us. Leave Online while there.
+func _online_pressed() -> void:
+	if Online.online():
+		ConfirmBox.ask(_layer, "Leave online?", "Your money online stays on the server for next time.", OnlineLines.LEAVE_ONLINE, "Stay",
+			func() -> void:
+				Online.leave("")
+				_refresh_online())
+		return
+	var last := Online.last_join()
+	ConfirmBox.ask_fields(_layer, OnlineLines.JOIN_TITLE, OnlineLines.JOIN_BODY, [
+			["Name", last["name"], "Islander"],
+			["Server (leave it blank for the town's own)", last["address"], Online.DEFAULT_HOST],
+		], "Go", "Not now", func(values: Array[String]) -> void:
+			_info.text = OnlineLines.CONNECTING
+			_online.disabled = true
+			Online.join(values[1], values[0]))
+
+
+func _on_online_joined() -> void:
+	_online.disabled = false
+	_info.text = ""
+	_refresh_online()
+	if _open:
+		_resume()
+
+
+func _on_online_failed(reason: String) -> void:
+	_online.disabled = false
+	_refresh_online()
+	if _open:
+		_info.text = reason
+
+
+func _refresh_online() -> void:
+	if _online != null:
+		_online.text = OnlineLines.LEAVE_ONLINE if Online.online() else OnlineLines.PLAY_ONLINE
 
 
 func _welcomed() -> bool:
@@ -580,6 +629,7 @@ func _build() -> void:
 		_controls.first().grab_focus.call_deferred())
 	pages.add_child(_keys)
 	_play = _button("Play", _play_pressed)
+	_online = _button(OnlineLines.PLAY_ONLINE, _online_pressed)
 	_map = _button("Map", _open_map)
 	_phone = _button("Phone", _open_phone)
 	_character = _button("Character", _open_creator)

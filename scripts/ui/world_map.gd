@@ -211,7 +211,7 @@ func _blocked() -> bool:
 	for card in tree.get_nodes_in_group("counter_menu"):
 		if (card as CanvasLayer).visible:
 			return true
-	return tree.paused and not is_open
+	return GamePause.is_paused(tree) and not is_open
 
 
 func open() -> void:
@@ -219,8 +219,8 @@ func open() -> void:
 		return
 	is_open = true
 	visible = true
-	_was_paused = get_tree().paused
-	get_tree().paused = true
+	_was_paused = GamePause.is_paused(get_tree())
+	GamePause.set_paused(get_tree(), true)
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# The map covers the whole screen: the town behind it isn't drawn
@@ -249,7 +249,7 @@ func close() -> void:
 	visible = false
 	if _had_3d:
 		get_viewport().disable_3d = false
-	get_tree().paused = _was_paused
+	GamePause.set_paused(get_tree(), _was_paused)
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

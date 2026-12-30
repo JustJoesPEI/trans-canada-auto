@@ -78,8 +78,8 @@ func _open() -> void:
 	_where.text = _describe_place(_pending)
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_was_paused = get_tree().paused
-	get_tree().paused = true
+	_was_paused = GamePause.is_paused(get_tree())
+	GamePause.set_paused(get_tree(), true)
 	_edit.text = ""
 	_panel.visible = true
 	_edit.grab_focus()
@@ -88,7 +88,7 @@ func _open() -> void:
 func _close() -> void:
 	_panel.visible = false
 	_edit.release_focus()
-	get_tree().paused = _was_paused # (the pause menu may be up under it)
+	GamePause.set_paused(get_tree(), _was_paused) # (the pause menu may be up under it)
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

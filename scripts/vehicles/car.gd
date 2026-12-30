@@ -335,6 +335,14 @@ var rail_decel := 0.0
 ## it settles (the body has no velocity of its own until then).
 var rail_speed := 0.0
 var _rail_settle := 0 ## steps left held static on going on rails (set_rail)
+## Another player's car, online (OnlineCar): held on rails like near
+## traffic, but placed each step from what its driver's game sends, and its
+## revs, gear, pedals and steering shown as sent (net_show), not worked out.
+var net_puppet := false
+## Their horn, held (CarAudio reads it instead of this machine's horn key).
+var net_horn := false
+## How fast they say it's going (m/s): what it shows and tells traffic.
+var net_velocity := Vector3.ZERO
 ## Resting: stopped with nobody driving, held still where it stands
 ## (frozen kinematic, its springs as they settled) until something comes
 ## near enough to touch it (Car._rest).
@@ -1255,6 +1263,19 @@ func pedal_points() -> Array[Vector3]:
 ## The throttle the engine is getting, -1 (reversing) to 1.
 func throttle_input() -> float:
 	return _throttle
+
+
+## Another player's car (net_puppet): what its driver's game says the
+## engine, pedals and steering are doing, for the sounds, lamps and wheels.
+func net_show(revs: float, in_gear: int, throttle: float, brake: float, steer: float, slide: float, limiter: bool) -> void:
+	rpm = revs
+	shown_rpm = revs
+	gear = in_gear
+	_throttle = throttle
+	brake_applied = brake
+	steer_angle = steer
+	skid = slide
+	_limiting = limiter
 
 
 ## True for the moment the gearbox is between gears.
@@ -2230,7 +2251,9 @@ func _rail_step(delta: float) -> void:
 		if _rail_settle == 0:
 			freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	var v := linear_velocity if _rail_settle == 0 else -global_basis.z * rail_speed
-	if v.length_squared() > 90.0 * 90.0:
+	if net_puppet:
+		v = net_velocity
+	elif v.length_squared() > 90.0 * 90.0:
 		v = -global_basis.z * rail_speed # (never: a move no car could make in a step)
 	var fwd := -global_basis.z
 	speed = v.dot(fwd)
@@ -2241,10 +2264,12 @@ func _rail_step(delta: float) -> void:
 	_last_velocity = v
 	# The front wheels turned for the curve it's on (a bicycle's angle).
 	var wb := maxf(1.5, absf(float(shape.get("front_axle", -1.4)) - float(shape.get("rear_axle", 1.4))))
-	steer_angle = atan(wb * yaw / maxf(absf(speed), 1.0)) * signf(speed) if absf(speed) > 0.3 else steer_angle
-	gear = 1
-	brake_applied = 1.0 if rail_decel > 0.6 or absf(speed) < 0.3 else 0.0
-	skid = 0.0
+	if not net_puppet:
+		steer_angle = atan(wb * yaw / maxf(absf(speed), 1.0)) * signf(speed) if absf(speed) > 0.3 else steer_angle
+	if not net_puppet:
+		gear = 1
+		brake_applied = 1.0 if rail_decel > 0.6 or absf(speed) < 0.3 else 0.0
+		skid = 0.0
 	wheels_down = _n
 	if not TrafficDensity.server:
 		for i in _n:

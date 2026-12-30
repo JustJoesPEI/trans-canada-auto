@@ -118,6 +118,10 @@ func _ready() -> void:
 	kinbook.name = "Kinbook"
 	add_child(kinbook)
 	kinbook.setup(world, player, hud)
+	# The other players, online (scripts/net/, docs/online.md).
+	var others := OnlineWorld.new()
+	others.setup(hud)
+	add_child(others)
 	editor_server = MapEditorServer.new()
 	editor_server.name = "MapEditorServer"
 	editor_server.world = world
@@ -792,6 +796,8 @@ func _toggle_straps(vehicles: Array[Car]) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GamePause.held():
+		return # online, a menu's up: the keys are the menu's
 	if event.is_action_pressed("hitch") and player.vehicle != null:
 		# X shifts down with the manual gearbox: it hitches once stopped.
 		if not (event is InputEventJoypadButton and DriveSettings.manual_on() and absf(player.vehicle.speed) * 3.6 > 5.0):

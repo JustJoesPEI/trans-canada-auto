@@ -170,7 +170,7 @@ func _blocked() -> bool:
 	var map := WorldMap.find(tree)
 	if map != null and map.is_open:
 		return true
-	return tree.paused and not is_open
+	return GamePause.is_paused(tree) and not is_open
 
 
 ## Brings the phone out, on the home screen or straight into an app.
@@ -179,8 +179,8 @@ func open(app := "") -> void:
 		return
 	is_open = true
 	visible = true
-	_was_paused = get_tree().paused
-	get_tree().paused = true
+	_was_paused = GamePause.is_paused(get_tree())
+	GamePause.set_paused(get_tree(), true)
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_layout()
@@ -192,7 +192,7 @@ func close() -> void:
 		return
 	is_open = false
 	visible = false
-	get_tree().paused = _was_paused
+	GamePause.set_paused(get_tree(), _was_paused)
 	if _was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

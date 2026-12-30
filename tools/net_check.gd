@@ -1,0 +1,243 @@
+extends SceneTree
+## Checks online play end to end on this machine (docs/online.md): starts a
+## dedicated server and two test players (tools/net_bot.gd, one driving
+## round the spawn, one walking), loads the town, joins as a third, and
+## checks what it sees and what they saw:
+##
+##   godot --headless --fixed-fps 60 --path . --script res://tools/net_check.gd -- [--port=24690] [--secs=12]
+##
+##   join      welcomed, the two others listed, our account the server's
+##   remotes   both drawn; the driver in a real car on rails, locked to us
+##   smooth    the driver's car moves without jumps or stops (it's placed
+##             a tenth of a second behind, between states)
+##   money     paid through the server: what it says we have
+##   pause     a menu holds us online instead of stopping the town
+##   heard     the test players got our states
+##   leave     back to this machine's own save, the others gone
+##
+## One "NET" line per check; fails (exit code 1) if any fails.
+
+var _main: Node
+var _fail := false
+var _pids: Array[int] = []
+var _gs: Node
+var _on: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(name: String, ok: bool, detail: String) -> void:
+	print("NET %-8s %s  %s" % [name, "ok" if ok else "FAIL", detail])
+	if not ok:
+		_fail = true
+
+
+func _run() -> void:
+	_gs = root.get_node("GameState")
+	_on = root.get_node("Online")
+	var port := 24690
+	var secs := 12.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--port="):
+			port = int(a.trim_prefix("--port="))
+		elif a.begins_with("--secs="):
+			secs = float(a.trim_prefix("--secs="))
+	var exe := OS.get_executable_path()
+	var dir := ProjectSettings.globalize_path("res://")
+	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "res://scenes/net/server.tscn", "--", "--server", "--port=%d" % port]))
+
+	TrafficManager.autostart = false
+	PedestrianManager.autostart = false
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	current_scene = _main
+	await process_frame
+	var world: WorldBuilder = _main.get_node("World")
+	if not world.is_built:
+		await world.built
+	for i in 30:
+		await process_frame
+	var player: PlayerController = _main.get("player")
+	var spawn := player.global_position
+	var local_money: int = _gs.money
+	var reports := [ProjectSettings.globalize_path("user://net_bot_driver.json"), ProjectSettings.globalize_path("user://net_bot_walker.json")]
+	for r in reports:
+		DirAccess.remove_absolute(r)
+	var host := "127.0.0.1:%d" % port
+	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
+		"--host=" + host, "--name=Driver", "--x=%f" % spawn.x, "--y=%f" % (spawn.y + 0.4), "--z=%f" % spawn.z,
+		"--radius=25", "--speed=12", "--secs=%f" % (secs + 25.0), "--report=" + reports[0]]))
+	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
+		"--host=" + host, "--name=Walker", "--foot", "--x=%f" % (spawn.x + 6.0), "--y=%f" % spawn.y, "--z=%f" % spawn.z,
+		"--radius=4", "--secs=%f" % (secs + 25.0), "--report=" + reports[1]]))
+	# Let the bots in first.
+	await create_timer(3.0).timeout
+
+	# join
+	_on.token_override = Crypto.new().generate_random_bytes(24).hex_encode()
+	var result := [""]
+	_on.joined_session.connect(func() -> void: result[0] = "joined", CONNECT_ONE_SHOT)
+	_on.join_failed.connect(func(r: String) -> void: result[0] = "failed: " + r, CONNECT_ONE_SHOT)
+	_on.join(host, "Checker")
+	var t := 0.0
+	while result[0] == "" and t < 15.0:
+		await physics_frame
+		t += 1.0 / 60.0
+	_check("join", result[0] == "joined" and _on.players.size() == 2 and _gs.online and _gs.money == OnlineServer.START_MONEY,
+		"%s, %d others, online save %s, $%d" % [result[0], _on.players.size(), _gs.online, _gs.money])
+	if result[0] != "joined":
+		_finish()
+		return
+
+	# remotes
+	await create_timer(1.5).timeout
+	var ow := OnlineWorld.find(self)
+	var driver: OnlineRemote = null
+	var walker: OnlineRemote = null
+	if ow != null:
+		for id: int in ow.remotes:
+			var r: OnlineRemote = ow.remotes[id]
+			if str(r.info.get("name")) == "Driver":
+				driver = r
+			elif str(r.info.get("name")) == "Walker":
+				walker = r
+	var car_ok := driver != null and driver.car != null and driver.car.net_puppet and driver.car.rail and driver.car.owner_id != "local"
+	_check("remotes", driver != null and walker != null and driver.visible and walker.visible and car_ok and walker.car == null,
+		"driver %s (car %s), walker %s" % [driver != null and driver.visible, car_ok, walker != null and walker.visible])
+
+	# smooth: watch the driver's car for a few seconds.
+	if driver != null and driver.car != null:
+		# Other players move on the wall clock (their states are stamped
+		# with it), not on this game's frames (--fixed-fps runs them as
+		# fast as it can): measured against the time that really went by.
+		var last := driver.car.global_position
+		var last_us := Time.get_ticks_usec()
+		var start_us := last_us
+		var worst := 0.0
+		var stopped := 0
+		var bumps := 0
+		var stalls := 0
+		var steps := 0
+		var dist := 0.0
+		while Time.get_ticks_usec() - start_us < int(secs * 0.4 * 1000000.0):
+			await process_frame
+			var now := Time.get_ticks_usec()
+			var dt := (now - last_us) / 1000000.0
+			last_us = now
+			var p := driver.car.global_position
+			var step := p.distance_to(last)
+			# How far off a steady 12 m/s this frame was (m), in frames that
+			# came on time (a frame this machine took over 50 ms on, loading
+			# the town, is its own stall, not the smoothing's).
+			if dt > 0.05:
+				stalls += 1
+			else:
+				worst = maxf(worst, absf(step - 12.0 * dt))
+				if absf(step - 12.0 * dt) > 0.3:
+					bumps += 1
+					print("NET bump: step %.2f m in %.3f s; remote buffer %d, offset %.3f target %.3f, last state %.3f s old" % [step, dt,
+						driver._buffer.size(), driver._offset, driver._target,
+						Time.get_ticks_usec() / 1000000.0 - driver._offset - float(driver._buffer[-1][0]) if not driver._buffer.is_empty() else -1.0])
+			dist += step
+			if step < 0.0005 and dt > 0.004:
+				stopped += 1
+			last = p
+			steps += 1
+		var wall := (Time.get_ticks_usec() - start_us) / 1000000.0
+		var speed := dist / maxf(0.001, wall)
+		# (A lost second on this busy machine is eased across, not jumped:
+		# a frame or two up to a metre off steady is that easing.)
+		_check("smooth", worst < 1.0 and bumps <= steps / 100 and stopped < steps / 20 and absf(speed - 12.0) < 2.5,
+			"%.1f m/s over %.1f s (sent 12), worst frame %.2f m off steady (%d over 0.3 m), %d of %d frames still, %d stalls here, speed shown %.1f m/s" % [speed, wall, worst, bumps, stopped, steps, stalls, driver.car.speed])
+	else:
+		_check("smooth", false, "no car to watch")
+
+	# money
+	_gs.add_money(250, "check")
+	t = 0.0
+	while t < 3.0:
+		await physics_frame
+		t += 1.0 / 60.0
+	var paid: int = _gs.money
+	_gs.add_money(1000000, "a cheat")
+	t = 0.0
+	while t < 3.0:
+		await physics_frame
+		t += 1.0 / 60.0
+	_check("money", paid == OnlineServer.START_MONEY + 250 and _gs.money <= OnlineServer.START_MONEY + OnlineServer.EARN_PER_MINUTE,
+		"$%d after $250, $%d after asking for a million" % [paid, _gs.money])
+
+	# job: a run done for real is paid through the server's check (the
+	# minute's limit is used up by the million above, so only a checked job
+	# pays now); one claimed without going is not.
+	var jobs := Jobs.find(self)
+	var job_ok := false
+	var job_detail := "no Jobs"
+	if jobs != null:
+		var here := player.global_position
+		var a := here + Vector3(30.0, 0.0, 0.0)
+		var b := here + Vector3(30.0, 0.0, 30.0)
+		var run := {"kind": "check", "title": "A check run", "pay": 200, "estimate": 120.0, "gps": "route",
+			"stops": [{"name": "Pick up", "at": a, "radius": 6.0, "wait": 0.6, "in_vehicle": null},
+				{"name": "Drop off", "at": b, "radius": 6.0, "wait": 0.6, "in_vehicle": null}]}
+		var before: int = _gs.money
+		var why := jobs.start(run)
+		for at: Vector3 in [a, b]:
+			await create_timer(1.5).timeout # (no teleporting faster than a car: the server checks)
+			player.place(Transform3D(Basis(), at))
+			var waited := 0.0
+			var was := jobs.index
+			while jobs.index == was and not jobs.active.is_empty() and waited < 4.0:
+				await create_timer(0.1).timeout
+				waited += 0.1
+		await create_timer(2.0).timeout
+		var got: int = _gs.money - before
+		# The cheat: a job taken, nowhere gone, the pay asked for.
+		var fake := {"kind": "check", "title": "A fake", "pay": 200, "estimate": 120.0,
+			"stops": [{"name": "Pick up", "at": here + Vector3(400.0, 0.0, 0.0)}, {"name": "Drop off", "at": here + Vector3(900.0, 0.0, 0.0)}]}
+		OnlineJobs.started(fake)
+		var before_fake: int = _gs.money
+		_gs.add_money(300, OnlineJobs.why(fake))
+		await create_timer(2.0).timeout
+		var faked: int = _gs.money - before_fake
+		job_ok = why == "" and got == 240 and faked == 0
+		job_detail = "a real run paid $%d (expected $240), a fake one $%d" % [got, faked]
+	_check("job", job_ok, job_detail)
+
+	# pause
+	GamePause.set_paused(self, true)
+	await physics_frame
+	var held := not paused and GamePause.held() and not player.input_enabled
+	GamePause.set_paused(self, false)
+	await physics_frame
+	_check("pause", held and not GamePause.held(), "town running %s, held %s" % [not paused, held])
+
+	# heard: the bots write what they've heard every couple of seconds.
+	var me: int = _on.my_id
+	await create_timer(2.5).timeout
+	var heard := []
+	for r in reports:
+		var got := 0
+		if FileAccess.file_exists(r):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(r))
+			if data is Dictionary:
+				got = int((data["heard"] as Dictionary).get(str(me), 0))
+		heard.append(got)
+	_check("heard", heard[0] > 40 and heard[1] > 40, "the driver heard %d of our states, the walker %d" % heard)
+	_on.leave("")
+	await create_timer(0.5).timeout
+	_check("leave", not _gs.online and _gs.money == local_money and (ow == null or ow.remotes.is_empty()),
+		"online save %s, $%d (was $%d alone), %d others drawn" % [_gs.online, _gs.money, local_money, ow.remotes.size() if ow != null else -1])
+	for pid in _pids.slice(1):
+		OS.kill(pid)
+	await create_timer(0.5).timeout
+	_finish()
+
+
+func _finish() -> void:
+	for pid in _pids:
+		OS.kill(pid)
+	print("NET %s" % ("FAILED" if _fail else "all ok"))
+	quit(1 if _fail else 0)
