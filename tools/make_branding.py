@@ -29,6 +29,7 @@ repository root:
 
     python3 tools/make_branding.py          (everything)
     python3 tools/make_branding.py --itch   (just the itch.io images)
+    python3 tools/make_branding.py --facebook  (just the Facebook group images)
     python3 tools/make_branding.py --no-boards  (all but the billboards in town)
     python3 tools/make_branding.py --spots  (the shot.sh line for branding/screens/)
 
@@ -43,6 +44,8 @@ Needs Pillow and NumPy. Writes:
     branding/itch/banner.png      itch.io page banner, 960 x 300
     branding/itch/background.png  itch.io page background, 1920 x 1080
     textures/ads/sandbar_bb_*.png the Sand Bar Tourism Board's billboards, 1536 x 480
+    branding/facebook/cover.png   Facebook group cover, 1640 x 856
+    branding/facebook/NN-*.png    Facebook group posts, 1080 x 1080
 """
 
 import os
@@ -905,10 +908,158 @@ def itch(screen=None):
     background(screen or cover_screen()).save(os.path.join(OUT, "itch", "background.png"))
 
 
+# ---------------------------------------------------------------- the Facebook group
+
+def fb_cover():
+    """The group's cover, 1640 x 856: the box-art collage stretched wide.
+    Phones crop the sides and the desktop crops a strip off the top and
+    bottom, so the plate and its tab stay in the middle third, and the
+    pieces round it can lose an edge."""
+    W, H = 1640, 856
+    img = _backdrop(W, H)
+    pieces = [
+        (glossy(_screen("downtown"), 520, 280), (250, 170), 1.4,
+         "Your ex is dating\nyour other ex.", "bl"),
+        (glossy(_screen("queen-street"), 470, 240), (820, 118), -1.0, "", "tr"),
+        (glossy(_screen("macdougalls"), 500, 270), (1390, 175), -1.2,
+         "Breakfast until 11.\nNo exceptions.", "br"),
+        (map_corner(480, 290, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (-1000, 380), (237, 310)],
+                    labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=2),
+         (255, 690), 1.8, "Yield. Then yield\nagain. Then go.", "tr"),
+        (glossy(_screen("gas-station"), 470, 254), (820, 735), 1.0, "", "br"),
+        (postcard(_screen("fitzroy"), 520, 280, "FITZROY STREET, CHARLATOWN, P.E.I."), (1390, 690), 1.6,
+         "Nobody locks\ntheir car here.", "tl"),
+    ]
+    for piece, (cx, cy), ang, cap, corner in pieces:
+        _place(img, _tilt(piece, ang), cx, cy)
+    _captions_on(img, pieces, 26)
+    _place(img, wordmark(600), W / 2, H / 2 - 30)
+    _place(img, _tilt(_tag("THE OFFICIAL VISITOR GROUP", 42), -1.0), W / 2, H / 2 + 130)
+    return img.convert("RGB")
+
+
+def _fine_print(img, line, size):
+    """A plate-green strip along the bottom right, paper Bebas, the way the
+    billboards sign off."""
+    W, H = img.size
+    f = font("bebas", size)
+    d = ImageDraw.Draw(img)
+    tw = d.textlength(line, font=f)
+    m = int(size * 1.4)
+    d.rectangle([W - m - tw - size * 0.7, H - m - size * 1.2, W - m + size * 0.7, H - m + size * 0.1], fill=GREEN)
+    d.text((W - m - tw, H - m - size * 1.12), line, font=f, fill=PAPER)
+
+
+def fb_post(shot, heading, caption, extra=None, focus=(0.5, 0.5)):
+    """A square post, 1080 x 1080: one print of the town nearly filling it,
+    tilted a touch on the dark ground; the plate up top, a postcard, map or
+    rack card tucked in, and the brochure heading over the honest line."""
+    S = 1080
+    img = _backdrop(S, S)
+    _place(img, _tilt(glossy(_fill(_screen(shot), 1600, 1600, focus), 960, 960, border=20), -0.8), S / 2, S / 2)
+    if extra is not None:
+        piece, (cx, cy, ang) = extra
+        _place(img, _tilt(piece, ang), cx, cy)
+    _place(img, wordmark(470), 290, 150)
+    long = caption.count("\n") >= 2
+    c = headed(heading, caption, 50 if long else 58, angle=1.2)
+    _place(img, c, S - c.width / 2 - 46, S - c.height / 2 - 120, shadow=True)
+    _fine_print(img, "FREE ON ITCH.IO. SEARCH TRANS-CANADA AUTO.", 28)
+    return img.convert("RGB")
+
+
+# The group's rules, on the visitor guide's page. Plain first (they're
+# rules), one dry line in each (docs/voice.md, menus).
+FB_RULES = [
+    ("Post your drives.", "Screenshots, clips, crashes. Especially the crashes."),
+    ("Bugs: say where you were.", "The street, what you were driving, the version in the menu's corner."),
+    ("Be decent.", "It's a small island. You'll see them at the rink."),
+    ("No buy and sell.", "There's a group for that. There are forty."),
+]
+
+
+def fb_welcome():
+    """The welcome post, 1080 x 1080: a page of the visitor guide with the
+    group's rules, a print and a postcard beside it, the plate on top."""
+    S = 1080
+    img = _backdrop(S, S)
+    _place(img, _tilt(glossy(_screen("peakes"), 440, 248, border=12), 3.0), 820, 250)
+    _place(img, _tilt(glossy(_screen("victoria-park"), 420, 236, border=12), -2.5), 830, 900)
+    # the page
+    pw, ph = 640, 700
+    page = Image.new("RGBA", (pw, ph), PAPER + (255,))
+    d = ImageDraw.Draw(page)
+    pad = 44
+    d.text((pad, pad), "BEFORE YOU POST", font=font("bebas", 30), fill=CLAY + (255,))
+    d.text((pad, pad + 32), "HOUSE RULES", font=font("bebas", 82), fill=GREEN + (255,))
+    y = pad + 140
+    body = ImageFont.truetype(os.path.join(FONTS, "LiberationSans-Bold.ttf"), 25)
+    num = font("anton", 46)
+    for i, (head, line) in enumerate(FB_RULES):
+        d.text((pad, y - 6), str(i + 1), font=num, fill=CLAY + (255,))
+        d.text((pad + 46, y), head, font=font("bebas", 40), fill=INK + (255,))
+        y += 44
+        words, ln = line.split(), ""
+        for w in words:
+            t = (ln + " " + w).strip()
+            if d.textlength(t, font=body) > pw - 2 * pad - 46:
+                d.text((pad + 46, y), ln, font=body, fill=(70, 72, 74, 255))
+                y += 31
+                ln = w
+            else:
+                ln = t
+        d.text((pad + 46, y), ln, font=body, fill=(70, 72, 74, 255))
+        y += 31 + 26
+    page = _scissored(page, 11)
+    _place(img, _tilt(page, -1.5), 380, 600)
+    _place(img, wordmark(470), 290, 140)
+    c = _caption("WELCOME TO\nTHE GROUP.\nYOUR AUNT JOINED\nYESTERDAY.", 40, angle=2.0)
+    _place(img, c, 880, 585, shadow=True)
+    return img.convert("RGB")
+
+
+def facebook_posts():
+    """name: image, in the order they'd go up."""
+    return {
+        "01-welcome": fb_welcome(),
+        "02-now-playing": fb_post(
+            "overview", "DRIVE A WHOLE REAL CITY", "Free to play.\nThe bridge still charges\non the way off.",
+            extra=(map_corner(400, 250, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (237, 310)],
+                              labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=6), (250, 760, -3.0))),
+        "03-locks": fb_post(
+            "fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nJust saying.",
+            extra=(postcard(_screen("fitzroy-hi"), 380, 214, "FITZROY STREET, CHARLATOWN, P.E.I."),
+                   (250, 780, -3.0))),
+        "04-roundabouts": fb_post(
+            "roundabout", "GETTING AROUND IS EASY",
+            "We have roundabouts.\nAnd roundabouts.\nAnd roundabouts.\nAnd roundabouts.",
+            extra=(map_corner(380, 250, (300, -2150), 2700, "VISITOR MAP", pins=ROUNDABOUTS, seed=5),
+                   (240, 440, -2.5)), focus=(0.75, 0.5)),
+        "05-from-away": fb_post(
+            "queen-street", "A WARM ISLAND WELCOME", "Come from away?\nWe can tell.\nYou signal.",
+            extra=(rack_card(_ad("tim_hardlys_sausage"), 230), (180, 560, -3.0))),
+        "06-island-time": fb_post(
+            "victoria-park", "STAY A WHILE", "Island time\nis not a speed.",
+            extra=(postcard(_screen("peakes"), 380, 214, "PEAKE'S WHARF, CHARLATOWN, P.E.I."), (250, 800, 2.5))),
+    }
+
+
+def facebook():
+    out = os.path.join(OUT, "facebook")
+    os.makedirs(out, exist_ok=True)
+    fb_cover().save(os.path.join(out, "cover.png"), optimize=True)
+    for name, img in facebook_posts().items():
+        img.save(os.path.join(out, name + ".png"), optimize=True)
+
+
 def main():
     if "--spots" in sys.argv:
         print("TCA_SHOT_DIR=/tmp/tca-brand tools/shot.sh --size=1920x1080 --no-hud " +
               " ".join("%s:%s" % kv for kv in SPOTS.items()))
+        return
+    if "--facebook" in sys.argv:
+        facebook()
+        print("wrote branding/facebook/ (cover, posts)")
         return
     if "--itch" in sys.argv:
         itch()

@@ -127,6 +127,18 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The Facebook group's images (2026-12-30, `make_branding.py
+  --facebook`).** The cover's tab "THE OFFICIAL VISITOR GROUP"; the
+  welcome card "Welcome to the group. Your aunt joined yesterday."; the
+  house rules: "Post your drives. Screenshots, clips, crashes. Especially
+  the crashes.", "Bugs: say where you were. The street, what you were
+  driving, the version in the menu's corner.", "Be decent. It's a small
+  island. You'll see them at the rink.", "No buy and sell. There's a group
+  for that. There are forty."; the launch post "DRIVE A WHOLE REAL CITY /
+  Free to play. The bridge still charges on the way off."; the heading "A
+  WARM ISLAND WELCOME" over the billboard's "Come from away? We can tell.
+  You signal." The other posts reuse approved loading-screen lines.
+
 - **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
   for the winch line: run it through, hook it back to your truck, and it
   pulls twice as hard at half the speed. Physics, on sale." The prompts
