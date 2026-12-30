@@ -15,7 +15,8 @@ extends RefCounted
 ## driving or riding:
 ##   f32 rpm, i8 gear, i8 throttle (-127..127), u8 brake, i8 steer (-127..127
 ##   for the full lock either way), u8 skid, u8 flags (1 handbrake, 2 horn,
-##   4 limiter), f32 steer lock (rad)
+##   4 limiter, 8 and 16 a police car's lights: PoliceGear.Mode), f32 steer
+##   lock (rad)
 
 enum { FOOT, DRIVE, RIDE }
 
@@ -76,7 +77,8 @@ static func pack(p: PlayerController) -> PackedByteArray:
 		b.put_8(int(clampf(car.steer_angle / lock, -1.0, 1.0) * 127.0))
 		b.put_u8(int(clampf(car.skid, 0.0, 1.0) * 255.0))
 		var horn := mode == DRIVE and Input.is_action_pressed("horn")
-		b.put_u8((1 if car.handbrake_on else 0) | (2 if horn else 0) | (4 if car.at_limiter() else 0))
+		var lights := int((car.police as PoliceGear).mode) if car.police is PoliceGear else 0
+		b.put_u8((1 if car.handbrake_on else 0) | (2 if horn else 0) | (4 if car.at_limiter() else 0) | (lights << 3))
 		b.put_float(lock)
 	return b.data_array
 
@@ -154,6 +156,7 @@ static func unpack(data: PackedByteArray) -> Dictionary:
 		s.handbrake = f & 1 != 0
 		s.horn = f & 2 != 0
 		s.limiter = f & 4 != 0
+		s.lights = (f >> 3) & 3 # a police car's lights and siren (PoliceGear.Mode)
 		s.steer = steer * b.get_float()
 	return s
 

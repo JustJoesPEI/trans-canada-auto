@@ -6,7 +6,10 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tools/net_bot.gd -- [--host=127.0.0.1:24680]
 ##       [--name=Bot] [--x=0 --y=0 --z=0] [--radius=30] [--speed=14] [--foot] [--secs=60]
-##       [--report=user://net_bot_report.json]
+##       [--report=user://net_bot_report.json] [--police]
+##
+## --police: two city police cars on its tail, sirens going (as a wanted
+## player's game sends its chase, OnlinePolice).
 ##
 ## Writes what it heard from the others to --report when it leaves.
 
@@ -16,12 +19,15 @@ var _centre := Vector3.ZERO
 var _radius := 30.0
 var _speed := 14.0
 var _foot := false
+var _police := false
+var _police_turn := false
 var _secs := 60.0
 var _report := "user://net_bot_report.json"
 var _t := 0.0
 var _send := 0.0
 var _joined := false
 var _heard := {} ## peer id -> states heard
+var _police_heard := {} ## peer id -> the most police cars heard chasing them at once
 var _ended := false
 var _last := {}
 var _t0 := Time.get_ticks_usec() / 1000000.0
@@ -44,6 +50,8 @@ func _initialize() -> void:
 			_radius = float(v)
 		elif a.begins_with("--speed="):
 			_speed = float(v)
+		elif a == "--police":
+			_police = true
 		elif a == "--foot":
 			_foot = true
 			_speed = minf(_speed, 3.0)
@@ -79,6 +87,10 @@ func _physics_process(delta: float) -> bool:
 	var online: Node = root.get_node("Online")
 	if not _joined:
 		return _ended
+	for id: int in online.extras:
+		var e: Variant = online.extras[id]
+		if e is Array:
+			_police_heard[id] = maxi(int(_police_heard.get(id, 0)), maxi(0, (e as Array).size() - 1))
 	for id: int in online.states:
 		if online.states[id] != _last.get(id):
 			_last[id] = online.states[id]
@@ -99,6 +111,16 @@ func _physics_process(delta: float) -> bool:
 	var mode := OnlineState.FOOT if _foot else OnlineState.DRIVE
 	var steer := atan(2.6 / _radius) * -1.0
 	online._state.rpc_id(1, OnlineState.pack_values(mode, xf, vel, {"rpm": 2600.0, "gear": 3, "throttle": 0.35, "steer": steer}))
+	_police_turn = not _police_turn
+	if _police and _police_turn:
+		var chase: Array = [Time.get_ticks_usec() / 1000000.0]
+		for i in 2:
+			var pa := a - (0.35 + 0.3 * i)
+			var pp := _centre + Vector3(cos(pa), 0.0, sin(pa)) * _radius
+			var pv := Vector3(-sin(pa), 0.0, cos(pa)) * _speed
+			var pq := Basis.looking_at(pv.normalized(), Vector3.UP).get_rotation_quaternion()
+			chase.append([100 + i, "jaunt", "cps", 11 + i, pp, pq, pv, 2, 0.0])
+		online._extras.rpc_id(1, chase)
 	return false
 
 
@@ -115,5 +137,5 @@ func _end() -> void:
 func _write_report() -> void:
 	var f := FileAccess.open(_report, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"name": _name, "joined": _joined, "heard": _heard}))
+		f.store_string(JSON.stringify({"name": _name, "joined": _joined, "heard": _heard, "police": _police_heard}))
 		f.close()

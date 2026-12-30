@@ -32,6 +32,8 @@ var jobs := {}
 ## Money paid outside checked jobs in the last minute: id -> [[msec, amount]...].
 var _earned := {}
 var _send_t := 0.0
+var _extras := {} ## peer id -> their latest police (Online._extras)
+var _extras_turn := false
 var _last_heard := {}
 var _waiting := {} ## peers connected but not said hello yet: id -> msec
 
@@ -53,6 +55,7 @@ func peer_disconnected(id: int) -> void:
 	players.erase(id)
 	accounts.erase(id)
 	jobs.erase(id)
+	_extras.erase(id)
 	_earned.erase(id)
 	_last_heard.erase(id)
 	print("ONLINE left: %s (%d), %d here" % [info.get("name", "?"), id, players.size()])
@@ -106,6 +109,12 @@ func state(id: int, pkt: PackedByteArray) -> void:
 		return
 	OnlineState.net().states[id] = pkt
 	_last_heard[id] = Time.get_ticks_msec()
+
+
+func extras(id: int, pkt: Array) -> void:
+	if not players.has(id) or var_to_bytes(pkt).size() > 4096:
+		return
+	_extras[id] = pkt
 
 
 func vehicle(id: int, desc: Dictionary) -> void:
@@ -202,6 +211,20 @@ func _physics_process(delta: float) -> void:
 	if not bundle.is_empty():
 		for id: int in players:
 			OnlineState.net()._states.rpc_id(id, bundle)
+	# The police chasing anyone, every other send (they're sent at that rate).
+	_extras_turn = not _extras_turn
+	if _extras_turn and not _extras.is_empty():
+		var police: Array = []
+		for id: int in _extras.keys():
+			if not players.has(id):
+				_extras.erase(id)
+				continue
+			police.append(id)
+			police.append(_extras[id])
+			if (_extras[id] as Array).is_empty():
+				_extras.erase(id) # (said once that there are none now)
+		for id: int in players:
+			OnlineState.net()._extras_of.rpc_id(id, police)
 	# The silent and the ones who never said hello.
 	for id: int in players.keys():
 		if now - int(_last_heard.get(id, now)) > SILENT_DROP * 1000.0:

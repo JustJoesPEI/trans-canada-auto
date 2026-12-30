@@ -11,23 +11,14 @@ extends Node3D
 ## and horn as they say. It's solid: your car hits it like it hits traffic,
 ## and traffic sees it and gives way. Nobody else can get into it.
 
-## How far behind their latest state they're shown (s): two sends and a
-## bit, so a late or lost packet doesn't stop them.
-const DELAY := 0.12
 ## How far past the latest state they're carried on along their speed,
 ## when nothing new comes (s), before they're held where they are: a car
 ## keeps going the way it was (a second's worth), a person stops sooner.
 const EXTRAPOLATE := 0.35
 const EXTRAPOLATE_CAR := 1.0
-## When news comes late (a lost second on a bad connection) and where they
-## really are isn't where they'd been carried on to, the difference is
-## eased out over about this long (s) instead of jumping.
-const EASE := 0.2
-## Differences smaller than this (m) a step are just their driving.
-const EASE_FROM := 0.15
 ## Further off than this from where they should be, they're put there
 ## rather than slid (m): a respawn, the jail, a long drop out.
-const SNAP := 25.0
+const SNAP := OnlineTrack.SNAP
 ## The name tag: over the head, drawn out to this far (m).
 const TAG_DISTANCE := 160.0
 
@@ -37,21 +28,11 @@ var model: HumanoidModel
 var car: Car = null
 var tag: Label3D
 
-## States waiting to be shown: [their clock (s), state Dictionary], oldest first.
-var _buffer: Array = []
-var _last_t := -1.0
-## Their clock to this one's (s): eased toward the smallest gap seen lately
-## (the fastest packet's), never jumped, so what's shown never skips.
-var _offset := INF
-var _target := INF
-var _window_min := INF
-var _window_t := 0.0
+## The police chasing them, as their game sends it (OnlinePolice).
+var police: OnlinePolice.Cars
+## Their states, smoothed (OnlineTrack).
+var _track := OnlineTrack.new(EXTRAPOLATE_CAR)
 var _shown: Dictionary = {}
-## What's drawn is where they are plus this, eased to nothing (EASE).
-var _err := Vector3.ZERO
-var _drawn := Vector3.INF
-var _drawn_vel := Vector3.ZERO
-var _drawn_at := -1.0
 var _foot_yaw := NAN
 var _last_speed := 0.0
 var _vehicle_key := ""
@@ -92,6 +73,8 @@ func _exit_tree() -> void:
 	if car != null and is_instance_valid(car):
 		car.queue_free()
 	car = null
+	if police != null:
+		police.clear()
 
 
 ## Their wanted level, shown on their tag: the police are after them.
@@ -180,31 +163,17 @@ func _unseat() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_take_new()
-	if _offset == INF:
-		return
-	# The offset eases toward the target at up to 5% of the time going by:
-	# the picture runs a touch fast or slow for a moment, never jumps.
-	_offset = move_toward(_offset, _target, delta * 0.05)
-	var now := Time.get_ticks_usec() / 1000000.0
-	var s := _sample(now - _offset - DELAY)
+	var net := OnlineState.net()
+	var pkt: Variant = net.states.get(id)
+	if pkt is PackedByteArray:
+		_track.push(OnlineState.unpack(pkt))
+	if police == null:
+		police = OnlinePolice.Cars.new(get_parent())
+	police.take(net.extras.get(id), _here())
+	police.step(delta)
+	var s := _track.sample(delta, _carry_on)
 	if s.is_empty():
 		return
-	# Late news: keep drawing where they'd got to and ease across. (On the
-	# wall clock, as their states are: a step's `delta` is game time.)
-	var wall := clampf(now - _drawn_at, 0.0, 0.25) if _drawn_at > 0.0 else delta
-	_drawn_at = now
-	var p: Vector3 = s.pos
-	if _drawn != Vector3.INF:
-		var jump := p + _err - (_drawn + _drawn_vel * wall)
-		if jump.length() > EASE_FROM and jump.length() < SNAP:
-			_err -= jump
-		elif jump.length() >= SNAP:
-			_err = Vector3.ZERO
-	_err *= exp(-wall / EASE)
-	s.pos = p + _err
-	_drawn = s.pos
-	_drawn_vel = s.vel
 	visible = true
 	if int(s.mode) == OnlineState.FOOT:
 		_show_foot(s, delta)
@@ -213,78 +182,9 @@ func _physics_process(delta: float) -> void:
 	_shown = s
 
 
-## The latest state their game sent, if it's new, into the buffer.
-func _take_new() -> void:
-	var pkt: Variant = OnlineState.net().states.get(id)
-	if not pkt is PackedByteArray:
-		return
-	var s := OnlineState.unpack(pkt)
-	if s.is_empty() or float(s.t) <= _last_t:
-		return
-	_last_t = s.t
-	var now := Time.get_ticks_usec() / 1000000.0
-	var gap := now - float(s.t)
-	# The smallest gap in each two seconds is the target (the fastest
-	# packet's trip); the first sets the offset outright.
-	_window_min = minf(_window_min, gap)
-	if _offset == INF:
-		_offset = gap
-		_target = gap
-	if now - _window_t > 2.0:
-		_target = _window_min
-		_window_min = INF
-		_window_t = now
-	elif gap < _target:
-		_target = gap
-	_buffer.append([float(s.t), s])
-	while _buffer.size() > 30:
-		_buffer.pop_front()
-
-
-## Where they were at their time `t`: between the two states either side,
-## or carried on from the last along its speed for a moment.
-func _sample(t: float) -> Dictionary:
-	if _buffer.is_empty():
-		return {}
-	while _buffer.size() > 2 and float(_buffer[1][0]) <= t:
-		_buffer.pop_front()
-	var a: Array = _buffer[0]
-	if _buffer.size() == 1 or t <= float(a[0]):
-		var s0: Dictionary = (a[1] as Dictionary).duplicate()
-		var ahead := clampf(t - float(a[0]), 0.0, EXTRAPOLATE if int(s0.mode) == OnlineState.FOOT else EXTRAPOLATE_CAR)
-		s0.pos = (s0.pos as Vector3) + (s0.vel as Vector3) * ahead
-		return s0
-	var b: Array = _buffer[1]
-	var sa: Dictionary = a[1]
-	var sb: Dictionary = b[1]
-	if int(sa.mode) != int(sb.mode):
-		return sb if t >= float(b[0]) else sa
-	if t >= float(b[0]):
-		var s1: Dictionary = sb.duplicate()
-		var ahead := clampf(t - float(b[0]), 0.0, EXTRAPOLATE if int(s1.mode) == OnlineState.FOOT else EXTRAPOLATE_CAR)
-		s1.pos = (s1.pos as Vector3) + (s1.vel as Vector3) * ahead
-		return s1
-	var span := maxf(0.001, float(b[0]) - float(a[0]))
-	var u := clampf((t - float(a[0])) / span, 0.0, 1.0)
-	var out: Dictionary = sb.duplicate()
-	# Along a curve that leaves and arrives at the speeds they had (Hermite),
-	# so a car going round a corner doesn't cut it between states.
-	var p0: Vector3 = sa.pos
-	var p1: Vector3 = sb.pos
-	var m0: Vector3 = (sa.vel as Vector3) * span
-	var m1: Vector3 = (sb.vel as Vector3) * span
-	if p0.distance_to(p1) > SNAP:
-		out.pos = p1 if u > 0.5 else p0
-	else:
-		var u2 := u * u
-		var u3 := u2 * u
-		out.pos = p0 * (2.0 * u3 - 3.0 * u2 + 1.0) + m0 * (u3 - 2.0 * u2 + u) + p1 * (-2.0 * u3 + 3.0 * u2) + m1 * (u3 - u2)
-	out.rot = (sa.rot as Quaternion).slerp(sb.rot as Quaternion, u)
-	out.vel = (sa.vel as Vector3).lerp(sb.vel as Vector3, u)
-	for k: String in ["rpm", "throttle", "brake", "steer", "skid", "aim", "aim_pitch"]:
-		if sa.has(k) and sb.has(k):
-			out[k] = lerpf(float(sa[k]), float(sb[k]), u)
-	return out
+## How long a state of theirs is carried on: a person stops sooner than a car.
+func _carry_on(s: Dictionary) -> float:
+	return EXTRAPOLATE if int(s.mode) == OnlineState.FOOT else EXTRAPOLATE_CAR
 
 
 func _show_foot(s: Dictionary, delta: float) -> void:
@@ -324,5 +224,14 @@ func _show_car(s: Dictionary) -> void:
 	car.net_horn = bool(s.horn)
 	car.handbrake_on = bool(s.handbrake)
 	car.net_show(float(s.rpm), int(s.gear), float(s.throttle), float(s.brake), float(s.steer), float(s.skid), bool(s.limiter))
+	if car.police is PoliceGear and int((car.police as PoliceGear).mode) != int(s.get("lights", 0)):
+		(car.police as PoliceGear).set_mode(int(s.get("lights", 0)))
 	if model.seated and model.get_parent() == car.seat:
 		model.seated_steer = float(s.steer) / deg_to_rad(maxf(1.0, car.max_steer_degrees))
+
+
+## Where this game's own player is (police are drawn near them only).
+func _here() -> Vector3:
+	var scene := get_tree().current_scene
+	var p := scene.get("player") as Node3D if scene != null else null
+	return p.global_position if p != null else global_position

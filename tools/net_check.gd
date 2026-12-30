@@ -10,9 +10,11 @@ extends SceneTree
 ##   remotes   both drawn; the driver in a real car on rails, locked to us
 ##   smooth    the driver's car moves without jumps or stops (it's placed
 ##             a tenth of a second behind, between states)
+##   police    the driver's chase (OnlinePolice) drawn, sirens going
 ##   money     paid through the server: what it says we have
+##   job       a run done for real paid after the server's check; a fake not
 ##   pause     a menu holds us online instead of stopping the town
-##   heard     the test players got our states
+##   heard     the test players got our states, and our own police car
 ##   leave     back to this machine's own save, the others gone
 ##
 ## One "NET" line per check; fails (exit code 1) if any fails.
@@ -68,7 +70,7 @@ func _run() -> void:
 	var host := "127.0.0.1:%d" % port
 	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
 		"--host=" + host, "--name=Driver", "--x=%f" % spawn.x, "--y=%f" % (spawn.y + 0.4), "--z=%f" % spawn.z,
-		"--radius=25", "--speed=12", "--secs=%f" % (secs + 25.0), "--report=" + reports[0]]))
+		"--radius=25", "--speed=12", "--police", "--secs=%f" % (secs + 25.0), "--report=" + reports[0]]))
 	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
 		"--host=" + host, "--name=Walker", "--foot", "--x=%f" % (spawn.x + 6.0), "--y=%f" % spawn.y, "--z=%f" % spawn.z,
 		"--radius=4", "--secs=%f" % (secs + 25.0), "--report=" + reports[1]]))
@@ -137,9 +139,7 @@ func _run() -> void:
 				worst = maxf(worst, absf(step - 12.0 * dt))
 				if absf(step - 12.0 * dt) > 0.3:
 					bumps += 1
-					print("NET bump: step %.2f m in %.3f s; remote buffer %d, offset %.3f target %.3f, last state %.3f s old" % [step, dt,
-						driver._buffer.size(), driver._offset, driver._target,
-						Time.get_ticks_usec() / 1000000.0 - driver._offset - float(driver._buffer[-1][0]) if not driver._buffer.is_empty() else -1.0])
+					print("NET bump: step %.2f m in %.3f s; their latest state %.3f s old" % [step, dt, driver._track.age()])
 			dist += step
 			if step < 0.0005 and dt > 0.004:
 				stopped += 1
@@ -153,6 +153,17 @@ func _run() -> void:
 			"%.1f m/s over %.1f s (sent 12), worst frame %.2f m off steady (%d over 0.3 m), %d of %d frames still, %d stalls here, speed shown %.1f m/s" % [speed, wall, worst, bumps, stopped, steps, stalls, driver.car.speed])
 	else:
 		_check("smooth", false, "no car to watch")
+
+	# police: the driver's chase (two cars, sirens going) drawn here, and
+	# seen by this town's traffic as sirens to give way to.
+	var chase := driver.police.count() if driver != null and driver.police != null else 0
+	var sirens := 0
+	if chase > 0:
+		for key: int in driver.police.cars:
+			var pc: Car = driver.police.cars[key]["car"]
+			if pc.police is PoliceGear and (pc.police as PoliceGear).mode == PoliceGear.Mode.SIREN and pc.livery == "cps":
+				sirens += 1
+	_check("police", chase == 2 and sirens == 2, "%d police cars drawn behind the driver, %d with sirens going" % [chase, sirens])
 
 	# money
 	_gs.add_money(250, "check")
@@ -214,18 +225,33 @@ func _run() -> void:
 	await physics_frame
 	_check("pause", held and not GamePause.held(), "town running %s, held %s" % [not paused, held])
 
+	# Our own chase: a city unit beside us, siren going, sent to the others
+	# (OnlinePolice.pack), for "heard" below.
+	var dispatcher: Node = _main.get_node_or_null("Police")
+	var ours: PoliceUnit = null
+	if dispatcher != null:
+		ours = dispatcher.new_unit("city")
+		var at := player.global_position + Vector3(8.0, 0.4, 0.0)
+		ours.place_physical(Transform3D(Basis(), at), _main)
+		if ours.car != null and ours.car.police is PoliceGear:
+			(ours.car.police as PoliceGear).set_mode(PoliceGear.Mode.SIREN)
+
 	# heard: the bots write what they've heard every couple of seconds.
 	var me: int = _on.my_id
 	await create_timer(2.5).timeout
 	var heard := []
 	for r in reports:
 		var got := 0
+		var cops := 0
 		if FileAccess.file_exists(r):
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(r))
 			if data is Dictionary:
 				got = int((data["heard"] as Dictionary).get(str(me), 0))
+				cops = int((data.get("police", {}) as Dictionary).get(str(me), 0))
 		heard.append(got)
-	_check("heard", heard[0] > 40 and heard[1] > 40, "the driver heard %d of our states, the walker %d" % heard)
+		heard.append(cops)
+	_check("heard", heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1,
+		"the driver heard %d of our states and %d police car after us, the walker %d and %d" % heard)
 	_on.leave("")
 	await create_timer(0.5).timeout
 	_check("leave", not _gs.online and _gs.money == local_money and (ow == null or ow.remotes.is_empty()),

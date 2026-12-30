@@ -46,6 +46,9 @@ var my_id := 0
 var states := {}
 ## When each player's latest state came in (msec, this machine's clock).
 var state_times := {}
+## The police chasing each player, as their game sends it (OnlinePolice):
+## peer id -> [their clock, [key, model, livery, unit, pos, rot, vel, mode]...].
+var extras := {}
 ## The server's side (on the server only).
 var server: OnlineServer = null
 ## This player's name, as others see it.
@@ -57,6 +60,8 @@ var _peer: ENetMultiplayerPeer = null
 var _send_t := 0.0
 var _welcomed := false
 var _vehicle_sent: Dictionary = {}
+var _extras_turn := false
+var _extras_sent := false
 
 
 func _ready() -> void:
@@ -150,6 +155,7 @@ func leave(reason := "") -> void:
 	players.clear()
 	states.clear()
 	state_times.clear()
+	extras.clear()
 	_vehicle_sent = {}
 	if was:
 		OnlineAccount.left()
@@ -219,6 +225,14 @@ func _hello(info: Dictionary) -> void:
 func _state(pkt: PackedByteArray) -> void:
 	if is_server:
 		server.state(multiplayer.get_remote_sender_id(), pkt)
+
+
+## The police chasing this player, ten times a second while there are any
+## (OnlinePolice.pack).
+@rpc("any_peer", "call_remote", "unreliable_ordered", 2)
+func _extras(pkt: Array) -> void:
+	if is_server:
+		server.extras(multiplayer.get_remote_sender_id(), pkt)
 
 
 ## Got into a vehicle ({model, paint, livery, unit, parts, seat}) or out ({}).
@@ -303,6 +317,15 @@ func _states(bundle: Array) -> void:
 		state_times[id] = now
 
 
+## The police chasing each player, bundled: [id, extras, id, extras...].
+@rpc("authority", "call_remote", "unreliable_ordered", 2)
+func _extras_of(bundle: Array) -> void:
+	for i in range(0, bundle.size() - 1, 2):
+		var id := int(bundle[i])
+		if id != my_id and players.has(id) and bundle[i + 1] is Array:
+			extras[id] = bundle[i + 1]
+
+
 ## The answer to an _ask, or news about this player's account.
 @rpc("authority", "call_remote", "reliable")
 func _told(what: String, args: Dictionary) -> void:
@@ -316,6 +339,7 @@ func _drop_player(id: int) -> void:
 	players.erase(id)
 	states.erase(id)
 	state_times.erase(id)
+	extras.erase(id)
 	player_left.emit(id, info)
 
 
@@ -347,3 +371,10 @@ func _physics_process(delta: float) -> void:
 		return
 	say_vehicle(OnlineState.vehicle_desc(p))
 	_state.rpc_id(1, OnlineState.pack(p))
+	# The police after us, every other send, while there are any near.
+	_extras_turn = not _extras_turn
+	if _extras_turn:
+		var police := OnlinePolice.pack(get_tree(), p)
+		if not police.is_empty() or _extras_sent:
+			_extras.rpc_id(1, police)
+		_extras_sent = not police.is_empty()

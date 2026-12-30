@@ -93,7 +93,7 @@ func is_police() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if car.driver != null and event.is_action_pressed("emergency_lights"):
+	if car.driver != null and not car.net_puppet and event.is_action_pressed("emergency_lights"):
 		set_mode((mode + 1) % 3)
 		get_viewport().set_input_as_handled()
 
