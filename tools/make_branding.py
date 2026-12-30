@@ -769,7 +769,7 @@ ROUNDABOUTS = [(42, -1497), (-751, -2072), (1042, -1448), (1257, -1813), (464, -
 def loading_screens():
     return [
         cover_screen(),
-        hero_screen("fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nJust saying.",
+        hero_screen("fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nThe cops know.\nThey're at Tim Hardly's.",
                     "COMMUNITIES", 22, _ad("windys_greasy"), (1640, 600, -3.0),
                     extras=[(postcard(_screen("fitzroy-hi"), 420, 236, "FITZROY STREET, CHARLATOWN, P.E.I."),
                              (300, 760, -3.0))]),
@@ -812,7 +812,7 @@ TOURISM = {
     "sandbar_bb_locks": ("Nobody locks\ntheir car here.\nJust saying.", "fitzroy"),
     "sandbar_bb_island_time": ("Island time\nis not a speed.", "victoria-park"),
     # the ones that go round on boards anywhere in town
-    "sandbar_bb_from_away": ("Come from away?\nWe can tell.\nYou signal.", "fitzroy-hi"),
+    "sandbar_bb_from_away": ("Come from away?\nWe can tell. You signal.\nAnd you paid 600 grand\nfor a bungalow.", "fitzroy-hi"),
     "sandbar_bb_seasons": ("Four seasons:\nAlmost winter. Winter.\nStill winter. Road work.", "university"),
     "sandbar_bb_lobster": ("Lobster used to be\nprison food.\nNow it's forty bucks.", "victoria-park"),
     "sandbar_bb_red_dirt": ("The red dirt\ndoesn't wash out.\nWe've tried.", "roundabout"),
@@ -883,7 +883,7 @@ def banner():
     img = _backdrop(w, h)
     _place(img, _tilt(glossy(_screen("fitzroy"), 900, 250, border=10), -0.6), w / 2, h / 2, shadow=True)
     _place(img, wordmark(380), 230, h / 2)
-    c = headed("STAY A WHILE", "Island time\nis not a speed.", 32, angle=-1.5)
+    c = headed("STAY A WHILE", "Island time\nis not a speed.\nTell that to the prick\nin the lifted truck.", 32, angle=-1.5)
     _place(img, c, w - c.width / 2 - 40, h - c.height / 2 - 30, shadow=True)
     return img.convert("RGB")
 
@@ -920,13 +920,15 @@ def fb_cover():
     pieces = [
         (glossy(_screen("downtown"), 520, 280), (250, 170), 1.4,
          "Your ex is dating\nyour other ex.", "bl"),
-        (glossy(_screen("queen-street"), 470, 240), (820, 118), -1.0, "", "tr"),
+        (glossy(_screen("queen-street"), 470, 240), (820, 118), -1.0,
+         "Last call downtown.\nYour nan knows their nan.", "tr"),
         (glossy(_screen("macdougalls"), 500, 270), (1390, 175), -1.2,
          "Breakfast until 11.\nNo exceptions.", "br"),
         (map_corner(480, 290, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (-1000, 380), (237, 310)],
                     labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=2),
          (255, 690), 1.8, "Yield. Then yield\nagain. Then go.", "tr"),
-        (glossy(_screen("gas-station"), 470, 254), (820, 735), 1.0, "", "br"),
+        (glossy(_screen("gas-station"), 470, 254), (820, 735), 1.0,
+         "Fill 'er up.\nSay sorry.", "tr"),
         (postcard(_screen("fitzroy"), 520, 280, "FITZROY STREET, CHARLATOWN, P.E.I."), (1390, 690), 1.6,
          "Nobody locks\ntheir car here.", "tl"),
     ]
@@ -971,10 +973,10 @@ def fb_post(shot, heading, caption, extra=None, focus=(0.5, 0.5)):
 # The group's rules, on the visitor guide's page. Plain first (they're
 # rules), one dry line in each (docs/voice.md, menus).
 FB_RULES = [
-    ("Post your drives.", "Screenshots, clips, crashes. Especially the crashes."),
-    ("Bugs: say where you were.", "The street, what you were driving, the version in the menu's corner."),
-    ("Be decent.", "It's a small island. You'll see them at the rink."),
-    ("No buy and sell.", "There's a group for that. There are forty."),
+    ("Post your drives.", "Chases, wrecks, the cop you lost on the bridge. Especially the wrecks."),
+    ("Bugs: say where you were.", "The street, the car, the version in the corner. \"It's fucked\" is not a location."),
+    ("Be decent.", "It's a small island. You've either dated them or you're related. Possibly both."),
+    ("No buy and sell.", "There's a group for that. There are forty. They're all selling the same hot tub."),
 ]
 
 
@@ -986,7 +988,7 @@ def fb_welcome():
     _place(img, _tilt(glossy(_screen("peakes"), 440, 248, border=12), 3.0), 820, 250)
     _place(img, _tilt(glossy(_screen("victoria-park"), 420, 236, border=12), -2.5), 830, 900)
     # the page
-    pw, ph = 640, 700
+    pw, ph = 640, 790
     page = Image.new("RGBA", (pw, ph), PAPER + (255,))
     d = ImageDraw.Draw(page)
     pad = 44
@@ -1013,7 +1015,7 @@ def fb_welcome():
     page = _scissored(page, 11)
     _place(img, _tilt(page, -1.5), 380, 600)
     _place(img, wordmark(470), 290, 140)
-    c = _caption("WELCOME TO\nTHE GROUP.\nYOUR AUNT JOINED\nYESTERDAY.", 40, angle=2.0)
+    c = _caption("WELCOME TO\nTHE GROUP.\nYOUR EX IS\nALREADY IN IT.\nSO IS\nTHEIR MOTHER.", 40, angle=2.0)
     _place(img, c, 880, 585, shadow=True)
     return img.convert("RGB")
 
@@ -1023,23 +1025,23 @@ def facebook_posts():
     return {
         "01-welcome": fb_welcome(),
         "02-now-playing": fb_post(
-            "overview", "DRIVE A WHOLE REAL CITY", "Free to play.\nThe bridge still charges\non the way off.",
+            "overview", "DRIVE A WHOLE REAL CITY", "Free to play.\nThe only thing on this island\nthat hasn't doubled.",
             extra=(map_corner(400, 250, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (237, 310)],
                               labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=6), (250, 760, -3.0))),
         "03-locks": fb_post(
-            "fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nJust saying.",
+            "fitzroy", "SAFE, FRIENDLY NEIGHBOURHOODS", "Nobody locks their car here.\nThe cops know.\nThey're at Tim Hardly's.",
             extra=(postcard(_screen("fitzroy-hi"), 380, 214, "FITZROY STREET, CHARLATOWN, P.E.I."),
                    (250, 780, -3.0))),
         "04-roundabouts": fb_post(
             "roundabout", "GETTING AROUND IS EASY",
-            "We have roundabouts.\nAnd roundabouts.\nAnd roundabouts.\nAnd roundabouts.",
+            "We have roundabouts.\nNobody yields.\nNobody signals.\nNobody's sorry.",
             extra=(map_corner(380, 250, (300, -2150), 2700, "VISITOR MAP", pins=ROUNDABOUTS, seed=5),
                    (240, 440, -2.5)), focus=(0.75, 0.5)),
         "05-from-away": fb_post(
-            "queen-street", "A WARM ISLAND WELCOME", "Come from away?\nWe can tell.\nYou signal.",
+            "queen-street", "A WARM ISLAND WELCOME", "Come from away?\nWe can tell. You signal.\nAnd you paid 600 grand\nfor a bungalow.",
             extra=(rack_card(_ad("tim_hardlys_sausage"), 230), (180, 560, -3.0))),
         "06-island-time": fb_post(
-            "victoria-park", "STAY A WHILE", "Island time\nis not a speed.",
+            "victoria-park", "STAY A WHILE", "Island time\nis not a speed.\nTell that to the prick\nin the lifted truck.",
             extra=(postcard(_screen("peakes"), 380, 214, "PEAKE'S WHARF, CHARLATOWN, P.E.I."), (250, 800, 2.5))),
     }
 

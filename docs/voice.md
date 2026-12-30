@@ -128,16 +128,22 @@ Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
 - **The Facebook group's images (2026-12-30, `make_branding.py
-  --facebook`).** The cover's tab "THE OFFICIAL VISITOR GROUP"; the
-  welcome card "Welcome to the group. Your aunt joined yesterday."; the
-  house rules: "Post your drives. Screenshots, clips, crashes. Especially
-  the crashes.", "Bugs: say where you were. The street, what you were
-  driving, the version in the menu's corner.", "Be decent. It's a small
-  island. You'll see them at the rink.", "No buy and sell. There's a group
-  for that. There are forty."; the launch post "DRIVE A WHOLE REAL CITY /
-  Free to play. The bridge still charges on the way off."; the heading "A
-  WARM ISLAND WELCOME" over the billboard's "Come from away? We can tell.
-  You signal." The other posts reuse approved loading-screen lines.
+  --facebook`), made edgier at Joe's ask.** The cover's tab "THE OFFICIAL
+  VISITOR GROUP" (its prints reuse approved loading-screen lines); the
+  welcome card "Welcome to the group. Your ex is already in it. So is
+  their mother."; the house rules: "Post your drives. Chases, wrecks, the
+  cop you lost on the bridge. Especially the wrecks.", "Bugs: say where
+  you were. The street, the car, the version in the corner. \"It's
+  fucked\" is not a location.", "Be decent. It's a small island. You've
+  either dated them or you're related. Possibly both.", "No buy and sell.
+  There's a group for that. There are forty. They're all selling the same
+  hot tub."; the posts: "DRIVE A WHOLE REAL CITY / Free to play. The only
+  thing on this island that hasn't doubled.", "Nobody locks their car
+  here. The cops know. They're at Tim Hardly's.", "We have roundabouts.
+  Nobody yields. Nobody signals. Nobody's sorry.", "A WARM ISLAND WELCOME /
+  Come from away? We can tell. You signal. And you paid 600 grand for a
+  bungalow.", "Island time is not a speed. Tell that to the prick in the
+  lifted truck."
 
 - **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
   for the winch line: run it through, hook it back to your truck, and it
