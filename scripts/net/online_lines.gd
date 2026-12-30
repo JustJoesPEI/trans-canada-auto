@@ -46,12 +46,13 @@ static func left_sub(id: int) -> String:
 
 
 static func lost_title() -> String:
-	return "Back on your own"
+	return "Lost the server"
 
 
 ## The title menu's button and the join card.
-const PLAY_ONLINE := "Play Online"
-const LEAVE_ONLINE := "Leave Online"
+const LEAVE_ONLINE := "Leave town"
+const LEAVE_TITLE := "Leave town?"
+const LEAVE_BODY := "Your money stays on the server for next time. The town carries on without you; it's used to it."
 const JOIN_TITLE := "Into town"
-const JOIN_BODY := "Your name, as the town will see it. Your money online is kept on the server, apart from your game alone."
+const JOIN_BODY := "Your name, as the town will see it. Your money's kept on the server, where you can't lose it and neither can we, probably."
 const CONNECTING := "Ringing the server..."

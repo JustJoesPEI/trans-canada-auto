@@ -6,8 +6,12 @@ the server. The full online design (48 players, events, paint battles) is
 2026-12-30:
 
 - **A dedicated server** (OVHcloud, Beauharnois, as `design.md` "Decided"):
-  one always-on server, players click Play Online.
+  one always-on server, players click Play.
 - **Up to 16 players** a server for the first release; 48 in an update.
+- **Online only** (Joe, 2026-12-30): Play joins the server; there's no
+  playing alone. Leaving, or losing the server, goes back to the title.
+  "Play alone" is still on the menu in developer mode, and every tool
+  runs the town alone as before.
 - **What's in it:** the driving, the delivery jobs (SpudDash), and the
   police, plus anything else already polished alone. Everything else comes
   in updates.
@@ -42,7 +46,7 @@ driving as it is; the server can take more over later, a system at a time.
 ## The parts (`scripts/net/`)
 
 - `online.gd` (autoload **Online**): the connection both ways and the
-  calls between game and server. Play Online in the title menu joins.
+  calls between game and server. Play in the title menu joins (`TitleMenu._join`).
 - `online_server.gd`: the server's side: who's here, the relay (everyone's
   latest state to everyone, 20 a second), accounts in
   `user://accounts/` (one JSON per player, named by a hash of their game's
@@ -73,7 +77,7 @@ driving as it is; the server can take more over later, a system at a time.
 
     tools/run_server.sh [--port=24680] [--players=16]
 
-then Play Online in two copies of the game, server `127.0.0.1`.
+then Play in two copies of the game, server `127.0.0.1`.
 
 ### The real one (OVHcloud)
 

@@ -137,10 +137,14 @@ moves to a table above.
   in 2019." Leaving, "Dana went home" with: "Said they were only staying
   for one.", "The Tim Hardly's line just got shorter.", "Paying for the
   bridge on the way off.", "Gone home before the roads got bad. They're
-  always bad." Losing the server, "Back on your own". The menu: "Play
-  Online", "Leave Online", the card "Into town" / "Your name, as the town
-  will see it. Your money online is kept on the server, apart from your
-  game alone.", "Ringing the server...". Turned away: "The town's full: 16
+  always bad." Losing the server, "Lost the server". The menu (online
+  only): "Play", in town "Leave town", its card "Leave town?" / "Your
+  money stays on the server for next time. The town carries on without
+  you; it's used to it.", the join card "Into town" / "Your name, as the
+  town will see it. Your money's kept on the server, where you can't lose
+  it and neither can we, probably.", "Ringing the server...". The welcome's new line: "The
+  ones with names over their heads are other players. They can see you
+  too." Turned away: "The town's full: 16
   out of 16. Try again in a bit; somebody always leaves for supper.",
   "You're already in town on another window.", "This server's on 0.1.230
   and your game's on 0.1.229. Whichever's older needs updating; the itch

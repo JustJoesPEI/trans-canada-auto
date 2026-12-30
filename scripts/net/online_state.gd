@@ -22,7 +22,7 @@ enum { FOOT, DRIVE, RIDE }
 
 ## The port the server listens on (UDP).
 const PORT := 24680
-## The address Play Online connects to: the town's own server.
+## The address Play connects to: the town's own server.
 const DEFAULT_HOST := "play.playtca.ca"
 ## Players on one server (docs/online.md: 16 for the first release).
 const MAX_PLAYERS := 16

@@ -37,7 +37,7 @@ static func ask(parent: Node, title: String, line: String, yes_text: String, no_
 	return box
 
 
-## The same with text boxes to fill in over the buttons (Play Online's
+## The same with text boxes to fill in over the buttons (Play's
 ## name and address): `fields` is [[label, text, placeholder], ...], and
 ## `on_yes` gets what's in them, as an Array of Strings. Enter in the last
 ## one is the first button.

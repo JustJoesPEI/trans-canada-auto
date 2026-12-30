@@ -12,7 +12,7 @@ extends Node
 ##
 ## A dedicated server is the game run headless with `-- --server`
 ## (scenes/server.tscn, tools/run_server.sh); a player joins from the menu's
-## Play Online. Twenty times a second each game sends where its player is
+## Play (the title menu). Twenty times a second each game sends where its player is
 ## (OnlineState), the server bundles everyone's latest and sends each
 ## player the others, and OnlineWorld draws them (OnlinePerson, OnlineCar).
 

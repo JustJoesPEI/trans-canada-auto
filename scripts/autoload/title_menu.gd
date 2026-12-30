@@ -73,6 +73,8 @@ const WELCOME := [
 	"",
 	"Nobody locks their car. Jobs are on your phone. The police will notice you eventually; your aunt already has.",
 	"",
+	"The ones with names over their heads are other players. They can see you too.",
+	"",
 	"The keys are under Controls in this menu (Esc, any time). Graphics and sound are in Settings.",
 ]
 
@@ -80,8 +82,11 @@ var _layer: CanvasLayer
 var _shade: ColorRect
 var _panel: VBoxContainer
 var _play: Button
-## Play Online, or Leave Online while there (scripts/net/, docs/online.md).
+## Leave town, in the pause menu while online. The game is online only
+## (Joe, 2026-12-30): Play joins the server (scripts/net/, docs/online.md).
 var _online: Button
+## Play alone: developer mode only, for trying things without a server.
+var _alone: Button
 var _map: Button
 var _phone: Button
 var _info: Label
@@ -133,7 +138,7 @@ func _ready() -> void:
 	_layer.visible = false
 	Online.joined_session.connect(_on_online_joined)
 	Online.join_failed.connect(_on_online_failed)
-	Online.left_session.connect(func(_r: String) -> void: _refresh_online())
+	Online.left_session.connect(_on_online_left)
 
 
 func _process(_delta: float) -> void:
@@ -205,6 +210,8 @@ func _show(first: bool) -> void:
 	_play.text = "Play" if first else "Resume"
 	_map.visible = not first
 	_phone.visible = not first
+	_alone.visible = first and DevMode.on()
+	_refresh_online()
 	_info.text = ""
 	_settings_page("")
 	_set_hud(false)
@@ -230,9 +237,27 @@ func _resume() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Play (or Resume). The first time ever, a word of welcome first.
+## Play: into town on the server (the game is online only), or Resume.
 func _play_pressed() -> void:
-	if _started or _welcomed():
+	if _started:
+		_resume()
+		return
+	if Online.online():
+		_into_town()
+		return
+	_join()
+
+
+## Play alone (developer mode): the town without a server.
+func _alone_pressed() -> void:
+	if Online.online():
+		Online.leave("")
+	_into_town()
+
+
+## Into town: the first time ever, a word of welcome first.
+func _into_town() -> void:
+	if _welcomed():
 		_resume()
 		return
 	var cfg := ConfigFile.new()
@@ -244,44 +269,58 @@ func _play_pressed() -> void:
 		func() -> void: _settings_page("controls"), true)
 
 
-## Play Online: the name to go by (and, under it, the server's address,
-## blank for the town's own), then into town once the server's welcomed
-## us. Leave Online while there.
-func _online_pressed() -> void:
-	if Online.online():
-		ConfirmBox.ask(_layer, "Leave online?", "Your money online stays on the server for next time.", OnlineLines.LEAVE_ONLINE, "Stay",
-			func() -> void:
-				Online.leave("")
-				_refresh_online())
-		return
+## The name to go by (and, under it, the server's address, blank for the
+## town's own), then into town once the server's welcomed us.
+func _join() -> void:
 	var last := Online.last_join()
 	ConfirmBox.ask_fields(_layer, OnlineLines.JOIN_TITLE, OnlineLines.JOIN_BODY, [
 			["Name", last["name"], "Islander"],
 			["Server (leave it blank for the town's own)", last["address"], Online.DEFAULT_HOST],
 		], "Go", "Not now", func(values: Array[String]) -> void:
 			_info.text = OnlineLines.CONNECTING
-			_online.disabled = true
+			_play.disabled = true
 			Online.join(values[1], values[0]))
 
 
+## Leave town (the pause menu): back to the title, money kept on the server.
+func _online_pressed() -> void:
+	if not Online.online():
+		return
+	ConfirmBox.ask(_layer, OnlineLines.LEAVE_TITLE, OnlineLines.LEAVE_BODY, OnlineLines.LEAVE_ONLINE, "Stay",
+		func() -> void: Online.leave(""))
+
+
 func _on_online_joined() -> void:
-	_online.disabled = false
+	_play.disabled = false
 	_info.text = ""
 	_refresh_online()
-	if _open:
-		_resume()
+	if _open and not _started:
+		_into_town()
 
 
 func _on_online_failed(reason: String) -> void:
-	_online.disabled = false
+	_play.disabled = false
 	_refresh_online()
 	if _open:
 		_info.text = reason
 
 
+## Left the server (chose to, or it hung up): back to the title. There's no
+## town without it, so the game stops under the menu until Play joins again.
+func _on_online_left(reason: String) -> void:
+	_play.disabled = false
+	if not _started:
+		_refresh_online()
+		return
+	_started = false
+	_show(true)
+	GamePause.set_paused(get_tree(), true)
+	_info.text = reason
+
+
 func _refresh_online() -> void:
 	if _online != null:
-		_online.text = OnlineLines.LEAVE_ONLINE if Online.online() else OnlineLines.PLAY_ONLINE
+		_online.visible = Online.online() and _started
 
 
 func _welcomed() -> bool:
@@ -629,7 +668,9 @@ func _build() -> void:
 		_controls.first().grab_focus.call_deferred())
 	pages.add_child(_keys)
 	_play = _button("Play", _play_pressed)
-	_online = _button(OnlineLines.PLAY_ONLINE, _online_pressed)
+	_alone = _button("Play alone (developer)", _alone_pressed)
+	_online = _button(OnlineLines.LEAVE_ONLINE, _online_pressed)
+	_online.visible = false
 	_map = _button("Map", _open_map)
 	_phone = _button("Phone", _open_phone)
 	_character = _button("Character", _open_creator)

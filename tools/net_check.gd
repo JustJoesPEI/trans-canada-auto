@@ -15,6 +15,8 @@ extends SceneTree
 ##   job       a run done for real paid after the server's check; a fake not
 ##   pause     a menu holds us online instead of stopping the town
 ##   heard     the test players got our states, and our own police car
+##   menu      online only: the pause menu has Leave town
+##   title     leaving goes back to the title
 ##   leave     back to this machine's own save, the others gone
 ##
 ## One "NET" line per check; fails (exit code 1) if any fails.
@@ -92,6 +94,17 @@ func _run() -> void:
 	if result[0] != "joined":
 		_finish()
 		return
+
+	# menu: online only; in town, the pause menu has Leave town, not Play alone.
+	var menu: Node = root.get_node_or_null("TitleMenu")
+	if menu != null:
+		await process_frame
+		if not bool(menu.get("_started")):
+			menu.call("_resume") # (past the first-time welcome)
+		menu.call("_show", false)
+		var pause_ok: bool = (menu.get("_online") as Button).visible and not (menu.get("_alone") as Button).visible and (menu.get("_play") as Button).text == "Resume"
+		menu.call("_resume")
+		_check("menu", pause_ok and bool(menu.get("_started")), "the pause menu offers Leave town and Resume, and play goes on")
 
 	# remotes
 	await create_timer(1.5).timeout
@@ -264,6 +277,10 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	_check("leave", not _gs.online and _gs.money == local_money and (ow == null or ow.remotes.is_empty()),
 		"online save %s, $%d (was $%d alone), %d others drawn" % [_gs.online, _gs.money, local_money, ow.remotes.size() if ow != null else -1])
+	if menu != null:
+		var back: bool = bool(menu.get("_open")) and not bool(menu.get("_started")) and (menu.get("_play") as Button).text == "Play" \
+			and not (menu.get("_online") as Button).visible and paused
+		_check("title", back, "leaving puts you back at the title, the town stopped, Play to join again")
 	for pid in _pids.slice(1):
 		OS.kill(pid)
 	await create_timer(0.5).timeout
