@@ -35,7 +35,7 @@ driving as it is; the server can take more over later, a system at a time.
 |---|---|---|
 | Your car and body | Your game | `OnlineRemote`: a real Car of the same model on rails (`Car.net_puppet`), placed a tenth of a second behind, between states |
 | Traffic, people on foot | Each game its own | Not shared (yet): your traffic gives way to others' cars, theirs to yours |
-| Your police chase | Your game | Your wanted stars on your name tag (shared police cars: next) |
+| Your police chase | Your game | Your wanted stars on your name tag, and the police cars near you (up to 6, `OnlinePolice`), lights and siren, which their traffic pulls over for |
 | Money, your save | The server (`OnlineServer`, `OnlineAccount`) | |
 | Jobs' pay | The server checks (`OnlineJobs`) | |
 
@@ -57,37 +57,81 @@ driving as it is; the server can take more over later, a system at a time.
   alone. Money online and money alone are separate.
 - `game_pause.gd`: online, a menu holds you (your car on its handbrake)
   instead of stopping the game; the town keeps going round you.
+- `online_track.gd`: the smoothing for anything another game sends (a
+  buffer by the sender's clock, a Hermite curve between states, carrying
+  on along the speed through a gap, late news eased out, not jumped).
+- `online_police.gd`: a wanted player's chase, sent ten times a second
+  and drawn in everyone's town as police cars on rails.
 - `online_lines.gd`: the words (waiting on Joe, `docs/voice.md`).
+- On the map and minimap, other players are plate-green dots (with their
+  names on the map). The map's address box finds any numbered building
+  (`WorldMap.find_addresses`): type "45 Kent", Enter, drive home.
 
 ## Running a server
 
-On the server machine, with the Linux build:
+### On your own machine, to try it
 
     tools/run_server.sh [--port=24680] [--players=16]
 
-or, from a copy of the repository with Godot 4.7:
+then Play Online in two copies of the game, server `127.0.0.1`.
 
-    godot --headless --path . res://scenes/net/server.tscn -- --server
+### The real one (OVHcloud)
 
-It listens on **UDP 24680**. A game and a server must be the same build
-(the version in the menu's corner): the server turns away any other.
+The build makes the server too: every push to `main` exports
+**Linux Server** (`export_presets.cfg`: the game without its sounds,
+textures and town data, about 80 MB) and keeps it on the run's page; once
+the server's set up, it's sent there and restarted (`deploy-server` in
+`.github/workflows/build.yml`, `tools/server/deploy.sh`). It listens on
+**UDP 24680** and keeps accounts in `/home/tca/.local/share/godot/app_userdata/Trans-Canada Auto/accounts/`.
+
+Once, to set it up:
+
+1. **Rent the server.** OVHcloud, a VPS (the smallest is plenty for 16:
+   one or two cores, 2 GB), in Beauharnois (Canada, closest to PEI),
+   Ubuntu 24.04. Note its address (IPv4).
+2. **The name.** At the registrar for `playtca.ca`, an `A` record:
+   `play` → the server's address. The game joins `play.playtca.ca` when
+   the box is left blank (`OnlineState.DEFAULT_HOST`).
+3. **A key for GitHub to deploy with**, on any computer:
+
+       ssh-keygen -t ed25519 -N "" -C deploy -f tca_deploy
+
+   `tca_deploy.pub` is the public half, `tca_deploy` the private.
+4. **Set the server up**, logged in to it as root (OVH emails how):
+
+       curl -sSL https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/main/tools/server/setup_vps.sh | bash -s -- "<the line in tca_deploy.pub>"
+
+   (a user `tca` that runs it, the firewall open for SSH and UDP 24680
+   only, the service `tca-server` that restarts itself).
+5. **Tell GitHub**, in the repository's Settings > Secrets and variables >
+   Actions: a secret `SERVER_SSH_KEY` (all of `tca_deploy`), a variable
+   `SERVER_HOST` (the server's address, or `play.playtca.ca`).
+6. Re-run the latest "Build and publish" (or push to `main`): its
+   `deploy-server` job sends the server its first build.
+
+Then: `systemctl status tca-server` and `journalctl -u tca-server -f` on
+the server say how it's doing (who joins and leaves).
+
+A game and a server must speak the same online code
+(`OnlineState.PROTOCOL`); any other build can join. Raise `PROTOCOL` when
+the packets or calls change, and older games are told to update.
 
 ## Checking it
 
     godot --headless --fixed-fps 60 --path . --script res://tools/net_check.gd
 
-starts a server and two test players (`tools/net_bot.gd`, one driving, one
-walking) on this machine, loads the town, joins, and checks the join, the
-others drawn and moving smoothly, money through the server, the menu's
-hold, that they heard us, and the leave. `net_bot.gd` on its own fills a
-server with made-up players to try it with more.
+starts a server and two test players (`tools/net_bot.gd`, one driving
+with two police cars on its tail, one walking) on this machine, loads the
+town, joins, and checks the join, the others drawn and moving smoothly,
+their chase drawn with sirens, money through the server, a job's pay
+checked, the menu's hold, that they heard us and our police, and the
+leave. CI runs it on every build. `net_bot.gd` on its own fills a server
+with made-up players to try it with more.
 
-## Next
+## Next (updates)
 
-1. Profiles and money (done with the join), SpudDash pay checked by the
-   server.
-2. The police: each wanted player's chase shared with the players near
-   them; levels 1 to 3 for the first release.
-3. Other players on the map and minimap; find your own house (an address
-   search on the map).
-4. The Linux server build in CI, and the server set up on OVHcloud.
+1. 48 players a server, and the server taking over more (`design.md`).
+2. Wanted levels 4 and 5 shared (the FIP's roadblocks and the helicopter
+   are still each player's own).
+3. Traffic and people on foot shared, so two players see the same bus.
+4. Paint battles.

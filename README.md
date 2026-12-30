@@ -49,17 +49,18 @@ godot --headless --path . --export-release "Windows Desktop" export/TransCanadaA
 
 ## New versions and itch.io
 
-Every change pushed to `main` is built automatically for Windows and the
-web by GitHub (`.github/workflows/build.yml`); the builds are kept on each
-run under the repository's **Actions** tab. Once the itch.io key is set up,
-the same build goes straight to the game's itch.io page, and the itch app
-updates the game on your computer by itself. Setting up the page, the key,
-the text and the images: `docs/itch-page.md`.
+Every change pushed to `main` is built automatically for Windows, with
+the online server for Linux, by GitHub (`.github/workflows/build.yml`); the
+builds are kept on each run under the repository's **Actions** tab. Once
+the itch.io key is set up, the same build goes straight to the game's
+itch.io page, and the itch app updates the game on your computer by
+itself. Setting up the page, the key, the text and the images:
+`docs/itch-page.md`. Once the server's set up, the online server is
+updated the same way: `docs/online.md`.
 
-The browser version uses Godot's web export (the Compatibility renderer,
-so it looks like Low graphics). It's about 60 MB to load the first time,
-then cached, and it needs the "SharedArrayBuffer support" option on
-itch.io so the town can be built on background threads.
+There's no browser version: the town is drawn with the Forward+ renderer
+and built on background threads by a native library, which a browser
+can't run as it is.
 
 ## Branding
 

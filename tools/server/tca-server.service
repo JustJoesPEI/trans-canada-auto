@@ -1,0 +1,21 @@
+# The online server as a service (docs/online.md, "Running a server"):
+# starts with the machine, comes back if it stops. Installed by setup_vps.sh.
+[Unit]
+Description=Trans-Canada Auto online server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tca
+WorkingDirectory=/opt/tca
+ExecStart=/opt/tca/current/TransCanadaAuto-server.x86_64 --headless -- --server --port=24680 --players=16
+Restart=always
+RestartSec=3
+# Nothing else on the machine for it to touch.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/tca
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

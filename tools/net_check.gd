@@ -238,18 +238,26 @@ func _run() -> void:
 
 	# heard: the bots write what they've heard every couple of seconds.
 	var me: int = _on.my_id
-	await create_timer(2.5).timeout
+	# (Every 120 of their frames: on a busy machine, slower than two
+	# seconds, so it's asked again for up to eight.)
 	var heard := []
-	for r in reports:
-		var got := 0
-		var cops := 0
-		if FileAccess.file_exists(r):
-			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(r))
-			if data is Dictionary:
-				got = int((data["heard"] as Dictionary).get(str(me), 0))
-				cops = int((data.get("police", {}) as Dictionary).get(str(me), 0))
-		heard.append(got)
-		heard.append(cops)
+	var waited := 0.0
+	while waited < 8.0:
+		await create_timer(0.5).timeout
+		waited += 0.5
+		heard = []
+		for r in reports:
+			var got := 0
+			var cops := 0
+			if FileAccess.file_exists(r):
+				var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(r))
+				if data is Dictionary:
+					got = int((data["heard"] as Dictionary).get(str(me), 0))
+					cops = int((data.get("police", {}) as Dictionary).get(str(me), 0))
+			heard.append(got)
+			heard.append(cops)
+		if heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1:
+			break
 	_check("heard", heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1,
 		"the driver heard %d of our states and %d police car after us, the walker %d and %d" % heard)
 	_on.leave("")

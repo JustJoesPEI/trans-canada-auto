@@ -13,7 +13,8 @@ extends Control
 ##   remove_marker(id)
 ##   track(node, kind)                 an icon that follows a Node3D; kinds:
 ##                                     "police", "fip" (a unit; dropped when
-##                                     the node goes)
+##                                     the node goes), "player" (another
+##                                     player, online: OnlineWorld)
 ##   untrack(node)
 ##   set_search_circle(centre, radius) the wanted level's search circle
 ##   clear_search_circle()             (WantedHud keeps these up to date)
@@ -525,6 +526,11 @@ func _icon(kind: String, at: Vector2, k: float, on_rim: bool) -> void:
 			MapIcons.draw(_batch, kind, at, k * 1.1, _font)
 		"speed_trap", "jump", "street_run", "race", "mud_run":
 			MapIcons.draw(_batch, kind, at, k * 0.9, _font)
+		"player":
+			# Another player, online: plate green with a paper middle.
+			_batch.draw_circle(at, 7.0 * k, dark)
+			_batch.draw_circle(at, 5.5 * k, HudStyle.PLATE)
+			_batch.draw_circle(at, 2.5 * k, HudStyle.PAPER)
 		"fip":
 			_batch.draw_rect(Rect2(at - Vector2(6, 6) * k, Vector2(12, 12) * k), dark)
 			_batch.draw_rect(Rect2(at - Vector2(4.5, 4.5) * k, Vector2(9, 9) * k), FIP)

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# One-time setup of a fresh Ubuntu server (an OVHcloud VPS) for the online
+# server (docs/online.md, "Running a server"). Run it once, as root, on the
+# server:
+#
+#   curl -sSL https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/main/tools/server/setup_vps.sh | sudo bash -s -- "ssh-ed25519 AAAA... deploy"
+#
+# The argument is the public half of the key GitHub deploys with (the
+# private half goes in the repository's secret SERVER_SSH_KEY). It:
+#   - makes a user "tca" that runs the server and that GitHub copies new
+#     builds in as (allowed to restart the server, nothing else);
+#   - opens the firewall for SSH and the game (UDP 24680) only;
+#   - installs the service (tca-server.service), which starts once the first
+#     build arrives.
+set -euo pipefail
+KEY="${1:-}"
+if [ -z "$KEY" ]; then
+	echo "Give the deploy key's public half: setup_vps.sh \"ssh-ed25519 AAAA... deploy\"" >&2
+	exit 1
+fi
+id tca >/dev/null 2>&1 || useradd --create-home --shell /bin/bash tca
+install -d -o tca -g tca -m 755 /opt/tca /opt/tca/releases
+install -d -o tca -g tca -m 700 /home/tca/.ssh
+echo "$KEY" > /home/tca/.ssh/authorized_keys
+chown tca:tca /home/tca/.ssh/authorized_keys
+chmod 600 /home/tca/.ssh/authorized_keys
+# tca may restart the server, and nothing else, as root.
+echo 'tca ALL=(root) NOPASSWD: /usr/bin/systemctl restart tca-server, /usr/bin/systemctl status tca-server' > /etc/sudoers.d/tca
+chmod 440 /etc/sudoers.d/tca
+curl -sSL https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/main/tools/server/tca-server.service \
+	-o /etc/systemd/system/tca-server.service
+systemctl daemon-reload
+systemctl enable tca-server
+if command -v ufw >/dev/null; then
+	ufw allow OpenSSH
+	ufw allow 24680/udp
+	ufw --force enable
+fi
+echo "Done. Push to main (or re-run the last build) and GitHub sends the server its first build."

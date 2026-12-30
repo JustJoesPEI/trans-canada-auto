@@ -11,7 +11,7 @@ const JOINED_SUBS := [
 ]
 const LEFT_SUBS := [
 	"Said they were only staying for one.",
-	"The Tim's line just got shorter.",
+	"The Tim Hardly's line just got shorter.",
 	"Paying for the bridge on the way off.",
 	"Gone home before the roads got bad. They're always bad.",
 ]

@@ -112,6 +112,9 @@ class Cars:
 		c.reset_physics_interpolation()
 		c.set_rail(true)
 		c.driver = parent as Node3D # (driven: lamps lit, engine running)
+		var mm := Minimap.find(parent.get_tree())
+		if mm != null:
+			mm.track(c, "police" if livery == "cps" else "fip")
 		return c
 
 	## Each car placed for this step; ones not heard of let go.

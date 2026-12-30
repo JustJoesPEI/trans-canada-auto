@@ -105,6 +105,9 @@ const GROUPS := [["all", "All"], ["work", "Work"], ["challenges", "Challenges"],
 ## unless the game puts a counter there: those come in as game places.
 const POI_KINDS := ["church", "school", "cemetery", "bank", "hotel", "gas", "shop", "grocery", "cinema"]
 ## Kinds whose names show zoomed out.
+## The address box's hint, and how many it lists at most.
+const FIND_HINT := "Find an address: 45 Kent"
+const FIND_MAX := 40
 const BIG := ["park", "school", "landmark", "golf", "marina", "sport", "water", "police_station"]
 
 ## The town and the player.
@@ -132,6 +135,7 @@ var _route: Node2D
 var _overlay: Control
 var _side: PanelContainer
 var _list: Tree
+var _find: LineEdit ## find an address
 var _list_places: Array[Dictionary] = [] ## what each list row is
 var _group := "all"
 var _group_buttons := {}
@@ -247,6 +251,8 @@ func close() -> void:
 		return
 	is_open = false
 	visible = false
+	if _find != null:
+		_find.release_focus()
 	if _had_3d:
 		get_viewport().disable_3d = false
 	GamePause.set_paused(get_tree(), _was_paused)
@@ -277,6 +283,11 @@ func _input(event: InputEvent) -> void:
 			open()
 			get_viewport().set_input_as_handled()
 		return
+	if _find != null and _find.has_focus() and event is InputEventKey:
+		if event.is_action_pressed("pause"):
+			_find.release_focus() # Esc leaves the box first, then the map
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("map") or event.is_action_pressed("pause") or (event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
 		close()
 		get_viewport().set_input_as_handled()
@@ -301,6 +312,8 @@ func _input(event: InputEvent) -> void:
 				_step_list(-1)
 		get_viewport().set_input_as_handled()
 		return
+	if _find != null and _find.has_focus():
+		return # typing an address: the keys are its letters
 	if event is InputEventKey and event.is_pressed():
 		var k := (event as InputEventKey).physical_keycode
 		if k == KEY_EQUAL or k == KEY_KP_ADD:
@@ -416,6 +429,8 @@ func _process(delta: float) -> void:
 	var move := Vector2(
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_forward", "move_back"))
+	if _find != null and _find.has_focus():
+		move = Vector2.ZERO # WASD are letters while typing an address
 	if move.length() > 0.05:
 		centre += move * PAN_SPEED * delta / zoom
 	var zin := Input.get_action_strength("accelerate") if pad else 0.0
@@ -774,16 +789,26 @@ func _draw_overlay() -> void:
 		if clear or hot:
 			taken.append(box)
 			_name(text, at, size, HudStyle.INK if hot else Color(HudStyle.INK, 0.85))
-	# Police units.
+	# Police units, and other players online.
 	if minimap != null:
 		for t: Dictionary in minimap.tracked:
 			if not is_instance_valid(t["node"]):
 				continue
 			var p := (t["node"] as Node3D).global_position
 			var at := _to_view(Vector2(p.x, p.z))
-			if view.has_point(at):
-				_overlay.draw_circle(at, 6.0 * k, HudStyle.INK)
-				_overlay.draw_circle(at, 4.5 * k, Minimap.RED if str(t["kind"]) == "police" else Minimap.FIP)
+			if not view.has_point(at):
+				continue
+			if str(t["kind"]) == "player":
+				# Another player, online, with their name.
+				_overlay.draw_circle(at, 8.0 * k, HudStyle.INK)
+				_overlay.draw_circle(at, 6.5 * k, HudStyle.PLATE)
+				_overlay.draw_circle(at, 3.0 * k, HudStyle.PAPER)
+				var info: Variant = (t["node"] as Node).get("info")
+				if info is Dictionary:
+					_name(str((info as Dictionary).get("name", "")), at + Vector2(12 * k, 5 * k), fs, HudStyle.PLATE)
+				continue
+			_overlay.draw_circle(at, 6.0 * k, HudStyle.INK)
+			_overlay.draw_circle(at, 4.5 * k, Minimap.RED if str(t["kind"]) == "police" else Minimap.FIP)
 		# The search circle.
 		if minimap.search_radius > 0.0:
 			var c := _to_view(Vector2(minimap.search_centre.x, minimap.search_centre.z))
@@ -943,6 +968,33 @@ func _build_ui() -> void:
 	_tab_box.add_theme_constant_override("separation", 8)
 	_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_scroll.add_child(_tab_box)
+
+	# Find an address (Addresses: every numbered building in town), so a
+	# player can drive to their own house.
+	_find = LineEdit.new()
+	_find.placeholder_text = FIND_HINT
+	_find.clear_button_enabled = true
+	_find.add_theme_font_override("font", HudStyle.body_font())
+	_find.add_theme_font_size_override("font_size", 17)
+	_find.add_theme_color_override("font_color", HudStyle.PAPER)
+	_find.add_theme_color_override("font_placeholder_color", Color(HudStyle.PAPER, 0.5))
+	_find.add_theme_color_override("caret_color", HudStyle.PAPER)
+	var field := StyleBoxFlat.new()
+	field.bg_color = Color(0, 0, 0, 0.25)
+	field.border_color = Color(HudStyle.PAPER, 0.7)
+	field.set_border_width_all(1)
+	field.set_corner_radius_all(HudStyle.RADIUS - 1)
+	field.content_margin_left = 10
+	field.content_margin_right = 6
+	field.content_margin_top = 4
+	field.content_margin_bottom = 4
+	_find.add_theme_stylebox_override("normal", field)
+	var lit := field.duplicate() as StyleBoxFlat
+	lit.border_color = HudStyle.PAPER
+	_find.add_theme_stylebox_override("focus", lit)
+	_find.text_changed.connect(func(_t: String) -> void: _fill_list())
+	_find.text_submitted.connect(func(_t: String) -> void: _take_first_found())
+	_places_box.add_child(_find)
 
 	# The kinds.
 	var groups := HFlowContainer.new()
@@ -1149,11 +1201,15 @@ func _fill_list() -> void:
 	_add_game_places()
 	var here := _here()
 	_list_places = []
-	for pl in places:
-		if _shown(pl):
-			_list_places.append(pl)
-	_list_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return (a["at"] as Vector2).distance_squared_to(here) < (b["at"] as Vector2).distance_squared_to(here))
+	var query := _find.text.strip_edges() if _find != null else ""
+	if query.length() >= 2:
+		_list_places = find_addresses(query, here)
+	else:
+		for pl in places:
+			if _shown(pl):
+				_list_places.append(pl)
+		_list_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return (a["at"] as Vector2).distance_squared_to(here) < (b["at"] as Vector2).distance_squared_to(here))
 	_list.clear()
 	var top := _list.create_item()
 	for pl in _list_places:
@@ -1169,6 +1225,50 @@ func _fill_list() -> void:
 	if world != null and world.has_method("street_name_at") and bool(world.get("is_built")):
 		var s := str(world.call("street_name_at", here))
 		_street_label.text = ("You're on %s" % s) if s != "" else ""
+
+
+## The addresses that fit what's typed ("45 kent", "kent", "45"), as
+## places to list: the house number exactly first, then the nearest; at
+## most FIND_MAX. Each is put on its lawn, where a car can stop.
+func find_addresses(query: String, here: Vector2) -> Array[Dictionary]:
+	var words := query.to_lower().replace(",", " ").split(" ", false)
+	var found: Array[Dictionary] = []
+	for a: Dictionary in Addresses.load_for(world).all:
+		var street := str(a["street"]).to_lower()
+		var n := str(a["n"]).to_lower()
+		var exact := true
+		var fits := true
+		for w: String in words:
+			if w.is_valid_int() or (w[0] >= "0" and w[0] <= "9"):
+				if n == w:
+					continue
+				exact = false
+				if not n.begins_with(w):
+					fits = false
+					break
+			elif not street.contains(w):
+				fits = false
+				break
+		if fits:
+			var at := Addresses.lawn(a, 0.85)
+			found.append({"name": Addresses.text(a), "kind": "address", "at": at,
+				"rank": (0.0 if exact else 1.0e7) + at.distance_squared_to(here)})
+	found.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["rank"]) < float(y["rank"]))
+	return found.slice(0, FIND_MAX)
+
+
+## Enter in the address box: the waypoint on the first one found.
+func _take_first_found() -> void:
+	if _list_places.is_empty():
+		return
+	_list_pick = 0
+	var row := _list.get_root().get_child(0)
+	row.select(0)
+	centre = _list_places[0]["at"]
+	zoom = maxf(zoom, 0.6)
+	if gps != null:
+		_set_to(_list_places[0])
+	_find.release_focus()
 
 
 ## A small round swatch of a kind's colour, for the list.

@@ -255,6 +255,33 @@ func _run() -> void:
 	var seen := Rect2(map._to_world(Vector2.ZERO), map._view.size / map.zoom)
 	_check(ext.size.x > 0.0 and ext.grow(1.0).encloses(seen), "zoomed out and moved off the edge, the view stays inside the mapped ground (%s in %s)" % [str(seen), str(ext)])
 	await _frames(2)
+	# Finding an address: typed into the box, the house number first, Enter
+	# sets the waypoint on its lawn; the letters typed don't move the map.
+	map._find.grab_focus()
+	var before_centre := map.centre
+	for c in "40 kent":
+		var ev := InputEventKey.new()
+		ev.pressed = true
+		ev.unicode = c.unicode_at(0)
+		ev.keycode = OS.find_keycode_from_string(c.to_upper()) if c != " " else KEY_SPACE
+		ev.physical_keycode = ev.keycode
+		Input.parse_input_event(ev)
+		await _frames(1)
+		ev = ev.duplicate()
+		ev.pressed = false
+		Input.parse_input_event(ev)
+	await _frames(3)
+	var first := str(map._list_places[0]["name"]) if not map._list_places.is_empty() else ""
+	_check(map._find.text == "40 kent" and first == "40 Kent Street", "typing \"40 kent\" finds 40 Kent Street first (%s; %d found)" % [first, map._list_places.size()])
+	_check(map.centre.distance_to(before_centre) < 1.0 and map.is_open, "and the letters typed didn't move or close the map")
+	map._find.text_submitted.emit(map._find.text)
+	_check(gps.active and gps.place == "40 Kent Street", "Enter sets the waypoint there (%s)" % gps.title())
+	var kent := map.find_addresses("kent", Vector2.ZERO)
+	_check(kent.size() > 20 and kent.all(func(p: Dictionary) -> bool: return str(p["name"]).ends_with("Kent Street")), "a street's name alone lists its addresses (%d)" % kent.size())
+	map._find.text = ""
+	map._fill_list()
+	gps.clear()
+	await _frames(2)
 	await _key(KEY_ESCAPE)
 	_check(not map.is_open and not paused, "Esc closes it, and the game goes on")
 	await _key(KEY_M)

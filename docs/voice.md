@@ -127,6 +127,27 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
+  `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
+  else is on. Not even the tourists." / "One other person's here. They've
+  seen you." / "4 others are here. They've all seen you." Someone
+  arriving, "Dana is in town" with one of: "Came over the bridge. Free,
+  this direction.", "Somebody'll ask who their father is.", "Parked across
+  two spots already.", "Says they're just here for the weekend. Said that
+  in 2019." Leaving, "Dana went home" with: "Said they were only staying
+  for one.", "The Tim Hardly's line just got shorter.", "Paying for the
+  bridge on the way off.", "Gone home before the roads got bad. They're
+  always bad." Losing the server, "Back on your own". The menu: "Play
+  Online", "Leave Online", the card "Into town" / "Your name, as the town
+  will see it. Your money online is kept on the server, apart from your
+  game alone.", "Ringing the server...". Turned away: "The town's full: 16
+  out of 16. Try again in a bit; somebody always leaves for supper.",
+  "You're already in town on another window.", "This server's on 0.1.230
+  and your game's on 0.1.229. Whichever's older needs updating; the itch
+  app does the game for you.", "Nobody answered. The server may be down,
+  or the address is wrong.", "The server hung up." The map's address box:
+  "Find an address: 45 Kent".
+
 - **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
   for the winch line: run it through, hook it back to your truck, and it
   pulls twice as hard at half the speed. Physics, on sale." The prompts

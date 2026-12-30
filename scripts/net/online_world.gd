@@ -81,6 +81,9 @@ func _add(id: int) -> void:
 	add_child(r)
 	r.refresh_info(_net.players[id])
 	remotes[id] = r
+	var mm := Minimap.find(get_tree())
+	if mm != null:
+		mm.track(r, "player")
 
 
 func _remove(id: int) -> void:
