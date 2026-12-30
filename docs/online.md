@@ -109,7 +109,10 @@ Once, to set it up:
 
 1. **Rent the server.** OVHcloud, a VPS (the smallest is plenty for 16:
    one or two cores, 2 GB), in Beauharnois (Canada, closest to PEI),
-   Ubuntu 24.04. Note its address (IPv4).
+   Ubuntu 24.04. Or any Ubuntu 24.04 server near the Island (Toronto),
+   one with something else on it included: the game keeps to its own user
+   and folder, under 1 GB, and leaves a firewall that's guarding something
+   else as it was (open UDP 24680 in it, or in the host's own firewall). Note its address (IPv4).
 2. **The name.** At the registrar for `playtca.ca`, an `A` record:
    `play` → the server's address. The game joins `play.playtca.ca` when
    the box is left blank (`OnlineState.DEFAULT_HOST`).

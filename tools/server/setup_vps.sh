@@ -36,9 +36,20 @@ curl -fsSL "https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/${TC
 	-o /etc/systemd/system/tca-server.service
 systemctl daemon-reload
 systemctl enable tca-server
+# The firewall: the game's port opened. Switched on (SSH and the game only)
+# just on a machine where nothing else has opened a port of its own: on one
+# shared with something else (a website), it's left as it was, or that'd be
+# shut out.
 if command -v ufw >/dev/null; then
 	ufw allow OpenSSH
 	ufw allow 24680/udp
-	ufw --force enable
+	if ufw status | grep -q "Status: active"; then
+		echo "Firewall on already: opened UDP 24680 in it."
+	elif ss -Htln | awk '{print $4}' | grep -vqE '(:22|:53)$'; then
+		echo "Firewall left off: something else here listens for connections. If the host has its own"
+		echo "firewall (DigitalOcean's Cloud Firewalls), open UDP 24680 in it there."
+	else
+		ufw --force enable
+	fi
 fi
 echo "Done. Push to main (or re-run the last build) and GitHub sends the server its first build."

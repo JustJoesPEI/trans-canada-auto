@@ -16,6 +16,11 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/home/tca
 PrivateTmp=true
+# A good neighbour on a machine shared with something else: it uses about
+# 350 MB with 16 players; past this it's restarted (and Restart brings it
+# back) rather than squeeze the other out. Behind the other for the CPU.
+MemoryMax=1G
+CPUWeight=50
 
 [Install]
 WantedBy=multi-user.target
