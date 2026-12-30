@@ -17,17 +17,16 @@ with `python3 tools/make_branding.py`, or just the itch.io ones with
 |---|---|
 | Title | Trans-Canada Auto |
 | Project URL | trans-canada-auto |
-| Short description or tagline | Sand Bar: drive a whole real city. Charlatown (Charlottetown, PEI), built from open map data and lidar. |
+| Short description or tagline | A free driving game set in Charlottetown, PEI: every real street, built from map and lidar data. |
 | Classification | Games |
-| Kind of project | HTML (you'll still have downloads too) |
-| Release status | Prototype |
+| Kind of project | Downloadable |
+| Release status | In development |
 | Pricing | No payments (or "$0 or donate" if you'd like tips) |
 | Uploads | Leave empty for now: the automatic build fills them in (see 3) |
-| Embed options | 1280 x 720, **Mobile friendly** off, **Automatically start on page load** off, **Fullscreen button** on, **Enable scrollbars** off, **SharedArrayBuffer support** on (the game needs it to build the town smoothly) |
 | Description | Paste the text from "Description" below |
 | Genre | Simulation |
-| Tags | open-world, driving, sandbox, 3d, canada, real-world, low-poly, exploration, godot, singleplayer |
-| AI generation disclosure | Answer honestly. The code and art were written with an AI coding assistant; the map comes from OpenStreetMap and NRCan. |
+| Tags | open-world, driving, driving-simulator, sandbox, 3d, canada, real-world, comedy, godot, singleplayer |
+| AI generation disclosure | Yes: made with the help of AI (code and art). The map is real data from OpenStreetMap and NRCan. |
 | Custom noun | game |
 | Cover image | `branding/itch/cover.png` |
 | Screenshots | First the loading screens, `branding/loading/01.jpg` to `06.jpg` in order (01 is the box-art collage), then the plain screenshots in `branding/screens/` (downtown, fitzroy, queen-street, victoria-park, peakes, university, roundabout, gas-station, macdougalls, megastore, fitzroy-hi, overview) |
@@ -61,17 +60,15 @@ tab for a while, in case you want one directly.
 
 ## 3. The uploads
 
-After the first automatic build, open the page's **Edit game** > Uploads:
-
-* `html5`: tick **This file will be played in the browser**.
-* `windows`: tick **Windows** as its platform.
+After the first automatic build, open the page's **Edit game** > Uploads
+and tick **Windows** as the `windows` upload's platform. (It's download
+only: there's no browser version on the page.)
 
 ## 4. Playing new versions
 
-* In a browser: reload the page.
-* On Windows: install the free itch app (https://itch.io/app), find Trans-Canada
-  Auto in your library and install it there. The app updates the game by
-  itself whenever a new version comes in. No more zips.
+Install the free itch app (https://itch.io/app), find Trans-Canada Auto in
+your library and install it there. The app updates the game by itself
+whenever a new version comes in. Or download the zip from the page again.
 
 ## Description
 
@@ -81,38 +78,39 @@ Paste this into the page's description:
 
 **Trans-Canada Auto: Sand Bar.** Nobody locks their car here. Just saying.
 
-**Trans-Canada Auto** is an open-world driving game set in real Canadian
-places, one map at a time, each one an edition with its own plate. The
-first is **Sand Bar**: the whole of Charlatown, our Charlottetown, Prince
-Edward Island (Prince Eddie Island, on the plate), inside the bypass.
+A free driving game set in Charlottetown, Prince Edward Island. Every
+street is where it really is, the buildings are the right height, and the
+hills and the trees are the real ones, all from public map and lidar data.
+If you're from here, you'll know your way around.
 
-Every street is where it really is, from OpenStreetMap. The ground, the
-height and roof of every building and some 63,000 trees come from Natural
-Resources Canada's lidar survey of the Island, so the hills, the rooflines
-and the leafy streets are the real ones. Downtown has its Victorian brick
-blocks and shopfronts, the suburbs their houses and yards, and the
-waterfront, Victoria Park and University Avenue are all there.
+In the game it's Charlatown, on Prince Eddie Island, and every business
+has a made-up name (it's Tim Hardly's, not Tim's). It's a send-up of a
+certain crime game, set on our streets, and it pokes fun at the Island the
+way we all do.
 
-**What you can do**
+**What's in it**
 
-* Walk anywhere in the city, or take a car: the Fjord Pony GT, the Hanaka
-  Civique, the Fjord Halfton 150, or one of two dozen more on the dealers'
-  lots, each make sold only at its own dealer. Each drives, and
-  sounds, the way it should: every engine note is built from scratch, no
-  recordings.
-* Hop into any car parked at the curb. The ones on the dealers' lots you
-  have to buy.
-* Dress your driver in the character creator before you head out.
-* Drive the whole bypass loop: up Riverside Drive, round the Arterial
-  Highway and its roundabouts, and back in by Capital Drive.
-* Stop for a coffee at a Tim Hardly's (it won't be what you ordered), a burger at MacDougall's, or
-  groceries at SoBuys. Every chain in town has its own made-up stand-in.
-* Read the Sand Bar Tourism Board's billboards. They're sorry about the
-  pollution plant.
-* Leave yourself notes about anything you spot (press N).
+* All of town inside the bypass: downtown, the waterfront, Victoria Park,
+  University Avenue, Sherwood, Parkdale, the roundabouts, the whole loop.
+* Dozens of cars, trucks and vans, each based on a real one and driving
+  like it: real power, weight and gearing. Hop in anything parked at the
+  curb, or buy one off a dealer's lot.
+* Traffic, buses and people on the sidewalks. Police who notice you
+  eventually (your aunt already has).
+* Jobs and missions, street races, jumps and speed traps, freight to haul
+  and trucks to pull out of the mud.
+* A phone with Kinbook on it, so you can see what town is saying about you.
+* Keyboard and mouse, or a controller.
 
-It's an early prototype: no traffic or missions yet. It's being built
-in the open, a piece at a time, on Prince Edward Island.
+**It's early.** It'll be rough in places, and the town gets more right
+with every version. If you're from here, I'd love to hear what's off:
+your street, a landmark that's missing, a bug (say where you were and the
+version number in the bottom right of the menu), or a joke that misses.
+
+Made on the Island, with the help of AI and a lot of testing.
+
+**Windows only for now.** Windows may warn you the first time because the
+game isn't signed: click "More info", then "Run anyway".
 
 **Controls:** WASD to walk or drive, mouse to look, E to get in or out of a
 car, Space for the handbrake, Esc for the menu. Controllers work too.
