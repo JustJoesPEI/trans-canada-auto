@@ -76,6 +76,11 @@ var _vehicle_sent: Dictionary = {}
 var _extras_turn := false
 var _extras_sent := false
 var _peeking := false
+## When an unanswered status question gives up (ms; ENet itself would wait
+## about thirty seconds, with the title saying "Checking on the town..."
+## all the while).
+var _peek_until := 0
+const PEEK_WAIT_MS := 5000
 var _resolving := -1 ## the background name lookup under way, or -1
 var _port := PORT
 
@@ -158,9 +163,12 @@ func host_label() -> String:
 ## Asks the server how the town is without joining (the title's line):
 ## status_heard follows.
 func peek() -> void:
-	if online() or _peer != null or _resolving >= 0:
-		return
+	if online() or (not _peeking and (_peer != null or _resolving >= 0)):
+		return # (joining, or in: not to be cut off for a status line)
+	if _peeking:
+		leave("") # (a question still out, maybe to another address: this one instead)
 	_peeking = true
+	_peek_until = Time.get_ticks_msec() + PEEK_WAIT_MS
 	_connect()
 
 
@@ -217,6 +225,9 @@ func _failed(reason: String) -> void:
 func _process(_delta: float) -> void:
 	if _resolving >= 0:
 		_poll_resolve()
+	if _peeking and Time.get_ticks_msec() > _peek_until:
+		leave("")
+		status_heard.emit({})
 
 
 ## Leaves the session (with `reason` said to whoever's listening, or
