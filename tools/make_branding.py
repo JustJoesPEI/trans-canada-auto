@@ -46,6 +46,9 @@ Needs Pillow and NumPy. Writes:
     textures/ads/sandbar_bb_*.png the Sand Bar Tourism Board's billboards, 1536 x 480
     branding/facebook/cover.png   Facebook group cover, 1640 x 856
     branding/facebook/NN-*.png    Facebook group posts, 1080 x 1080
+    branding/facebook/page_cover.png    Facebook page cover, 1640 x 624
+    branding/facebook/page_profile.png  Facebook page profile picture, 720 x 720 (shown in a circle)
+    branding/facebook/page_profile_plate.png  the same with the plate, for a second choice
 """
 
 import os
@@ -1046,9 +1049,72 @@ def facebook_posts():
     }
 
 
+def page_cover():
+    """The page's cover, 1640 x 624. Phones show only the middle 1110 or
+    so, and the desktop puts the profile picture over the bottom left, so
+    the plate and its tab sit dead centre and the prints round it can lose
+    an edge (their captions face the middle)."""
+    W, H = 1640, 624
+    img = _backdrop(W, H)
+    pieces = [
+        (glossy(_screen("fitzroy"), 400, 220), (215, 150), 1.5, "Nobody locks\ntheir car here.", "br"),
+        (map_corner(380, 230, (-150, -480), 3300, "VISITOR MAP", pins=[(-33, -38), (-1000, 380), (237, 310)],
+                    labels=[("CHARLATOWN HARBOUR", (-150, 750))], seed=2), (200, 470), -2.0,
+         "Yield. Then yield\nagain. Then go.", "tr"),
+        (postcard(_screen("queen-street"), 400, 220, "QUEEN STREET, CHARLATOWN, P.E.I."), (1425, 150), -1.4,
+         "Last call downtown.\nYour nan knows their nan.", "bl"),
+        (glossy(_screen("macdougalls"), 400, 220), (1440, 470), 1.8, "Breakfast until 11.\nNo exceptions.", "tl"),
+    ]
+    for piece, (cx, cy), ang, cap, corner in pieces:
+        _place(img, _tilt(piece, ang), cx, cy)
+    _captions_on(img, pieces, 22)
+    _place(img, wordmark(600), W / 2, H / 2 - 30)
+    _place(img, _tilt(_tag("THE OFFICIAL PAGE. SORRY.", 40), -1.0), W / 2, H / 2 + 128)
+    return img.convert("RGB")
+
+
+def page_profile(plate=False):
+    """The page's picture, 720 x 720, which Facebook shows in a circle and
+    as small as 40 px beside a comment: the game's icon (tca and the leaf)
+    on plate green, inside the circle with room to spare; or, with plate,
+    the licence plate across it, tilted a touch."""
+    S = 720
+    img = Image.new("RGBA", (S, S), GREEN + (255,))
+    yy, xx = np.mgrid[0:S, 0:S]
+    k = np.clip(1 - np.hypot(xx - S / 2, yy - S / 2) / (S * 0.7), 0, 1) * 18
+    lift = Image.fromarray(k.astype(np.uint8))
+    img.paste((255, 255, 255, 255), (0, 0, S, S), lift)
+    if plate:
+        _place(img, _tilt(wordmark(600), 4.0), S / 2, S / 2)
+    else:
+        ic = icon_big()
+        _place(img, ic, S / 2, S / 2)
+    return img.convert("RGB")
+
+
+def icon_big(size=470):
+    """The window icon drawn large (icon() is 256 px)."""
+    S = 4
+    n = size * S
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    m = int(n * 10 / 256)
+    d.rounded_rectangle([m, m, n - m, n - m], radius=int(n * 34 / 256), fill=(8, 8, 8, 255), outline=WHITE,
+                        width=int(n * 9 / 256))
+    f = font("anton", n * 150 / 256)
+    bb = d.textbbox((0, 0), "tca", font=f)
+    d.text(((n - (bb[2] + bb[0])) / 2, n * 0.6 - (bb[3] + bb[1]) / 2), "tca", font=f, fill=WHITE)
+    img.alpha_composite(_leaf_layer((n, n), n * 0.36, n * 0.07, n * 0.28, line_w=0.0, outer_w=0.0))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+
 def facebook():
     out = os.path.join(OUT, "facebook")
     os.makedirs(out, exist_ok=True)
+    page_cover().save(os.path.join(out, "page_cover.png"), optimize=True)
+    page_profile().save(os.path.join(out, "page_profile.png"), optimize=True)
+    page_profile(plate=True).save(os.path.join(out, "page_profile_plate.png"), optimize=True)
     fb_cover().save(os.path.join(out, "cover.png"), optimize=True)
     for name, img in facebook_posts().items():
         img.save(os.path.join(out, name + ".png"), optimize=True)

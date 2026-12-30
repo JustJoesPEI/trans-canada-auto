@@ -128,6 +128,10 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The Facebook page's cover (2026-12-30, `make_branding.py
+  --facebook`).** The tab under the plate: "THE OFFICIAL PAGE. SORRY." (the
+  Tourism Board billboards' sign-off); its prints reuse approved lines.
+
 
 - **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
   for the winch line: run it through, hook it back to your truck, and it
