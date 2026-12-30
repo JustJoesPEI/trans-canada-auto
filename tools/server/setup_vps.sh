@@ -5,6 +5,11 @@
 #
 #   curl -sSL https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/main/tools/server/setup_vps.sh | sudo bash -s -- "ssh-ed25519 AAAA... deploy"
 #
+# (Before it's on main, from the branch it's on, which it then fetches the
+# service from too: .../trans-canada-auto/BRANCH/tools/server/setup_vps.sh
+# | sudo TCA_REF=BRANCH bash -s -- "ssh-ed25519 ...".) Any Ubuntu 24.04
+# server does, not only OVHcloud's.
+#
 # The argument is the public half of the key GitHub deploys with (the
 # private half goes in the repository's secret SERVER_SSH_KEY). It:
 #   - makes a user "tca" that runs the server and that GitHub copies new
@@ -27,7 +32,7 @@ chmod 600 /home/tca/.ssh/authorized_keys
 # tca may restart the server, and nothing else, as root.
 echo 'tca ALL=(root) NOPASSWD: /usr/bin/systemctl restart tca-server, /usr/bin/systemctl status tca-server' > /etc/sudoers.d/tca
 chmod 440 /etc/sudoers.d/tca
-curl -sSL https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/main/tools/server/tca-server.service \
+curl -fsSL "https://raw.githubusercontent.com/JustJoesPEI/trans-canada-auto/${TCA_REF:-main}/tools/server/tca-server.service" \
 	-o /etc/systemd/system/tca-server.service
 systemctl daemon-reload
 systemctl enable tca-server

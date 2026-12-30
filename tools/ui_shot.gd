@@ -70,6 +70,14 @@ func _run() -> void:
 		await world.built
 	await _frames(30)
 	var player := _main.get_node("Player") as Node3D
+	# This skips the title, which holds the player till the ground under
+	# them is solid: so they may have dropped through it meanwhile. Put
+	# them back on the start spot and let them land.
+	player.call("place", world.call("get_spawn"))
+	var land := 0
+	while land < 180 and not (player as CharacterBody3D).is_on_floor():
+		await physics_frame
+		land += 1
 	# Held still, so the game doesn't set the HUD back each frame.
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	_hud = get_first_node_in_group("hud") as Hud
