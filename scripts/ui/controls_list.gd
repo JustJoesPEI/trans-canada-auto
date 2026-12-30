@@ -49,7 +49,7 @@ const ROWS := [
 	["Anywhere"],
 	["Phone: jobs, SpudDash, the garage", "@phone", "@phone"],
 	["Town map", "@map", "@map"],
-	["Say something (online)", "@chat", "Menu, Players"],
+	["Say something (online; quick chat on a controller)", "@chat", "D-pad left"],
 	["Who's in town (hold)", "@players", "Menu, Players"],
 	["Zoom the camera", "Mouse wheel", "@camera_view"],
 	["Reset the camera", "@camera_reset", "@camera_reset"],

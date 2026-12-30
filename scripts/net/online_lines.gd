@@ -86,3 +86,13 @@ const NAME_REFUSED := "That name won't go on a name tag here. Try another."
 const NAME_HINT := "Islander"
 const NAME_NOTE := "What it says over your head. A new one shows next time you come into town."
 const SERVER_NOTE := "Leave it blank for the town's own. Another address is for trying a server of your own."
+
+
+## Quick chat (a controller's D-pad, OnlineChat): pages of [name, up,
+## right, down]. Plain enough to be useful, said the way people here say it.
+const QUICK := [
+	["Hello", "Evening.", "Thanks. Owe you one.", "Sorry. That was me."],
+	["Driving", "Race you to the bridge.", "Follow me.", "Hold up, I'm coming."],
+	["Help", "Need a hand?", "Nice driving. For here.", "Police on me. Stay back."],
+]
+const QUICK_MORE := "more"

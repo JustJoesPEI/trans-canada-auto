@@ -68,7 +68,11 @@ driving as it is; the server can take more over later, a system at a time.
   and drawn in everyone's town as police cars on rails.
 - `online_lines.gd`: the words (waiting on Joe, `docs/voice.md`).
 - `online_chat.gd`: chat (Enter), on the left under the street sign;
-  the game's own lines (arrivals, leavings) in it too.
+  the game's own lines (arrivals, leavings) in it too. On a controller,
+  quick chat: D-pad left shows three lines on the other directions (up,
+  right, down say them, left turns the page, B puts it away), with the
+  car still going; not where the D-pad works a tool or a winch remote.
+  The lines are `OnlineLines.QUICK`.
 - `online_players.gd`: who's in town, their stars and ping: held up on O,
   and the pause menu's Players page with Find (waypoint on them) and Mute.
 - `online_filter.gd`: names and chat kept fit to read: slurs starred for

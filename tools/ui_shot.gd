@@ -199,6 +199,11 @@ func _run() -> void:
 		net.chat.emit(0, "", "Tenner's Nephew is in town.")
 		net.chat.emit(13, "Tenner's Nephew", "who parked across two spots at the Superstore")
 		await _shot("online_chat")
+		var qc := OnlineChat.find(self)
+		if qc != null:
+			qc.call("_quick_show", 1)
+			await _shot("online_quick")
+			qc.call("_quick_close")
 		var ow := OnlineWorld.find(self)
 		if ow != null and ow.who != null:
 			(ow.who.get_child(0) as OnlinePlayers).refresh()

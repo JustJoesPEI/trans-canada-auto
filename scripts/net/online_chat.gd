@@ -7,8 +7,11 @@ extends Control
 ## leaving) are in it too, in the paper colour; a player's name in plate
 ## green. Hidden with the HUD, and by Settings, Online ("Show chat").
 ##
-## On a controller there's no typing: the lines show, and the pause
-## menu's Players page has the rest.
+## On a controller there's no typing, so there's quick chat: D-pad left
+## shows three lines on the other three D-pad directions; a direction says
+## it, left again turns the page, B (or a few seconds) puts it away. The
+## car keeps going: it's a glance, not a menu. Not where the D-pad works
+## something (a working vehicle's tool, a winch's remote in reach).
 
 ## Lines kept, lines shown at once, and how long a line stays up (s) when
 ## the box isn't open.
@@ -24,6 +27,16 @@ var _box: LineEdit
 var _back: PanelContainer
 var _typing := false
 var _net: Node
+## Quick chat: the card, and which page is up (-1: put away).
+var _quick: PanelContainer
+var _quick_rows: VBoxContainer
+var _quick_page := -1
+var _quick_time := 0.0
+## How long quick chat stays up untouched (s).
+const QUICK_STAY := 5.0
+
+static var _quick_up := false
+static var _quick_closed_frame := -1
 
 
 func _ready() -> void:
@@ -82,10 +95,24 @@ func _ready() -> void:
 	_box.visible = false
 	_box.text_submitted.connect(_send)
 	col.add_child(_box)
+	_quick = PanelContainer.new()
+	var qsb := StyleBoxFlat.new()
+	qsb.bg_color = Color(HudStyle.INK, 0.78)
+	qsb.set_corner_radius_all(HudStyle.RADIUS)
+	qsb.set_content_margin_all(12)
+	_quick.add_theme_stylebox_override("panel", qsb)
+	_quick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_quick.visible = false
+	_quick_rows = VBoxContainer.new()
+	_quick_rows.add_theme_constant_override("separation", 4)
+	_quick.add_child(_quick_rows)
+	col.add_child(_quick)
 	_net = OnlineState.net()
 	_net.chat.connect(_heard)
 	_net.left_session.connect(func(_r: String) -> void:
 		_close()
+		_quick_close()
 		_lines.clear()
 		_refresh())
 	visible = OnlineSettings.get_value("chat")
@@ -95,6 +122,7 @@ func online_settings_changed() -> void:
 	visible = OnlineSettings.get_value("chat")
 	if not visible:
 		_close()
+		_quick_close()
 	_refresh()
 
 
@@ -126,7 +154,11 @@ func _refresh() -> void:
 	_back.visible = not out.is_empty()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _quick_page >= 0:
+		_quick_time -= delta
+		if _quick_time <= 0.0 or not OnlineState.online() or GamePause.is_paused(get_tree()):
+			_quick_close()
 	if not visible or _lines.is_empty():
 		return
 	# Lines fade out together after the newest has been up a while.
@@ -149,6 +181,95 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("chat") and not event.is_echo() and not GamePause.is_paused(get_tree()):
 		_open()
 		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.is_pressed():
+		var bi := (event as InputEventJoypadButton).button_index
+		if _quick_page >= 0:
+			match bi:
+				JOY_BUTTON_DPAD_LEFT:
+					_quick_show((_quick_page + 1) % OnlineLines.QUICK.size())
+				JOY_BUTTON_DPAD_UP:
+					_quick_say(0)
+				JOY_BUTTON_DPAD_RIGHT:
+					_quick_say(1)
+				JOY_BUTTON_DPAD_DOWN:
+					_quick_say(2)
+				JOY_BUTTON_B:
+					_quick_close()
+				_:
+					return
+			get_viewport().set_input_as_handled()
+		elif bi == JOY_BUTTON_DPAD_LEFT and _quick_allowed():
+			_quick_show(0)
+			get_viewport().set_input_as_handled()
+
+
+## Quick chat isn't for where the D-pad works something already.
+func _quick_allowed() -> bool:
+	var tree := get_tree()
+	if GamePause.is_paused(tree) or Phone.dpad_works_tool(tree):
+		return false
+	var scene := tree.current_scene
+	var p: Variant = scene.get("player") if scene != null else null
+	if p is Node:
+		var car: Variant = (p as Node).get("vehicle")
+		if car is Car and (car as Car).winch_line() != null and not bool((p as Node).get("passenger")):
+			return false
+	var wh: Variant = scene.get("winch_hand") if scene != null else null
+	if WinchHand.remote_car != null or (wh is WinchHand and (wh as WinchHand).carrying()):
+		return false
+	return true
+
+
+func _quick_show(page: int) -> void:
+	_quick_page = page
+	_quick_up = true
+	_quick_time = QUICK_STAY
+	for c in _quick_rows.get_children():
+		c.queue_free()
+	var lines: Array = OnlineLines.QUICK[page]
+	_quick_rows.add_child(_quick_line("", "%s  ·  %d of %d" % [str(lines[0]).to_upper(), page + 1, OnlineLines.QUICK.size()], HudStyle.GOLD, true))
+	var arrows := ["▲", "▶", "▼"]
+	for i in 3:
+		_quick_rows.add_child(_quick_line(arrows[i], str(lines[i + 1]), HudStyle.PAPER, false))
+	_quick_rows.add_child(_quick_line("◀", OnlineLines.QUICK_MORE, Color(HudStyle.PAPER, 0.6), false))
+	_quick.visible = true
+	_refresh()
+
+
+func _quick_line(arrow: String, text: String, colour: Color, heading: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	if arrow != "":
+		var a := HudStyle.label(15, true, HudStyle.GOLD, false)
+		a.text = arrow
+		a.custom_minimum_size = Vector2(18, 0)
+		row.add_child(a)
+	var l := HudStyle.label(19 if heading else 17, heading, colour, false)
+	l.text = text
+	row.add_child(l)
+	return row
+
+
+func _quick_say(i: int) -> void:
+	_net.say(str(OnlineLines.QUICK[_quick_page][i + 1]))
+	_quick_close()
+
+
+func _quick_close() -> void:
+	if _quick_up:
+		_quick_closed_frame = Engine.get_process_frames()
+	_quick_page = -1
+	_quick_up = false
+	if _quick != null:
+		_quick.visible = false
+
+
+## True while quick chat is up: the D-pad is its, not the phone's or the map's.
+## (And for the rest of the frame it was put away in: the press that said
+## a line mustn't then open the phone.)
+static func quick_is_open() -> bool:
+	return _quick_up or _quick_closed_frame == Engine.get_process_frames()
 
 
 func _open() -> void:

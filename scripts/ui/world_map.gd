@@ -206,6 +206,8 @@ func setup(w: Node, who: Node3D, g: Gps, mm: Minimap) -> void:
 ## character creator, the loading screen): the map stays shut.
 func _blocked() -> bool:
 	var tree := get_tree()
+	if OnlineChat.quick_is_open():
+		return true # (online quick chat has the D-pad)
 	var menu := tree.root.get_node_or_null("TitleMenu")
 	if menu != null and (bool(menu.get("_open")) or (menu.get("_loading") is Control and (menu.get("_loading") as Control).visible)):
 		return true

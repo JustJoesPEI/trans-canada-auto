@@ -149,6 +149,10 @@ moves to a table above.
   Somebody'll leave for supper." / "Checking on the town..." / "Can't
   reach the town right now. Try Play anyway; it might be at your end." /
   "The town's on a newer version. The itch app will update the game."
+  Quick chat on a controller, three pages: Hello ("Evening.", "Thanks.
+  Owe you one.", "Sorry. That was me."), Driving ("Race you to the
+  bridge.", "Follow me.", "Hold up, I'm coming."), Help ("Need a hand?",
+  "Nice driving. For here.", "Police on me. Stay back."), and "more".
   Chat: "Say something. Enter sends, Esc doesn't.", too fast "Easy. The
   town can only read so fast." Who's in town: "Who's in town", alone
   "Nobody else yet. The streets are all yours, and so's the blame.", not

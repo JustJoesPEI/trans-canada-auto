@@ -18,6 +18,7 @@ extends SceneTree
 ##   status    the title's look at the town before joining
 ##   chat      a line from another player, the server's filter, pings
 ##   names     the name filter
+##   quick     quick chat on a controller's D-pad
 ##   menu      online only: the pause menu has Leave town
 ##   title     leaving goes back to the title
 ##   leave     back to this machine's own save, the others gone
@@ -217,6 +218,33 @@ func _run() -> void:
 		and OnlineFilter.for_me(line, true).contains("****,") and chat_seen.any(func(c: Array) -> bool: return int(c[0]) == 0),
 		"heard \"%s\" (starred for those who'd rather: \"%s\"), and the game's own lines" % [line, OnlineFilter.for_me(line, true)])
 	_on.say("hello from the checker")
+	# Quick chat on a controller: D-pad left, then right says page one's
+	# second line; the phone doesn't open on the way.
+	var pad := func(b: JoyButton) -> void:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = b
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await process_frame
+		var up := ev.duplicate() as InputEventJoypadButton
+		up.pressed = false
+		Input.parse_input_event(up)
+		await process_frame
+	await pad.call(JOY_BUTTON_DPAD_LEFT)
+	var quick_up := OnlineChat.quick_is_open()
+	await pad.call(JOY_BUTTON_DPAD_LEFT)
+	await pad.call(JOY_BUTTON_DPAD_LEFT)
+	await pad.call(JOY_BUTTON_DPAD_LEFT) # (round the pages, back to the first)
+	await pad.call(JOY_BUTTON_DPAD_UP)
+	var phone := Phone.find(self)
+	var phone_open := phone != null and bool(phone.get("is_open"))
+	var quick_line := str(OnlineLines.QUICK[0][1])
+	var tq := 0.0
+	while not chat_seen.any(func(c: Array) -> bool: return str(c[2]) == quick_line) and tq < 5.0:
+		await create_timer(0.25).timeout
+		tq += 0.25
+	_check("quick", quick_up and not OnlineChat.quick_is_open() and not phone_open and chat_seen.any(func(c: Array) -> bool: return str(c[2]) == quick_line),
+		"D-pad left showed quick chat, up said \"%s\", and the phone stayed shut" % quick_line)
 	_check("pings", _on.pings.size() == 3 and int(_on.pings.get(_on.my_id, -1)) >= 0, "pings %s" % str(_on.pings))
 	_check("names", OnlineFilter.name_ok("Dickson") and OnlineFilter.name_ok("Grapefruit") and not OnlineFilter.name_ok("xXfuckXx") and not OnlineFilter.name_ok("n1gger") and not OnlineFilter.name_ok("big dick"),
 		"Dickson and Grapefruit fine; xXfuckXx, n1gger and big dick not")
