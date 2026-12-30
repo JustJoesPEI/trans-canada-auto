@@ -15,18 +15,16 @@ A free driving game set in Charlottetown, built street by street. Made on the Is
 
 I'm making a driving game set in Charlottetown. Every street is where it
 really is, the buildings are the right height, and the trees are where the
-real ones stand, all from public map and lidar data. It's free, it plays in
-a browser or on Windows, and it's still early.
+real ones stand, all from public map and lidar data. It's free to download
+for Windows, and it's still early.
 
 In the game it's "Charlatown" on "Prince Eddie Island", and every business
 is a made-up stand-in (Tim Hardly's, SoBuys, MacDougall's), because it's a
 send-up, not an ad.
 
-Being upfront: most of the code and the 3D models are written by an AI
-(Claude), with me steering: what goes where, what looks right, what's
-funny, photos of the real places to build from. A lot of the jokes start as
-AI drafts too, and I keep the ones that sound like here. The town's layout
-is real data from OpenStreetMap and Natural Resources Canada.
+Being upfront: it's built with the help of AI, and a lot of testing.
+The town's layout is real data from OpenStreetMap and Natural Resources
+Canada.
 
 This page is for people from here to try it and tell me what's off.
 
@@ -43,13 +41,11 @@ bypass. Same streets, same hills, the buildings the right height. The
 businesses all have made-up names (it's Tim Hardly's, not Tim's) and it
 pokes fun at the Island the way we all do.
 
-Honest part: I'm not doing this alone. Most of the code, the cars and the
-buildings are written by an AI (Claude), with me directing it, checking
-everything, and going out taking photos so it matches the real place. I'd
-rather say that up front than have someone find out later.
+Honest part: it's made with the help of AI, and a lot of testing. I'd
+rather say that up front.
 
-It's free and it's early, so it'll be rough in places. Play it in your
-browser or download it for Windows: [itch link]
+It's free and it's early, so it'll be rough in places. Download it for
+Windows here: [itch link]
 
 What would help most:
 - Your street or a spot you know: what's wrong or missing?
