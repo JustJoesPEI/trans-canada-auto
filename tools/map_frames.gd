@@ -6,7 +6,8 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
 ##       godot --rendering-driver vulkan --resolution 1600x900 --path . --script res://tools/map_frames.gd
 ##
-## `-- --shot=file.png` also saves a picture of it, zoomed in.
+## `-- --shot=file.png` also saves a picture of it, zoomed in (a name
+## with "+find" has "40 kent" typed in the address box and taken).
 
 class FakeWorld extends Node:
 	signal built
@@ -109,6 +110,10 @@ func _run() -> void:
 		if a.begins_with("--shot="):
 			map.zoom = 1.2
 			map.centre = Vector2(200, 300)
+			if a.contains("+find"):
+				map._find.text = "40 kent"
+				map._fill_list()
+				map._take_first_found()
 			await _frames(5)
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(a.trim_prefix("--shot="))
