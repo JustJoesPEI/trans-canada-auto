@@ -90,10 +90,10 @@ func _run() -> void:
 	_on.set_name_and_address(_on.my_name, host)
 	var tw := 0.0
 	var st: Dictionary = {}
-	while tw < 20.0 and int(st.get("players", -1)) < 2:
+	while tw < 45.0 and int(st.get("players", -1)) < 2:
 		heard_status[0] = null
 		_on.peek()
-		while heard_status[0] == null and tw < 20.0:
+		while heard_status[0] == null and tw < 45.0:
 			await physics_frame
 			tw += 1.0 / 60.0
 		st = heard_status[0] if heard_status[0] != null else {}
