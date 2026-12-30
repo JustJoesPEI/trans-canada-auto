@@ -24,8 +24,10 @@ enum { FOOT, DRIVE, RIDE }
 ## Where a game keeps its online token, name, address and settings.
 const SAVE_PATH := "user://online.cfg"
 const PORT := 24680
-## The address Play connects to: the town's own server.
-const DEFAULT_HOST := "play.playtca.ca"
+## The address Play connects to: the town's own server (a DigitalOcean
+## droplet in Toronto, shared with another project; docs/online.md). A name
+## pointing at it can take its place later, if it ever moves.
+const DEFAULT_HOST := "159.89.123.220"
 ## Players on one server (docs/online.md: 16 for the first release).
 const MAX_PLAYERS := 16
 ## Sends a second, each way.

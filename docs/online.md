@@ -113,10 +113,11 @@ Once, to set it up:
    one with something else on it included: the game keeps to its own user
    and folder, under 1 GB, and leaves a firewall that's guarding something
    else as it was (open UDP 24680 in it, or in the host's own firewall). Note its address (IPv4).
-2. **The name.** At the registrar for `playtca.ca`, an `A` record:
-   `play` → the server's address. The game joins `play.playtca.ca` when
-   the box is left blank (`OnlineState.DEFAULT_HOST`).
-3. **A key for GitHub to deploy with**, on any computer:
+2. **The address.** The game joins `OnlineState.DEFAULT_HOST` when the box
+   is left blank: now the droplet, `159.89.123.220`. (A name, an `A`
+   record pointing at it, can take its place there later.)
+3. **A key for GitHub to deploy with**, on any computer (the server's own
+   web console will do):
 
        ssh-keygen -t ed25519 -N "" -C deploy -f tca_deploy
 
@@ -129,7 +130,7 @@ Once, to set it up:
    only, the service `tca-server` that restarts itself).
 5. **Tell GitHub**, in the repository's Settings > Secrets and variables >
    Actions: a secret `SERVER_SSH_KEY` (all of `tca_deploy`), a variable
-   `SERVER_HOST` (the server's address, or `play.playtca.ca`).
+   `SERVER_HOST` (`159.89.123.220`).
 6. Re-run the latest "Build and publish" (or push to `main`): its
    `deploy-server` job sends the server its first build.
 
