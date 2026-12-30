@@ -144,7 +144,21 @@ moves to a table above.
   town will see it. Your money's kept on the server, where you can't lose
   it and neither can we, probably.", "Ringing the server...". The welcome's new line: "The
   ones with names over their heads are other players. They can see you
-  too." Turned away: "The town's full: 16
+  too." The title's line about the town: "The town's open: 5 of 16 in." /
+  "The town's open. Nobody's in yet." / "The town's full: 16 of 16.
+  Somebody'll leave for supper." / "Checking on the town..." / "Can't
+  reach the town right now. Try Play anyway; it might be at your end." /
+  "The town's on a newer version. The itch app will update the game."
+  Chat: "Say something. Enter sends, Esc doesn't.", too fast "Easy. The
+  town can only read so fast." Who's in town: "Who's in town", alone
+  "Nobody else yet. The streets are all yours, and so's the blame.", not
+  in "Not in town. Play, from the menu, to go in." Settings: "What it says
+  over your head. A new one shows next time you come into town." A name
+  turned away: "That name won't go on a name tag here. Try another." /
+  "...Pick another one in Settings." Banned: "You're not welcome in this
+  town any more. It happens; usually to somebody who earned it." Sent
+  home idle: "You stood still for twenty minutes, so the town gave your
+  spot to someone else. Come back any time." Turned away: "The town's full: 16
   out of 16. Try again in a bit; somebody always leaves for supper.",
   "You're already in town on another window.", "This server's on 0.1.230
   and your game's on 0.1.229. Whichever's older needs updating; the itch

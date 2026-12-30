@@ -14,7 +14,7 @@ extends SceneTree
 ## Saves ui_<name>.png in --dir (default TCA_SHOT_DIR, else /tmp/tca-shots).
 ## In software each frame takes seconds at 1920 x 1080: `--graphics=low`
 ## (Graphics) makes it a little quicker.
-## --only takes the groups: hud, phone, map, wheel, menu, creator, jail.
+## --only takes the groups: hud, phone, map, wheel, menu, online, creator, jail.
 
 var _dir := "/tmp/tca-shots"
 var _only: Array = []
@@ -137,6 +137,26 @@ func _run() -> void:
 		await _frames(2)
 
 	if _want("menu") and _menu != null:
+		# The title, before joining (online only: Play asks the name first).
+		_menu.set("_started", false)
+		_menu.call("_show", true)
+		var net: Node = root.get_node("Online")
+		net.status_heard.emit({"players": 5, "max": 16, "protocol": OnlineState.PROTOCOL})
+		await _shot("menu_title")
+		# The first time: no name yet, so Play asks for one.
+		var cfg := ConfigFile.new()
+		cfg.load(OnlineState.SAVE_PATH)
+		var kept_name := str(cfg.get_value("player", "name", ""))
+		cfg.set_value("player", "name", "")
+		cfg.save(OnlineState.SAVE_PATH)
+		_menu.call("_join")
+		await _shot("menu_join")
+		cfg.set_value("player", "name", kept_name)
+		cfg.save(OnlineState.SAVE_PATH)
+		for c in (_menu.get("_layer") as CanvasLayer).get_children():
+			if c is ConfirmBox:
+				c.queue_free()
+		await _frames(2)
 		_menu.set("_started", true)
 		_menu.call("_show", false)
 		await _shot("menu")
@@ -160,6 +180,50 @@ func _run() -> void:
 			func() -> void: pass, Callable(), true)
 		await _shot("menu_welcome")
 		box.queue_free()
+		await _frames(2)
+
+	if _want("online") and _menu != null:
+		# Online, made up: three others in town, a few lines of chat, the
+		# list held up on O, and the pause menu's Players page.
+		var net: Node = root.get_node("Online")
+		net.set("_welcomed", true)
+		net.set("my_id", 10)
+		net.set("my_name", "Joe")
+		net.players = {11: {"name": "Dana", "wanted": 2}, 12: {"name": "Islander 2", "wanted": 0}, 13: {"name": "Tenner's Nephew", "wanted": 0}}
+		net.pings = {10: 31, 11: 44, 12: 128, 13: 52}
+		_menu.call("_resume")
+		await _frames(2)
+		net.chat.emit(0, "", "You're in town. 3 others are here. They've all seen you.")
+		net.chat.emit(11, "Dana", "anyone want to race to the bridge")
+		net.chat.emit(12, "Islander 2", "where's the car wash")
+		net.chat.emit(0, "", "Tenner's Nephew is in town.")
+		net.chat.emit(13, "Tenner's Nephew", "who parked across two spots at the Superstore")
+		await _shot("online_chat")
+		var ow := OnlineWorld.find(self)
+		if ow != null and ow.who != null:
+			(ow.who.get_child(0) as OnlinePlayers).refresh()
+			ow.who.visible = true
+			ow.who.reset_size()
+			ow.who.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+			await _shot("online_players")
+			ow.who.visible = false
+		var oc := OnlineChat.find(self)
+		if oc != null:
+			oc.call("_open")
+			await _shot("online_typing")
+			oc.call("_close")
+		_menu.call("_show", false)
+		_menu.call("_settings_page", "players")
+		await _shot("online_menu_players")
+		_menu.call("_settings_page", "settings")
+		var sc := _menu.get("_settings") as ScrollContainer
+		await _frames(2)
+		sc.scroll_vertical = 560
+		await _shot("online_settings")
+		_menu.call("_settings_page", "")
+		net.set("_welcomed", false)
+		net.players = {}
+		_menu.call("_resume")
 		await _frames(2)
 
 	if _want("creator") and _menu != null:

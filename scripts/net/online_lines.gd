@@ -56,3 +56,33 @@ const LEAVE_BODY := "Your money stays on the server for next time. The town carr
 const JOIN_TITLE := "Into town"
 const JOIN_BODY := "Your name, as the town will see it. Your money's kept on the server, where you can't lose it and neither can we, probably."
 const CONNECTING := "Ringing the server..."
+
+
+## Chat, and who's in town.
+const CHAT_HINT := "Say something. Enter sends, Esc doesn't."
+const CHAT_SLOW := "Easy. The town can only read so fast."
+const PLAYERS_OFFLINE := "Not in town. Play, from the menu, to go in."
+const PLAYERS_ALONE := "Nobody else yet. The streets are all yours, and so's the blame."
+const FIND_TIP := "Put the waypoint on them, where they are now"
+const MUTE_TIP := "Stop showing what they say in chat (until you leave)"
+
+
+## The title's line about the town, before joining (Online.peek).
+static func status(players: int, most: int) -> String:
+	if players == 0:
+		return "The town's open. Nobody's in yet."
+	if players >= most:
+		return "The town's full: %d of %d. Somebody'll leave for supper." % [players, most]
+	return "The town's open: %d of %d in." % [players, most]
+
+
+const STATUS_ASKING := "Checking on the town..."
+const STATUS_DOWN := "Can't reach the town right now. Try Play anyway; it might be at your end."
+const STATUS_UPDATE := "The town's on a newer version. The itch app will update the game."
+const NAME_REFUSED := "That name won't go on a name tag here. Try another."
+
+
+## Settings, Online.
+const NAME_HINT := "Islander"
+const NAME_NOTE := "What it says over your head. A new one shows next time you come into town."
+const SERVER_NOTE := "Leave it blank for the town's own. Another address is for trying a server of your own."

@@ -104,6 +104,10 @@ var _bindings := {
 	# games (Share also opens the map, and both are in the pause menu).
 	"map": [{"key": KEY_M}, {"joy_button": JOY_BUTTON_DPAD_DOWN}, {"joy_button": JOY_BUTTON_MISC1}],
 	"phone": [{"key": KEY_P}, {"joy_button": JOY_BUTTON_DPAD_UP}], # your phone: jobs, SpudDash, the garage
+	# Online: Enter to say something (chat), hold O for who's in town (also a
+	# page of the pause menu, which is where a controller finds it).
+	"chat": [{"key": KEY_ENTER}],
+	"players": [{"key": KEY_O}],
 	"map_editor": [{"key": KEY_F8}], # opens the map editor in the browser (running from Godot only)
 }
 
@@ -142,6 +146,8 @@ const REBIND := [
 	["camera_view", "Driver's seat or chase view", ["camera_view"]],
 	["map", "Town map", ["map"]],
 	["phone", "Phone", ["phone"]],
+	["chat", "Say something (online)", ["chat"]],
+	["players", "Who's in town (hold, online)", ["players"]],
 ]
 const SAVE_PATH := "user://controls.cfg"
 const KEYS_SECTION := "keys"

@@ -15,6 +15,9 @@ extends SceneTree
 ##   job       a run done for real paid after the server's check; a fake not
 ##   pause     a menu holds us online instead of stopping the town
 ##   heard     the test players got our states, and our own police car
+##   status    the title's look at the town before joining
+##   chat      a line from another player, the server's filter, pings
+##   names     the name filter
 ##   menu      online only: the pause menu has Leave town
 ##   title     leaving goes back to the title
 ##   leave     back to this machine's own save, the others gone
@@ -72,25 +75,47 @@ func _run() -> void:
 	var host := "127.0.0.1:%d" % port
 	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
 		"--host=" + host, "--name=Driver", "--x=%f" % spawn.x, "--y=%f" % (spawn.y + 0.4), "--z=%f" % spawn.z,
-		"--radius=25", "--speed=12", "--police", "--secs=%f" % (secs + 25.0), "--report=" + reports[0]]))
+		"--radius=25", "--speed=12", "--police", "--say=evening all, what the fuck, you nigger", "--secs=%f" % (secs + 25.0), "--report=" + reports[0]]))
 	_pids.append(OS.create_process(exe, ["--headless", "--path", dir, "--script", "res://tools/net_bot.gd", "--",
 		"--host=" + host, "--name=Walker", "--foot", "--x=%f" % (spawn.x + 6.0), "--y=%f" % spawn.y, "--z=%f" % spawn.z,
 		"--radius=4", "--secs=%f" % (secs + 25.0), "--report=" + reports[1]]))
 	# Let the bots in first.
 	await create_timer(3.0).timeout
 
-	# join
+	# status: the title asks how the town is, without joining.
+	# (Asked again until both test players are in: on a busy machine they
+	# take a while.)
+	var heard_status := [null]
+	_on.status_heard.connect(func(got: Dictionary) -> void: heard_status[0] = got)
+	_on.set_name_and_address(_on.my_name, host)
+	var tw := 0.0
+	var st: Dictionary = {}
+	while tw < 20.0 and int(st.get("players", -1)) < 2:
+		heard_status[0] = null
+		_on.peek()
+		while heard_status[0] == null and tw < 20.0:
+			await physics_frame
+			tw += 1.0 / 60.0
+		st = heard_status[0] if heard_status[0] != null else {}
+		await create_timer(0.5).timeout
+		tw += 0.5
+	_check("status", int(st.get("players", -1)) == 2 and int(st.get("max", 0)) == OnlineState.MAX_PLAYERS and not _on.online() and _on._peer == null,
+		"the town said %s before we joined, and we let go" % str(st))
+
+	# join (as a name that's taken: we're "Walker 2")
+	var chat_seen: Array = []
+	_on.chat.connect(func(id: int, who: String, text: String) -> void: chat_seen.append([id, who, text]))
 	_on.token_override = Crypto.new().generate_random_bytes(24).hex_encode()
 	var result := [""]
 	_on.joined_session.connect(func() -> void: result[0] = "joined", CONNECT_ONE_SHOT)
 	_on.join_failed.connect(func(r: String) -> void: result[0] = "failed: " + r, CONNECT_ONE_SHOT)
-	_on.join(host, "Checker")
+	_on.join(host, "Walker")
 	var t := 0.0
 	while result[0] == "" and t < 15.0:
 		await physics_frame
 		t += 1.0 / 60.0
-	_check("join", result[0] == "joined" and _on.players.size() == 2 and _gs.online and _gs.money == OnlineServer.START_MONEY,
-		"%s, %d others, online save %s, $%d" % [result[0], _on.players.size(), _gs.online, _gs.money])
+	_check("join", result[0] == "joined" and _on.players.size() == 2 and _gs.online and _gs.money == OnlineServer.START_MONEY and _on.my_name == "Walker 2",
+		"%s as %s, %d others, online save %s, $%d" % [result[0], _on.my_name, _on.players.size(), _gs.online, _gs.money])
 	if result[0] != "joined":
 		_finish()
 		return
@@ -177,6 +202,24 @@ func _run() -> void:
 			if pc.police is PoliceGear and (pc.police as PoliceGear).mode == PoliceGear.Mode.SIREN and pc.livery == "cps":
 				sirens += 1
 	_check("police", chase == 2 and sirens == 2, "%d police cars drawn behind the driver, %d with sirens going" % [chase, sirens])
+
+	# chat: the driver's line came, the slur starred by the server, the
+	# swearing left for each player to star or not; pings for everyone.
+	var tc := 0.0
+	while not chat_seen.any(func(c: Array) -> bool: return str(c[1]) == "Driver") and tc < 12.0:
+		await create_timer(0.25).timeout
+		tc += 0.25
+	var line := ""
+	for c: Array in chat_seen:
+		if str(c[1]) == "Driver":
+			line = str(c[2])
+	_check("chat", line.begins_with("evening all, what the fuck, you ") and not line.contains("nigger") and line.ends_with("******")
+		and OnlineFilter.for_me(line, true).contains("****,") and chat_seen.any(func(c: Array) -> bool: return int(c[0]) == 0),
+		"heard \"%s\" (starred for those who'd rather: \"%s\"), and the game's own lines" % [line, OnlineFilter.for_me(line, true)])
+	_on.say("hello from the checker")
+	_check("pings", _on.pings.size() == 3 and int(_on.pings.get(_on.my_id, -1)) >= 0, "pings %s" % str(_on.pings))
+	_check("names", OnlineFilter.name_ok("Dickson") and OnlineFilter.name_ok("Grapefruit") and not OnlineFilter.name_ok("xXfuckXx") and not OnlineFilter.name_ok("n1gger") and not OnlineFilter.name_ok("big dick"),
+		"Dickson and Grapefruit fine; xXfuckXx, n1gger and big dick not")
 
 	# money
 	_gs.add_money(250, "check")
@@ -269,10 +312,10 @@ func _run() -> void:
 					cops = int((data.get("police", {}) as Dictionary).get(str(me), 0))
 			heard.append(got)
 			heard.append(cops)
-		if heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1:
+		if heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1 and _bot_heard_chat(reports):
 			break
-	_check("heard", heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1,
-		"the driver heard %d of our states and %d police car after us, the walker %d and %d" % heard)
+	_check("heard", heard[0] > 40 and heard[2] > 40 and heard[1] >= 1 and heard[3] >= 1 and _bot_heard_chat(reports),
+		"the driver heard %d of our states and %d police car after us, the walker %d and %d; both our chat %s" % (heard + [_bot_heard_chat(reports)]))
 	_on.leave("")
 	await create_timer(0.5).timeout
 	_check("leave", not _gs.online and _gs.money == local_money and (ow == null or ow.remotes.is_empty()),
@@ -285,6 +328,14 @@ func _run() -> void:
 		OS.kill(pid)
 	await create_timer(0.5).timeout
 	_finish()
+
+
+func _bot_heard_chat(reports: Array) -> bool:
+	for r: String in reports:
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(r)) if FileAccess.file_exists(r) else null
+		if not data is Dictionary or not (data.get("chat", []) as Array).any(func(c: Array) -> bool: return str(c[0]) == "Walker 2" and str(c[1]) == "hello from the checker"):
+			return false
+	return true
 
 
 func _finish() -> void:

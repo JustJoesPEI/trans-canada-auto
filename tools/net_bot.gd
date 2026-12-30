@@ -6,7 +6,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script res://tools/net_bot.gd -- [--host=127.0.0.1:24680]
 ##       [--name=Bot] [--x=0 --y=0 --z=0] [--radius=30] [--speed=14] [--foot] [--secs=60]
-##       [--report=user://net_bot_report.json] [--police]
+##       [--report=user://net_bot_report.json] [--police] [--say=text]
 ##
 ## --police: two city police cars on its tail, sirens going (as a wanted
 ## player's game sends its chase, OnlinePolice).
@@ -20,6 +20,9 @@ var _radius := 30.0
 var _speed := 14.0
 var _foot := false
 var _police := false
+var _say := ""
+var _said := false
+var _chat_heard := [] ## [who, text] of each line of chat heard
 var _police_turn := false
 var _secs := 60.0
 var _report := "user://net_bot_report.json"
@@ -50,6 +53,8 @@ func _initialize() -> void:
 			_radius = float(v)
 		elif a.begins_with("--speed="):
 			_speed = float(v)
+		elif a.begins_with("--say="):
+			_say = a.trim_prefix("--say=")
 		elif a == "--police":
 			_police = true
 		elif a == "--foot":
@@ -70,6 +75,7 @@ func _start() -> void:
 		print("BOT %s joined as %d with %d others" % [_name, online.my_id, online.players.size()])
 		if not _foot:
 			online.say_vehicle({"model": "civique", "paint": Color(0.75, 0.2, 0.15), "livery": "", "unit": 0, "parts": [], "seat": "drive"}))
+	online.chat.connect(func(_id: int, who: String, text: String) -> void: _chat_heard.append([who, text]))
 	online.join_failed.connect(func(r: String) -> void:
 		print("BOT %s couldn't join: %s" % [_name, r])
 		_end())
@@ -87,6 +93,9 @@ func _physics_process(delta: float) -> bool:
 	var online: Node = root.get_node("Online")
 	if not _joined:
 		return _ended
+	if _say != "" and not _said and _t > 6.0:
+		_said = true
+		online.say(_say)
 	for id: int in online.extras:
 		var e: Variant = online.extras[id]
 		if e is Array:
@@ -137,5 +146,5 @@ func _end() -> void:
 func _write_report() -> void:
 	var f := FileAccess.open(_report, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"name": _name, "joined": _joined, "heard": _heard, "police": _police_heard}))
+		f.store_string(JSON.stringify({"name": _name, "joined": _joined, "heard": _heard, "police": _police_heard, "chat": _chat_heard}))
 		f.close()

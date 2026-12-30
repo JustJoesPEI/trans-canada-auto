@@ -21,6 +21,8 @@ extends RefCounted
 enum { FOOT, DRIVE, RIDE }
 
 ## The port the server listens on (UDP).
+## Where a game keeps its online token, name, address and settings.
+const SAVE_PATH := "user://online.cfg"
 const PORT := 24680
 ## The address Play connects to: the town's own server.
 const DEFAULT_HOST := "play.playtca.ca"
@@ -76,7 +78,7 @@ static func pack(p: PlayerController) -> PackedByteArray:
 		var lock := deg_to_rad(maxf(1.0, car.max_steer_degrees))
 		b.put_8(int(clampf(car.steer_angle / lock, -1.0, 1.0) * 127.0))
 		b.put_u8(int(clampf(car.skid, 0.0, 1.0) * 255.0))
-		var horn := mode == DRIVE and Input.is_action_pressed("horn")
+		var horn := mode == DRIVE and Input.is_action_pressed("horn") and not GamePause.held()
 		var lights := int((car.police as PoliceGear).mode) if car.police is PoliceGear else 0
 		b.put_u8((1 if car.handbrake_on else 0) | (2 if horn else 0) | (4 if car.at_limiter() else 0) | (lights << 3))
 		b.put_float(lock)

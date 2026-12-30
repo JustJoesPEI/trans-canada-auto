@@ -53,6 +53,14 @@ var _dev: Button
 var _started_low := false
 
 
+var _name: LineEdit
+var _server_row: HBoxContainer
+var _server_note: Label
+var _tags: Button
+var _chat: Button
+var _swearing: Button
+
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var g := _graphics()
@@ -99,6 +107,24 @@ func _ready() -> void:
 	var vrow := _slider_row("Volume", 0.0, 1.0, _set_volume)
 	_volume = vrow[0]
 	_volume_value = vrow[1]
+	add_child(_heading("Online"))
+	_name = _field_row("Your name", OnlineLines.NAME_HINT, func(t: String) -> void:
+		var net := OnlineState.net()
+		net.set_name_and_address(t, net.address)
+		refresh())
+	add_child(_note(OnlineLines.NAME_NOTE))
+	_server_row = _field_row("Server", OnlineState.DEFAULT_HOST, func(t: String) -> void:
+		var net := OnlineState.net()
+		net.set_name_and_address(net.my_name, t)
+		refresh())
+	_server_note = _note(OnlineLines.SERVER_NOTE)
+	add_child(_server_note)
+	_tags = _button(func() -> void: _flip_online("name_tags"))
+	add_child(_tags)
+	_chat = _button(func() -> void: _flip_online("chat"))
+	add_child(_chat)
+	_swearing = _button(func() -> void: _flip_online("hide_swearing"))
+	add_child(_swearing)
 	add_child(_heading("Driver's seat"))
 	var hrow := _slider_row("Head movement", 0.0, SeatSettings.HEAD_MAX, _set_head)
 	_head = hrow[0]
@@ -167,9 +193,49 @@ func refresh() -> void:
 	_seat_fov_value.text = "%d°" % roundi(SeatSettings.fov)
 	_wheel.text = "Steering wheel and hands: %s" % ("shown" if SeatSettings.wheel_shown else "hidden")
 	_mirrors.text = "Mirrors: %s" % ("working" if SeatSettings.mirrors else "still")
+	var net := OnlineState.net()
+	if net != null and not _name.has_focus():
+		_name.text = str(net.my_name)
+	if net != null and not (_server_row.get_child(1) as LineEdit).has_focus():
+		(_server_row.get_child(1) as LineEdit).text = str(net.address)
+	# Another server is for trying one out: developer mode.
+	_server_row.visible = DevMode.on()
+	_server_note.visible = DevMode.on()
+	_tags.text = "Name tags over other players: %s" % ("shown" if OnlineSettings.get_value("name_tags") else "hidden")
+	_chat.text = "Chat: %s" % ("shown" if OnlineSettings.get_value("chat") else "hidden")
+	_swearing.text = "Swearing in chat: %s" % ("starred out" if OnlineSettings.get_value("hide_swearing") else "as typed")
 	_dev_title.visible = DevMode.on()
 	_dev.visible = DevMode.on()
 	_dev.text = "Developer mode: on (turn off)"
+
+
+func _flip_online(key: String) -> void:
+	OnlineSettings.set_value(key, not OnlineSettings.get_value(key))
+	refresh()
+
+
+## A name, a text box (saved on Enter or leaving it): the row's [label,
+## box]; returns the box for the name row, the row for the rest.
+func _field_row(text: String, hint: String, changed: Callable) -> Variant:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(ROW_WIDTH, 40)
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var name_l := _label(text, 20)
+	name_l.custom_minimum_size = Vector2(200, 0)
+	row.add_child(name_l)
+	var box := LineEdit.new()
+	box.placeholder_text = hint
+	box.max_length = OnlineState.NAME_MAX if text == "Your name" else 80
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_font_override("font", HudStyle.body_font())
+	box.add_theme_font_size_override("font_size", 19)
+	box.text_submitted.connect(func(t: String) -> void:
+		changed.call(t)
+		box.release_focus())
+	box.focus_exited.connect(func() -> void: changed.call(box.text))
+	row.add_child(box)
+	return box if text == "Your name" else row
 
 
 ## The first control, for focusing from the menu.

@@ -1865,7 +1865,7 @@ func _physics_step(delta: float) -> void:
 				line_snapped.emit()
 		else:
 			tow_line.lever = 0.0
-			if driver != null and tow_line.reel_speed > 0.0:
+			if driver != null and tow_line.reel_speed > 0.0 and not GamePause.held():
 				tow_line.lever = Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
 			elif driver == null:
 				tow_line.lever = WinchHand.lever_for(self) # on the remote
@@ -2424,7 +2424,11 @@ func _read_controls(delta: float) -> void:
 		_handbrake = bool(ai_controls.get(&"handbrake"))
 		_parked_time = 0.0 # driven: never held still as parked
 	elif driver != null and controls_held:
-		_handbrake = true # a menu is up (a drive-thru, say): held still
+		# A menu is up (a drive-thru, say; online, the pause menu or the
+		# chat box, where the town doesn't stop): held still once it's
+		# nearly stopped, and till then let coast, straight, off the pedals
+		# (a handbrake at speed would spin it).
+		_handbrake = linear_velocity.length() < 3.0
 	elif driver != null:
 		accel = Input.get_action_strength("accelerate")
 		brake_in = Input.get_action_strength("brake_reverse")

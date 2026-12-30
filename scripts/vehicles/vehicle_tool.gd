@@ -88,7 +88,7 @@ func uses_levers() -> bool:
 
 ## RB is held: the right stick is on the tool's levers, not the camera.
 func levers_held() -> bool:
-	return uses_levers() and car != null and car.driver != null and Input.is_action_pressed("work_levers")
+	return uses_levers() and car != null and car.driver != null and not GamePause.held() and Input.is_action_pressed("work_levers")
 
 
 ## The right stick as the tool's levers (x right, y up), -1..1 each, only
@@ -108,6 +108,6 @@ static func fine(x: float) -> float:
 
 ## -1..1 from a pair of actions, only while someone is driving.
 func _axis(neg: String, pos: String) -> float:
-	if car.driver == null:
+	if car.driver == null or GamePause.held(): # (held: typing in chat, or a menu)
 		return 0.0
 	return Input.get_action_strength(pos) - Input.get_action_strength(neg)

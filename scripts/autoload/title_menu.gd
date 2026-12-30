@@ -87,6 +87,13 @@ var _play: Button
 var _online: Button
 ## Play alone: developer mode only, for trying things without a server.
 var _alone: Button
+## Who's in town: a page of the pause menu while online (OnlinePlayers).
+var _players_button: Button
+var _players_page: OnlinePlayers
+## How the town is, under the buttons on the title (Online.peek).
+var _town: Label
+var _peek_t := 0.0
+var _connecting := false
 var _map: Button
 var _phone: Button
 var _info: Label
@@ -139,11 +146,20 @@ func _ready() -> void:
 	Online.joined_session.connect(_on_online_joined)
 	Online.join_failed.connect(_on_online_failed)
 	Online.left_session.connect(_on_online_left)
+	Online.status_heard.connect(_on_status)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _loading == null:
 		return # (the dedicated server)
+	# On the title: how's the town? Asked now and then (a few bytes).
+	if _open and not _started and not _connecting and not Online.online() and not _loading.visible:
+		_peek_t -= delta
+		if _peek_t <= 0.0:
+			_peek_t = 20.0
+			if _town.text == "":
+				_town.text = OnlineLines.STATUS_ASKING
+			Online.peek()
 	if _loading.visible:
 		_animate_loading()
 		var scene := get_tree().current_scene
@@ -210,7 +226,11 @@ func _show(first: bool) -> void:
 	_play.text = "Play" if first else "Resume"
 	_map.visible = not first
 	_phone.visible = not first
+	# Credits on the title only: in town the menu has Players and Leave
+	# town, and needs the room.
+	_page_buttons["credits"].visible = first
 	_alone.visible = first and DevMode.on()
+	_peek_t = 0.0 # (asks how the town is straight away, on the title)
 	_refresh_online()
 	_info.text = ""
 	_settings_page("")
@@ -271,15 +291,43 @@ func _into_town() -> void:
 
 ## The name to go by (and, under it, the server's address, blank for the
 ## town's own), then into town once the server's welcomed us.
+## (The first time only: after that Play goes straight in, and the name's
+## changed in Settings, Online. The server's address is asked for in
+## developer mode only.)
 func _join() -> void:
 	var last := Online.last_join()
-	ConfirmBox.ask_fields(_layer, OnlineLines.JOIN_TITLE, OnlineLines.JOIN_BODY, [
-			["Name", last["name"], "Islander"],
-			["Server (leave it blank for the town's own)", last["address"], Online.DEFAULT_HOST],
-		], "Go", "Not now", func(values: Array[String]) -> void:
-			_info.text = OnlineLines.CONNECTING
-			_play.disabled = true
-			Online.join(values[1], values[0]))
+	if str(last["name"]) != "":
+		_connect_now(str(last["address"]), str(last["name"]))
+		return
+	var fields := [["Name", "", OnlineLines.NAME_HINT]]
+	if DevMode.on():
+		fields.append(["Server (leave it blank for the town's own)", last["address"], Online.DEFAULT_HOST])
+	ConfirmBox.ask_fields(_layer, OnlineLines.JOIN_TITLE, OnlineLines.JOIN_BODY, fields, "Go", "Not now",
+		func(values: Array[String]) -> void:
+			var n := values[0].strip_edges()
+			if not OnlineFilter.name_ok(n):
+				_info.text = OnlineLines.NAME_REFUSED
+				return
+			_connect_now(values[1] if values.size() > 1 else str(last["address"]), n))
+
+
+func _connect_now(to: String, who: String) -> void:
+	_info.text = OnlineLines.CONNECTING
+	_play.disabled = true
+	_connecting = true
+	Online.join(to, who)
+
+
+## The town's line under the buttons (the answer to Online.peek).
+func _on_status(status: Dictionary) -> void:
+	if _started or _connecting:
+		return
+	if status.is_empty():
+		_town.text = OnlineLines.STATUS_DOWN
+	elif int(status.get("protocol", 0)) != Online.PROTOCOL:
+		_town.text = OnlineLines.STATUS_UPDATE
+	else:
+		_town.text = OnlineLines.status(int(status.get("players", 0)), int(status.get("max", Online.MAX_PLAYERS)))
 
 
 ## Leave town (the pause menu): back to the title, money kept on the server.
@@ -291,6 +339,7 @@ func _online_pressed() -> void:
 
 
 func _on_online_joined() -> void:
+	_connecting = false
 	_play.disabled = false
 	_info.text = ""
 	_refresh_online()
@@ -299,6 +348,8 @@ func _on_online_joined() -> void:
 
 
 func _on_online_failed(reason: String) -> void:
+	_connecting = false
+	_peek_t = 20.0
 	_play.disabled = false
 	_refresh_online()
 	if _open:
@@ -308,6 +359,7 @@ func _on_online_failed(reason: String) -> void:
 ## Left the server (chose to, or it hung up): back to the title. There's no
 ## town without it, so the game stops under the menu until Play joins again.
 func _on_online_left(reason: String) -> void:
+	_connecting = false
 	_play.disabled = false
 	if not _started:
 		_refresh_online()
@@ -321,6 +373,8 @@ func _on_online_left(reason: String) -> void:
 func _refresh_online() -> void:
 	if _online != null:
 		_online.visible = Online.online() and _started
+		_players_button.visible = Online.online() and _started
+		_town.visible = not _started
 
 
 func _welcomed() -> bool:
@@ -400,6 +454,12 @@ func _settings_page(page: String) -> void:
 	_controls_page.visible = page == "controls"
 	_keys.visible = page == "keys"
 	_credits.visible = page == "credits"
+	_players_page.visible = page == "players"
+	if page == "players":
+		_players_page.refresh()
+		var f := _players_page.first()
+		if f != null:
+			f.grab_focus.call_deferred()
 	if page == "settings":
 		_game_settings.refresh()
 		_game_settings.first().grab_focus.call_deferred()
@@ -429,6 +489,8 @@ func _page_shown() -> String:
 		return "controls"
 	if _credits.visible:
 		return "credits"
+	if _players_page.visible:
+		return "players"
 	return ""
 
 
@@ -622,7 +684,7 @@ func _build() -> void:
 	art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(art)
 	_panel = VBoxContainer.new()
-	_panel.add_theme_constant_override("separation", 10)
+	_panel.add_theme_constant_override("separation", 8)
 	_panel.custom_minimum_size = Vector2(320, 0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# The buttons, with the controller settings beside them when Controls is open.
@@ -661,6 +723,10 @@ func _build() -> void:
 	_credits = _build_credits()
 	_credits.visible = false
 	pages.add_child(_credits)
+	_players_page = OnlinePlayers.new(true)
+	_players_page.visible = false
+	_players_page.found.connect(_resume)
+	pages.add_child(_players_page)
 	_keys = KeyBindsPanel.new()
 	_keys.visible = false
 	_keys.closed.connect(func() -> void:
@@ -673,15 +739,25 @@ func _build() -> void:
 	_online.visible = false
 	_map = _button("Map", _open_map)
 	_phone = _button("Phone", _open_phone)
+	_players_button = _button("Players", func() -> void: _toggle_page("players", _players_page))
+	_players_button.visible = false
 	_character = _button("Character", _open_creator)
 	_page_buttons["settings"] = _button("Settings", func() -> void: _toggle_page("settings", _game_settings))
 	_page_buttons["controls"] = _button("Controls", func() -> void: _toggle_page("controls", _controls_page))
 	_page_buttons["credits"] = _button("Credits", func() -> void: _toggle_page("credits", _credits))
+	_page_buttons["players"] = _players_button
 	if not OS.has_feature("web"):
 		_button("Quit", func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",
 				get_tree().quit))
+	_town = HudStyle.label(19)
+	column.add_child(_town)
+	# Leave town just over Quit, where a game's "leave" is looked for.
+	_panel.move_child(_online, _panel.get_child_count() - (1 if OS.has_feature("web") else 2))
 	_info = HudStyle.label(18)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.custom_minimum_size = Vector2(520, 0)
+	_info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(_info)
 	# Which build this is, small in the bottom-right corner: the plate's
 	# renewal sticker.
@@ -704,7 +780,7 @@ func _build() -> void:
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 52)
+	b.custom_minimum_size = Vector2(320, 48)
 	# A road sign: plate green, paper border, gold edge when picked.
 	HudStyle.sign_button(b, 24)
 	b.pressed.connect(action)

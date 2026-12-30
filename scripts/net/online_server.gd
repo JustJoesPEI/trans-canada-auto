@@ -21,6 +21,17 @@ const START_MONEY := 500
 const SILENT_DROP := 15.0
 ## The biggest save a game may send (bytes of JSON).
 const SAVE_MAX := 256 * 1024
+## Players turned away for good: one a line, the start of their account's
+## hash (as the log prints it on joining: "joined: Dana (id) [3fa9c2d1e0]"),
+## then anything after a # as a note. Read again at each join.
+const BANS_PATH := "user://bans.txt"
+## Chat: the longest line, and how many lines in CHAT_WINDOW seconds.
+const CHAT_MAX := 140
+const CHAT_BURST := 5
+const CHAT_WINDOW := 10.0
+## Standing still this long (s) with the game up, and they're sent home:
+## a slot is a slot.
+const IDLE_KICK := 20.0 * 60.0
 
 var max_players := OnlineState.MAX_PLAYERS
 ## Peers who've said hello: id -> {name, look, vehicle, wanted, token_hash}.
@@ -36,6 +47,9 @@ var _extras := {} ## peer id -> their latest police (Online._extras)
 var _extras_turn := false
 var _last_heard := {}
 var _waiting := {} ## peers connected but not said hello yet: id -> msec
+var _chat_times := {} ## id -> [msec of each recent line]
+var _moved := {} ## id -> [last place, msec it was last somewhere new]
+var _ping_t := 0.0
 
 
 func _ready() -> void:
@@ -57,6 +71,8 @@ func peer_disconnected(id: int) -> void:
 	jobs.erase(id)
 	_extras.erase(id)
 	_earned.erase(id)
+	_chat_times.erase(id)
+	_moved.erase(id)
 	_last_heard.erase(id)
 	print("ONLINE left: %s (%d), %d here" % [info.get("name", "?"), id, players.size()])
 	OnlineState.net()._left.rpc(id)
@@ -80,13 +96,20 @@ func hello(id: int, info: Dictionary) -> void:
 		_refuse(id, "Your game didn't say who it is. Restart it and try again.")
 		return
 	var hashed := token.sha256_text()
+	if _banned(hashed):
+		_refuse(id, "You're not welcome in this town any more. It happens; usually to somebody who earned it.")
+		return
+	var wanted_name := OnlineState.clean_name(str(info.get("name", "")))
+	if not OnlineFilter.name_ok(wanted_name):
+		_refuse(id, "That name won't go on a name tag here. Pick another one in Settings.")
+		return
 	for other: int in players:
 		if players[other].get("token_hash", "") == hashed:
 			_refuse(id, "You're already in town on another window.")
 			return
 	var look: Variant = info.get("look", {})
 	var p := {
-		"name": OnlineState.clean_name(str(info.get("name", ""))),
+		"name": _unique_name(wanted_name),
 		"look": look if look is Dictionary and var_to_bytes(look).size() < 8192 else {},
 		"vehicle": {},
 		"wanted": 0,
@@ -96,7 +119,8 @@ func hello(id: int, info: Dictionary) -> void:
 	accounts[id] = _load_account(hashed)
 	accounts[id]["name"] = p["name"]
 	_last_heard[id] = Time.get_ticks_msec()
-	print("ONLINE joined: %s (%d), %d here" % [p["name"], id, players.size()])
+	_moved[id] = [Vector3.INF, Time.get_ticks_msec()]
+	print("ONLINE joined: %s (%d) [%s], %d here" % [p["name"], id, hashed.substr(0, 10), players.size()])
 	var everyone := {}
 	for k: int in players:
 		everyone[k] = _public(players[k])
@@ -110,7 +134,48 @@ func state(id: int, pkt: PackedByteArray) -> void:
 	if not players.has(id) or pkt.size() > 256:
 		return
 	OnlineState.net().states[id] = pkt
-	_last_heard[id] = Time.get_ticks_msec()
+	var now := Time.get_ticks_msec()
+	_last_heard[id] = now
+	var at := OnlineState.position_of(pkt)
+	var m: Array = _moved.get(id, [Vector3.INF, now])
+	if at.is_finite() and ((m[0] as Vector3) == Vector3.INF or at.distance_to(m[0]) > 2.0):
+		_moved[id] = [at, now]
+
+
+## A line of chat from player `id`: passed on to everyone (slurs starred),
+## and kept in the server's log.
+func chat(id: int, text: String) -> void:
+	if not players.has(id):
+		return
+	var line := ""
+	for ch in text.strip_edges():
+		if ch.unicode_at(0) >= 32:
+			line += ch
+	line = line.substr(0, CHAT_MAX).strip_edges()
+	if line == "":
+		return
+	var now := Time.get_ticks_msec()
+	var times: Array = _chat_times.get(id, [])
+	while not times.is_empty() and now - int(times[0]) > CHAT_WINDOW * 1000.0:
+		times.pop_front()
+	if times.size() >= CHAT_BURST:
+		OnlineState.net()._told.rpc_id(id, "chat_slow", {})
+		return
+	times.append(now)
+	_chat_times[id] = times
+	line = OnlineFilter.for_everyone(line)
+	print("ONLINE chat: %s [%s]: %s" % [players[id]["name"], str(players[id]["token_hash"]).substr(0, 10), line])
+	for k: int in players:
+		OnlineState.net()._chat_of.rpc_id(k, id, line)
+
+
+## A game on the title screen asking how the town is (before joining).
+func peek(id: int) -> void:
+	_waiting.erase(id)
+	OnlineState.net()._status.rpc_id(id, {"players": players.size(), "max": max_players, "protocol": OnlineState.PROTOCOL})
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		if OnlineState.net()._peer != null and not players.has(id):
+			OnlineState.net()._peer.disconnect_peer(id))
 
 
 func extras(id: int, pkt: Array) -> void:
@@ -227,6 +292,27 @@ func _physics_process(delta: float) -> void:
 				_extras.erase(id) # (said once that there are none now)
 		for id: int in players:
 			OnlineState.net()._extras_of.rpc_id(id, police)
+	# Everyone's ping, every two seconds, for the list of who's here.
+	_ping_t += 1.0 / OnlineState.SEND_RATE
+	if _ping_t >= 2.0:
+		_ping_t = 0.0
+		var pings := {}
+		var peer: ENetMultiplayerPeer = OnlineState.net()._peer
+		for id: int in players:
+			var pp := peer.get_peer(id) if peer != null else null
+			pings[id] = int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if pp != null else -1
+		for id: int in players:
+			OnlineState.net()._pings.rpc_id(id, pings)
+	# Standing still too long: sent home.
+	for id: int in players.keys():
+		if now - int((_moved.get(id, [null, now]) as Array)[1]) > IDLE_KICK * 1000.0:
+			_moved[id] = [Vector3.INF, now]
+			print("ONLINE idle: %s sent home" % players[id]["name"])
+			OnlineState.net()._kicked.rpc_id(id, "You stood still for twenty minutes, so the town gave your spot to someone else. Come back any time.")
+			var gone := id
+			get_tree().create_timer(1.0).timeout.connect(func() -> void:
+				if OnlineState.net()._peer != null:
+					OnlineState.net()._peer.disconnect_peer(gone))
 	# The silent and the ones who never said hello.
 	for id: int in players.keys():
 		if now - int(_last_heard.get(id, now)) > SILENT_DROP * 1000.0:
@@ -253,6 +339,30 @@ func _refuse(id: int, reason: String) -> void:
 	get_tree().create_timer(1.0).timeout.connect(func() -> void:
 		if OnlineState.net()._peer != null:
 			OnlineState.net()._peer.disconnect_peer(id))
+
+
+## True if an account's hash starts with a line of BANS_PATH.
+func _banned(hashed: String) -> bool:
+	if not FileAccess.file_exists(BANS_PATH):
+		return false
+	for line in FileAccess.get_file_as_string(BANS_PATH).split("\n"):
+		var key := line.get_slice("#", 0).strip_edges().to_lower()
+		if key.length() >= 8 and hashed.begins_with(key):
+			return true
+	return false
+
+
+## The name, or with a number after it if someone here has it already.
+func _unique_name(n: String) -> String:
+	var taken := {}
+	for k: int in players:
+		taken[str(players[k]["name"]).to_lower()] = true
+	if not taken.has(n.to_lower()):
+		return n
+	var i := 2
+	while taken.has(("%s %d" % [n.substr(0, OnlineState.NAME_MAX - 3), i]).to_lower()):
+		i += 1
+	return "%s %d" % [n.substr(0, OnlineState.NAME_MAX - 3), i]
 
 
 ## What other players are told about a player (not their token).

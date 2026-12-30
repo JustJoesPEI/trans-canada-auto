@@ -263,7 +263,7 @@ func remote(cars: Array) -> Car:
 			best_d = d
 			remote_car = car
 	if remote_car != null:
-		remote_lever = Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
+		remote_lever = 0.0 if GamePause.held() else Input.get_action_strength("aux_in") - Input.get_action_strength("aux_out")
 	return remote_car
 
 

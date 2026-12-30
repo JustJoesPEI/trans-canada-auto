@@ -236,7 +236,7 @@ func set_pose(new_legs: float, slew_degrees: float, boom_degrees: float, new_rea
 # --- working it --------------------------------------------------------------------------
 
 func _pressed(action: String) -> bool:
-	return car.driver != null and Input.is_action_just_pressed(action)
+	return car.driver != null and not GamePause.held() and Input.is_action_just_pressed(action)
 
 
 func physics(delta: float) -> void:
@@ -254,7 +254,7 @@ func physics(delta: float) -> void:
 			# (B with the manual gearbox is the shift up, not the handbrake:
 			# here, stopped with the legs down, it still folds the crane.)
 			var fold_button := Input.is_action_pressed("handbrake") or (DriveSettings.manual_on() and Input.is_action_pressed("shift_up"))
-			var folding := car.driver != null and fold_button and not levers_held()
+			var folding := car.driver != null and fold_button and not levers_held() and not GamePause.held()
 			_fold_held = _fold_held + delta if folding else 0.0
 			if _fold_held >= FOLD_HOLD and line == null:
 				_fold_held = 0.0
@@ -290,7 +290,7 @@ func uses_levers() -> bool:
 func _work(delta: float) -> void:
 	var sw := 0.0
 	var out := 0.0
-	if car.driver != null:
+	if car.driver != null and not GamePause.held():
 		# Squared: a small push of the stick is a slow, careful swing.
 		sw = fine(Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right"))
 		out = fine(Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
@@ -327,7 +327,7 @@ func _fold(delta: float) -> bool:
 
 func _hoist(delta: float) -> void:
 	var lever := 0.0
-	if mode == Mode.WORKING and car.driver != null:
+	if mode == Mode.WORKING and car.driver != null and not GamePause.held():
 		var trig := Input.get_action_strength("hook_up") - Input.get_action_strength("hook_down")
 		lever = clampf(_axis("work_down", "work_up") + fine(trig), -1.0, 1.0)
 	if line != null:

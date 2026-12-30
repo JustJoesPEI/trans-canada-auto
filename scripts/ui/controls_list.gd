@@ -49,6 +49,8 @@ const ROWS := [
 	["Anywhere"],
 	["Phone: jobs, SpudDash, the garage", "@phone", "@phone"],
 	["Town map", "@map", "@map"],
+	["Say something (online)", "@chat", "Menu, Players"],
+	["Who's in town (hold)", "@players", "Menu, Players"],
 	["Zoom the camera", "Mouse wheel", "@camera_view"],
 	["Reset the camera", "@camera_reset", "@camera_reset"],
 	["This menu", "@pause", "@pause"],

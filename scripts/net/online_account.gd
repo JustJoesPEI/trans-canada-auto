@@ -33,5 +33,7 @@ static func told(what: String, args: Dictionary) -> void:
 		"money":
 			if gs != null:
 				gs.call("set_money_from_server", int(args.get("money", 0)))
+		"chat_slow":
+			OnlineState.net().chat.emit(0, "", OnlineLines.CHAT_SLOW)
 		_:
 			OnlineJobs.told(what, args)

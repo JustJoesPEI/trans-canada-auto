@@ -527,7 +527,7 @@ func _vehicle_hud(car: Car, delta: float) -> void:
 
 	# On its roof or side: hold the flip key to put it back on its wheels.
 	if CarRighting.can_right(car):
-		_flip_hold = _flip_hold + delta if Input.is_action_pressed("flip_car") else 0.0
+		_flip_hold = _flip_hold + delta if Input.is_action_pressed("flip_car") and not GamePause.held() else 0.0
 		if _flip_hold >= CarRighting.HOLD:
 			_flip_hold = 0.0
 			CarRighting.right(car)

@@ -7,12 +7,38 @@ extends Node3D
 
 var hud: Hud
 var remotes := {} ## peer id -> OnlineRemote
+## Chat (top left of the HUD) and who's in town (held up on O).
+var chat: OnlineChat
+var who: PanelContainer
 var _net: Node ## the Online autoload
 var _wanted: Node ## the Wanted autoload
 
 
 func setup(main_hud: Hud) -> void:
 	hud = main_hud
+	if hud != null:
+		chat = OnlineChat.new()
+		hud.add_child(chat)
+		who = PanelContainer.new()
+		who.name = "WhosInTown"
+		who.add_theme_stylebox_override("panel", HudStyle.paper_card(28))
+		who.add_child(OnlinePlayers.new(false))
+		who.visible = false
+		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(who)
+
+
+## Hold O: who's in town, over the game.
+func _unhandled_input(event: InputEvent) -> void:
+	if who == null or not OnlineState.online():
+		return
+	if event.is_action_pressed("players") and not event.is_echo() and not GamePause.is_paused(get_tree()):
+		(who.get_child(0) as OnlinePlayers).refresh()
+		who.visible = true
+		who.reset_size()
+		who.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	elif event.is_action_released("players"):
+		who.visible = false
 
 
 func _ready() -> void:
@@ -37,9 +63,12 @@ func _on_joined_session() -> void:
 	if hud != null:
 		var n: int = _net.players.size()
 		hud.show_title(OnlineLines.arrived_title(), OnlineLines.arrived_sub(n))
+	_net.chat.emit(0, "", "%s. %s" % [OnlineLines.arrived_title(), OnlineLines.arrived_sub(_net.players.size())])
 
 
 func _on_left_session(reason: String) -> void:
+	if who != null:
+		who.visible = false
 	for id: int in remotes.keys():
 		_remove(id)
 	if hud != null and reason != "":
@@ -52,12 +81,14 @@ func _on_joined(id: int) -> void:
 	_add(id)
 	if hud != null and OnlineState.online():
 		hud.show_title(OnlineLines.joined(str(_net.players[id].get("name", ""))), OnlineLines.joined_sub(id))
+		_net.chat.emit(0, "", OnlineLines.joined(str(_net.players[id].get("name", ""))) + ".")
 
 
 func _on_left(id: int, info: Dictionary) -> void:
 	_remove(id)
 	if hud != null and OnlineState.online():
 		hud.show_title(OnlineLines.left(str(info.get("name", ""))), OnlineLines.left_sub(id))
+		_net.chat.emit(0, "", OnlineLines.left(str(info.get("name", ""))) + ".")
 
 
 func _on_vehicle(id: int) -> void:

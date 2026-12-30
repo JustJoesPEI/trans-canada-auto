@@ -64,7 +64,9 @@ func _ready() -> void:
 	tag.no_depth_test = false
 	tag.visibility_range_end = TAG_DISTANCE
 	tag.text = str(info.get("name", "Islander"))
+	tag.visible = OnlineSettings.get_value("name_tags")
 	add_child(tag)
+	add_to_group("online_settings")
 	visible = false # till their first state comes
 	refresh_vehicle()
 
@@ -235,3 +237,9 @@ func _here() -> Vector3:
 	var scene := get_tree().current_scene
 	var p := scene.get("player") as Node3D if scene != null else null
 	return p.global_position if p != null else global_position
+
+
+## Settings, Online: name tags shown or not.
+func online_settings_changed() -> void:
+	if tag != null:
+		tag.visible = OnlineSettings.get_value("name_tags")

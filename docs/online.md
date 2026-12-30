@@ -67,6 +67,19 @@ driving as it is; the server can take more over later, a system at a time.
 - `online_police.gd`: a wanted player's chase, sent ten times a second
   and drawn in everyone's town as police cars on rails.
 - `online_lines.gd`: the words (waiting on Joe, `docs/voice.md`).
+- `online_chat.gd`: chat (Enter), on the left under the street sign;
+  the game's own lines (arrivals, leavings) in it too.
+- `online_players.gd`: who's in town, their stars and ping: held up on O,
+  and the pause menu's Players page with Find (waypoint on them) and Mute.
+- `online_filter.gd`: names and chat kept fit to read: slurs starred for
+  everyone by the server, swearing starred for those who'd rather
+  (Settings, on to start), neither allowed in a name.
+- `online_settings.gd`: Settings, Online: your name, name tags, chat,
+  swearing (the server's address in developer mode only).
+- The title asks the server how the town is before you join ("The town's
+  open: 5 of 16 in"); Play goes straight in after the first time (the
+  name's asked once). Two players can't share a name: the second gets a
+  number. Standing still twenty minutes sends you home (a slot is a slot).
 - On the map and minimap, other players are plate-green dots (with their
   names on the map). The map's address box finds any numbered building
   (`WorldMap.find_addresses`): type "45 Kent", Enter, drive home.
@@ -114,7 +127,15 @@ Once, to set it up:
    `deploy-server` job sends the server its first build.
 
 Then: `systemctl status tca-server` and `journalctl -u tca-server -f` on
-the server say how it's doing (who joins and leaves).
+the server say how it's doing: who joins and leaves, and every line of
+chat, each with the start of the player's account hash in brackets
+(`joined: Dana (1234) [3fa9c2d1e0]`).
+
+**Turning someone away for good:** put that bracketed hash on a line of
+`/home/tca/.local/share/godot/app_userdata/Trans-Canada Auto/bans.txt` on
+the server (anything after a `#` is a note), and disconnect them by
+restarting the server, `sudo systemctl restart tca-server` (everyone's
+dropped for a few seconds; their money's saved). It's read at every join.
 
 A game and a server must speak the same online code
 (`OnlineState.PROTOCOL`); any other build can join. Raise `PROTOCOL` when

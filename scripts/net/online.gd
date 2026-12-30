@@ -25,6 +25,13 @@ signal player_left(id: int, info: Dictionary)
 signal player_vehicle(id: int)
 ## Something else others see about a player changed (their wanted level).
 signal player_info(id: int)
+## A line of chat (id 0: the game's own word, such as someone arriving).
+signal chat(id: int, who: String, text: String)
+## Everyone's ping came in (pings).
+signal pings_heard
+## How the town is, asked from the title (peek): {players, max} or {} if
+## it didn't answer.
+signal status_heard(status: Dictionary)
 
 const PORT := OnlineState.PORT
 const DEFAULT_HOST := OnlineState.DEFAULT_HOST
@@ -33,7 +40,7 @@ const SEND_RATE := OnlineState.SEND_RATE
 const PROTOCOL := OnlineState.PROTOCOL
 ## Where this machine keeps its player token (who it is to the server, for
 ## its money) and the last name and address used.
-const SAVE_PATH := "user://online.cfg"
+const SAVE_PATH := OnlineState.SAVE_PATH
 
 ## True on the dedicated server.
 var is_server := false
@@ -55,6 +62,12 @@ var server: OnlineServer = null
 var my_name := ""
 ## A token to use in place of this machine's (the test players, each their own).
 var token_override := ""
+## Each player's round trip to the server (ms), peer id -> ms (this one's too).
+var pings := {}
+## Names muted this session: their chat isn't shown.
+var muted := {}
+## The address joined (or peeked), as typed; "" for the town's own.
+var address := ""
 
 var _peer: ENetMultiplayerPeer = null
 var _send_t := 0.0
@@ -62,6 +75,9 @@ var _welcomed := false
 var _vehicle_sent: Dictionary = {}
 var _extras_turn := false
 var _extras_sent := false
+var _peeking := false
+var _resolving := -1 ## the background name lookup under way, or -1
+var _port := PORT
 
 
 func _ready() -> void:
@@ -75,6 +91,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	my_name = str(cfg.get_value("player", "name", ""))
+	address = str(cfg.get_value("player", "address", ""))
 
 
 ## True while this game is playing online (connected and welcomed).
@@ -116,28 +133,90 @@ func _on_peer_disconnected(id: int) -> void:
 
 ## Connects to `address` (a host name or IP, with or without ":port").
 ## joined_session or join_failed follows.
-func join(address: String, player_name: String) -> void:
+func join(to: String, player_name: String) -> void:
 	leave("")
+	set_name_and_address(player_name, to)
+	_connect()
+
+
+## Keeps the name and the address for next time.
+func set_name_and_address(player_name: String, to: String) -> void:
 	my_name = clean_name(player_name)
-	var host_name := address.strip_edges()
-	var port := PORT
-	if host_name.contains(":"):
-		port = int(host_name.get_slice(":", 1))
-		host_name = host_name.get_slice(":", 0)
-	if host_name == "":
-		host_name = DEFAULT_HOST
+	address = to.strip_edges()
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("player", "name", my_name)
-	cfg.set_value("player", "address", address.strip_edges())
+	cfg.set_value("player", "address", address)
 	cfg.save(SAVE_PATH)
+
+
+## The server's name as a player would know it.
+func host_label() -> String:
+	return address.get_slice(":", 0) if address != "" else DEFAULT_HOST
+
+
+## Asks the server how the town is without joining (the title's line):
+## status_heard follows.
+func peek() -> void:
+	if online() or _peer != null or _resolving >= 0:
+		return
+	_peeking = true
+	_connect()
+
+
+## Finds the server's address (in the background: a name lookup can take
+## seconds, and the game mustn't stop for it), then connects (_on_resolved).
+func _connect() -> void:
+	var host_name := address
+	_port = PORT
+	if host_name.contains(":"):
+		_port = int(host_name.get_slice(":", 1))
+		host_name = host_name.get_slice(":", 0)
+	if host_name == "":
+		host_name = DEFAULT_HOST
+	if host_name.is_valid_ip_address():
+		_open(host_name)
+		return
+	_resolving = IP.resolve_hostname_queue_item(host_name, IP.TYPE_IPV4)
+
+
+func _poll_resolve() -> void:
+	match IP.get_resolve_item_status(_resolving):
+		IP.RESOLVER_STATUS_WAITING:
+			return
+		IP.RESOLVER_STATUS_DONE:
+			var ip := IP.get_resolve_item_address(_resolving)
+			IP.erase_resolve_item(_resolving)
+			_resolving = -1
+			if ip != "":
+				_open(ip)
+				return
+		_:
+			IP.erase_resolve_item(_resolving)
+			_resolving = -1
+	_failed("Couldn't find %s. Check your internet, or the address in Settings." % host_label())
+
+
+func _open(ip: String) -> void:
 	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_client(host_name, port)
-	if err != OK:
+	if _peer.create_client(ip, _port) != OK:
 		_peer = null
-		join_failed.emit("Couldn't reach %s." % host_name)
+		_failed("Couldn't reach %s." % host_label())
 		return
 	multiplayer.multiplayer_peer = _peer
+
+
+func _failed(reason: String) -> void:
+	if _peeking:
+		_peeking = false
+		status_heard.emit({})
+	else:
+		join_failed.emit(reason)
+
+
+func _process(_delta: float) -> void:
+	if _resolving >= 0:
+		_poll_resolve()
 
 
 ## Leaves the session (with `reason` said to whoever's listening, or
@@ -145,6 +224,11 @@ func join(address: String, player_name: String) -> void:
 func leave(reason := "") -> void:
 	var was := _welcomed
 	_welcomed = false
+	_peeking = false
+	pings.clear()
+	if _resolving >= 0:
+		IP.erase_resolve_item(_resolving)
+		_resolving = -1
 	my_id = 0
 	if _peer != null:
 		_peer.close()
@@ -190,6 +274,9 @@ static func clean_name(n: String) -> String:
 
 
 func _on_connected() -> void:
+	if _peeking:
+		_peek.rpc_id(1)
+		return
 	var look := PlayerLook.load_look()
 	_hello.rpc_id(1, {
 		"protocol": PROTOCOL,
@@ -201,11 +288,18 @@ func _on_connected() -> void:
 
 
 func _on_connection_failed() -> void:
+	if _peeking:
+		leave("")
+		status_heard.emit({})
+		return
 	leave("")
 	join_failed.emit("Nobody answered. The server may be down, or the address is wrong.")
 
 
 func _on_server_gone() -> void:
+	if _peeking:
+		leave("")
+		return
 	var was := _welcomed
 	leave("The server hung up.")
 	if not was:
@@ -218,6 +312,20 @@ func _on_server_gone() -> void:
 func _hello(info: Dictionary) -> void:
 	if is_server:
 		server.hello(multiplayer.get_remote_sender_id(), info)
+
+
+## How's the town? (The title's line, before joining.)
+@rpc("any_peer", "call_remote", "reliable")
+func _peek() -> void:
+	if is_server:
+		server.peek(multiplayer.get_remote_sender_id())
+
+
+## A line of chat from this player.
+@rpc("any_peer", "call_remote", "reliable")
+func _chat(text: String) -> void:
+	if is_server:
+		server.chat(multiplayer.get_remote_sender_id(), text)
 
 
 ## Where this player is now (OnlineState), sent SEND_RATE times a second.
@@ -260,6 +368,8 @@ func _welcome(id: int, everyone: Dictionary, account: Dictionary) -> void:
 	for k: int in everyone:
 		if k != id:
 			players[k] = everyone[k]
+		else:
+			my_name = str(everyone[k].get("name", my_name)) # (with a number, if the name was taken)
 	_vehicle_sent = {}
 	OnlineAccount.welcome(account)
 	joined_session.emit()
@@ -326,6 +436,36 @@ func _extras_of(bundle: Array) -> void:
 			extras[id] = bundle[i + 1]
 
 
+## The answer to a peek.
+@rpc("authority", "call_remote", "reliable")
+func _status(status: Dictionary) -> void:
+	if _peeking:
+		leave("")
+		status_heard.emit(status)
+
+
+## A line of chat from someone (this player's own too, as everyone saw it).
+@rpc("authority", "call_remote", "reliable")
+func _chat_of(id: int, text: String) -> void:
+	var who := my_name if id == my_id else str(players.get(id, {}).get("name", ""))
+	if who == "" or muted.has(who.to_lower()):
+		return
+	chat.emit(id, who, text)
+
+
+## Everyone's ping (ms).
+@rpc("authority", "call_remote", "unreliable")
+func _pings(all: Dictionary) -> void:
+	pings = all
+	pings_heard.emit()
+
+
+## Sent home by the server (stood still too long), with why.
+@rpc("authority", "call_remote", "reliable")
+func _kicked(reason: String) -> void:
+	leave(reason)
+
+
 ## The answer to an _ask, or news about this player's account.
 @rpc("authority", "call_remote", "reliable")
 func _told(what: String, args: Dictionary) -> void:
@@ -349,6 +489,20 @@ func _drop_player(id: int) -> void:
 func ask(what: String, args := {}) -> void:
 	if online():
 		_ask.rpc_id(1, what, args)
+
+
+## Says something to everyone in town.
+func say(text: String) -> void:
+	if online() and text.strip_edges() != "":
+		_chat.rpc_id(1, text.substr(0, OnlineServer.CHAT_MAX))
+
+
+## Mutes (or unmutes) a player's chat, by name, for this session.
+func set_muted(who: String, on: bool) -> void:
+	if on:
+		muted[who.to_lower()] = true
+	else:
+		muted.erase(who.to_lower())
 
 
 ## Tells the server something about this player that others see.
