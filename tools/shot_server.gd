@@ -35,6 +35,11 @@ extends SceneTree
 ## from movement where movement is smooth); the crawl it finds is the same
 ## at speed, only faster.
 ##
+## A shot with "+route" in its name has a waypoint set 300 m ahead and a
+## little left (the route in highlighter on the minimap); with "+wanted",
+## the wanted level is 2 with the search area just ahead (the ticket and
+## the search circle on the minimap). Both are cleared after the picture.
+##
 ## A shot whose name has "+seat" in it (main+seat:...) is from the driver's
 ## seat: a car is parked on the spot, facing the shot's yaw, and the camera
 ## sits at the driver's eyes as the game's driver's-seat view puts them
@@ -143,6 +148,18 @@ func _shot(spec: String) -> String:
 	_cam.fov = 70.0
 	_cam.near = 0.05
 	_clear_cast()
+	var gps := Gps.find(self)
+	var wanted: Node = root.get_node_or_null("Wanted")
+	if nm.contains("+route") and gps != null:
+		var ahead := Vector2(-sin(deg_to_rad(v[2] + 25.0)), -cos(deg_to_rad(v[2] + 25.0))) * 300.0
+		gps.set_waypoint(_world.terrain.at(pos + ahead, 0.0), "Tenner's guy")
+	if nm.contains("+wanted") and wanted != null:
+		wanted.set("auto_tick", false)
+		wanted.set("target", player)
+		wanted.call("debug_set_level", 2)
+		wanted.set("last_known_position", _world.terrain.at(pos + Vector2(-sin(deg_to_rad(v[2])), -cos(deg_to_rad(v[2]))) * 60.0, 0.0))
+		wanted.set("search_radius", 110.0)
+		wanted.set("_last_seen", -1000.0)
 	# Stream the town in round the camera without drawing it.
 	RenderingServer.render_loop_enabled = false
 	await _settle()
@@ -192,6 +209,11 @@ func _shot(spec: String) -> String:
 	var shadow_calls := RenderingServer.viewport_get_render_info(root.get_viewport_rid(),
 		RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 	RenderingServer.render_loop_enabled = false
+	if nm.contains("+route") and gps != null:
+		gps.clear()
+	if nm.contains("+wanted") and wanted != null:
+		wanted.call("debug_set_level", 0)
+		wanted.set("auto_tick", true)
 	return "%s  (%.1f s: %.1f s streaming the town in, %.1f s drawing; %d draw calls (%d of them shadows), %.2fM triangles, %d objects)" % [
 		out, (Time.get_ticks_msec() - t) / 1000.0, settled / 1000.0, (Time.get_ticks_msec() - t - settled) / 1000.0,
 		calls, shadow_calls, tris / 1e6, objs]

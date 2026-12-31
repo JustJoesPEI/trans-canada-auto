@@ -116,7 +116,8 @@ hundred:
 Shapes the HUD draws every frame go through a `ShapeBatch` (one draw call
 for the lot, not one a shape); `tools/hud_draw_calls.gd` (with the real
 renderer, as above) counts what the wanted shields, the paint meter and
-the crosshair cost.
+the crosshair cost. `tools/minimap_calls.gd` (the same way) counts the
+minimap's, piece by piece (the card, streets and names, a route, wanted).
 
 After changing the town map (`scripts/ui/world_map.gd`),
 `tools/map_frames.gd` (with the real renderer, as above) times its frames

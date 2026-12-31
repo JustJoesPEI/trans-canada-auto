@@ -59,9 +59,12 @@ const FOCUS := GOLD
 const RADIUS := 5
 const HEADING_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
 const BODY_FONT := "res://branding/fonts/LiberationSans-Bold.ttf"
+const PEN_FONT := "res://branding/fonts/Caveat-Variable.ttf"
 
 static var _bebas: Font
 static var _body: Font
+static var _pen: Font
+static var _print: Font
 static var _menu_theme: Theme
 static var _grabber: Texture2D
 static var _grabber_hot: Texture2D
@@ -82,6 +85,32 @@ static func body_font() -> Font:
 	if _body == null:
 		_body = load(BODY_FONT) as Font
 	return _body
+
+
+## Caveat: a pen on paper (what someone wrote on the map or the notepad).
+static func pen_font() -> Font:
+	if _pen == null:
+		var f := FontVariation.new()
+		f.base_font = load(PEN_FONT) as Font
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
+		_pen = f
+	return _pen
+
+
+## Liberation Sans Bold drawn from a distance field, for print that's
+## scaled with a map (street names on the minimap): sharp at any zoom.
+static func map_print_font() -> Font:
+	if _print == null:
+		var src := load(BODY_FONT) as FontFile
+		if src != null:
+			var f := src.duplicate() as FontFile
+			f.multichannel_signed_distance_field = true
+			f.msdf_pixel_range = 8
+			f.msdf_size = 48
+			_print = f
+		else:
+			_print = body_font()
+	return _print
 
 
 static func _box(bg: Color, radius := RADIUS) -> StyleBoxFlat:

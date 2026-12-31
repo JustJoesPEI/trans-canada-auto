@@ -15,7 +15,8 @@ extends CanvasLayer
 ##   * the weapon in hand and its ammo (bottom right, on foot or riding),
 ##   * paint on your windscreen while driving (WindscreenSmear),
 ##   * the wanted level (top centre: WantedHud),
-##   * the minimap (bottom left: Minimap), with the search circle on it,
+##   * the minimap (bottom left: Minimap, a folded piece of the road map),
+##     with the search circle on it,
 ##     and over it the waypoint: the next turn with an arrow ("200 m, Turn
 ##     right onto Grafton Street"), where it's going and how far (Gps),
 ##     and a marker on the screen over the spot (the route itself is only
