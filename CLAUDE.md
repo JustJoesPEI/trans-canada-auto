@@ -67,7 +67,10 @@ see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, and
 police, the paramedics and the hose) with `tools/action_studio.gd`
 (`--clip=walk` is walking and running as the player does). After changing
 how people walk, `tools/gait_check.gd` checks the planted feet don't skate
-or sink (`docs/models.md`, "How people walk"). The
+or sink (`docs/models.md`, "How people walk"), and after changing getting
+in and out of cars, `tools/seat_check.gd` gets in at both doors (the
+passenger's, with nobody driving, climbs over to drive), switches seats
+and gets out in the real game. The
 front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
 checks no triangle, in any LOD, joins a door to the body (it'd stretch into
 a spike when the door opens), and `car_studio.gd -- --doors=1 --lod=4` shows

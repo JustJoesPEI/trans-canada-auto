@@ -9,7 +9,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 640x400 --fixed-fps 30 \
 ##       --script res://tools/action_studio.gd -- --out=/tmp/actions [--clip=car_in_out,hose]
 ##
-## Clips: walk, car_in_out, cruiser, doors, cop_radio, cop_notepad, cop_call,
+## Clips: walk, car_in_out, car_over, cruiser, doors, cop_radio, cop_notepad, cop_call,
 ## cop_arms, cop_curb, medic, hose, crew_out.
 
 const FPS := 30.0
@@ -35,7 +35,7 @@ func _run() -> void:
 				if c is CanvasLayer:
 					(c as CanvasLayer).visible = false
 	var out: String = _args.get("out", "/tmp/actions")
-	var all := "walk,car_in_out,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
+	var all := "walk,car_in_out,car_over,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
 	for clip: String in str(_args.get("clip", all)).split(","):
 		_make_stage()
 		var dir := "%s/%s" % [out, clip]
@@ -251,9 +251,13 @@ func _clip_car_in_out(dir: String) -> void:
 	var door := c.door_point()
 	var phase := [0]
 	# From behind the open door, so it doesn't hide them (`--front` for
-	# the old view, in front of it).
+	# the old view, in front of it; `--high` down into the doorway).
 	if _args.has("front"):
 		_look(c.global_transform * Vector3(-3.6, 1.6, -1.9), c.global_transform * Vector3(-0.7, 0.75, 0.4))
+	elif _args.has("high"):
+		# Up and ahead of the open door, looking down into the doorway:
+		# the legs going in over the sill.
+		_look(c.global_transform * Vector3(-2.3, 2.5, -2.4), c.global_transform * Vector3(-0.6, 0.6, 0.2))
 	else:
 		_look(c.global_transform * Vector3(-3.0, 1.75, 2.9), c.global_transform * Vector3(-0.6, 0.75, -0.1))
 	await process_frame
@@ -267,6 +271,43 @@ func _clip_car_in_out(dir: String) -> void:
 			holder.global_transform = Transform3D(c.global_basis, c.door_stand(-1.0, 0.5))
 			m.seated = false
 			m.climb_out(sat, c))
+
+
+## In by the passenger's door and over the console to drive (nobody
+## driving: the player's way in from that side), then back across to the
+## passenger's seat (switching seats).
+func _clip_car_over(dir: String) -> void:
+	var c := _car("civique")
+	await _wait(1.5)
+	c.freeze = true
+	var m := _person("driver")
+	var holder := _seat_holder(c, m)
+	var start := c.global_transform * Vector3(1.9, 0.0, 1.6)
+	m.seated = true
+	# Where they'd sit in the passenger's seat.
+	var pass_seat := Node3D.new()
+	pass_seat.position = Vector3(-c.seat.position.x, c.seat.position.y, c.seat.position.z)
+	c.seat.get_parent().add_child(pass_seat)
+	var via := pass_seat.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -m.height / 1.75 * 0.93, 0.0))
+	# From behind the passenger's door (`--front` in front of it,
+	# `--windscreen` in through the windscreen for the climb across).
+	if _args.has("front"):
+		_look(c.global_transform * Vector3(3.6, 1.6, -1.9), c.global_transform * Vector3(0.7, 0.75, 0.4))
+	elif _args.has("windscreen"):
+		_look(c.global_transform * Vector3(0.0, 1.75, -3.0), c.global_transform * Vector3(0.0, 0.85, 0.2))
+	else:
+		_look(c.global_transform * Vector3(3.0, 1.75, 2.9), c.global_transform * Vector3(0.4, 0.75, -0.1))
+	await process_frame
+	m.climb_in(start, PassengerSeat.door_point(c), via)
+	var phase := [0]
+	await _film(dir, 7.5, func(t: float) -> void:
+		if t > 5.2 and phase[0] == 0:
+			phase[0] = 1
+			# Switching seats: back over to the passenger's.
+			var sat := m.global_transform
+			holder.reparent(pass_seat, false)
+			holder.position = Vector3(0.0, -m.height / 1.75 * 0.93, 0.0)
+			m.climb_across(sat))
 
 
 ## An officer out of the cruiser's passenger side and back in.
