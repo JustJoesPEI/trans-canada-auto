@@ -199,9 +199,21 @@ other series' look.
 - **Real things for the HUD's jobs.** The street you're on is a green
   street-name sign; the next turn is a green guide sign; a prompt is a
   sign with the key on its gold sticker; the town map is the province's
-  road map (paper land, butter highway); the version is the plate's
-  renewal sticker. The wanted level is red clay shields, never yellow
-  stars (that's the other series).
+  road map (paper land, butter highway), and the minimap is a folded
+  piece of it, not a round disc; the version is the plate's renewal
+  sticker. The wanted level is red clay shields, never yellow stars
+  (that's the other series).
+- **Not the genre's template.** The round dark minimap in the corner, the
+  flat rounded panel, the shapes every city game shares: before a screen
+  is built, say which Island thing does that job instead (Joe,
+  2026-12-31: "the title screen and menus and gui need to feel like
+  ours").
+- **The minimap is the road map, folded** (`Minimap`): paper card, the
+  streets printed with their names, a grid in the margin, creases; north
+  up as on paper, only your arrow turns; the route in highlighter, the
+  waypoint circled in green pen with its name; wanted, a ticket clipped to
+  the corner and the search area in dashed red pen. About the old disc's
+  size (258 x 190 px at 900 high).
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -318,6 +330,8 @@ AI) doing the pass to look for on the tour.
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show (two exceptions Joe made: SMAA on Low, about 14 MB at 1080p, "fair" for every edge calmed, Nov 2026; drivers in the traffic cars, about 4 MB on Low, so the cars going by aren't empty, approved 2026-11-30) | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
 | Thin lines never break into crawling dashes far off: road paint is drawn at least 1.5 pixels thick and faded toward the asphalt by as much (`MeshKit.paint_quad`, `road_paint.gdshader`); panel gaps on vehicles are drawn with `MeshKit.seam_quad` and fade into the paint under a pixel and a half (`car_seam.gdshaderinc`); shader detail finer than a pixel (the potato field's plants) goes to its average first; Low's shadows are hard-edged, never a stipple; overhead wires the same as the paint (`wire.gdshader`); car shine is filtered where the body turns faster than a pixel; window casings and sidewalk joints fade with distance; Low smooths edges with SMAA | Lot lines, car panel gaps, shadow edges and the potato fields on Low at 60% sparkled and "hurt the eyes" (2026-11-29) | `tools/flicker.py` on Low at 60% (CLAUDE.md, "Looking at a change"), before and after |
 | Pattern finer than a pixel never draws hard-edged: paver joints are drawn at least a pixel wide and only as dark as the share of the pixel they cover, the pattern fading to its average once a paver is a few pixels (`paving.gdshader`, `terrain_ground.gdshader` `pavers()`); specks and stones a couple of centimetres across (crosswalk wear, asphalt aggregate) only where a pixel is under a centimetre or so, their average beyond | A "grain haze" over the squares round Province House on Low at 80%: joints that hit a pixel or missed it, laid out by the stretch into a screen door (2026-12-01) | `tools/flicker.py` on Low at 80% by the war memorial: 1.16 to 0.80, from the street 1.25 to 1.04 |
+| Every mark on a map means something: no decoration that looks like a mark (no coffee ring, no doodles); paper texture only where it can't be read as a place (the folds) | The minimap mockup's coffee ring: "maybe confusing for players. they may think there is something of importance there" (2026-12-31) | the person |
+| The minimap takes no more of the screen than the old disc did | The first paper-map mockup "takes to much screen space" (2026-12-31) | `minimap_check.gd` (its size) |
 | Waste carts at the end of the driveway are black (waste) or green (compost), out at most houses, never blue and no blue bags; a whole neighbourhood has the same colour out (`TownDressing._cart_week`), and a car knocks them flying without stopping (Breakaway "black_cart", "green_cart") | Joe (2026-11-30): PEI bins are black or green and always out; pickup alternates, so neighbourhoods of all-black or all-green show the weeks changing | `tools/breakaway_check.gd`; the tour |
 
 ## Tried with Joe
@@ -333,6 +347,7 @@ AI) doing the pass to look for on the tour.
 | The buildings pass (2026-12-01, 9174a55): street fronts keep the whole window rhythm, sides and backs only what a real one has, shop glass only to the street, a window in every gable | Joe: "That looks good"; the generated-town wallpaper look was the buildings' weakest point |
 | The rest of the buildings list (2026-12-01, 985cdc2): big boxes with a front, a name and a banner; rows of windows and four roof finishes far off; heat pumps, meters and back doors round the side | Joe: "approve them all" |
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
+| The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |
