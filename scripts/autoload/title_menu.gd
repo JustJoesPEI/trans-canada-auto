@@ -114,6 +114,8 @@ var _form_number: Label
 var _form_note: Label
 ## SAVED, stamped on the form when a change is saved.
 var _stamp: Label
+## The car you were last in: its registration's in the glovebox.
+var _last_car: WeakRef
 var _play: Button
 ## Leave town, in the pause menu while online. The game is online only
 ## (Joe, 2026-12-30): Play joins the server (scripts/net/, docs/online.md).
@@ -217,6 +219,11 @@ func _process(delta: float) -> void:
 			_loading_label.text = "WARMING IT UP\u2026"
 		elif world != null:
 			_loading_label.text = "%s\u2026" % str(world.get("loading_step")).to_upper()
+	if not _open:
+		var pl := _player()
+		var v: Variant = pl.get("vehicle") if pl != null else null
+		if v is Car:
+			_last_car = weakref(v)
 	# Keep the player still while the menu is up (the scene may have only
 	# just loaded, or the player may have got into a car).
 	if _open:
@@ -1014,6 +1021,39 @@ func _stamp_it() -> void:
 	tw.tween_property(_stamp, "modulate:a", 1.0, 0.08)
 
 
+## The registration for the car you're in, or were last in ({} if none).
+func _permit() -> Dictionary:
+	var p := _player()
+	var car: Car = p.get("vehicle") if p != null and p.get("vehicle") is Car else null
+	if car == null and _last_car != null:
+		car = _last_car.get_ref() as Car
+	if car == null or not CarModels.MODELS.has(car.model_id):
+		return {}
+	var m := CarModels.get_model(car.model_id)
+	var shape := CarModels.shape_for(car.model_id, car.livery)
+	return {"plate": str(shape.get("plate", "TCA 001")), "year": int(m.get("year", 0)), "make": str(m["brand"]),
+		"model": str(m["model"]), "colour": colour_code(car.paint),
+		"kg": roundi(float((m.get("real", {}) as Dictionary).get("kg", 0.0)))}
+
+
+## A colour as the province's printer writes it: "BLU", "RED", "WHT".
+static func colour_code(c: Color) -> String:
+	if c.s < 0.2:
+		return "WHT" if c.v > 0.8 else ("BLK" if c.v < 0.22 else "SIL")
+	var h := c.h
+	if h < 0.04 or h > 0.93:
+		return "RED" if c.v > 0.3 else "MAR"
+	if h < 0.11:
+		return "ORG" if c.v > 0.6 else "BRN"
+	if h < 0.18:
+		return "YEL" if c.v > 0.55 else "BRN"
+	if h < 0.45:
+		return "GRN"
+	if h < 0.72:
+		return "BLU"
+	return "PUR"
+
+
 ## The glovebox under "PAUSED", as big as there's room for.
 func _fit_glovebox() -> void:
 	_glovebox.fit(_pause.size - Vector2(0, 120))
@@ -1053,6 +1093,7 @@ func _lay_out(title: bool) -> void:
 	_glovebox.hold("resume", _items["play"])
 	var net := OnlineState.net()
 	_glovebox.owner_name = str(net.my_name) if net != null else ""
+	_glovebox.permit = _permit()
 	_glovebox.queue_redraw()
 	var scene := get_tree().current_scene
 	var hud := scene.get_node_or_null("HUD") if scene != null else null

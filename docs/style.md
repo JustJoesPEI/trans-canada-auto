@@ -230,7 +230,14 @@ other series' look.
   you're on in highlighter, a red SAVED stamp when a change is saved.
   The character creator is the same form (Form TCA-9, photo ID): each
   answer in pen between printed arrows, the colour chosen circled in pen,
-  the turning preview the photo on its card.
+  the turning preview the photo on an Island driver's licence (pale
+  green, the province in green slanted lettering, your name, height,
+  class and conditions, signed under the photo: Joe's photo of a real
+  licence, 2026-12-31). The registration in the glovebox is the
+  province's vehicle permit (Joe's photo of one): VEHICLE PERMIT in a
+  navy pill, small navy labels, the car you're in or were last in typed
+  after them (its plate, year, make, model, colour, weight), the owner,
+  the registrar's signature.
   The boxes that ask are printed matter too (`ConfirmBox`, `look`): a slip
   off the form for a question, the bridge toll receipt torn off the roll
   for Quit and Leave town, a postcard to the player for the welcome.

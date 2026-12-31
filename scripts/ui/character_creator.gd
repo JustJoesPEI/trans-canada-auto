@@ -8,7 +8,8 @@ extends Control
 ## It's the province's form for a photo ID (docs/style.md, "The
 ## interface"), as the settings are: the choices printed down the left with
 ## the answers in green pen, the one chosen of a colour circled in pen, and
-## the preview the photo on its card. The choices are rows down the left (arrows for a kind, swatches for a
+## the preview the photo on the driver's licence it's for (pale green, the
+## province across the top, your name, height, class and conditions). The choices are rows down the left (arrows for a kind, swatches for a
 ## colour, sliders for height and build), built in code like the rest of
 ## the menus so it works with a mouse, keyboard or controller. The preview
 ## is a small world of its own on the right: drag it to turn the person,
@@ -34,6 +35,13 @@ var _turn := 0.5
 var _dragging := false
 var _focus_key := ""
 var _rng := RandomNumberGenerator.new()
+## The licence's details and the signature under its photo.
+var _fields: VBoxContainer
+var _signature: Label
+
+## The licence's plastic, pale green, and its green lettering.
+const LICENCE := Color("#e4eee0")
+const LICENCE_GREEN := Color("#2f7a5a")
 
 
 func _init() -> void:
@@ -56,6 +64,7 @@ func open(current: Dictionary) -> void:
 	_preview.set_look(PlayerLook.copy(look))
 	_frame_camera()
 	_refresh()
+	_update_licence()
 
 
 func _process(delta: float) -> void:
@@ -128,34 +137,110 @@ func _build() -> void:
 	bar.add_child(gap)
 	bar.add_child(HudStyle.sign_button(_button("Done", func() -> void: _close(true), Vector2(150, 44)), 20))
 
-	# Right: the photo, a little world of its own, on its card.
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", HudStyle.form_card(22))
-	row.add_child(card)
+	# Right: the driver's licence (Joe's photo of a real Island one), the
+	# preview its photo, a little world of its own.
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 12)
-	card.add_child(right)
-	var photo := HudStyle.menu_label("PHOTO", 16, HudStyle.INK_DIM, true)
-	right.add_child(photo)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 14)
+	row.add_child(right)
+	var card := PanelContainer.new()
+	var plastic := StyleBoxFlat.new()
+	plastic.bg_color = LICENCE
+	plastic.set_corner_radius_all(22)
+	plastic.shadow_color = HudStyle.SHADOW
+	plastic.shadow_size = 10
+	plastic.shadow_offset = Vector2(0, 3)
+	plastic.set_content_margin_all(26)
+	plastic.anti_aliasing = true
+	card.add_theme_stylebox_override("panel", plastic)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(card)
+	var face := VBoxContainer.new()
+	face.add_theme_constant_override("separation", 10)
+	card.add_child(face)
+	var top := HBoxContainer.new()
+	face.add_child(top)
+	var island := HudStyle.menu_label("Prince Eddie Island", 40, LICENCE_GREEN)
+	var slant := FontVariation.new()
+	slant.base_font = HudStyle.body_font()
+	slant.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.22, 1), Vector2.ZERO)
+	island.add_theme_font_override("font", slant)
+	island.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(island)
+	var kind := VBoxContainer.new()
+	kind.add_theme_constant_override("separation", -2)
+	top.add_child(kind)
+	var can := HudStyle.menu_label("CAN  PE", 18, HudStyle.INK, true)
+	can.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	kind.add_child(can)
+	kind.add_child(HudStyle.menu_label("Driver Licence", 20, HudStyle.INK, true))
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 28)
+	face.add_child(body)
+	var photo := VBoxContainer.new()
+	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	photo.size_flags_stretch_ratio = 0.9
+	body.add_child(photo)
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	holder.gui_input.connect(_on_preview_input)
-	right.add_child(holder)
+	photo.add_child(holder)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	holder.add_child(_viewport)
 	_build_stage()
+	_signature = HudStyle.menu_label("", 40, HudStyle.INK)
+	_signature.add_theme_font_override("font", HudStyle.pen_font())
+	photo.add_child(_signature)
+	# The details, as the card prints them: a number, then what it is.
+	_fields = VBoxContainer.new()
+	_fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fields.add_theme_constant_override("separation", 10)
+	body.add_child(_fields)
 	var under := HBoxContainer.new()
 	under.add_theme_constant_override("separation", 16)
 	right.add_child(under)
-	_walk_button = HudStyle.form_button(_button("Walk", _toggle_walk, Vector2(120, 40)), 19)
+	_walk_button = HudStyle.sign_button(_button("Walk", _toggle_walk, Vector2(120, 40)), 19, true)
 	under.add_child(_walk_button)
-	var drag := _label("Drag the photo to turn. Hold still; it's for the province.", 17)
-	drag.add_theme_color_override("font_color", HudStyle.INK_DIM)
+	var drag := HudStyle.label(17)
+	drag.text = "Drag the photo to turn. Hold still; it's for the province."
 	under.add_child(drag)
+
+
+## The licence's details, from the look as it is now and your name.
+func _update_licence() -> void:
+	if _fields == null:
+		return
+	for c in _fields.get_children():
+		_fields.remove_child(c)
+		c.queue_free()
+	var net := OnlineState.net()
+	var who := str(net.my_name) if net != null else ""
+	var body_i := maxi(0, PeopleKit.BODIES.find(str(look.get("body", "man"))))
+	var body_name: String = PlayerLook.BODIES[mini(body_i, PlayerLook.BODIES.size() - 1)]
+	var sex := "F" if body_name.contains("oman") or body_name.contains("girl") else "M"
+	_field("4d. No/N°", "%06d" % (absi(who.hash()) % 1000000), 26)
+	_field("1.", who.to_upper() if who != "" else "ISLANDER", 26)
+	_field("8.", "SAND BAR, PE", 22)
+	_field("15.", sex, 22)
+	_field("16. Hgt/Taille", "%d cm" % roundi(float(look.get("height", 1.75)) * 100.0), 22)
+	_field("9. Class/Classe", "5", 22)
+	_field("12. Rest/Cond", "CORRECTIVE LENSES" if bool(look.get("glasses", false)) else "NONE", 22)
+	_signature.text = who if who != "" else "Islander"
+
+
+func _field(label: String, value: String, size: int) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var l := HudStyle.menu_label(label, 15, Color(HudStyle.INK, 0.75))
+	l.size_flags_vertical = Control.SIZE_SHRINK_END
+	row.add_child(l)
+	var v := HudStyle.menu_label(value, size, HudStyle.INK, true)
+	row.add_child(v)
+	_fields.add_child(row)
 
 
 ## The top of the form: who it's from, what it is, its number, a rule.
@@ -193,7 +278,8 @@ func _build_stage() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.5, 0.56, 0.6)
+	# The licence photo's pale backdrop.
+	e.background_color = Color(0.7, 0.75, 0.79)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.65, 0.7)
 	e.ambient_light_energy = 0.75
@@ -319,6 +405,7 @@ func _restore_focus(scroll: int) -> void:
 
 func _changed(rebuild := false) -> void:
 	_preview.set_look(PlayerLook.copy(look))
+	_update_licence()
 	if rebuild:
 		_refresh()
 

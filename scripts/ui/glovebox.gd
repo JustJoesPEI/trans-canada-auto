@@ -9,17 +9,17 @@ extends Control
 ## props for the look (docs/style.md, "every mark means something").
 ##
 ## Drawn at a fixed size (SIZE) and scaled down to fit a small window. The
-## shapes are one ShapeBatch (one draw call); the print on the things is
-## text, a call a line.
+## shapes are a ShapeBatch (a draw call for each thing with print on it);
+## the print on the things is text, a call a line.
 
 const SIZE := Vector2(1320, 760)
 ## Where each tag sits (its middle), by what it's for.
 const TAGS := {
 	"map": Vector2(250, 118),
-	"character": Vector2(640, 104),
+	"character": Vector2(640, 76),
 	"settings": Vector2(985, 86),
 	"controls": Vector2(985, 432),
-	"phone": Vector2(790, 560),
+	"phone": Vector2(880, 612),
 	"players": Vector2(1150, 580),
 	"leave": Vector2(540, 610),
 	"quit": Vector2(250, 610),
@@ -39,11 +39,18 @@ const INK_DIM := HudStyle.INK_DIM
 const ROAD := Color("#fffdf7")
 const ROUTE := Color("#f2d27a")
 const MANUAL := Color("#283c5c")
+const PERMIT_PAPER := Color("#eeede6")
+const NAVY := Color("#23336b")
+const PERMIT_INK := Color("#2b2d33")
 const PAD := Color("#f2e27a")
 const STEEL := Color("#bfc0c4")
 
 ## Whose car it is, in pen on the registration.
 var owner_name := ""
+## The registration: the car you're in (or were last in), as a PEI vehicle
+## permit prints it (Joe's photo of one, 2026-12-31): "plate", "year",
+## "make", "model", "colour", "kg". Empty on foot before any car.
+var permit := {}
 var _tags := {} ## kind -> MenuItem
 var _batch: ShapeBatch
 ## The transform the shapes are drawn through now (each thing lies at its
@@ -98,26 +105,39 @@ func _draw() -> void:
 	_poly([Vector2(20, 560), Vector2(1300, 560), Vector2(1380, 800), Vector2(-60, 800)], DOOR)
 	_round(Rect2(600, 740, 120, 30), 10.0, LATCH)
 	# Only what there's a tag on: offline there's no toll stub or notepad.
+	# Each thing's print goes on straight after it, so what lies on top of
+	# it covers its print too.
 	var texts: Array = [] # [transform, font, pos, text, size, colour]
 	if _up("map"):
 		_road_map(Vector2(250, 260), 5.0, texts)
+		_settle(texts)
 	if _up("character"):
-		_registration(Vector2(640, 238), -4.0, texts)
+		_registration(Vector2(640, 264), -3.0, texts)
+		_settle(texts)
 	if _up("settings") or _up("controls"):
 		_manual(Vector2(985, 262), 3.0, texts)
+		_settle(texts)
 	if _up("leave"):
-		_toll(Vector2(540, 455), -7.0, texts)
+		_toll(Vector2(560, 530), -7.0, texts)
+		_settle(texts)
 	if _up("players"):
 		_notepad(Vector2(1150, 455), 6.0, texts)
+		_settle(texts)
 	if _up("phone"):
-		_phone(Vector2(790, 410), -14.0)
+		_phone(Vector2(880, 470), -14.0)
 	if _up("quit"):
 		_keys(Vector2(270, 470), 10.0)
+	_batch.flush()
+
+
+## What's gathered drawn, then the print on it.
+func _settle(texts: Array) -> void:
 	_batch.flush()
 	for t: Array in texts:
 		draw_set_transform_matrix(t[0])
 		draw_string(t[1], t[2], t[3], HORIZONTAL_ALIGNMENT_LEFT, -1, t[4], t[5])
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	texts.clear()
 
 
 func _up(kind: String) -> bool:
@@ -145,17 +165,55 @@ func _road_map(at: Vector2, deg: float, texts: Array) -> void:
 	_text(texts, HudStyle.heading_font(), Vector2(-w * 0.5 + 20.0, -h * 0.5 + 40.0), "ISLAND ROAD MAP", 34, PAPER)
 
 
+## The registration, as the province's vehicle permit (Joe's photo of a
+## real one): the province across the top, VEHICLE PERMIT in a navy pill,
+## small navy labels with the car's details typed after them, the owner
+## typed, the registrar's signature, and yours in pen on the line.
 func _registration(at: Vector2, deg: float, texts: Array) -> void:
 	_lie(at, deg)
-	var r := Rect2(-160, -100, 320, 200)
+	var r := Rect2(-190, -140, 380, 280)
 	_shadow(r)
-	_rect(r, CARD)
-	_rect(Rect2(r.position, Vector2(r.size.x, 8)), HudStyle.PLATE)
-	for i in 4:
-		_line(Vector2(-140, -14 + i * 30.0), Vector2(140, -14 + i * 30.0), Color("#d4cec0"), 2.0)
-	_text(texts, HudStyle.heading_font(), Vector2(-140, -54), "VEHICLE REGISTRATION", 30, INK)
-	_text(texts, HudStyle.body_font(), Vector2(-140, -22), "OWNER", 13, INK_DIM)
-	_text(texts, HudStyle.pen_font(), Vector2(-136, 12), owner_name if owner_name != "" else "you, apparently", 30, HudStyle.PLATE)
+	_rect(r, PERMIT_PAPER)
+	var sans := HudStyle.body_font()
+	var typed := HudStyle.map_print_font()
+	_centred(texts, sans, -112, "PROVINCE OF PRINCE EDDIE ISLAND", 16, NAVY)
+	_round(Rect2(-78, -104, 156, 21), 10.0, NAVY)
+	_centred(texts, sans, -88, "VEHICLE PERMIT", 13, PERMIT_PAPER)
+	_centred(texts, sans, -68, "ISSUED UNDER THE HIGHWAY TRAFFIC ACT", 10, NAVY)
+	var dash := "-"
+	var rows := [
+		[-40.0, [["PLATE", str(permit.get("plate", dash))], ["YEAR", str(permit.get("year", dash))]]],
+		[-12.0, [["MAKE", str(permit.get("make", dash)).to_upper()], ["MODEL", str(permit.get("model", dash)).to_upper()]]],
+		[16.0, [["COLOR", str(permit.get("colour", dash))], ["MASS (KG)", str(permit.get("kg", dash))]]],
+	]
+	for row: Array in rows:
+		var x := -172.0
+		for f: Array in row[1]:
+			var lw := sans.get_string_size(str(f[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			_text(texts, sans, Vector2(x, float(row[0])), str(f[0]), 10, NAVY)
+			_text(texts, typed, Vector2(x + lw + 6.0, float(row[0]) + 1.0), str(f[1]), 17, PERMIT_INK)
+			x += 178.0
+	var who := owner_name.to_upper() if owner_name != "" else "YOU, APPARENTLY"
+	_text(texts, typed, Vector2(-172, 52), "VEH OWN  " + who, 16, PERMIT_INK)
+	# The registrar's signature, and what it's over.
+	var sig := PackedVector2Array()
+	for i in 22:
+		var t := float(i) / 21.0
+		sig.append(Vector2(92.0 + t * 80.0, 82.0 - 10.0 * sin(t * 17.0) * (1.0 - t * 0.5) - t * 8.0))
+	for i in sig.size() - 1:
+		_line(sig[i], sig[i + 1], PERMIT_INK, 1.6)
+	_text(texts, sans, Vector2(104, 100), "REGISTRAR", 8, NAVY)
+	_text(texts, sans, Vector2(96, 110), "MOTOR VEHICLES", 8, NAVY)
+	# The owner's line, signed in pen.
+	_line(Vector2(-172, 114), Vector2(70, 114), PERMIT_INK, 1.2)
+	_text(texts, sans, Vector2(-120, 126), "OWNER'S SIGNATURE", 8, PERMIT_INK)
+	if owner_name != "":
+		_text(texts, HudStyle.pen_font(), Vector2(-160, 108), owner_name, 28, Color("#1d2a5a"))
+
+
+func _centred(texts: Array, font: Font, y: float, s: String, sz: int, col: Color) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	_text(texts, font, Vector2(-w * 0.5, y), s, sz, col)
 
 
 func _manual(at: Vector2, deg: float, texts: Array) -> void:

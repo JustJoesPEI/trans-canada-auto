@@ -174,6 +174,9 @@ func _run() -> void:
 				c.queue_free()
 		await _frames(2)
 		_menu.set("_started", true)
+		# The registration's for the car you were last in.
+		if not Car.all.is_empty():
+			_menu.set("_last_car", weakref(Car.all[0]))
 		_menu.call("_show", false)
 		await _shot("menu")
 		# As online: Players and Leave town in the glovebox too.
