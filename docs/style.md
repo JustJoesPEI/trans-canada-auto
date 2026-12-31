@@ -253,6 +253,13 @@ other series' look.
   chat small Kinbook bubbles under its blue tab, players in their paint
   colour, fading (`OnlineChat`); quick chat a cardboard sign in marker
   with a D-pad drawn by each line. Full size only when something happens.
+- **The vehicle wheel is the car's own steering wheel** (`VehicleWheel`,
+  Joe's pick of five mockups, 2026-12-31): an '80s two-spoke in moulded
+  vinyl (tan before '93, black after and in the police cars), the maker
+  on a chrome badge on the horn pad, lit from the top left whichever way
+  it turns. The things to do are on label-maker tape round it; the wheel
+  turns its centre stripe to the one you point at, that tape goes red,
+  and what it does is written in pen underneath.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -389,6 +396,7 @@ AI) doing the pass to look for on the tour.
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
+| The vehicle wheel as the car's own steering wheel, tan vinyl, the maker's badge, label-maker tape (fifth mockup, 2026-12-31) | Joe: "this wheel I like", build it with depth and detail; the dark see-through pie was the last generic piece |
 | The quiet HUD: money a receipt stub, the gun a paint chip, chat small Kinbook bubbles, quick chat a cardboard sign (third mockup, 2026-12-31) | Joe: "Build it"; the dark see-through panels and "$0" looked like every AI-made city game |
 | Didn't land | Lesson |
 |---|---|

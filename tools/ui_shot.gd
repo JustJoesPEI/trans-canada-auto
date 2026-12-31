@@ -127,17 +127,22 @@ func _run() -> void:
 	if _want("wheel") and wheel != null:
 		wheel.entries = func() -> Array:
 			return [
-				{"id": "wipers", "title": "Wipers", "sub": "Off", "enabled": true},
-				{"id": "lights", "title": "Police lights", "sub": "", "enabled": true},
-				{"id": "hitch", "title": "Hitch the trailer", "sub": "Nothing behind", "enabled": false},
-				{"id": "seat", "title": "Switch seats", "sub": "", "enabled": true},
-				{"id": "phone", "title": "Phone", "sub": "", "enabled": true},
-				{"id": "map", "title": "Map", "sub": "", "enabled": true},
+				{"id": "phone", "title": "Phone", "sub": "Jobs, SpudDash, Kinbook, your garage", "enabled": true},
+				{"id": "wipers", "title": "Wipers", "sub": "Two sweeps clear the paint off the windscreen", "enabled": true},
+				{"id": "4wd", "title": "Into 4H", "sub": "All four, locked together. Mud, snow, the field you shouldn't be in", "enabled": true},
+				{"id": "hitch", "title": "Tow strap", "sub": "On another vehicle within reach, to pull it out", "enabled": false},
+				{"id": "seat", "title": "Switch seat", "sub": "Over to the passenger seat, to lean out and shoot", "enabled": true},
+				{"id": "map", "title": "Map", "sub": "The town map, to set a waypoint", "enabled": true},
 			]
 		# Held open (it closes itself when the key isn't held).
 		wheel.process_mode = Node.PROCESS_MODE_DISABLED
 		wheel.open()
+		wheel.set("_vinyl", VehicleWheel.TAN) # the Bucko's (nobody's in a car here)
+		wheel.set("_brand", "FJORD")
+		wheel.queue_redraw()
+		await _shot("wheel_rest")
 		wheel.pointed = 1
+		wheel.set("_turn", wheel.call("_target_turn"))
 		wheel.queue_redraw()
 		await _shot("wheel")
 		wheel.close(false)
