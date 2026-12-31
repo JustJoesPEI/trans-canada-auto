@@ -319,8 +319,9 @@ func _into_town() -> void:
 	cfg.set_value("welcome", "seen", true)
 	cfg.save(DevMode.SAVE_PATH)
 	_settings_page("")
+	var net := OnlineState.net()
 	ConfirmBox.ask(_layer, "Welcome to Sand Bar", "\n".join(WELCOME), "Let's go", "Controls", _resume,
-		func() -> void: _settings_page("controls"), true)
+		func() -> void: _settings_page("controls"), true, "postcard", str(net.my_name) if net != null else "")
 
 
 ## The name to go by (and, under it, the server's address, blank for the
@@ -369,7 +370,7 @@ func _online_pressed() -> void:
 	if not Online.online():
 		return
 	ConfirmBox.ask(_layer, OnlineLines.LEAVE_TITLE, OnlineLines.LEAVE_BODY, OnlineLines.LEAVE_ONLINE, "Stay",
-		func() -> void: Online.leave(""))
+		func() -> void: Online.leave(""), Callable(), false, "toll")
 
 
 func _on_online_joined() -> void:
@@ -840,7 +841,7 @@ func _build() -> void:
 	if not OS.has_feature("web"):
 		_button("quit", "Quit", "Close the game", "Close the game").pressed.connect(func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",
-				get_tree().quit))
+				get_tree().quit, Callable(), false, "toll"))
 	# Which build this is, small in the bottom-right corner: the plate's
 	# renewal sticker.
 	var version := HudStyle.label(17, true, HudStyle.INK, false)

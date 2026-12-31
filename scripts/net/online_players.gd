@@ -71,9 +71,17 @@ func _row(id: int, who: String, wanted: int, me: bool) -> void:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.clip_text = true
 	row.add_child(name_label)
-	var stars := _text("★".repeat(wanted) if wanted > 0 else "", 20, true, HudStyle.CLAY)
-	stars.custom_minimum_size = Vector2(70, 0)
-	row.add_child(stars)
+	# Wanted: the police shields, red clay, as on the HUD (never stars).
+	var shields := Control.new()
+	shields.custom_minimum_size = Vector2(70, 0)
+	shields.draw.connect(func() -> void:
+		var h := 18.0
+		var w := 14.0
+		for i in wanted:
+			var o := Vector2(i * (w + 3.0), (shields.size.y - h) * 0.5)
+			shields.draw_colored_polygon(PackedVector2Array([o, o + Vector2(w, 0),
+				o + Vector2(w, h * 0.55), o + Vector2(w * 0.5, h), o + Vector2(0, h * 0.55)]), HudStyle.CLAY))
+	row.add_child(shields)
 	var ping := _text("", 17, false, HudStyle.INK_DIM)
 	ping.name = "Ping"
 	ping.custom_minimum_size = Vector2(70, 0)
@@ -83,19 +91,20 @@ func _row(id: int, who: String, wanted: int, me: bool) -> void:
 		var find := Button.new()
 		find.text = "Find"
 		find.tooltip_text = OnlineLines.FIND_TIP
-		HudStyle.sign_button(find, 18, true)
+		HudStyle.form_button(find, 18)
+		find.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		find.custom_minimum_size = Vector2(80, 36)
 		find.pressed.connect(func() -> void: _find(id, who))
 		row.add_child(find)
 		var mute := Button.new()
 		mute.toggle_mode = true
 		mute.button_pressed = _net.muted.has(who.to_lower())
-		mute.text = "Muted" if mute.button_pressed else "Mute"
+		mute.text = "Mute"
 		mute.tooltip_text = OnlineLines.MUTE_TIP
-		HudStyle.sign_button(mute, 18, true)
-		mute.custom_minimum_size = Vector2(92, 0)
+		HudStyle.form_button(mute, 18)
+		mute.custom_minimum_size = Vector2(110, 36)
 		mute.toggled.connect(func(on: bool) -> void:
-			_net.set_muted(who, on)
-			mute.text = "Muted" if on else "Mute")
+			_net.set_muted(who, on))
 		row.add_child(mute)
 	_rows.add_child(row)
 	_update_pings()

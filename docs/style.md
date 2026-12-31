@@ -231,6 +231,9 @@ other series' look.
   The character creator is the same form (Form TCA-9, photo ID): each
   answer in pen between printed arrows, the colour chosen circled in pen,
   the turning preview the photo on its card.
+  The boxes that ask are printed matter too (`ConfirmBox`, `look`): a slip
+  off the form for a question, the bridge toll receipt torn off the roll
+  for Quit and Leave town, a postcard to the player for the welcome.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.

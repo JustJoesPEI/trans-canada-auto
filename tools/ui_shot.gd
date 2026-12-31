@@ -194,11 +194,11 @@ func _run() -> void:
 					sc.scroll_vertical = 0
 		_menu.call("_settings_page", "")
 		var layer: CanvasLayer = _menu.get("_layer")
-		var box := ConfirmBox.ask(layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay", func() -> void: pass)
+		var box := ConfirmBox.ask(layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay", func() -> void: pass, Callable(), false, "toll")
 		await _shot("menu_quit")
 		box.queue_free()
 		box = ConfirmBox.ask(layer, "Welcome to Sand Bar", "\n".join(_menu.get("WELCOME")), "Let's go", "Controls",
-			func() -> void: pass, Callable(), true)
+			func() -> void: pass, Callable(), true, "postcard", "Joe")
 		await _shot("menu_welcome")
 		box.queue_free()
 		await _frames(2)

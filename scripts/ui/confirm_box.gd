@@ -3,9 +3,17 @@ extends Control
 ## An "are you sure?" box over the menu: a title, a line, and two buttons
 ## (the one that does it, and the one that doesn't). The one that doesn't
 ## has the focus to start with, and Esc (or B) is the same as it, so a
-## stray press never quits the game or throws away a setting. Same look as
-## the menu (HudStyle): a paper card, the title in plate green, the one that
-## does it a road sign, the one that doesn't the quieter paper button.
+## stray press never quits the game or throws away a setting. It's printed
+## matter, as the menus are (docs/style.md, "The interface"), in one of
+## three looks (`look`):
+##   * "slip" (the rest): a slip off the province's form, the question
+##     printed big with a rule under it;
+##   * "toll": the bridge toll receipt, torn off at the bottom (Quit, Leave
+##     town: the bridge only charges on the way off);
+##   * "postcard": a postcard from Sand Bar, the message on the left and
+##     who it's to in pen on the right (the welcome).
+## The one that does it is the green sign, the one that doesn't printed in
+## a ruled box (HudStyle.form_button), the one you're on highlighted.
 ##
 ##   ConfirmBox.ask(parent, "Quit the game?", "A line under it.", "Quit", "Stay", func(): ...)
 
@@ -19,6 +27,10 @@ var _column: VBoxContainer
 var _was_focused: Control
 ## A box that's news rather than a question (focus_yes): Esc just closes it.
 var _news := false
+## "slip", "toll" or "postcard".
+var _look := "slip"
+## Who the postcard's to (the player's name), in pen.
+var _to := ""
 
 
 ## Puts a box over `parent` (a full-screen Control or a CanvasLayer) and
@@ -26,12 +38,14 @@ var _news := false
 ## the second). `focus_yes` starts on the first button instead, for a box
 ## that's news rather than a question (the welcome). Returns the box.
 static func ask(parent: Node, title: String, line: String, yes_text: String, no_text: String, on_yes: Callable,
-		on_no := Callable(), focus_yes := false) -> ConfirmBox:
+		on_no := Callable(), focus_yes := false, look := "slip", to := "") -> ConfirmBox:
 	var box := ConfirmBox.new()
 	box._was_focused = parent.get_viewport().gui_get_focus_owner()
 	box._news = focus_yes
 	box._yes_action = on_yes
 	box._no_action = on_no
+	box._look = look
+	box._to = to
 	parent.add_child(box)
 	box._build(title, line, yes_text, no_text, focus_yes)
 	return box
@@ -52,14 +66,14 @@ static func ask_fields(parent: Node, title: String, line: String, fields: Array,
 	var column := box._column
 	var at := column.get_child_count() - 1 # (above the buttons)
 	for f: Array in fields:
-		var l := HudStyle.menu_label(str(f[0]), 18)
+		var l := HudStyle.menu_label(str(f[0]), 17, HudStyle.INK_DIM, true)
 		column.add_child(l)
 		column.move_child(l, at)
 		at += 1
 		var e := LineEdit.new()
 		e.text = str(f[1])
 		e.placeholder_text = str(f[2]) if f.size() > 2 else ""
-		e.custom_minimum_size = Vector2(460, 44)
+		e.custom_minimum_size = Vector2(440, 44)
 		e.add_theme_font_size_override("font_size", 20)
 		column.add_child(e)
 		column.move_child(e, at)
@@ -85,7 +99,7 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = HudStyle.menu_theme()
+	theme = HudStyle.form_theme()
 	var shade := ColorRect.new()
 	shade.color = Color(HudStyle.INK, 0.5)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -93,33 +107,103 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
+	var paper := VBoxContainer.new()
+	paper.add_theme_constant_override("separation", 0)
+	centre.add_child(paper)
 	var panel := PanelContainer.new()
-	var style := HudStyle.paper_card(30)
-	style.border_color = HudStyle.PLATE
-	style.border_width_top = 6
+	var style := HudStyle.form_card(30)
+	if _look == "postcard":
+		style.bg_color = Color("#f8f4ea")
+		style.set_content_margin_all(34)
+	elif _look == "toll":
+		style.shadow_size = 0 # (the torn edge under it is part of the paper)
+		style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
-	centre.add_child(panel)
+	paper.add_child(panel)
+	if _look == "toll":
+		paper.add_child(_torn_edge(style.bg_color))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
-	panel.add_child(column)
 	_column = column
-	column.add_child(HudStyle.menu_heading(title, 38))
+	var width := 560.0 if line.length() > 160 else 440.0
+	if _look == "postcard":
+		# The message on the left; a rule down the middle; who it's to on
+		# the right, and the answers under it.
+		var card := HBoxContainer.new()
+		card.add_theme_constant_override("separation", 30)
+		panel.add_child(card)
+		card.add_child(column)
+		var rule := ColorRect.new()
+		rule.color = Color(HudStyle.INK, 0.35)
+		rule.custom_minimum_size = Vector2(2, 0)
+		card.add_child(rule)
+		var side := VBoxContainer.new()
+		side.custom_minimum_size = Vector2(300, 0)
+		side.add_theme_constant_override("separation", 14)
+		card.add_child(side)
+		var gap := Control.new()
+		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side.add_child(gap)
+		side.add_child(HudStyle.menu_label("TO", 15, HudStyle.INK_DIM, true))
+		var who := HudStyle.menu_label(_to if _to != "" else "Whoever's driving", 34, HudStyle.PLATE)
+		who.add_theme_font_override("font", HudStyle.pen_font())
+		side.add_child(who)
+		var addr := ColorRect.new()
+		addr.color = Color(HudStyle.INK, 0.45)
+		addr.custom_minimum_size = Vector2(0, 2)
+		side.add_child(addr)
+		var where := HudStyle.menu_label("Sand Bar, Prince Eddie Island", 34, HudStyle.PLATE)
+		where.add_theme_font_override("font", HudStyle.pen_font())
+		side.add_child(where)
+		var addr2 := addr.duplicate() as ColorRect
+		side.add_child(addr2)
+		var gap2 := Control.new()
+		gap2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side.add_child(gap2)
+		column.add_child(_heading(title, HudStyle.PLATE, 46))
+		width = 470.0
+		_buttons(side, yes_text, no_text, focus_yes)
+	else:
+		panel.add_child(column)
+		if _look == "toll":
+			var head := HudStyle.menu_label("BRIDGE TOLL  ·  OUTBOUND", 15, HudStyle.INK_DIM, true)
+			column.add_child(head)
+		column.add_child(_heading(title, HudStyle.INK, 42))
+		var rule := ColorRect.new()
+		rule.color = HudStyle.INK
+		rule.custom_minimum_size = Vector2(0, 3)
+		column.add_child(rule)
 	if line != "":
 		var l := HudStyle.menu_label(line, 20)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(560 if line.length() > 160 else 460, 0)
+		l.custom_minimum_size = Vector2(width, 0)
 		column.add_child(l)
+	if _look != "postcard":
+		if _look == "toll":
+			column.add_child(_dashes())
+		_buttons(column, yes_text, no_text, focus_yes)
+
+
+func _heading(text: String, colour: Color, size: int) -> Label:
+	var l := HudStyle.menu_label(text.to_upper(), size, colour)
+	l.add_theme_font_override("font", HudStyle.heading_font())
+	return l
+
+
+## The two answers in a row along the bottom of `into`.
+func _buttons(into: Control, yes_text: String, no_text: String, focus_yes: bool) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.alignment = BoxContainer.ALIGNMENT_END
-	column.add_child(row)
+	into.add_child(row)
 	var yes := _button(yes_text, func() -> void:
 		_close()
 		_yes_action.call())
+	HudStyle.sign_button(yes, 21)
 	row.add_child(yes)
 	_yes = yes
 	_no = _button(no_text, _answer_no)
-	HudStyle.sign_button(_no, 21, true)
+	HudStyle.form_button(_no, 20)
 	row.add_child(_no)
 	# The focus stays in the box: left and right between the two, and
 	# nowhere up or down (the menu's buttons are behind it).
@@ -131,6 +215,38 @@ func _build(title: String, line: String, yes_text: String, no_text: String, focu
 		b.focus_next = b.get_path_to(_no if b == yes else yes)
 		b.focus_previous = b.focus_next
 	(yes if focus_yes else _no).grab_focus.call_deferred()
+
+
+## A receipt's row of dashes, printed.
+func _dashes() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 10)
+	c.draw.connect(func() -> void:
+		var pts := PackedVector2Array()
+		var x := 0.0
+		while x < c.size.x:
+			pts.append(Vector2(x, 5))
+			pts.append(Vector2(minf(x + 8.0, c.size.x), 5))
+			x += 14.0
+		c.draw_multiline(pts, Color(HudStyle.INK, 0.5), 2.0))
+	return c
+
+
+## The receipt's bottom, torn off the roll.
+func _torn_edge(colour: Color) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 10)
+	c.draw.connect(func() -> void:
+		var pts := PackedVector2Array([Vector2(0, 0)])
+		var x := 0.0
+		var i := 0
+		while x < c.size.x:
+			x = minf(x + 9.0, c.size.x)
+			i += 1
+			pts.append(Vector2(x, 9.0 if i % 2 == 1 else 2.0))
+		pts.append(Vector2(c.size.x, 0))
+		c.draw_colored_polygon(pts, colour))
+	return c
 
 
 func _answer_no() -> void:
@@ -160,7 +276,6 @@ func _input(event: InputEvent) -> void:
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(150, 46)
-	HudStyle.sign_button(b, 21)
+	b.custom_minimum_size = Vector2(140, 46)
 	b.pressed.connect(action)
 	return b
