@@ -19,19 +19,18 @@ with `python3 tools/make_branding.py`, or just the itch.io ones with
 | Project URL | trans-canada-auto |
 | Short description or tagline | Sand Bar: drive a whole real city. Charlatown (Charlottetown, PEI), built from open map data and lidar. |
 | Classification | Games |
-| Kind of project | HTML (you'll still have downloads too) |
+| Kind of project | Downloadable (the build sends a Windows download only; there's no version to play in the browser) |
 | Release status | Prototype |
-| Pricing | No payments (or "$0 or donate" if you'd like tips) |
+| Pricing | No payments. "$0 or donate" puts a "support the developer" screen in front of every download |
 | Uploads | Leave empty for now: the automatic build fills them in (see 3) |
-| Embed options | 1280 x 720, **Mobile friendly** off, **Automatically start on page load** off, **Fullscreen button** on, **Enable scrollbars** off, **SharedArrayBuffer support** on (the game needs it to build the town smoothly) |
 | Description | Paste the text from "Description" below |
 | Genre | Simulation |
 | Tags | open-world, driving, sandbox, 3d, canada, real-world, low-poly, exploration, godot, singleplayer |
 | AI generation disclosure | Answer honestly. The code and art were written with an AI coding assistant; the map comes from OpenStreetMap and NRCan. |
 | Custom noun | game |
-| Cover image | `branding/itch/cover.png` |
+| Cover image | `branding/itch/cover.png` (itch won't make the page public without one) |
 | Screenshots | First the loading screens, `branding/loading/01.jpg` to `06.jpg` in order (01 is the box-art collage), then the plain screenshots in `branding/screens/` (downtown, fitzroy, queen-street, victoria-park, peakes, university, roundabout, gas-station, macdougalls, megastore, fitzroy-hi, overview) |
-| Visibility | **Draft** while you test (only you can see it), then **Public** |
+| Visibility | **Draft** while you test (only you can see it; players see "unpublished"), then **Public**, or **Restricted** for only the people you invite |
 
 3. Save. Then, under **Edit theme** on the page itself:
    * Banner: `branding/itch/banner.png`
@@ -54,8 +53,8 @@ with `python3 tools/make_branding.py`, or just the itch.io ones with
    * **Variables** tab > New repository variable: name `ITCH_GAME`, value
      `your-itch-username/trans-canada-auto`.
 
-From then on, every change pushed to `main` is built for Windows and the
-web and sent to itch.io within about 15 minutes, as a new version (0.1.N).
+From then on, every change pushed to `main` is built for Windows and
+sent to itch.io within about half an hour, as a new version (0.1.N).
 Each build's files also stay on its run under the repository's **Actions**
 tab for a while, in case you want one directly.
 
@@ -63,12 +62,11 @@ tab for a while, in case you want one directly.
 
 After the first automatic build, open the page's **Edit game** > Uploads:
 
-* `html5`: tick **This file will be played in the browser**.
-* `windows`: tick **Windows** as its platform.
+* `windows`: tick **Windows** as its platform, so it shows as a plain
+  Download button.
 
 ## 4. Playing new versions
 
-* In a browser: reload the page.
 * On Windows: install the free itch app (https://itch.io/app), find Trans-Canada
   Auto in your library and install it there. The app updates the game by
   itself whenever a new version comes in. No more zips.
@@ -113,6 +111,25 @@ waterfront, Victoria Park and University Avenue are all there.
 
 It's an early prototype: no traffic or missions yet. It's being built
 in the open, a piece at a time, on Prince Edward Island.
+
+**Installing on Windows**
+
+Easiest: get the free itch app (https://itch.io/app) and install
+Trans-Canada Auto from there. It updates itself whenever a new version
+comes out, and Windows usually doesn't stop it at the door.
+
+From the zip instead:
+
+1. Unzip it first: right-click, **Extract All**. It won't run from inside
+   the zip.
+2. Open **TransCanadaAuto.exe**.
+3. If a blue box says "Windows protected your PC", click **More info**,
+   then **Run anyway**. It asks again for each new version you download
+   this way.
+
+Nothing's wrong with the game. It just isn't signed with a paid
+certificate yet, so Windows doesn't recognise the name. It wants to know
+who our father is.
 
 **Controls:** WASD to walk or drive, mouse to look, E to get in or out of a
 car, Space for the handbrake, Esc for the menu. Controllers work too.
