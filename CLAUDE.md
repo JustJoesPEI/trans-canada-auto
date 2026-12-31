@@ -151,7 +151,9 @@ and gearbox code, run
 
 which checks the numbers against the real car and drives each one for its
 0-100 and top speed against the published ones (CI runs it without
-`--drive`). `tools/launch_check.gd` pulls away flat out and prints the
+`--drive`), and that each car's tyre stiffness is in step with the weight
+on them. How each car takes a town corner on a pad with the help on,
+against the Civique, is `tools/turn_check.gd` (docs/feel.md section 10). `tools/launch_check.gd` pulls away flat out and prints the
 gears, revs and wheelspin (`--help=0` for a burnout, `--handbrake=2`
 on the handbrake first).
 
