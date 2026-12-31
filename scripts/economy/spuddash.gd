@@ -503,7 +503,7 @@ func _carry(car: Node3D) -> void:
 
 ## The SpudDash run under way with the food on board ({} for none).
 func _run() -> Dictionary:
-	if jobs == null or str(jobs.active.get("kind", "")) != KIND or not bool(jobs.active["data"]["picked"]):
+	if jobs == null or str(jobs.active.get("kind", "")) != KIND or not bool((jobs.active.get("data", {}) as Dictionary).get("picked", false)):
 		return {}
 	return jobs.active
 
