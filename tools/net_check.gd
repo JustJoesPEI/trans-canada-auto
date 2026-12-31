@@ -281,14 +281,14 @@ func _run() -> void:
 		var before: int = _gs.money
 		var why := jobs.start(run)
 		for at: Vector3 in [a, b]:
-			await create_timer(1.5).timeout # (no teleporting faster than a car: the server checks)
+			await _real(1.5) # (no teleporting faster than a car: the server checks, by its clock)
 			player.place(Transform3D(Basis(), at))
 			var waited := 0.0
 			var was := jobs.index
 			while jobs.index == was and not jobs.active.is_empty() and waited < 4.0:
-				await create_timer(0.1).timeout
+				await _real(0.1)
 				waited += 0.1
-		await create_timer(2.0).timeout
+		await _real(2.0)
 		var got: int = _gs.money - before
 		# The cheat: a job taken, nowhere gone, the pay asked for.
 		var fake := {"kind": "check", "title": "A fake", "pay": 200, "estimate": 120.0,
@@ -296,7 +296,7 @@ func _run() -> void:
 		OnlineJobs.started(fake)
 		var before_fake: int = _gs.money
 		_gs.add_money(300, OnlineJobs.why(fake))
-		await create_timer(2.0).timeout
+		await _real(2.0)
 		var faked: int = _gs.money - before_fake
 		job_ok = why == "" and got == 240 and faked == 0
 		job_detail = "a real run paid $%d (expected $240), a fake one $%d" % [got, faked]
@@ -324,11 +324,14 @@ func _run() -> void:
 	# heard: the bots write what they've heard every couple of seconds.
 	var me: int = _on.my_id
 	# (Every 120 of their frames: on a busy machine, slower than two
-	# seconds, so it's asked again for up to eight.)
+	# seconds, so it's asked again for up to eight, by the wall clock: the
+	# bots run in real time, this at --fixed-fps 60, much faster headless,
+	# and eight of its seconds were 1.4 real ones in CI, often before either
+	# bot had written a report with our police in it.)
 	var heard := []
 	var waited := 0.0
 	while waited < 8.0:
-		await create_timer(0.5).timeout
+		await _real(0.5)
 		waited += 0.5
 		heard = []
 		for r in reports:
@@ -357,6 +360,15 @@ func _run() -> void:
 		OS.kill(pid)
 	await create_timer(0.5).timeout
 	_finish()
+
+
+## Waits `secs` by the wall clock. This runs at --fixed-fps 60, so its
+## own timers run on game time, faster than real time headless; the
+## server and the bots go by real time.
+func _real(secs: float) -> void:
+	var until := Time.get_ticks_msec() + int(secs * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
 
 
 func _bot_heard_chat(reports: Array) -> bool:
