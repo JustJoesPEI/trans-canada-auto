@@ -325,9 +325,110 @@ func _process(delta: float) -> void:
 		if _label_time <= 0.0:
 			_label.visible = false
 	_auto_resolution(delta)
+	_guard_memory(delta)
 	_watch_hitches()
 	if _stats.visible:
 		_update_stats()
+
+
+# --- graphics memory guard -----------------------------------------------------------------
+# A graphics chip that shares the computer's memory (a laptop's built-in AMD
+# or Intel graphics, often a fixed 512 MB slice of it) doesn't slow down when
+# the game outgrows its slice: it crashes. Joe's laptop crashed on Medium
+# driving Belvedere at 117 km/h twice (Dec 2026): tools/memory_budget.gd
+# --drive measured Medium at 420-450 MB there, against the 300 or so a
+# 512 MB slice has left once Windows' desktop has had its share. Low peaks
+# about 290 MB.
+#
+# So on such a chip the graphics memory is read twice a second, and if it
+# goes over MEM_LIMIT_SHARED_MB the game drops to Low at once (by way of
+# the tiny scale, so dropping MSAA's buffers doesn't add a set on top),
+# keeps it for the next start (where Low's flat facades, half-size pictures
+# and 30 physics steps come in too), and says so. Already on Low and still
+# over: the detailed town, its close-up facades and the distant town are
+# drawn in a smaller circle (_mem_trim), once, and the scale held at its
+# lowest. Never undone in the session: a see-saw at the edge of a crash is
+# worse than a plainer town. The player can put the level back in
+# Settings; if it goes over again, it drops again.
+#
+# `-- --memory-limit=MB` sets the limit on any card (0: off), to try it.
+
+## MB of graphics memory a shared-memory chip may use before the drop:
+## well over Low's peak (290), under Medium's settled 410-450.
+const MEM_LIMIT_SHARED_MB := 380.0
+## Seconds between readings.
+const MEM_EVERY := 0.5
+## The circles' share once Low has been squeezed.
+const MEM_TRIM := 0.8
+## 0: no guard (a card with memory of its own).
+var mem_limit_mb := 0.0
+## 1, or MEM_TRIM once Low itself went over.
+var _mem_trim := 1.0
+var _mem_next := 0.0
+var _mem_started := false
+
+
+func _start_memory_guard() -> void:
+	_mem_started = true
+	var shared := RenderingServer.get_rendering_device() != null \
+		and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	mem_limit_mb = MEM_LIMIT_SHARED_MB if shared else 0.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--memory-limit="):
+			mem_limit_mb = maxf(0.0, a.get_slice("=", 1).to_float())
+	if mem_limit_mb > 0.0:
+		print("Graphics: memory guard at %.0f MB (%s)" % [mem_limit_mb, RenderingServer.get_video_adapter_name()])
+
+
+func _guard_memory(delta: float) -> void:
+	if not _mem_started:
+		_start_memory_guard()
+	if mem_limit_mb <= 0.0:
+		return
+	_mem_next -= delta
+	if _mem_next > 0.0:
+		return
+	_mem_next = MEM_EVERY
+	var mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+	if mb <= mem_limit_mb:
+		return
+	if level != Level.LOW:
+		var was := level_name()
+		print("Graphics: %.0f MB of graphics memory on %s, over the %.0f MB this chip can hold: down to Low" % [mb, was, mem_limit_mb])
+		_drop_to_low.call_deferred()
+	elif _mem_trim > MEM_TRIM:
+		print("Graphics: %.0f MB of graphics memory on Low, over the %.0f MB this chip can hold: the town drawn closer in" % [mb, mem_limit_mb])
+		_mem_trim = MEM_TRIM
+		if auto_res and render_scale > scale_min() + 0.001:
+			_set_scale(scale_min())
+	# Then wait for the freed memory to show before judging again.
+	_mem_next = 10.0
+
+
+## Down to Low a step at a time, so new buffers never land on top of old
+## ones: the 3D picture to the tiny scale, then the sun's shadow map to
+## Low's quarter size, then the rest, a few drawn frames apart (the
+## renderer frees a buffer a couple of frames after its last use). Straight in one go, Medium's 381 MB
+## went to 421 for a frame (Low's buffers, SMAA's and the new shadow map
+## made before the old were gone) on the way down to 244.
+func _drop_to_low() -> void:
+	get_viewport().scaling_3d_scale = SWAP_SCALE
+	for i in SWAP_FRAMES:
+		await RenderingServer.frame_post_draw
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	for i in SWAP_FRAMES:
+		await RenderingServer.frame_post_draw
+	if auto_res:
+		render_scale = scale_min() # Low's own start (the swap in set_level lands on it)
+	set_level(Level.LOW)
+	_say("Graphics down to Low: the graphics chip was nearly out of memory. Settings can put it back.", 8.0)
+
+
+## A line in the top corner for `secs`.
+func _say(text: String, secs: float) -> void:
+	_label.text = text
+	_label.visible = true
+	_label_time = secs
 
 
 # --- hitch log -----------------------------------------------------------------------------
@@ -676,20 +777,20 @@ func _update_stats() -> void:
 
 ## How far round the player the town is built in full detail (metres).
 func detail_radius() -> float:
-	return [200.0, 280.0, 330.0][level]
+	return [200.0, 280.0, 330.0][level] * _mem_trim
 
 
 ## How far round the player buildings get their close-up facades: real
 ## window openings, trim, porches and chimneys (metres).
 func facade_radius() -> float:
-	return [90.0, 120.0, 150.0][level]
+	return [90.0, 120.0, 150.0][level] * _mem_trim
 
 
 ## How far the simpler distant town reaches (metres), to a chunk's nearest
 ## edge. ChunkStreamer caps it 60 m short of the camera's far plane (900 m),
 ## since a chunk past that can't be seen: 840 m on High and Medium.
 func distant_radius() -> float:
-	return [450.0, 880.0, 1000.0][level]
+	return [450.0, 880.0, 1000.0][level] * _mem_trim
 
 
 ## The level's name ("High"), or another level's.
@@ -717,6 +818,14 @@ func cycle() -> void:
 func set_level(new_level: Level) -> void:
 	level = new_level
 	_apply_shader_detail()
+	# Down to Low, MSAA's buffers go and plain ones come: by way of the tiny
+	# scale (_set_scale), so the two sets never sit in memory together.
+	var msaa_changes := get_viewport().msaa_3d != (Viewport.MSAA_DISABLED if level == Level.LOW else (_msaa_default as Viewport.MSAA))
+	if msaa_changes and level != Level.HIGH:
+		get_viewport().scaling_3d_scale = SWAP_SCALE
+		_swap_frames = SWAP_FRAMES
+		if not RenderingServer.frame_post_draw.is_connected(_swap_step):
+			RenderingServer.frame_post_draw.connect(_swap_step)
 	_apply_msaa()
 	_apply_mesh_lod()
 	_apply_scaling_mode()
