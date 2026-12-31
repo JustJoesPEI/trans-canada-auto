@@ -764,7 +764,7 @@ func set_drive_mode(mode: String) -> void:
 	if mode == "2H":
 		front = 0.0
 	elif mode == "4A":
-		front = 0.4 if str(spec["drivetrain"]) == "awd" else (1.0 if str(spec["drivetrain"]) == "fwd" else 0.0)
+		front = _awd_front() if str(spec["drivetrain"]) == "awd" else (1.0 if str(spec["drivetrain"]) == "fwd" else 0.0)
 	for i in _n:
 		_drive_share[i] = 0.0 if _is_leg[i] else (front if _is_front[i] else 1.0 - front) * 0.5
 	spec["gearbox"]["final"] = float(t["_final"]) * (float(t["low"]) if mode == "4L" else 1.0)
@@ -779,9 +779,17 @@ func _axles() -> Array:
 		return shape["axles"]
 	var dt := str(spec["drivetrain"])
 	return [
-		{"z": float(shape["front_axle"]), "steer": 1.0, "drive": 0.4 if dt == "awd" else (1.0 if dt == "fwd" else 0.0)},
-		{"z": float(shape["rear_axle"]), "steer": 0.0, "drive": 0.6 if dt == "awd" else (1.0 if dt == "rwd" else 0.0)},
+		{"z": float(shape["front_axle"]), "steer": 1.0, "drive": _awd_front() if dt == "awd" else (1.0 if dt == "fwd" else 0.0)},
+		{"z": float(shape["rear_axle"]), "steer": 0.0, "drive": 1.0 - _awd_front() if dt == "awd" else (1.0 if dt == "rwd" else 0.0)},
 	]
+
+
+## An all-wheel-drive's share of the push at the front axle: "awd_front" in
+## its drive, else 0.4 (a sporty, rear-biased system: the Imprezzo's centre
+## diff, the Gadfly's). The crossovers built on a front-driver's floor send
+## most of it to the front, as the real ones' couplings do.
+func _awd_front() -> float:
+	return float(spec.get("awd_front", 0.4))
 
 
 func _axle_is_front(a: Dictionary) -> bool:
