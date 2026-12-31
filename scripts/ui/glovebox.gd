@@ -21,8 +21,8 @@ const TAGS := {
 	"controls": Vector2(985, 432),
 	"phone": Vector2(880, 612),
 	"players": Vector2(1150, 580),
-	"leave": Vector2(540, 610),
-	"quit": Vector2(250, 610),
+	"leave": Vector2(440, 612),
+	"quit": Vector2(215, 610),
 	"resume": Vector2(660, 712),
 }
 
@@ -51,6 +51,8 @@ var owner_name := ""
 ## permit prints it (Joe's photo of one, 2026-12-31): "plate", "year",
 ## "make", "model", "colour", "kg". Empty on foot before any car.
 var permit := {}
+## Your look, for the photo on the licence lying on the registration.
+var look := {}
 var _tags := {} ## kind -> MenuItem
 var _batch: ShapeBatch
 ## The transform the shapes are drawn through now (each thing lies at its
@@ -114,11 +116,13 @@ func _draw() -> void:
 	if _up("character"):
 		_registration(Vector2(640, 264), -3.0, texts)
 		_settle(texts)
+		_licence(Vector2(590, 412), -7.0, texts)
+		_settle(texts)
 	if _up("settings") or _up("controls"):
 		_manual(Vector2(985, 262), 3.0, texts)
 		_settle(texts)
 	if _up("leave"):
-		_toll(Vector2(560, 530), -7.0, texts)
+		_toll(Vector2(385, 555), -7.0, texts)
 		_settle(texts)
 	if _up("players"):
 		_notepad(Vector2(1150, 455), 6.0, texts)
@@ -126,7 +130,7 @@ func _draw() -> void:
 	if _up("phone"):
 		_phone(Vector2(880, 470), -14.0)
 	if _up("quit"):
-		_keys(Vector2(270, 470), 10.0)
+		_keys(Vector2(235, 470), 10.0)
 	_batch.flush()
 
 
@@ -209,6 +213,47 @@ func _registration(at: Vector2, deg: float, texts: Array) -> void:
 	_text(texts, sans, Vector2(-120, 126), "OWNER'S SIGNATURE", 8, PERMIT_INK)
 	if owner_name != "":
 		_text(texts, HudStyle.pen_font(), Vector2(-160, 108), owner_name, 28, Color("#1d2a5a"))
+
+
+## Your driver's licence, lying on the registration as it does in the
+## glovebox: the creator's card (LicenceCard) small, your photo drawn.
+func _licence(at: Vector2, deg: float, texts: Array) -> void:
+	_lie(at, deg)
+	var r := Rect2(-120, -76, 240, 152)
+	_shadow(r)
+	_round(r, 14.0, LicenceCard.PLASTIC)
+	_round(Rect2(r.position, Vector2(92, r.size.y)), 14.0, LicenceCard.PHOTO_SIDE)
+	_rect(Rect2(-40, -76, 12, 152), LicenceCard.PHOTO_SIDE)
+	_rect(Rect2(-120, 50, 240, 12), LicenceCard.BAND)
+	_round(Rect2(-120, 50, 240, 26), 14.0, LicenceCard.BAND)
+	# A turbine, faint behind the details.
+	_line(Vector2(40, -20), Vector2(41, 50), LicenceCard.TURBINE, 3.0)
+	for i in 3:
+		var a := 0.3 + i * TAU / 3.0
+		_line(Vector2(40, -20), Vector2(40, -20) + Vector2(sin(a), -cos(a)) * 30.0, LicenceCard.TURBINE, 2.5)
+	# Your photo: shoulders in your top, your face and hair.
+	var outfit: Dictionary = look.get("outfit", Outfit.default_outfit())
+	var top: Color = (outfit.get("top", {}) as Dictionary).get("color", Color(0.66, 0.16, 0.13))
+	var skin: Color = look.get("skin", Color(0.87, 0.69, 0.57))
+	var hair: Color = look.get("hair", Color(0.23, 0.16, 0.11))
+	var c := Vector2(-74, -14)
+	_rect(Rect2(c + Vector2(-26, -36), Vector2(52, 72)), Color("#d3dde0"))
+	_round(Rect2(c + Vector2(-22, 14), Vector2(44, 30)), 9.0, top)
+	_rect(Rect2(c + Vector2(-22, 26), Vector2(44, 10)), top)
+	_rect(Rect2(c + Vector2(-5, 4), Vector2(10, 12)), skin.darkened(0.1))
+	_round(Rect2(c + Vector2(-13, -26), Vector2(26, 26)), 10.0, hair)
+	_round(Rect2(c + Vector2(-11, -20), Vector2(22, 28)), 10.0, skin)
+	_rect(Rect2(c + Vector2(-12, -27), Vector2(24, 8)), hair)
+	var who := owner_name if owner_name != "" else "Islander"
+	var body := HudStyle.body_font()
+	var green := LicenceCard.GREEN
+	_text(texts, body, Vector2(-112, -56), "Prince Eddie Island", 13, green)
+	_text(texts, body, Vector2(28, -58), "Driver Licence", 9, LicenceCard.PRINT)
+	_text(texts, body, Vector2(-24, -32), "%06d" % LicenceCard.number_for(who), 14, LicenceCard.PRINT)
+	_text(texts, body, Vector2(-24, -12), who.to_upper(), 11, LicenceCard.PRINT)
+	_text(texts, body, Vector2(-24, 6), "SAND BAR, PE", 9, LicenceCard.PRINT)
+	_text(texts, body, Vector2(-24, 24), "CLASS 5", 9, LicenceCard.PRINT)
+	_text(texts, HudStyle.pen_font(), Vector2(-112, 44), who, 20, LicenceCard.PRINT)
 
 
 func _centred(texts: Array, font: Font, y: float, s: String, sz: int, col: Color) -> void:

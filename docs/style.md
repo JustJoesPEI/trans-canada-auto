@@ -239,7 +239,9 @@ other series' look.
   province's vehicle permit (Joe's photo of one): VEHICLE PERMIT in a
   navy pill, small navy labels, the car you're in or were last in typed
   after them (its plate, year, make, model, colour, weight), the owner,
-  the registrar's signature.
+  the registrar's signature, and your driver's licence lying on it (the
+  creator's card, small, your photo drawn from your look): your papers,
+  as they sit in the glovebox (Joe, 2026-12-31).
   The boxes that ask are printed matter too (`ConfirmBox`, `look`): a slip
   off the form for a question, the bridge toll receipt torn off the roll
   for Quit and Leave town, a postcard to the player for the welcome.

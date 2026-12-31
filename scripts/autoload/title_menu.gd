@@ -1094,6 +1094,9 @@ func _lay_out(title: bool) -> void:
 	var net := OnlineState.net()
 	_glovebox.owner_name = str(net.my_name) if net != null else ""
 	_glovebox.permit = _permit()
+	var pl := _player()
+	var model: Variant = pl.get("model") if pl != null else null
+	_glovebox.look = _look_of(model) if model is HumanoidModel else PlayerLook.load_look()
 	_glovebox.queue_redraw()
 	var scene := get_tree().current_scene
 	var hud := scene.get_node_or_null("HUD") if scene != null else null

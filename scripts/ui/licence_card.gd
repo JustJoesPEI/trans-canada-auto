@@ -37,6 +37,11 @@ var _ghost: TextureRect
 var _sign: Label
 
 
+## The licence number the province gives a name.
+static func number_for(who: String) -> int:
+	return absi(who.hash()) % 1000000
+
+
 func _init() -> void:
 	clip_contents = false
 	mouse_filter = Control.MOUSE_FILTER_PASS

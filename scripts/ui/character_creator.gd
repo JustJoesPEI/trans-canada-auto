@@ -175,7 +175,7 @@ func _update_licence() -> void:
 	var surname := parts[parts.size() - 1]
 	var given := " ".join(parts.slice(0, parts.size() - 1))
 	var body := str(look.get("body", "man"))
-	var number := absi(who.hash()) % 1000000
+	var number := LicenceCard.number_for(who)
 	# Issued today, good five years; born as old as the body looks.
 	var now := Time.get_date_dict_from_system()
 	var age := 17 if body.begins_with("teen") else 68 if body.begins_with("older") else 34
