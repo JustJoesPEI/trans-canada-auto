@@ -58,7 +58,11 @@ extends RefCounted
 ##   engine      idle_rpm, redline_rpm, torque: [rpm, newton metres] points
 ##   gearbox     ratios (1st up), final drive, reverse, shift_time (s),
 ##               efficiency (share of the engine's torque reaching the wheels)
-##   drivetrain  fwd, rwd or awd
+##   drivetrain  fwd, rwd or awd; "awd_front" is an all-wheel drive's share
+##               of the push at the front (0.4 if not given: the sporty,
+##               rear-biased ones); the crossovers built on a front-driver's
+##               floor (CR-V, Rogue, Journey, Outback) send most of it to
+##               the front, as their real couplings do
 ##   transfer    a four-by-four's transfer case (optional): "low" range ratio,
 ##               and "part_time" (2H, 4H, 4L; else full-time 4A and 4L);
 ##               "low_kmh", the makers' speed limit in 4L where the real one
@@ -67,10 +71,33 @@ extends RefCounted
 ##               grip relative to the front), stiffness (N per radian of
 ##               slip, front pair), rear_stiffness (relative), spin_grip
 ##               (sideways grip a spinning or locked tyre keeps)
+##               The stiffness is worked out from the weight on the front
+##               tyres, the same way for every car: the front axle's load
+##               (mass x weight_front x 9.81 N) times how stiff that kind of
+##               tyre is per newton on it. A tyre's grip builds as
+##               tanh(stiffness x slip / its grip), so this is what sets how
+##               far it slips before it bites: the Civique's is 13.9 (it
+##               bites at about 8 degrees), and a car with less per newton
+##               turns in lazily however much grip it has (the heavy ones
+##               were 8 to 10.5, biting at 10 to 14 degrees). Per newton:
+##               the Imprezzo 14, the small cars and sporty coupes 13 to
+##               13.5, the crossovers 12 to 12.5, the van 11.5, the trucks
+##               and the big body-on-frame SUVs 10.5 to 11.5 (taller, softer
+##               sidewalls), the Crown Vic 11, the Roadmeister 10 (floaty on
+##               purpose). Kept as they were, as Joe drove them: the Civique,
+##               the Pony GT (12.5), the Sylph, the Filly, the Haulux and the
+##               Charlatan (9.2: stiffer made the Hellcat's back end snap).
+##               The front-drivers' back tyres are the same as their fronts,
+##               barely surer (rear_grip 1.03, the Civique's 1.02; they
+##               were 1.08 to 1.12, the Civique's old number before Joe
+##               couldn't make it let go), the van's 1.05.
 ##   suspension  spring_hz (how quickly the body bobs: higher is stiffer),
 ##               damping (0.2 bouncy, 0.5 firm), travel (m each way),
 ##               anti_roll (how much the anti-roll bars resist lean)
-##   brakes      force (N, all four), front_bias, handbrake_rear_grip
+##   brakes      force (N, all four), front_bias, handbrake_rear_grip (what
+##               the handbrake leaves the back tyres: set so a handbrake
+##               turn from 50 swings round 200 to 260 degrees, near the
+##               Civique's 233, Joe's "meet in the middle"; tools/car_test.gd)
 ##   steering    max_degrees (at a crawl), high_speed_degrees (at 100 km/h,
 ##               or at lock_kmh if it has one), speed and return (how fast
 ##               the wheel turns and centres)

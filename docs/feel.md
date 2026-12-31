@@ -444,6 +444,65 @@ docks and a recovery in the town), `tools/winch_check.gd` (the winch on
 foot: the walk, the remote, the heavy truck, the block, pulling yourself
 out on a post).
 
+### 10. Every car brought to the Civique (2026-12-31)
+
+Joe: "the civique drives good but the other vehicles dont. can you work
+them like you did with the civique". Every car was put through the
+Civique's tests (`car_test.gd`, `steer_feel.gd` with the 140 swerve,
+`limit_feel.gd`, `hot_lap.gd -- --pad`, and a new one, `turn_check.gd`:
+held at 30, 45 or 70 km/h with the stick right over and the help on, how
+tight it turns, how quickly, how far wide). What was different, and what
+changed:
+
+- **The tyres bit late on everything heavier than the Civique.** A tyre's
+  grip builds as `tanh(stiffness x slip / grip)`, so what sets how far it
+  slips before it bites is its stiffness per newton on it. The Civique's
+  is 13.9 (it bites at about 8 degrees); the heavy cars were 8 to 10.5 (10
+  to 14 degrees), set as if every car weighed what the Civique does. It's
+  now worked out from the weight on the front tyres the same way for every
+  car (the rule at the top of `CarModels`; `car_specs.gd` fails a car
+  outside 9 to 15). At 70 km/h on full lock the Corollary, Cavalcade,
+  Grand Caravel and Jaunt now turn 5 to 15% tighter, and the Crown Vic
+  settles into its turn in 0.55 s (was 1.55) with less tail. Not the
+  Charlatan: stiffer, the Hellcat's back end snapped (14 degrees out at
+  45 km/h), so it keeps its own.
+- **The front-drivers' back tyres** were the 1.08 to 1.12 the Civique had
+  before Joe "couldn't make it let go". Now 1.03 (the Grand Caravel 1.05).
+  The Civique's 43 degree slide at 140 turned out to be a knife edge (at
+  1.03 it's 15, and at 130 or 150 it's 13 to 15): swerving at 100 to 150
+  the others now step out 7 to 23 degrees and come back, near its usual.
+- **The crossovers were rally cars.** Every all-wheel drive sent 60% of its
+  push to the back, so a CR-V, a Rogue or a Journey floored out of a slow
+  corner with the help off slid 47 degrees, as the Imprezzo should. The
+  crossovers built on a front-driver's floor now send most of it to the
+  front (`"awd_front"`: the Rogue and Journey 0.7, the CR-V and Outback
+  0.6): 11 to 21 degrees. The Imprezzo, Gadfly and Ironiq keep 0.4.
+- **Handbrake turns** from 50 went from 168 to 322 degrees (the Sole 322,
+  the Interlude and Imprezzo 290). Now 182 to 257, most 210 to 250, near
+  the Civique's 233 (Joe's "meet in the middle"): the lighter and sportier
+  round further, the van and the heavy ones less.
+- **What it didn't change: the trucks still plough into town corners.** The
+  downtown lap's bot takes every corner at 0.71 g, which is the Civique's
+  with room to spare (it grips 0.8 and its 102 hp can't hold the speed in
+  a tight turn, so it slows itself from 45 to 36 km/h and tightens up). A
+  Halfton grips 0.74 and its V8 holds 46 km/h, so it runs wide into the
+  pole. That's the truck, and a player lifts. A stability-control help
+  easing the power when the front tyres slide was tried and taken out: the
+  trucks' fronts aren't sliding, they're just faster, and it over-slowed
+  the small cars.
+
+Downtown lap on a pad, no traffic, events (hard stops, spins, getting
+stuck) before and after: the CR-V was stuck for good and now goes round
+in 2:00; the Gadfly 9:16 to 1:53; the Tahoma gave up and now finishes in
+2:34. The Civique, Pony GT, Interlude, Corollary, Charlatan, Cavalcade,
+Camarillo, Sylph, Filly and Imprezzo stay clean. The Halfton, Rammer,
+Bucko, Jaunt, Grand Caravel, Crown Vic, Roadmeister and Yukoner still
+can't finish it at the bot's speed (as before). The Rouge and Ironiq
+had more events, but run again with their old tyres they had more still:
+the lap is too chaotic to read one run of a car that's near its limit.
+**Check:** `tools/turn_check.gd` (`--car=`, `--kmh=30,45,70`, `--help=`),
+and the tools above.
+
 ## Practice
 
 **Right:** somewhere to learn a car, lap after lap, with a time to beat
@@ -495,3 +554,4 @@ can compare with other players once the game's online.
 | The Hauler's engine brake | waiting for his drive | |
 | Civique handbrake turn tamed: handbrake_rear_grip 0.7, was 0.5 (331 to 233 degrees from 50); rear grip kept at 1.02 for the 140 swerve | "meet in the middle" (waiting for his drive) | |
 | Front-drivers on the handbrake | "should do a burnout, since the hand brake is rear brakes": revs held up, the back wheels hold at a crawl (waiting for his drive) | |
+| Every car brought to the Civique (2026-12-31): tyre stiffness by the weight on them, front-drivers' back tyres 1.03, crossovers' drive to the front, handbrake turns 182-257 (section 10) | "the civique drives good but the other vehicles dont" (waiting for his drive) | |
