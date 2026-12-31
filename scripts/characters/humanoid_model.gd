@@ -154,6 +154,31 @@ var _sink_vel := 0.0
 var _move_dir := Vector2(0.0, 1.0) # smoothed move_angle as (sin, cos), so it never spins the long way
 var _backward := false # stepping backward: the walk runs in reverse
 var _hip_yaw := 0.0 # lower body turned toward a sideways step
+# The feet, planted on the ground while they carry the weight (so they
+# don't skate) and stepped to where the body will be over them next.
+# World x and z; the ankle's height above the ground in y.
+var _feet_ok := false
+var _foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # where a planted foot is (flat, the ankle over it)
+var _foot_yaw: Array[float] = [0.0, 0.0] # the way each foot points (world yaw)
+var _swing: Array[float] = [-1.0, -1.0] # -1 planted; else how far through its step (0..1)
+var _shuffling: Array[bool] = [false, false] # the step is a shuffle at a stand, timed, not the walk's
+var _lift_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # where the step left from (the ankle)
+var _lift_yaw: Array[float] = [0.0, 0.0]
+var _lift_body: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # where the body was then
+var _lift_pitch: Array[float] = [0.0, 0.0]
+var _lift_duty: Array[float] = [0.6, 0.6]
+var _last_phi: Array[float] = [0.0, 0.0]
+var _duty := 0.6 # share of a cycle a foot is down
+var _vel := Vector3.ZERO # world, where the body's going (smoothed)
+var _last_pos := Vector3.INF
+var _hip_fix := 0.0 # hips lowered so the legs reach the planted feet
+# (Kept, not made each frame.)
+var _leg_ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _leg_pitches: Array[float] = [0.0, 0.0]
+var _leg_yaws: Array[float] = [0.0, 0.0]
+var _leg_targets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _leg_bases: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
+var _stopping := false # no new steps: the one in the air comes down and that's it
 var _aim_t := 0.0 # smoothed aim
 var _aim_pitch := 0.0
 var _gun_yaw := 0.0 # leaning out of a window: the marker's turn from straight ahead
@@ -335,6 +360,7 @@ func _process(delta: float) -> void:
 		if draw_distance > 0.0 and d2 > (draw_distance + 5.0) * (draw_distance + 5.0):
 			_held_dt = minf(_held_dt + delta, 0.25)
 			end_climb() # nobody to see it: straight to the end
+			end_cross()
 			return
 		if d2 > FAR_POSE * FAR_POSE:
 			_held_dt += delta
@@ -347,7 +373,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _climb_u >= 0.0:
 		_climb_step(delta)
+	if _cross_u >= 0.0:
+		_cross_step(delta)
+		return
 	if seated and _climb_u < 0.0:
+		_feet_ok = false # standing up again, the feet start under them
 		_seated_pose()
 		if seated_lean > 0.001:
 			# Leaning out of a passenger seat with the marker up.
@@ -398,30 +428,35 @@ func _process(delta: float) -> void:
 	var fwd_amount := clampf(cos(dir_angle), 0.0, 1.0) # 1 straight ahead: only then lean into a run
 
 	# Stepping comes on with speed straight away, but on a stop it carries on
-	# for the last step, so the trailing foot comes through and lands beside
-	# the other instead of the stride shrinking on the spot.
+	# until the foot in the air has come down beside the other.
 	var want := clampf(s / 0.9, 0.0, 1.0)
 	if want >= _stride:
 		_stride = want
 	else:
 		_stride = maxf(want, _stride - delta * 3.2)
-		# Finish on a plant: both feet under the body (phase 0 or PI).
-		if want < 0.05:
-			var to_plant := fposmod(-_phase, PI) # phase still to go to the next plant
-			if to_plant > 0.02:
-				if to_plant < PI * 0.65:
-					_stride = maxf(_stride, minf(1.0, to_plant * 0.9))
 	var moving := _stride # 0 standing .. 1 walking
 	var run := smoothstep(2.6, 4.4, s) # 0 walking .. 1 running
 	_crouch_t = move_toward(_crouch_t, crouch, delta / 0.16)
 	var cr := smoothstep(0.0, 1.0, _crouch_t)
-	# Cycles per second (two steps each): about 1.9 steps/s walking, 2.9 running.
-	var cadence := clampf(0.55 + 0.22 * s, 0.85, 1.45)
-	_phase = fmod(_phase + TAU * cadence * delta * moving, TAU)
-	# Hip swing that roughly matches stride to speed, so the feet keep pace
-	# with the ground. (Scaled down: the knee and ankle bends add to it.)
+	# Cycles per second (two steps each): about 1.8 steps/s at a stroll, 2.1
+	# at a brisk walk, 2.9 running.
+	var cadence := clampf(0.6 + 0.24 * s, 0.85, 1.45)
+	var rate := cadence * moving
+	if want < 0.05 and (_swing[0] >= 0.0 and not _shuffling[0] or _swing[1] >= 0.0 and not _shuffling[1]):
+		rate = maxf(rate, cadence * 0.8) # the last step comes down
+	elif want < 0.05:
+		rate = 0.0
+	_stopping = want < 0.05
+	_phase = fmod(_phase + TAU * rate * delta, TAU)
+	# How much of each cycle a foot is on the ground: walking, more than half
+	# (both down for a moment each step); running, a quarter or so (both in
+	# the air between). Set so a planted foot covers FOOT_SPAN of ground.
+	if rate > 0.05:
+		var duty := clampf(lerpf(WALK_SPAN, FOOT_SPAN, run) * _k * rate / maxf(_speed, 0.05), lerpf(0.5, 0.22, run), 0.68)
+		_duty = lerpf(_duty, duty, 1.0 - exp(-8.0 * delta))
+	# How far the legs reach, for the arms' swing to go with it.
 	var swing := asin(clampf(s / (4.0 * LEG * cadence), 0.0, 0.72)) * lerpf(0.78, 0.72, run)
-	swing = maxf(swing, 0.12 * moving) # the last step still has some reach
+	swing = maxf(swing, 0.12 * moving)
 
 	# Weight: starting and stopping tip the body (forward on a start, back on
 	# a stop) on an underdamped spring, so a stop rocks back and settles with
@@ -438,43 +473,22 @@ func _process(delta: float) -> void:
 	var impact := 0.0 # hips dip just after each foot lands
 	for side in 2:
 		var p := _phase + (PI if side == 1 else 0.0)
-		var forward := sin(p) * dir_sign # +1 leg fully toward the step
-		var swinging := maxf(0.0, cos(p) * dir_sign) # leg travelling toward the step through the air
-		# Time since this foot landed (it lands at full reach, p = PI/2): the
-		# knee gives a little to take the weight, then straightens.
-		var since := fposmod(p - PI * 0.5, TAU)
-		var load := smoothstep(0.0, 0.25, since) * (1.0 - smoothstep(0.25, 1.1, since)) * moving
-		impact = maxf(impact, load)
-		var hip_x := forward * swing * cos(reach) * (1.0 - 0.3 * cr) + run * 0.15 * dir_sign + CROUCH_THIGH * cr
-		var hip_z := -forward * swing * sin(reach) * 0.6 # legs reach less to the side than ahead
-		var knee := -(0.06 + swinging * lerpf(0.75, 1.7, run) * swing * 1.6) * moving
-		knee -= run * 0.25 * maxf(0.0, -forward)
-		knee -= load * lerpf(0.2, 0.4, run)
-		knee -= CROUCH_KNEE * cr
-		var ankle := -(hip_x + knee) * 0.85
-		if forward < -0.4:
-			ankle += (forward + 0.4) * -0.5 * moving # push off with the toe
-		var leg := BodyBuilder.UPPER_LEG_L if side == 0 else BodyBuilder.UPPER_LEG_R
-		# Standing, the feet are a little apart; walking, they land close to
-		# a single line under the body instead of waddling wide.
-		# Stepping sideways, they stay a little wider so the legs don't cross.
-		var inward := lerpf(-0.025, 0.012 + 0.012 * run, moving) - 0.06 * absf(sin(reach)) * moving
-		_rot(leg, Vector3(hip_x, 0.0, hip_z + (inward if side == 0 else -inward)))
-		_rot(leg + 1, Vector3(knee, 0.0, 0.0))
-		_rot(leg + 2, Vector3(ankle, 0.0, 0.0))
+		var since := _foot_phase(side) / maxf(_duty, 0.01) # 0 landed .. 1 lifting
+		if _swing[side] < 0.0:
+			impact = maxf(impact, smoothstep(0.0, 0.15, since) * (1.0 - smoothstep(0.15, 0.6, since)) * moving)
 
 		# Arms swing with the opposite leg; elbows bend more when running.
 		# The swing is a little behind the legs (the arms are pendulums, pulled
 		# along by the shoulders), more forward than back, and the arms come
 		# in toward the body as they swing forward. A shade bigger than life.
-		var arm_swing := lerpf(0.36, 0.8, run) * moving * clampf(swing / 0.45, 0.4, 1.2)
+		var arm_swing := lerpf(0.26, 0.8, run) * moving * clampf(swing / 0.45, 0.4, 1.2)
 		var other := sin(p + PI - 0.25)
 		# Arms swing forward a little on a stop and back on a start, with the lean.
-		var arm_x := other * arm_swing + 0.06 * moving - run * 0.12 - _lean * 0.8
+		var arm_x := other * arm_swing + 0.02 * moving - run * 0.12 - _lean * 0.8
 		var arm := BodyBuilder.UPPER_ARM_L if side == 0 else BodyBuilder.UPPER_ARM_R
 		var out := 0.03 + 0.05 * run - maxf(0.0, other) * 0.04 * moving
 		_rot(arm, Vector3(arm_x, 0.0, -out if side == 0 else out))
-		_rot(arm + 1, Vector3(0.12 + moving * 0.18 + run * 1.25 + maxf(0.0, other) * 0.3 * moving, 0.0, 0.0))
+		_rot(arm + 1, Vector3(0.1 + moving * 0.08 + run * 1.35 + maxf(0.0, other) * lerpf(0.15, 0.3, run) * moving, 0.0, 0.0))
 		_carry_arm(side, arm, arm_x, out)
 
 	# Hips. The right leg is in mid-stance at phase 0 and the left at PI.
@@ -483,14 +497,14 @@ func _process(delta: float) -> void:
 	# planted foot. Drop: the side of the swinging leg dips a few degrees.
 	# Twist: the hip of the leg going forward goes forward with it. All
 	# small: they read as weight, not as sway.
-	var bob_amp := lerpf(0.016, -0.04, run) * moving
+	var bob_amp := lerpf(0.01, -0.04, run) * moving
 	var breathe := sin(_t * 1.7) * 0.006 * (1.0 - moving)
 	var idle_shift := sin(_t * 0.45) * 0.008 * (1.0 - moving)
 	var c := cos(_phase)
 	var sideways := 0.012 * c * moving * (1.0 - run * 0.6)
-	var hip_drop := 0.05 * c * moving * (1.0 - run * 0.4)
+	var hip_drop := 0.035 * c * moving * (1.0 - run * 0.4)
 	var hip_twist := -0.08 * sin(_phase) * moving * (1.0 + run * 0.5)
-	var height := -0.012 * moving - 0.06 * run + bob_amp * cos(2.0 * _phase) * (1.0 - 0.5 * cr) - impact * lerpf(0.012, 0.02, run) - _sink - CROUCH_DROP * _k * cr
+	var height := -0.06 * run + bob_amp * cos(2.0 * _phase) * (1.0 - 0.5 * cr) - impact * lerpf(0.004, 0.02, run) - _sink - CROUCH_DROP * _k * cr
 	skeleton.set_bone_pose_position(BodyBuilder.HIPS, _rest[BodyBuilder.HIPS] + Vector3(idle_shift + sideways, height, 0.0))
 	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + _hip_yaw, hip_drop))
 	# The spine takes the hip drop back out so the shoulders stay level, and
@@ -513,6 +527,7 @@ func _process(delta: float) -> void:
 	var look := (_aim_pitch * 0.7 - aim_tilt) * _aim_t
 	_rot(BodyBuilder.NECK, Vector3(lean * 0.4 + look * 0.4, -twist * 0.5, 0.0))
 	_rot(BodyBuilder.HEAD, Vector3(lean * 0.3 - _lean_vel * 0.004 + look * 0.6 + _flinch_head * 0.35, -twist * 0.5, 0.0))
+	_legs(delta, rate, moving, run, cr)
 
 	_hold_marker()
 	if _climb_u >= 0.0:
@@ -521,6 +536,228 @@ func _process(delta: float) -> void:
 	_hands_up_pose(delta)
 	if tuck > 0.001:
 		_tuck_pose(smoothstep(0.0, 1.0, tuck))
+
+
+## Ground a planted foot covers (m, 1.75 m person): the ankle's travel
+## under the body plus the roll from heel to toe.
+const FOOT_SPAN := 0.85
+## Walking, a shorter stretch on each foot: the feet land nearer under the
+## body, so the legs reach them nearly straight (Joe: a longer one was "a
+## big strut", knees bent and hips down).
+const WALK_SPAN := 0.66
+## The foot's heel and ball, from the ankle (1.75 m person, foot's space).
+const HEEL := Vector3(0.0, -0.085, 0.05)
+const BALL := Vector3(0.0, -0.085, -0.115)
+const ANKLE_UP := 0.085
+
+
+## Where foot `side` is in its cycle: 0 as it lands, _duty as it lifts, 1
+## as it lands again. The left foot is mid-stance at phase PI, the right
+## at 0.
+func _foot_phase(side: int) -> float:
+	var p := _phase + (PI if side == 1 else 0.0)
+	return fposmod((p - PI + _duty * PI) / TAU, 1.0)
+
+
+## The ankle (world x, z; height above the ground in y) of a foot planted
+## flat at `at`, pointing `yaw`, rolled `pitch` (toes up +): back on the
+## heel, or up on the ball.
+func _rolled(at: Vector3, yaw: float, pitch: float) -> Vector3:
+	var pivot := (HEEL if pitch > 0.0 else BALL) * _k
+	var ankle := pivot + Basis(Vector3.RIGHT, pitch) * (-pivot)
+	var off := Basis(Vector3.UP, yaw) * Vector3(ankle.x, 0.0, ankle.z)
+	return Vector3(at.x + off.x, ankle.y + ANKLE_UP * _k, at.z + off.z)
+
+
+## Where the body is drawn this frame (between physics steps when they're
+## interpolated, as it's drawn).
+func _drawn_xform() -> Transform3D:
+	if is_inside_tree() and is_physics_interpolated_and_enabled():
+		return get_global_transform_interpolated()
+	return global_transform if is_inside_tree() else transform
+
+
+## The legs: each foot planted where it landed until it lifts, then
+## stepped to where the body will be over it halfway through its next time
+## down, rolling heel to toe; the legs reach them (two-bone IK), and the
+## hips come down if a leg can't.
+func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> void:
+	var body := _drawn_xform()
+	var pos := body.origin
+	var fwd := -body.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	var yaw := atan2(-fwd.x, -fwd.z)
+	var flat := Vector3(pos.x, 0.0, pos.z)
+	var jumped := _last_pos == Vector3.INF or flat.distance_to(_last_pos) > 1.0 * _k
+	if not jumped and delta > 0.0:
+		var v := (flat - _last_pos) / delta
+		_vel = _vel.lerp(v, 1.0 - exp(-20.0 * delta))
+	_last_pos = flat
+	# Feet a little apart standing; closer to one line walking and running.
+	var width := lerpf(0.11, lerpf(0.085, 0.07, run), moving) * _k + 0.03 * _k * cr
+	# Getting out, the legs swing out over the sill onto the ground by the
+	# door: the feet go where they stand.
+	if _climb_u >= 0.0 and _climb_dir < 0.0:
+		_feet_ok = false
+	if jumped or not _feet_ok:
+		_vel = Vector3.ZERO
+		for side in 2:
+			var sgn := -1.0 if side == 0 else 1.0
+			_foot_at[side] = flat + right * width * sgn
+			_foot_yaw[side] = yaw
+			_swing[side] = -1.0
+			_shuffling[side] = false
+			_last_phi[side] = _foot_phase(side)
+		_feet_ok = true
+	var speed := Vector2(_vel.x, _vel.z).length()
+	var ahead := clampf(_vel.dot(fwd) / maxf(speed, 0.3), -1.0, 1.0) # +1 forward, -1 backing up
+	# Heel strike and push-off: toes up as the heel lands, then up on the
+	# ball to push off; backing up, the other way round and less of it.
+	var strike := lerpf(0.28, 0.12, run) * maxf(ahead, 0.0) * moving - 0.15 * maxf(-ahead, 0.0) * moving
+	var push := lerpf(0.55, 0.75, run) * maxf(ahead, 0.0) * moving + 0.1 * maxf(-ahead, 0.0) * moving
+	var lift := lerpf(0.055, 0.4, run) * _k * (1.0 - 0.3 * cr)
+	var ankles := _leg_ankles
+	var pitches := _leg_pitches
+	var yaws := _leg_yaws
+	var walking := rate > 0.0
+	for side in 2:
+		var sgn := -1.0 if side == 0 else 1.0
+		var phi := _foot_phase(side)
+		var wrapped := walking and phi < _last_phi[side] - 0.5
+		_last_phi[side] = phi
+		# A foot left far behind (the body was moved): put it back under them.
+		if flat.distance_to(Vector3(_foot_at[side].x, 0.0, _foot_at[side].z)) > 1.3 * _k and _swing[side] < 0.0:
+			_foot_at[side] = flat + right * width * sgn
+			_foot_yaw[side] = yaw
+		var land_yaw := yaw + sgn * 0.08
+		if _swing[side] < 0.0:
+			# Planted. Lifts when its time's up.
+			if walking and phi >= _duty and not _stopping:
+				_swing[side] = 0.0
+				_shuffling[side] = false
+				_lift_duty[side] = _duty
+			elif not walking and _swing[1 - side] < 0.0:
+				# Standing: shuffle a foot back under them if the body's
+				# turned or moved off it (one foot at a time).
+				var home := flat + right * width * sgn
+				var off := Vector3(_foot_at[side].x, 0.0, _foot_at[side].z).distance_to(home)
+				var climb := _climb_u >= 0.0
+				if off > (0.08 if climb else 0.16) * _k or absf(angle_difference(_foot_yaw[side], yaw)) > (0.35 if climb else 0.6):
+					_swing[side] = 0.0
+					_shuffling[side] = true
+			if _swing[side] >= 0.0:
+				var was := clampf(phi / maxf(_duty, 0.01), 0.0, 1.0) if not _shuffling[side] else 0.0
+				_lift_pitch[side] = -push * smoothstep(0.5, 1.0, was) if not _shuffling[side] else 0.0
+				_lift_at[side] = _rolled(_foot_at[side], _foot_yaw[side], _lift_pitch[side])
+				_lift_yaw[side] = _foot_yaw[side]
+				_lift_body[side] = flat
+		if _swing[side] >= 0.0:
+			var land: Vector3
+			var u: float
+			var up := lift
+			if _shuffling[side]:
+				_swing[side] = minf(1.0, _swing[side] + delta / (0.22 if _climb_u >= 0.0 else 0.3))
+				u = _swing[side]
+				land = flat + right * width * sgn
+				up = 0.05 * _k
+			else:
+				var d := _lift_duty[side]
+				u = 1.0 if wrapped else clampf((phi - d) / maxf(1.0 - d, 0.01), 0.0, 1.0)
+				_swing[side] = u
+				# Down where the body will be over it halfway through its time
+				# on the ground.
+				var r := maxf(rate, 0.3)
+				# (Running, a little less far ahead: the foot comes down nearer
+				# under the body and the stride is in the air.)
+				var mid := _duty * lerpf(0.5, 0.4, run) / r
+				var t := (1.0 - phi) / r + mid
+				if wrapped:
+					t = mid
+				var go := _vel * minf(t, 0.7)
+				go = go.limit_length(0.95 * _k)
+				land = flat + go + right * width * sgn
+			var land_pitch := strike if not _shuffling[side] else 0.0
+			var to := _rolled(land, land_yaw, land_pitch)
+			var e := smoothstep(0.0, 1.0, u)
+			var at := _lift_at[side].lerp(to, e)
+			if run > 0.0:
+				# Running, the foot comes away with the body as it leaves the
+				# ground (in the world it'd be left a metre behind before it
+				# got going).
+				var rel := (_lift_at[side] - _lift_body[side]).lerp(to - flat, e) + flat
+				at = at.lerp(Vector3(rel.x, at.y, rel.z), run)
+			# Up and over: running, the heel kicks up behind first and the
+			# foot comes through after it.
+			var arc := sin(PI * pow(u, lerpf(1.0, 0.6, run)))
+			at.y += up * arc
+			ankles[side] = at
+			yaws[side] = lerp_angle(_lift_yaw[side], land_yaw, e)
+			pitches[side] = lerpf(_lift_pitch[side], land_pitch, smoothstep(0.15, 0.95, u)) - 0.12 * arc * (1.0 - run) * moving
+			if u >= 1.0:
+				_swing[side] = -1.0
+				_shuffling[side] = false
+				_foot_at[side] = land
+				_foot_yaw[side] = land_yaw
+		else:
+			# Planted: heel down, flat, then up on the ball as it pushes off.
+			var su := clampf(phi / maxf(_duty, 0.01), 0.0, 1.0)
+			var pitch := strike * (1.0 - smoothstep(0.0, 0.22, su)) - push * smoothstep(0.5, 1.0, su)
+			# The body turning on a planted foot: it pivots on the ball.
+			var turned := angle_difference(yaw, _foot_yaw[side])
+			if absf(turned) > 0.7:
+				_foot_yaw[side] = yaw + signf(turned) * 0.7
+			ankles[side] = _rolled(_foot_at[side], _foot_yaw[side], pitch)
+			pitches[side] = pitch
+			yaws[side] = _foot_yaw[side]
+
+	# Into the skeleton's space, from the ground under the body.
+	var skel := body * skeleton.transform
+	var inv := skel.affine_inverse()
+	var ground := pos.y
+	var targets := _leg_targets
+	var bases := _leg_bases
+	var inv_b := inv.basis.orthonormalized()
+	for side in 2:
+		var a := ankles[side]
+		targets[side] = inv * Vector3(a.x, ground + a.y, a.z)
+		bases[side] = inv_b * Basis.from_euler(Vector3(pitches[side], yaws[side], 0.0))
+	# The hips come down as far as the legs need to reach (straight away),
+	# and back up gently.
+	# (The hips are the root bone: their pose is where they are.)
+	var hips := Transform3D(Basis(skeleton.get_bone_pose_rotation(BodyBuilder.HIPS)), skeleton.get_bone_pose_position(BodyBuilder.HIPS))
+	var reach := (_rest[BodyBuilder.LOWER_LEG_L].length() + _rest[BodyBuilder.FOOT_L].length()) * 0.998
+	var need := 0.0
+	for side in 2:
+		var leg := BodyBuilder.UPPER_LEG_L if side == 0 else BodyBuilder.UPPER_LEG_R
+		var hip := hips * _rest[leg]
+		var to := targets[side] - hip
+		var across := Vector2(to.x, to.z).length()
+		if across < reach and to.length() > reach:
+			need = maxf(need, -to.y - sqrt(reach * reach - across * across))
+	need = minf(need, 0.14 * _k)
+	_hip_fix = need if need > _hip_fix else lerpf(_hip_fix, need, 1.0 - exp(-12.0 * delta))
+	if _hip_fix > 0.0001:
+		hips.origin.y -= _hip_fix
+		skeleton.set_bone_pose_position(BodyBuilder.HIPS, hips.origin)
+	for side in 2:
+		var leg := BodyBuilder.UPPER_LEG_L if side == 0 else BodyBuilder.UPPER_LEG_R
+		var hip := hips * _rest[leg]
+		var l1 := _rest[leg + 1].length()
+		var l2 := _rest[leg + 2].length()
+		var sgn := -1.0 if side == 0 else 1.0
+		# Knees forward over the toes, a touch out.
+		var toes := bases[side] * Vector3.FORWARD
+		var pole := Vector3(toes.x, 0.0, toes.z).normalized() + Vector3(sgn * 0.12, 0.15, 0.0)
+		var ik := _two_bone(hip, targets[side], l1, l2, pole)
+		var knee: Vector3 = ik[0]
+		var foot: Vector3 = ik[1]
+		var g_up := _aim(_rest[leg + 1], knee - hip)
+		var g_low := _aim(_rest[leg + 2], foot - knee)
+		skeleton.set_bone_pose_rotation(leg, (hips.basis.inverse() * g_up).get_rotation_quaternion())
+		skeleton.set_bone_pose_rotation(leg + 1, (g_up.inverse() * g_low).get_rotation_quaternion())
+		skeleton.set_bone_pose_rotation(leg + 2, (g_low.inverse() * bases[side]).get_rotation_quaternion())
 
 
 ## Out: both hands up, a little out to the sides, elbows a touch bent.
@@ -944,8 +1181,8 @@ func _rot(bone: int, euler: Vector3) -> void:
 # --- getting in and out of seats -------------------------------------------------------------
 
 ## s to climb in (from standing at the door to sat down) and out.
-const CLIMB_IN := 1.2
-const CLIMB_OUT := 1.0
+const CLIMB_IN := 1.6
+const CLIMB_OUT := 1.4
 ## How fast they walk the last bit to the door first (m/s).
 const CLIMB_WALK := 1.6
 
@@ -953,26 +1190,37 @@ const CLIMB_WALK := 1.6
 ## True while getting into or out of a seat: the owner keeps them where
 ## they are until it's done.
 func climbing() -> bool:
-	return _climb_u >= 0.0
+	return _climb_u >= 0.0 or _cross_u >= 0.0
 
 
 ## Already put in a seat (the model's parent sat there, as if seated): climb
 ## in from where they were standing, `from` (world, usually their spot by
 ## the door before they were moved), past `door` (world: the door, on the
-## ground) instead of appearing there. Butt first: back to the seat, sit on
-## the sill ducking under the roof, then swing the legs in. Does nothing if
-## the door's not beside the seat (the model just sits).
-func climb_in(from: Vector3, door: Vector3) -> void:
+## ground) instead of appearing there. As people do: stood in the doorway
+## facing forward, the inside foot in over the sill, ducking under the roof
+## and lowered onto the seat with the outside foot still on the ground,
+## then that leg in after. Does nothing if the door's not beside the seat
+## (the model just sits).
+## `via` (world: the model as it would sit there): in by another seat's
+## door, then over the console into this one (the passenger's door to
+## drive).
+func climb_in(from: Vector3, door: Vector3, via: Variant = null) -> void:
 	var parent := get_parent() as Node3D
 	if parent == null or not parent.is_inside_tree() or skeleton == null:
 		return
 	var inv := parent.global_transform.affine_inverse()
-	var d := inv * door
+	var seat := Transform3D.IDENTITY
+	if via is Transform3D:
+		seat = inv * (via as Transform3D)
+		seat.basis = seat.basis.orthonormalized()
+	var d := seat.affine_inverse() * (inv * door)
 	if not _climb_ok(d):
 		return
-	var f := inv * from
+	var f := seat.affine_inverse() * (inv * from)
 	f.y = d.y
-	_climb_seat = Transform3D.IDENTITY
+	_cross_u = -1.0
+	_then_cross = via is Transform3D
+	_climb_seat = seat
 	_climb_door = d
 	_climb_from = f
 	_climb_walk = minf(Vector2(f.x - d.x, f.z - d.z).length() / CLIMB_WALK, 1.2)
@@ -984,13 +1232,17 @@ func climb_in(from: Vector3, door: Vector3) -> void:
 	_climb_u = 0.0
 	_climb_dir = 1.0
 	_door_car(door, null)
+	_climb_setup(null)
+	_cl_have_start = false
 	_climb_place()
 
 
 ## Already moved out (the model's parent standing beside the car): climb
 ## out from the seat they were in, `seat` (the model's world transform as
-## it sat), to standing here. Does nothing if here isn't beside that seat
-## (out the back of a van): they just stand up.
+## it sat), to standing here: the way in backwards (the outside leg out
+## onto the ground, up out of the seat holding the door frame, the inside
+## leg out last). Does nothing if here isn't beside that seat (out the back
+## of a van): they just stand up.
 func climb_out(seat: Transform3D, car: Node3D = null) -> void:
 	var parent := get_parent() as Node3D
 	if parent == null or not parent.is_inside_tree() or skeleton == null:
@@ -1010,6 +1262,7 @@ func climb_out(seat: Transform3D, car: Node3D = null) -> void:
 	_climb_u = 1.0 + CLIMB_DOOR
 	_climb_dir = -1.0
 	_door_car(parent.global_position, car)
+	_climb_setup(car)
 	_climb_place()
 
 
@@ -1039,8 +1292,8 @@ func _door_amount() -> float:
 	if _climb_walk > 0.0:
 		return 0.0
 	if _climb_dir > 0.0:
-		return smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.9, 1.0, u))
-	return (1.0 - smoothstep(1.0, 1.0 + CLIMB_DOOR, u)) * smoothstep(0.0, 0.12, u)
+		return smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.93, 1.0, u))
+	return (1.0 - smoothstep(1.0, 1.0 + CLIMB_DOOR, u)) * smoothstep(0.06, 0.26, u)
 
 
 ## Stop climbing where they are (whatever the owner does next decides).
@@ -1048,11 +1301,17 @@ func end_climb() -> void:
 	if _climb_u < 0.0:
 		return
 	_climb_u = -1.0
+	_feet_ok = false
 	if _climb_car != null and is_instance_valid(_climb_car):
 		_climb_car.call("set_door", _climb_car_side, 0.0)
 	_climb_car = null
 	transform = Transform3D.IDENTITY if _climb_dir < 0.0 else _climb_seat
 	_target_speed = 0.0
+	if _then_cross and _climb_dir > 0.0:
+		# In by the other door: now over into this seat.
+		_then_cross = false
+		_start_cross(_climb_seat)
+	_then_cross = false
 
 
 ## The door has to be out to one side of the seat, near it.
@@ -1068,6 +1327,7 @@ func _climb_step(delta: float) -> void:
 		if _climb_walk <= 0.0:
 			_climb_walk = 0.0
 			_target_speed = 0.0
+			_climb_capture_feet()
 	else:
 		_target_speed = 0.0
 		_climb_u += _climb_dir * delta / (CLIMB_IN if _climb_dir > 0.0 else CLIMB_OUT)
@@ -1086,7 +1346,6 @@ func _climb_place() -> void:
 	var u := clampf(_climb_u, 0.0, 1.0)
 	var d := _climb_door
 	var side := signf(d.x)
-	var sill_x := side * 0.42 * _k
 	var p: Vector3
 	var yaw := 0.0
 	if _climb_walk > 0.0:
@@ -1098,14 +1357,272 @@ func _climb_place() -> void:
 		if Vector2(go.x, go.z).length() > 0.05:
 			yaw = atan2(-go.x, -go.z)
 	else:
-		var a := smoothstep(0.0, 0.35, u)
-		p = Vector3(lerpf(d.x, sill_x, a), 0.0, lerpf(d.z, 0.0, a))
-		p.x = lerpf(p.x, 0.0, smoothstep(0.35, 0.8, u))
-		p.y = lerpf(d.y, 0.0, smoothstep(0.22, 0.62, u))
-		var out_yaw := -side * PI * 0.5
-		yaw = lerp_angle(_climb_yaw0, out_yaw, smoothstep(0.05, 0.35, u))
-		yaw = lerp_angle(yaw, 0.0, smoothstep(0.55, 0.95, u))
+		# Into the doorway, facing forward and a little in (the door opens).
+		var a := smoothstep(0.0, CL_STAND, u)
+		p = d.lerp(_cl_stand, a)
+		yaw = lerp_angle(_climb_yaw0, _cl_yaw, a)
+		# Across and down onto the seat, turning to face ahead.
+		# (Sideways, the way they face: the hips lead, sliding onto the
+		# seat as they come down.)
+		var c := smoothstep(0.34, 0.72, u)
+		p = Vector3(lerpf(p.x, 0.0, c), lerpf(p.y, 0.0, smoothstep(0.36, 0.74, u)), lerpf(p.z, 0.0, c))
+		yaw = lerp_angle(yaw, 0.0, smoothstep(0.4, 0.76, u))
+	_cl_yaw_now = yaw
+	_cl_p_now = p
 	transform = _climb_seat * Transform3D(Basis(Vector3.UP, yaw), p)
+
+
+# --- over the console, from one front seat to the other ------------------------------------------
+
+## s to climb across.
+const CROSS_TIME := 1.3
+var _cross_u := -1.0
+var _cross_from := Transform3D.IDENTITY # the seat they came from (the parent's space)
+var _cross_feet0: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # the parent's space
+var _cross_feet1: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _then_cross := false
+
+
+## Already put in this seat (the model's parent sat here): climb over from
+## the other front seat, `from` (world: the model as it sat there),
+## instead of appearing here. Hips up and across over the console, ducked
+## under the roof, the near leg over first, then the other.
+func climb_across(from: Transform3D) -> void:
+	var parent := get_parent() as Node3D
+	if parent == null or not parent.is_inside_tree() or skeleton == null:
+		return
+	end_climb()
+	var local := parent.global_transform.affine_inverse() * from
+	local.basis = local.basis.orthonormalized()
+	if local.origin.length() > 2.0 or local.origin.length() < 0.2:
+		return
+	_start_cross(local)
+
+
+## Stop climbing across, sat where they're going.
+func end_cross() -> void:
+	if _cross_u < 0.0:
+		return
+	_cross_u = -1.0
+	transform = Transform3D.IDENTITY
+
+
+func _start_cross(from: Transform3D) -> void:
+	_cross_from = from
+	# Where the feet are now (it's been sitting there, or just sat), and
+	# where they go here: the pedals in the driver's seat, or the seated
+	# pose's spots.
+	var started := transform
+	for i in 2:
+		var f := skeleton.get_bone_global_pose(BodyBuilder.FOOT_L if i == 0 else BodyBuilder.FOOT_R).origin
+		_cross_feet0[i] = started * f
+	transform = Transform3D.IDENTITY
+	_seated_pose()
+	for i in 2:
+		_cross_feet1[i] = skeleton.get_bone_global_pose(BodyBuilder.FOOT_L if i == 0 else BodyBuilder.FOOT_R).origin
+	var n: Node = get_parent()
+	while n != null and not n is Car:
+		n = n.get_parent()
+	if n != null:
+		var c := n as Car
+		var to_here := (get_parent() as Node3D).global_transform.affine_inverse() * c.global_transform
+		var pedals: Array[Vector3] = []
+		for pp: Vector3 in c.pedal_points():
+			var at := to_here * pp
+			if absf(at.x) < 0.4 and absf(at.y - 0.4 * _k) < 0.5:
+				pedals.append(at)
+		if pedals.size() == 2:
+			_cross_feet1 = pedals
+	_cross_u = 0.0
+	transform = _cross_from
+	_feet_ok = false
+
+
+func _cross_step(delta: float) -> void:
+	_cross_u += delta / CROSS_TIME
+	if _cross_u >= 1.0:
+		end_cross()
+		_seated_pose()
+		return
+	var u := _cross_u
+	var across := _cross_from.origin # from here to the parent's origin
+	var dir := signf(-across.x) if absf(across.x) > 0.01 else 1.0 # the way they go (the parent's x)
+	# The hips: up off the seat and over the console, down into this seat.
+	var m := smoothstep(0.15, 0.75, u)
+	var lift := sin(PI * clampf((u - 0.1) / 0.75, 0.0, 1.0))
+	var p := across.lerp(Vector3.ZERO, m) + Vector3(0.0, 0.1 * _k * lift, 0.0)
+	transform = Transform3D(_cross_from.basis.slerp(Basis.IDENTITY, m), p)
+	_seated_pose()
+	# Ducked under the roof, leaning the way they go, a little turned to it.
+	var duck := lift
+	_bend(BodyBuilder.SPINE, Vector3(0.12 - 0.35 * duck, dir * -0.25 * duck, -dir * 0.15 * duck), 1.0)
+	_bend(BodyBuilder.CHEST, Vector3(-0.15 * duck, dir * -0.15 * duck, -dir * 0.1 * duck), 1.0)
+	_bend(BodyBuilder.NECK, Vector3(-0.1 - 0.15 * duck, 0.0, 0.0), 1.0)
+	_bend(BodyBuilder.HEAD, Vector3(0.1 * duck, dir * -0.3 * duck, 0.0), 1.0)
+	# The legs: the one on the side they're going over first, then the
+	# other, knees up over the console.
+	var hips := Transform3D(Basis(skeleton.get_bone_pose_rotation(BodyBuilder.HIPS)), skeleton.get_bone_pose_position(BodyBuilder.HIPS))
+	var to_skel := transform.affine_inverse()
+	var lead := 1 if dir > 0.0 else 0
+	var console := maxf(_cross_feet0[0].y, _cross_feet1[0].y) + 0.25 * _k
+	for i in 2:
+		var t0 := 0.15 if i == lead else 0.45
+		var e := smoothstep(t0, t0 + 0.4, u)
+		var at := _arc(_cross_feet0[i], _cross_feet1[i], e, console)
+		var sgn := -1.0 if i == 0 else 1.0
+		var pole := Vector3(sgn * 0.15, 0.4 + 0.8 * sin(PI * e), -1.0)
+		var foot := (to_skel.basis.orthonormalized() * Basis.from_euler(Vector3(0.12, 0.0, 0.0))).orthonormalized()
+		_leg_ik(i, hips, to_skel * at, foot, pole)
+	# Hands: one ahead on the far seat's back, taking the weight, the other
+	# pushing off the seat they're leaving.
+	var lead_arm := BodyBuilder.UPPER_ARM_R if dir > 0.0 else BodyBuilder.UPPER_ARM_L
+	var push_arm := BodyBuilder.UPPER_ARM_L if dir > 0.0 else BodyBuilder.UPPER_ARM_R
+	var w := lift
+	_bend(lead_arm, Vector3(0.7, 0.0, dir * 0.9), w)
+	_bend(lead_arm + 1, Vector3(0.3, 0.0, 0.0), w)
+	_bend(push_arm, Vector3(-0.2, 0.0, dir * 0.35), w)
+	_bend(push_arm + 1, Vector3(0.15, 0.0, 0.0), w)
+
+
+## Share of the climb spent getting into the doorway.
+const CL_STAND := 0.14
+## Worked out at the start of a climb, in the seated frame (the model's
+## space as it sits; -Z ahead, the door out to one side): the car's side,
+## the floor, where they stand in the doorway and which way, and where the
+## feet end up in the footwell.
+var _cl_skin_x := 0.0
+var _cl_floor := 0.0
+var _cl_stand := Vector3.ZERO
+var _cl_yaw := 0.0
+var _cl_seat_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _cl_start_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _cl_have_start := false
+var _cl_yaw_now := 0.0
+var _cl_p_now := Vector3.ZERO
+
+
+## The car's side (from the car, or a guess from the door spot), the floor
+## (from where the feet go sitting) and the spot in the doorway.
+func _climb_setup(car: Node3D) -> void:
+	var d := _climb_door
+	var side := signf(d.x)
+	var n: Node = car if car != null else get_parent()
+	while n != null and not n is Car:
+		n = n.get_parent()
+	_cl_skin_x = d.x - side * 0.3 * _k
+	var pedals: Array[Vector3] = []
+	if n != null and is_inside_tree():
+		var c := n as Car
+		var seat_w: Transform3D = (get_parent() as Node3D).global_transform * _climb_seat
+		var to_seat := seat_w.affine_inverse()
+		var skin := to_seat * (c.global_transform * Vector3(side * float(c.shape["width"]) * 0.5, 0.0, 0.0))
+		# (Only if the door spot's outside it: a seat across the car
+		# climbing out of the other side's door keeps the guess.)
+		if signf(skin.x) == side and absf(skin.x) < absf(d.x):
+			_cl_skin_x = skin.x
+		# The driver's feet go on the pedals (if this is the driver's seat).
+		for pp: Vector3 in c.pedal_points():
+			var at := to_seat * (c.global_transform * pp)
+			if absf(at.x) < 0.4 and absf(at.y - 0.4 * _k) < 0.5:
+				pedals.append(at)
+	# Where the feet go sitting: getting out, where they are (it's been
+	# sitting); getting in, on the pedals, or the seated pose, posed once to
+	# see.
+	if _climb_dir > 0.0:
+		_seated_pose()
+	for s in 2:
+		_cl_seat_feet[s] = skeleton.get_bone_global_pose(BodyBuilder.FOOT_L if s == 0 else BodyBuilder.FOOT_R).origin
+		if _climb_dir > 0.0 and pedals.size() == 2:
+			_cl_seat_feet[s] = pedals[s]
+	_cl_floor = minf(_cl_seat_feet[0].y, _cl_seat_feet[1].y) - ANKLE_UP * _k
+	# In the doorway, a step out from the sill, beside the seat; facing
+	# forward and turned a little toward the car. (Getting out, they end
+	# where their spot is.)
+	if _climb_dir > 0.0:
+		_cl_stand = Vector3(_cl_skin_x + side * 0.3 * _k, d.y, 0.1 * _k)
+	else:
+		_cl_stand = d
+	_cl_yaw = side * 0.4
+
+
+## Where the feet were as the walk to the door ended (the seated frame).
+func _climb_capture_feet() -> void:
+	for s in 2:
+		var f := skeleton.get_bone_global_pose(BodyBuilder.FOOT_L if s == 0 else BodyBuilder.FOOT_R).origin
+		_cl_start_feet[s] = _climb_seat.affine_inverse() * (transform * f)
+	_cl_have_start = true
+
+
+## The legs along the climb (IK to each foot's spot): into the doorway;
+## the inside foot over the sill onto the floor; the outside one stays on
+## the ground, a step nearer the sill, while the hips go across and down;
+## then it comes in after, knee up over the sill. Getting out is the same
+## run backwards.
+func _climb_legs(u: float, side: float) -> void:
+	var d := _climb_door
+	var inside := 1 if side < 0.0 else 0 # the leg nearer the middle of the car
+	var lat := Basis(Vector3.UP, _cl_yaw) * Vector3.RIGHT
+	var lat0 := Basis(Vector3.UP, _climb_yaw0) * Vector3.RIGHT
+	var up := Vector3(0.0, ANKLE_UP * _k, 0.0)
+	var sill := _cl_floor + 0.14 * _k
+	var a := smoothstep(0.0, CL_STAND, u)
+	var to_skel := transform.affine_inverse() * _climb_seat
+	var hips := Transform3D(Basis(skeleton.get_bone_pose_rotation(BodyBuilder.HIPS)), skeleton.get_bone_pose_position(BodyBuilder.HIPS))
+	for s in 2:
+		var sgn := -1.0 if s == 0 else 1.0
+		var ground := _cl_stand + lat * sgn * 0.11 * _k + up
+		var start := _cl_start_feet[s] if _cl_have_start and _climb_dir > 0.0 else d + lat0 * sgn * 0.11 * _k + up
+		var pos := start.lerp(ground, a)
+		pos.y += 0.06 * _k * sin(PI * a) * clampf(start.distance_to(ground) / (0.15 * _k), 0.0, 1.0)
+		var in_car := 0.0 # 0 the foot flat on the ground, 1 sat
+		var knee_up := 0.0
+		if s == inside:
+			# Over the sill onto the floor just inside, then across to
+			# where it goes sitting.
+			var floor_at := Vector3(_cl_skin_x - side * 0.25 * _k, _cl_floor + ANKLE_UP * _k, -0.1 * _k)
+			var e := smoothstep(CL_STAND, 0.4, u)
+			pos = _arc(pos, floor_at, e, sill)
+			var f := smoothstep(0.45, 0.85, u)
+			pos = pos.lerp(_cl_seat_feet[s], f)
+			in_car = e
+			knee_up = sin(PI * e)
+		else:
+			# A step nearer the sill as the hips go in, then in after them.
+			var near := Vector3(_cl_skin_x + side * 0.16 * _k, d.y + ANKLE_UP * _k, -0.05 * _k)
+			pos = _arc(pos, near, smoothstep(0.36, 0.5, u), pos.y + 0.05 * _k)
+			var e := smoothstep(0.7, 0.93, u)
+			pos = _arc(pos, _cl_seat_feet[s], e, sill + 0.08 * _k)
+			in_car = e
+			knee_up = sin(PI * e)
+		var target := to_skel * pos
+		# Flat on the ground the way they stand; in the car, toes ahead.
+		var ground_yaw := lerp_angle(_climb_yaw0, _cl_yaw, a)
+		var basis := to_skel.basis.orthonormalized() * Basis.from_euler(Vector3(0.12 * in_car, lerp_angle(ground_yaw, 0.0, in_car), 0.0))
+		var pole := Vector3(sgn * 0.15, 0.3 + 0.9 * knee_up, -1.0)
+		_leg_ik(s, hips, target, basis.orthonormalized(), pole)
+
+
+## From `from` to `to` by `e`, lifted on the way to clear `over` (a height).
+func _arc(from: Vector3, to: Vector3, e: float, over: float) -> Vector3:
+	var p := from.lerp(to, e)
+	var mid := lerpf(from.y, to.y, 0.5)
+	p.y += maxf(0.0, over + ANKLE_UP * _k - mid) * sin(PI * e)
+	return p
+
+
+## A leg to put its ankle at `target` (skeleton space) with the foot turned
+## `foot` (skeleton space), the knee bending toward `pole`.
+func _leg_ik(side: int, hips: Transform3D, target: Vector3, foot: Basis, pole: Vector3) -> void:
+	var leg := BodyBuilder.UPPER_LEG_L if side == 0 else BodyBuilder.UPPER_LEG_R
+	var hip := hips * _rest[leg]
+	var ik := _two_bone(hip, target, _rest[leg + 1].length(), _rest[leg + 2].length(), pole)
+	var knee: Vector3 = ik[0]
+	var ankle: Vector3 = ik[1]
+	var g_up := _aim(_rest[leg + 1], knee - hip)
+	var g_low := _aim(_rest[leg + 2], ankle - knee)
+	skeleton.set_bone_pose_rotation(leg, (hips.basis.inverse() * g_up).get_rotation_quaternion())
+	skeleton.set_bone_pose_rotation(leg + 1, (g_up.inverse() * g_low).get_rotation_quaternion())
+	skeleton.set_bone_pose_rotation(leg + 2, (g_low.inverse() * foot).get_rotation_quaternion())
 
 
 ## The body along the climb, over the standing pose: sitting down as the
@@ -1113,33 +1630,30 @@ func _climb_place() -> void:
 ## on the door frame, and the knees lifted to swing the legs in.
 func _climb_blend() -> void:
 	if _climb_walk > 0.0:
+		# The last few steps: a hand out for the handle.
+		_door_hand(smoothstep(0.35, 0.05, _climb_walk), false)
 		return
 	var u := clampf(_climb_u, 0.0, 1.0)
 	var side := signf(_climb_door.x)
-	var sit := smoothstep(0.2, 0.62, u)
-	var duck := sin(PI * clampf((u - 0.18) / 0.62, 0.0, 1.0))
-	var lift := sin(PI * clampf((u - 0.52) / 0.42, 0.0, 1.0))
+	var sit := smoothstep(0.4, 0.8, u)
+	# Ducking under the roof as the hips go in: the head tips toward the
+	# middle of the car (under the roof's edge), a little forward, not a
+	# dive at the dashboard.
+	var duck := sin(PI * clampf((u - 0.3) / 0.5, 0.0, 1.0))
 	var w_body := maxf(sit, duck)
-	skeleton.set_bone_pose_position(BodyBuilder.HIPS, skeleton.get_bone_pose_position(BodyBuilder.HIPS).lerp(_rest[BodyBuilder.HIPS], sit))
+	skeleton.set_bone_pose_position(BodyBuilder.HIPS, _rest[BodyBuilder.HIPS])
 	var to := {
-		BodyBuilder.HIPS: [Vector3.ZERO, sit],
-		BodyBuilder.SPINE: [Vector3(0.12 * sit - 0.5 * duck, 0.0, 0.0), w_body],
-		BodyBuilder.CHEST: [Vector3(-0.22 * duck, 0.0, side * 0.1 * duck), w_body],
-		BodyBuilder.NECK: [Vector3(-0.1 - 0.15 * duck, 0.0, 0.0), w_body],
-		BodyBuilder.HEAD: [Vector3(0.25 * duck, side * -0.3 * duck, 0.0), w_body],
+		BodyBuilder.HIPS: [Vector3.ZERO, 1.0],
+		BodyBuilder.SPINE: [Vector3(0.12 * sit - 0.2 * duck, 0.0, side * 0.12 * duck), w_body],
+		BodyBuilder.CHEST: [Vector3(-0.12 * duck, 0.0, side * 0.2 * duck), w_body],
+		BodyBuilder.NECK: [Vector3(-0.1 - 0.1 * duck, 0.0, side * 0.1 * duck), w_body],
+		BodyBuilder.HEAD: [Vector3(0.1 * duck, side * -0.25 * duck, 0.0), w_body],
 	}
 	for s in 2:
-		var leg := BodyBuilder.UPPER_LEG_L if s == 0 else BodyBuilder.UPPER_LEG_R
 		var out := -1.0 if s == 0 else 1.0
-		# Knees drawn up and in for the swing, so the feet come in over
-		# the sill instead of sweeping through the door.
-		to[leg] = [Vector3(1.4 + 0.75 * lift, 0.0, out * (0.08 - 0.06 * lift)), sit]
-		to[leg + 1] = [Vector3(-1.25 - 0.85 * lift, 0.0, 0.0), sit]
-		to[leg + 2] = [Vector3(0.1 + 0.3 * lift, 0.0, 0.0), sit]
 		var arm := BodyBuilder.UPPER_ARM_L if s == 0 else BodyBuilder.UPPER_ARM_R
-		var door_side := signf(out) == side
-		if door_side:
-			# A hand up on the door frame while ducking in.
+		if signf(out) == side:
+			# The door side's hand up on the door frame while ducking in.
 			to[arm] = [Vector3(0.95 + 1.2 * duck, 0.0, out * (0.03 + 0.45 * duck)), w_body]
 			to[arm + 1] = [Vector3(0.55 + 0.4 * duck, 0.0, 0.0), w_body]
 		else:
@@ -1149,17 +1663,46 @@ func _climb_blend() -> void:
 	for b: int in to:
 		var e: Array = to[b]
 		skeleton.set_bone_pose_rotation(b, skeleton.get_bone_pose_rotation(b).slerp(Quaternion.from_euler(e[0]), e[1]))
+	_climb_legs(u, side)
 	# The door-side hand takes hold of the top of the door frame, just
 	# behind the windscreen pillar, and keeps it there while they lower
 	# themselves in (a fixed point on the car, not a wave in the air).
-	var grip_w := smoothstep(0.08, 0.22, u) * (1.0 - smoothstep(0.62, 0.8, u))
+	var grip_w := smoothstep(0.2, 0.34, u) * (1.0 - smoothstep(0.72, 0.86, u))
 	if grip_w > 0.001:
-		var skin_x := _climb_door.x - side * 0.5 * _k
-		var frame := Vector3(skin_x - side * 0.04 * _k, 1.5 * _k, -0.32 * _k)
+		var frame := Vector3(_cl_skin_x - side * 0.04 * _k, 1.5 * _k, -0.32 * _k)
 		var at := transform.affine_inverse() * (_climb_seat * frame)
 		var fingers := transform.basis.inverse() * (_climb_seat.basis * Vector3(-side * 0.3, 0.2, -1.0).normalized())
 		var pole := transform.basis.inverse() * (_climb_seat.basis * Vector3(side, -1.0, 0.2))
 		_hand_blend(0 if side < 0.0 else 1, at, fingers.normalized(), pole, grip_w)
+	# The door: pulled open by its handle and shut from inside by the pull
+	# on the door card, getting in; pushed open from inside and shut behind
+	# them, getting out.
+	if _climb_dir > 0.0:
+		_door_hand(1.0 - smoothstep(0.1, 0.2, u), false)
+		_door_hand(smoothstep(0.86, 0.92, u) * (1.0 - smoothstep(0.98, 1.0, u)), true)
+	else:
+		var v := _climb_u # past 1 while the door opens
+		_door_hand(smoothstep(1.0 + CLIMB_DOOR, 1.0 + CLIMB_DOOR * 0.6, v) * smoothstep(0.9, 1.0, v), true)
+		_door_hand(smoothstep(0.36, 0.28, v) * smoothstep(0.0, 0.1, v), false)
+
+
+## A hand on the door's handle (`inside`: the pull on the door card, with
+## the hand on the door's side; outside, the hand toward the car), by `e`.
+func _door_hand(e: float, inside: bool) -> void:
+	if e <= 0.001 or _climb_car == null or not is_instance_valid(_climb_car):
+		return
+	var side := _climb_car_side
+	var handle: Vector3 = _climb_car.call("door_handle", side, inside)
+	if handle == Vector3.INF:
+		return
+	var to_skel := skeleton.global_transform.affine_inverse()
+	var cb := _climb_car.global_basis
+	var hand := (0 if side < 0.0 else 1) if inside else (1 if side < 0.0 else 0)
+	var at := to_skel * handle
+	# Fingers round the pull, pointing into the door; the elbow down and out.
+	var into := to_skel.basis * (cb * Vector3(-side, -0.3, 0.0))
+	var pole := to_skel.basis * (cb * Vector3(side, -1.0, 0.3))
+	_hand_blend(hand, at, into.normalized(), pole, e)
 
 
 # --- busy hands --------------------------------------------------------------------------------

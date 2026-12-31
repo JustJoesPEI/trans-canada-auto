@@ -190,6 +190,40 @@ height (`PeopleKit.skin`).
   and the same pushing a stroller)
   and the uniforms.
 
+**How people walk.** The walk is worked out from the speed, not played
+from a clip (`HumanoidModel._legs`). A foot that's carrying weight is
+planted in the world and stays there: heel down, flat, then up on the
+ball to push off. When it lifts, it steps to where the body will be
+halfway through its next time on the ground, and the legs reach the feet
+with two-bone IK. If a leg can't reach, the hips come down (that's most of
+the bob). Walking, a foot is down for over half of each stride. Running,
+it's down for about a quarter, and the swing goes with the body, the heel
+kicking up behind. Standing, a foot shuffles back under them if the body
+turns or moves off it. Walking stays calm (Joe: the first version was "a big strut"): the hips stay up, the steps land near under the body (`WALK_SPAN`, shorter than running's `FOOT_SPAN`), and the arms hang with a small swing.
+
+**Getting in and out of a car** goes leg first, as people do (Joe: sitting
+on the sill and pivoting in "is not how a real person gets into a car").
+They stand in the doorway facing forward and step the inside foot over the
+sill onto the floor. The hips go across and down onto the seat with the
+outside foot still on the ground, the head ducking toward the middle of
+the car under the roof's edge. Then the outside leg comes in, knee up over
+the sill, to the pedals in the driver's seat (`HumanoidModel._climb_legs`;
+every foot is IK to its spot). Getting out is the same move backwards:
+the outside leg goes out onto the ground first and the inside one comes
+out last. A hand pulls the door open by its handle (`Car.door_handle`),
+shuts it from inside by the pull on the door card, and pushes it shut
+behind them when they get out. With nobody driving, the player can get in
+at the passenger's door and climb over the console to drive
+(`climb_in(..., via)`, then `climb_across`): hips up and across, ducked,
+the near leg over first. Switching seats climbs across the same way.
+`tools/seat_check.gd` gets in both doors, switches seats both ways and
+gets out in the real game. `action_studio.gd -- --clip=car_over` films
+it (`--windscreen` to see the climb across). `tools/gait_check.gd`
+measures how far a planted foot skates each step (it was 82 to 98 cm at a
+walk and 43 cm at a run before the feet were planted; now it's 1 to 2 cm)
+and fails over 4 cm. `action_studio.gd -- --clip=walk` films the player's
+moves side on, over marks on the ground.
+
 **People in cars.** Every real traffic car near a player has a driver
 (`TrafficOccupants`): one of the people on foot's looks (the same mesh,
 shared), sat with hands on the wheel and feet on the pedals, posed once

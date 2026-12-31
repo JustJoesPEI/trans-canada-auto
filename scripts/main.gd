@@ -739,7 +739,7 @@ func _on_foot_prompt() -> Array:
 	var near := _nearest_car()
 	if not parked.is_empty() and bool(parked["for_sale"]):
 		return [hud.key_for("interact"), UsedLot.sale_prompt(parked)]
-	elif near != null and _at_passenger_door(near):
+	elif near != null and _at_passenger_door(near) and near.driver != null:
 		return [hud.key_for("interact"), "Get in the passenger seat"]
 	elif near != null or not parked.is_empty():
 		return [hud.key_for("interact"), "Get in"]
@@ -757,6 +757,9 @@ func _nearest_car() -> Car:
 		if not c.drivable or not c.can_enter(LOCAL_PLAYER_ID):
 			continue
 		var d := c.door_point().distance_to(player.global_position)
+		if c.tool == null:
+			# (Or the passenger's door: in that way and over.)
+			d = minf(d, PassengerSeat.door_point(c).distance_to(player.global_position))
 		if d < best_d:
 			best_d = d
 			best = c
@@ -832,13 +835,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			var car := _nearest_car()
 			var parked := _nearest_parked()
 			var as_passenger := car != null and _at_passenger_door(car)
+			# Nobody driving: in by the passenger's door and over to drive.
+			var over := as_passenger and car.driver == null
+			if over:
+				as_passenger = false
 			if not parked.is_empty() and bool(parked["for_sale"]):
 				car = _buy_parked_car(parked)
 				as_passenger = false # bought: you drive it away
+				over = false
 			elif car == null:
 				car = _take_parked_car()
 			if car != null:
-				player.enter_vehicle(car, as_passenger)
+				player.enter_vehicle(car, as_passenger, over)
 				camera_rig.target = car
 				camera_rig.set_vehicle_mode(true)
 				_vehicle_camera(car)

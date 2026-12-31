@@ -480,8 +480,9 @@ func place(xform: Transform3D) -> void:
 # --- cars -------------------------------------------------------------------------------------
 
 ## Sit in the driver's seat and take the wheel, or (`as_passenger`) in the
-## passenger seat.
-func enter_vehicle(car: Car, as_passenger := false) -> void:
+## passenger seat. `by_passenger_door`: to drive, in by the passenger's
+## door and over the console.
+func enter_vehicle(car: Car, as_passenger := false, by_passenger_door := false) -> void:
 	vehicle = car
 	passenger = as_passenger
 	input_enabled = as_passenger
@@ -518,7 +519,14 @@ func enter_vehicle(car: Car, as_passenger := false) -> void:
 	reset_physics_interpolation()
 	model.seated = true
 	car.driver = self
-	if from.distance_to(car.door_point()) < 4.0:
+	if by_passenger_door:
+		var door := PassengerSeat.door_point(car)
+		if from.distance_to(door) < 4.0:
+			# Where the model would sit in the passenger's seat.
+			var seat := PassengerSeat.of(car)
+			var via := seat.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -model.height / 1.75 * 0.93, 0.0))
+			model.climb_in(from, door, via)
+	elif from.distance_to(car.door_point()) < 4.0:
 		model.climb_in(from, car.door_point())
 
 
@@ -579,9 +587,11 @@ func switch_seat() -> void:
 		return
 	var car := vehicle
 	var to_passenger := not passenger
+	var sat := model.global_transform
 	_leave_seat()
 	enter_vehicle(car, to_passenger)
 	model.end_climb() # across the seats, not out and round
+	model.climb_across(sat)
 
 
 ## Riding as a passenger: Aim leans out of the window, Fire shoots (the
