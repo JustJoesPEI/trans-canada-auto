@@ -367,7 +367,7 @@ func _process(delta: float) -> void:
 	if cam != null:
 		var half := deg_to_rad(cam.fov * 0.5)
 		hud.set_spread(tan(deg_to_rad(m.spread_now)) / tan(half) * get_viewport().get_visible_rect().size.y * 0.5)
-	hud.set_weapon(str(m.weapon.get("type", m.weapon.get("name", ""))) if player.vehicle == null or player.passenger else "", m.ammo, int(m.weapon.get("hopper", 40)), m.is_carried())
+	hud.set_weapon(str(m.weapon.get("type", m.weapon.get("name", ""))) if player.vehicle == null or player.passenger else "", m.ammo, int(m.weapon.get("hopper", 40)), m.is_carried(), player.paint_colour)
 	var car := player.vehicle
 	if car != null and player.passenger:
 		_passenger_view(car)

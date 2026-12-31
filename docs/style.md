@@ -245,6 +245,14 @@ other series' look.
   The boxes that ask are printed matter too (`ConfirmBox`, `look`): a slip
   off the form for a question, the bridge toll receipt torn off the roll
   for Quit and Leave town, a postcard to the player for the welcome.
+- **The HUD's corners are printed matter too, and quiet** (Joe,
+  2026-12-31: "almost too distracting"): the money is a till receipt
+  stub that prints the line (FARE +$12) over the total for a few seconds
+  and tears back (`HudReceipt`); the gun a paint chip in your colour,
+  emptying as you shoot, its name only just after a change (`PaintChip`);
+  chat small Kinbook bubbles under its blue tab, players in their paint
+  colour, fading (`OnlineChat`); quick chat a cardboard sign in marker
+  with a D-pad drawn by each line. Full size only when something happens.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -381,6 +389,7 @@ AI) doing the pass to look for on the tour.
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
+| The quiet HUD: money a receipt stub, the gun a paint chip, chat small Kinbook bubbles, quick chat a cardboard sign (third mockup, 2026-12-31) | Joe: "Build it"; the dark see-through panels and "$0" looked like every AI-made city game |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |
@@ -392,3 +401,5 @@ AI) doing the pass to look for on the tour.
 | A chrome windscreen surround on the Bucko | Too bright; dark trim round the glass |
 | A sculpted face on the Blender pair (a nose, eye sockets, lips as shapes) | Trying to be real: paint the features on instead |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
+| The HUD mockup at full size: a Kinbook card for chat, a whole receipt, a big paint chip (2026-12-31) | "Almost too distracting, takes up too much screen and attention": the HUD is small at rest, full only when something happens |
+| Chat as plain lines with no card (the second, quiet mockup) | "Looks too generic now": keep it Kinbook, just small |

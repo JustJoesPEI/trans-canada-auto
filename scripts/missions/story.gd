@@ -213,7 +213,7 @@ func _talk() -> void:
 				await caption.finished
 			var pay := int(m.get("pay", 0))
 			if pay > 0:
-				_gs().call("add_money", pay)
+				_gs().call("add_money", pay, "", str(m["title"]))
 			var beat := BeatCard.find(get_tree())
 			if beat != null:
 				beat.show_beat({"style": "story", "company": str(m["title"]), "head": "+%s" % CarModels.dollars(pay), "stamp": "Done", "secs": 3.5})

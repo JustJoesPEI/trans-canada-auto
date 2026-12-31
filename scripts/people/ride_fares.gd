@@ -322,7 +322,7 @@ func _drop(arrived: bool) -> void:
 		var pay := maxi(5, roundi(float(p.fare["offer"]) * mult))
 		var gs := manager.get_node_or_null("/root/GameState")
 		if gs != null:
-			gs.call("add_money", pay)
+			gs.call("add_money", pay, "", "Fare")
 		rides += 1
 		earned += pay
 		var lines: Array = PedestrianLines.PAID_GOOD if mult >= 0.95 else (PedestrianLines.PAID_OK if mult >= 0.7 else PedestrianLines.PAID_BAD)

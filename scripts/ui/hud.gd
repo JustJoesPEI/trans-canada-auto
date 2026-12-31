@@ -100,10 +100,9 @@ var _ring := 9.0
 ## The paint fight round the crosshair: the meter, hit arrows, the edges.
 var combat: CombatHud
 var _smear: WindscreenSmear
-var _money: Label
-var _money_delta: Label
+var _receipt: HudReceipt
 var _money_shown := 0.0
-var _money_delta_time := 0.0
+var _money_had := 0 ## the last total said, for what each change was
 var _bottom_right: VBoxContainer
 var _waypoint: PanelContainer
 var _waypoint_name: Label
@@ -128,9 +127,7 @@ var gps: Gps
 ## The town map (M).
 var world_map: WorldMap
 var phone: Phone
-var _weapon_panel: PanelContainer
-var _weapon_name: Label
-var _weapon_ammo: Label
+var _weapon_panel: PaintChip
 
 
 func _ready() -> void:
@@ -291,18 +288,16 @@ func set_armour(plates: int, broke := 0) -> void:
 
 ## The weapon in hand (its name, "" to hide the panel) and its ammo:
 ## balls in the hopper, or jars left for a carried throwable.
-func set_weapon(weapon_name: String, ammo: int, hopper: int, carried := false) -> void:
+func set_weapon(weapon_name: String, ammo: int, hopper: int, carried := false, colour := Color(0.0, 0.8, 0.72)) -> void:
 	_weapon_panel.visible = weapon_name != ""
 	if weapon_name == "":
 		return
 	# Every frame too: only what changed.
-	var shown := [weapon_name, ammo, hopper, carried]
+	var shown := [weapon_name, ammo, hopper, carried, colour]
 	if shown == _weapon_shown:
 		return
 	_weapon_shown = shown
-	_weapon_name.text = weapon_name.to_upper()
-	_weapon_ammo.text = ("%d left" % ammo) if carried else ("%d / %d" % [ammo, hopper])
-	_weapon_ammo.add_theme_color_override("font_color", HudStyle.WARN if ammo <= maxi(1, hopper / 8) else HudStyle.TEXT)
+	_weapon_panel.set_weapon(weapon_name, ammo, hopper, carried, colour)
 
 
 ## Your paint hit something: a tick on the crosshair (bigger for an out,
@@ -593,38 +588,26 @@ func _fill_help() -> void:
 	_help.text = _hint_lines(hints, HELP_PER_LINE)
 
 
-## Bottom right, over the weapon and the speedometer: the money, and what
-## came in or went out beside it.
+## Bottom right, over the weapon and the speedometer: the money, as a till
+## receipt that prints what came in or went out (HudReceipt).
 func _build_money() -> void:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_bottom_right.add_child(row)
-	_money_delta = HudStyle.label(22, true, HudStyle.GOOD)
-	_money_delta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_money_delta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_money_delta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_money_delta.modulate.a = 0.0
-	row.add_child(_money_delta)
-	_money = HudStyle.label(36, true)
-	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(_money)
+	_receipt = HudReceipt.new()
+	_bottom_right.add_child(_receipt)
 	var gs := get_tree().root.get_node_or_null("GameState")
 	if gs != null:
 		_money_shown = float(int(gs.get("money")))
+		_money_had = int(gs.get("money"))
 		gs.connect("money_changed", _on_money)
-	_money.text = CarModels.dollars(roundi(_money_shown))
+	_receipt.set_total(roundi(_money_shown))
 
 
 func _on_money(amount: int) -> void:
-	var d := amount - roundi(_money_shown)
+	var d := amount - _money_had
+	_money_had = amount
 	if d == 0:
 		return
-	_money_delta.text = ("+" if d > 0 else "") + CarModels.dollars(d)
-	_money_delta.add_theme_color_override("font_color", HudStyle.GOOD if d > 0 else HudStyle.WARN)
-	_money_delta_time = 3.0
+	var gs := get_tree().root.get_node_or_null("GameState")
+	_receipt.print_line(d, str(gs.get("last_note")) if gs != null else "")
 
 
 func _build_prompt() -> void:
@@ -880,25 +863,10 @@ func _build_paint() -> void:
 	_out.visible = false
 
 
-## The weapon panel, bottom right (over the speedometer while riding):
-## its name in Bebas Neue and the ammo.
+## The weapon in hand, bottom right (over the speedometer while riding),
+## as a paint chip in your colour (PaintChip).
 func _build_weapon() -> void:
-	_weapon_panel = PanelContainer.new()
-	_weapon_panel.add_theme_stylebox_override("panel", HudStyle.panel())
-	_weapon_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_weapon_panel.add_child(row)
-	_weapon_name = Label.new()
-	_weapon_name.add_theme_font_override("font", HudStyle.heading_font())
-	_weapon_name.add_theme_font_size_override("font_size", 28)
-	row.add_child(_weapon_name)
-	_weapon_name.add_theme_color_override("font_color", HudStyle.TEXT)
-	_weapon_ammo = Label.new()
-	_weapon_ammo.add_theme_font_override("font", HudStyle.body_font())
-	_weapon_ammo.add_theme_font_size_override("font_size", 19)
-	_weapon_ammo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_weapon_ammo)
+	_weapon_panel = PaintChip.new()
 	_bottom_right.add_child(_weapon_panel)
 	_weapon_panel.visible = false
 
@@ -1176,10 +1144,7 @@ func _process(delta: float) -> void:
 		if not is_equal_approx(m, _money_shown):
 			var step := maxf(1.0, absf(m - _money_shown) * minf(1.0, delta * 4.0))
 			_money_shown = move_toward(_money_shown, m, step)
-			_money.text = CarModels.dollars(roundi(_money_shown))
-	if _money_delta_time > 0.0:
-		_money_delta_time -= delta
-		_money_delta.modulate.a = clampf(_money_delta_time / 0.8, 0.0, 1.0)
+			_receipt.set_total(roundi(_money_shown))
 	# The waypoint.
 	var wp := gps != null and gps.active
 	_waypoint.visible = wp

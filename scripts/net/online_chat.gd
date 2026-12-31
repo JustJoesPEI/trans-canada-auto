@@ -1,35 +1,41 @@
 class_name OnlineChat
 extends Control
-## Chat, on the left under the street sign and its hints (docs/online.md): the last few lines said in
-## town, fading after a while; Enter to say something (the box takes the
-## keys, and the player's held where they are while typing), Enter again to
-## send, Esc to think better of it. The game's own lines (someone arriving,
-## leaving) are in it too, in the paper colour; a player's name in plate
-## green. Hidden with the HUD, and by Settings, Online ("Show chat").
+## Chat, on the left under the street sign and its hints (docs/online.md),
+## as Kinbook, small (Joe, Dec 2026: the Kinbook idea, but quiet): its blue
+## tab, then a paper bubble a line with the player's initial and name in
+## their paint colour, and the game's own lines (someone arriving, leaving)
+## as grey pills with Kinbook's pin. The last few, fading after a while;
+## Enter to say something (the box takes the keys, and the player's held
+## where they are while typing), Enter again to send, Esc to think better
+## of it. Hidden with the HUD, and by Settings, Online ("Show chat").
 ##
 ## On a controller there's no typing, so there's quick chat: D-pad left
-## shows three lines on the other three D-pad directions; a direction says
-## it, left again turns the page, B (or a few seconds) puts it away. The
-## car keeps going: it's a glance, not a menu. Not where the D-pad works
-## something (a working vehicle's tool, a winch's remote in reach).
+## holds up a cardboard sign with three lines in marker, a D-pad drawn
+## beside each; a direction says it, left again turns the page, B (or a
+## few seconds) puts it away. The car keeps going: it's a glance, not a
+## menu. Not where the D-pad works something (a working vehicle's tool, a
+## winch's remote in reach).
 
 ## Lines kept, lines shown at once, and how long a line stays up (s) when
 ## the box isn't open.
 const KEEP := 40
 const SHOWN := 8
+## Lines shown when the box isn't open.
+const SHOWN_IDLE := 4
 const STAY := 12.0
 const FADE := 1.5
 const WIDTH := 480.0
 
-var _lines: Array = [] ## [[bbcode text, msec said]]
-var _log: RichTextLabel
+var _lines: Array = [] ## [{id, who, text, colour}, msec said]
+var _shown: Array = [] ## the lines up now, oldest first
+var _feed: Control
+var _feed_batch: ShapeBatch
 var _box: LineEdit
-var _back: PanelContainer
 var _typing := false
 var _net: Node
 ## Quick chat: the card, and which page is up (-1: put away).
-var _quick: PanelContainer
-var _quick_rows: VBoxContainer
+var _quick: Control
+var _quick_batch: ShapeBatch
 var _quick_page := -1
 var _quick_time := 0.0
 ## How long quick chat stays up untouched (s).
@@ -52,42 +58,26 @@ func _ready() -> void:
 	col.size = size
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
-	_back = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(HudStyle.INK, 0.55)
-	sb.set_corner_radius_all(HudStyle.RADIUS)
-	sb.set_content_margin_all(10)
-	_back.add_theme_stylebox_override("panel", sb)
-	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_back.self_modulate = Color(1, 1, 1, 0)
-	col.add_child(_back)
-	_log = RichTextLabel.new()
-	_log.bbcode_enabled = true
-	_log.fit_content = true
-	_log.scroll_active = false
-	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log.custom_minimum_size = Vector2(WIDTH - 20, 0)
-	_log.add_theme_font_override("normal_font", HudStyle.body_font())
-	_log.add_theme_font_override("bold_font", HudStyle.heading_font())
-	_log.add_theme_font_size_override("normal_font_size", 17)
-	_log.add_theme_font_size_override("bold_font_size", 19)
-	_log.add_theme_color_override("default_color", HudStyle.PAPER)
-	_log.add_theme_color_override("font_outline_color", HudStyle.OUTLINE)
-	_log.add_theme_constant_override("outline_size", 5)
-	_back.add_child(_log)
+	_feed = Control.new()
+	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feed.custom_minimum_size = Vector2(WIDTH, 0)
+	_feed_batch = ShapeBatch.new(_feed)
+	_feed.draw.connect(_draw_feed)
+	col.add_child(_feed)
 	_box = LineEdit.new()
 	_box.max_length = OnlineServer.CHAT_MAX
 	_box.placeholder_text = OnlineLines.CHAT_HINT
-	_box.add_theme_font_override("font", HudStyle.body_font())
-	_box.add_theme_font_size_override("font_size", 17)
-	_box.add_theme_color_override("font_color", HudStyle.PAPER)
-	_box.add_theme_color_override("font_placeholder_color", Color(HudStyle.PAPER, 0.5))
+	_box.add_theme_font_size_override("font_size", 16)
+	_box.add_theme_color_override("font_color", HudStyle.INK)
+	_box.add_theme_color_override("font_placeholder_color", Color(HudStyle.INK, 0.5))
+	_box.add_theme_color_override("caret_color", HudStyle.INK)
+	# Kinbook's "Write a comment" box.
 	var field := StyleBoxFlat.new()
-	field.bg_color = Color(HudStyle.INK, 0.75)
-	field.border_color = HudStyle.PAPER
-	field.set_border_width_all(1)
-	field.set_corner_radius_all(HudStyle.RADIUS)
-	field.content_margin_left = 10
+	field.bg_color = HudStyle.PAPER
+	field.border_color = HudStyle.HARBOUR
+	field.set_border_width_all(2)
+	field.set_corner_radius_all(16)
+	field.content_margin_left = 14
 	field.content_margin_top = 5
 	field.content_margin_bottom = 5
 	_box.add_theme_stylebox_override("normal", field)
@@ -95,18 +85,12 @@ func _ready() -> void:
 	_box.visible = false
 	_box.text_submitted.connect(_send)
 	col.add_child(_box)
-	_quick = PanelContainer.new()
-	var qsb := StyleBoxFlat.new()
-	qsb.bg_color = Color(HudStyle.INK, 0.78)
-	qsb.set_corner_radius_all(HudStyle.RADIUS)
-	qsb.set_content_margin_all(12)
-	_quick.add_theme_stylebox_override("panel", qsb)
+	_quick = Control.new()
 	_quick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_quick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_quick.custom_minimum_size = SIGN
 	_quick.visible = false
-	_quick_rows = VBoxContainer.new()
-	_quick_rows.add_theme_constant_override("separation", 4)
-	_quick.add_child(_quick_rows)
+	_quick_batch = ShapeBatch.new(_quick)
+	_quick.draw.connect(_draw_sign)
 	col.add_child(_quick)
 	_net = OnlineState.net()
 	_net.chat.connect(_heard)
@@ -129,15 +113,23 @@ func online_settings_changed() -> void:
 ## Adds a line: a player's (`id`, `who`) or the game's own (id 0).
 func _heard(id: int, who: String, text: String) -> void:
 	var shown := OnlineFilter.for_me(text, OnlineSettings.get_value("hide_swearing"))
-	var line := ""
-	if id == 0:
-		line = "[i]%s[/i]" % _escape(shown)
-	else:
-		line = "[b][color=#%s]%s[/color][/b]  %s" % [HudStyle.PLATE.lightened(0.35).to_html(false), _escape(who), _escape(shown)]
-	_lines.append([line, Time.get_ticks_msec()])
+	_lines.append([{"id": id, "who": who, "text": shown, "colour": _colour_of(id)}, Time.get_ticks_msec()])
 	while _lines.size() > KEEP:
 		_lines.pop_front()
 	_refresh()
+
+
+## A player's paint colour (their look's), for their bubble.
+func _colour_of(id: int) -> Color:
+	var look: Variant = {}
+	if id == int(_net.get("my_id")):
+		look = PlayerLook.load_look()
+	else:
+		var players: Variant = _net.get("players")
+		if players is Dictionary and (players as Dictionary).has(id):
+			look = ((players as Dictionary)[id] as Dictionary).get("look", {})
+	var c: Variant = (look as Dictionary).get("paint") if look is Dictionary else null
+	return c if c is Color else HudStyle.PLATE
 
 
 static func _escape(t: String) -> String:
@@ -146,12 +138,118 @@ static func _escape(t: String) -> String:
 
 func _refresh() -> void:
 	var now := Time.get_ticks_msec()
-	var out: Array[String] = []
-	for l: Array in _lines.slice(maxi(0, _lines.size() - SHOWN)):
+	_shown = []
+	for l: Array in _lines.slice(maxi(0, _lines.size() - (SHOWN if _typing else SHOWN_IDLE))):
 		if _typing or now - int(l[1]) < (STAY + FADE) * 1000.0:
-			out.append(str(l[0]))
-	_log.text = "\n".join(out)
-	_back.visible = not out.is_empty()
+			_shown.append(l[0])
+	_feed.custom_minimum_size.y = _feed_height()
+	_feed.visible = not _shown.is_empty() or _typing
+	_feed.queue_redraw()
+
+
+# --- the feed, as Kinbook ------------------------------------------------------------
+
+const TAB_H := 22.0
+const ROW := 30.0
+const PILL := 26.0
+const NAME_SIZE := 13
+const TEXT_SIZE := 15
+const LINE_H := 19.0
+
+
+func _text_font() -> Font:
+	return _feed.get_theme_default_font()
+
+
+## A line's words in rows that fit `width`.
+func _wrap(text: String, width: float) -> PackedStringArray:
+	var f := _text_font()
+	var out := PackedStringArray()
+	var cur := ""
+	for word in text.split(" ", false):
+		var t := word if cur == "" else cur + " " + word
+		if cur != "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x > width:
+			out.append(cur)
+			cur = word
+		else:
+			cur = t
+	out.append(cur)
+	return out
+
+
+## A player's line in rows: beside the name if it fits, else under it.
+func _rows_of(l: Dictionary) -> PackedStringArray:
+	if int(l["id"]) == 0:
+		return PackedStringArray([str(l["text"])])
+	var name_w := HudStyle.body_font().get_string_size(str(l["who"]), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+	var first := _wrap(str(l["text"]), WIDTH - 60.0 - name_w)
+	if first.size() <= 1:
+		return first
+	var rows := PackedStringArray([""])
+	rows.append_array(_wrap(str(l["text"]), WIDTH - 60.0))
+	return rows
+
+
+func _feed_height() -> float:
+	var h := TAB_H + 4.0
+	for l: Dictionary in _shown:
+		h += (PILL + 5.0) if int(l["id"]) == 0 else (ROW - 4.0 + (_rows_of(l).size() - 1) * LINE_H + 9.0)
+	return h
+
+
+func _draw_feed() -> void:
+	var bold := HudStyle.body_font()
+	var f := _text_font()
+	var texts: Array = [] # [font, pos, text, size, colour]
+	_feed_batch.begin()
+	# Kinbook's tab.
+	_round(_feed_batch, Rect2(0, 0, 72, TAB_H - 2), 6.0, HudStyle.HARBOUR)
+	texts.append([bold, Vector2(9, 15), "kinbook", 12, HudStyle.PAPER])
+	var y := TAB_H + 4.0
+	for l: Dictionary in _shown:
+		if int(l["id"]) == 0:
+			# The game's own line: a grey pill and the pin.
+			var w := f.get_string_size(str(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 40.0
+			_round(_feed_batch, Rect2(0, y, minf(w, WIDTH), PILL - 4.0), 11.0, Color(0.9, 0.88, 0.83, 0.88))
+			_feed_batch.draw_circle(Vector2(13, y + 9), 5.0, HudStyle.PLATE)
+			_feed_batch.draw_colored_polygon(PackedVector2Array([Vector2(8.5, y + 11), Vector2(17.5, y + 11), Vector2(13, y + 18)]), HudStyle.PLATE)
+			_feed_batch.draw_circle(Vector2(13, y + 9), 1.8, HudStyle.PAPER)
+			texts.append([f, Vector2(26, y + 16), str(l["text"]), 13, HudStyle.INK_DIM])
+			y += PILL + 5.0
+			continue
+		var who := str(l["who"])
+		var col: Color = l["colour"]
+		var name_col := col.darkened(0.45) if col.get_luminance() > 0.5 else col
+		var rows := _rows_of(l)
+		var name_w := bold.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+		var widest := name_w
+		for i in rows.size():
+			var rw := f.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+			widest = maxf(widest, rw + (name_w + 8.0 if i == 0 and rows[0] != "" else 0.0))
+		var h := ROW - 4.0 + (rows.size() - 1) * LINE_H
+		_round(_feed_batch, Rect2(0, y, minf(widest + 46.0, WIDTH), h), 13.0, HudStyle.PAPER)
+		_feed_batch.draw_circle(Vector2(14, y + 13), 10.0, col)
+		texts.append([bold, Vector2(10, y + 17), who.left(1).to_upper(), 11, HudStyle.INK if col.get_luminance() > 0.6 else Color.WHITE])
+		texts.append([bold, Vector2(32, y + 18), who, NAME_SIZE, name_col])
+		for i in rows.size():
+			var x := 32.0 + (name_w + 8.0 if i == 0 else 0.0)
+			texts.append([f, Vector2(x, y + 18 + i * LINE_H), rows[i], TEXT_SIZE, HudStyle.INK])
+		y += h + 9.0
+	_feed_batch.flush()
+	for t: Array in texts:
+		_feed.draw_string(t[0], t[1], t[2], HORIZONTAL_ALIGNMENT_LEFT, -1, t[3], t[4])
+
+
+static func _round(b: ShapeBatch, r: Rect2, rad: float, col: Color) -> void:
+	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	var corners := [[r.end - Vector2(rad, rad), 0.0], [Vector2(r.position.x + rad, r.end.y - rad), 0.5 * PI],
+		[r.position + Vector2(rad, rad), PI], [Vector2(r.end.x - rad, r.position.y + rad), 1.5 * PI]]
+	for c: Array in corners:
+		for i in 6:
+			var a: float = c[1] + 0.5 * PI * i / 5.0
+			pts.append((c[0] as Vector2) + Vector2(cos(a), sin(a)) * rad)
+	b.draw_colored_polygon(pts, col)
 
 
 func _process(delta: float) -> void:
@@ -163,10 +261,9 @@ func _process(delta: float) -> void:
 		return
 	# Lines fade out together after the newest has been up a while.
 	var age := (Time.get_ticks_msec() - int(_lines[-1][1])) / 1000.0
-	var a := 1.0 if _typing else clampf((STAY + FADE - age) / FADE, 0.0, 1.0)
-	_log.modulate.a = a
-	_back.self_modulate.a = a * (1.0 if _typing else 0.6)
-	if a <= 0.0 and _back.visible:
+	var a := 1.0 if _typing else clampf((STAY + FADE - age) / FADE, 0.0, 1.0) * 0.92
+	_feed.modulate.a = a
+	if a <= 0.0 and _feed.visible:
 		_refresh()
 
 
@@ -225,30 +322,56 @@ func _quick_show(page: int) -> void:
 	_quick_page = page
 	_quick_up = true
 	_quick_time = QUICK_STAY
-	for c in _quick_rows.get_children():
-		c.queue_free()
-	var lines: Array = OnlineLines.QUICK[page]
-	_quick_rows.add_child(_quick_line("", "%s  ·  %d of %d" % [str(lines[0]).to_upper(), page + 1, OnlineLines.QUICK.size()], HudStyle.GOLD, true))
-	var arrows := ["▲", "▶", "▼"]
-	for i in 3:
-		_quick_rows.add_child(_quick_line(arrows[i], str(lines[i + 1]), HudStyle.PAPER, false))
-	_quick_rows.add_child(_quick_line("◀", OnlineLines.QUICK_MORE, Color(HudStyle.PAPER, 0.6), false))
 	_quick.visible = true
+	_quick.queue_redraw()
 	_refresh()
 
 
-func _quick_line(arrow: String, text: String, colour: Color, heading: bool) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	if arrow != "":
-		var a := HudStyle.label(15, true, HudStyle.GOLD, false)
-		a.text = arrow
-		a.custom_minimum_size = Vector2(18, 0)
-		row.add_child(a)
-	var l := HudStyle.label(19 if heading else 17, heading, colour, false)
-	l.text = text
-	row.add_child(l)
-	return row
+# --- quick chat, as a cardboard sign ----------------------------------------------------
+
+const SIGN := Vector2(300, 196)
+const KRAFT := Color("#c4a06c")
+const FLUTE := Color("#b8965f")
+
+
+func _draw_sign() -> void:
+	if _quick_page < 0:
+		return
+	var lines: Array = OnlineLines.QUICK[_quick_page]
+	var b := _quick_batch
+	b.begin()
+	var w := SIGN.x
+	var h := SIGN.y
+	b.draw_colored_polygon(PackedVector2Array([Vector2(4, 7), Vector2(w + 4, 7), Vector2(w + 4, h + 5), Vector2(4, h + 5)]), Color(0, 0, 0, 0.3))
+	b.draw_colored_polygon(PackedVector2Array([Vector2(0, 2), Vector2(w * 0.3, 0), Vector2(w * 0.7, 3), Vector2(w, 1),
+		Vector2(w - 1, h - 2), Vector2(w * 0.55, h), Vector2(1, h - 1)]), KRAFT)
+	# The fluting, showing through.
+	var x := 10.0
+	while x < w - 4.0:
+		b.draw_rect(Rect2(x, 6, 2, h - 12), FLUTE)
+		x += 14.0
+	var dirs := ["up", "right", "down", "left"]
+	for i in 4:
+		_dpad(b, Vector2(26, 64 + i * 35), dirs[i])
+	b.flush()
+	_quick.draw_string(HudStyle.pen_font(), Vector2(16, 32), "%s  ·  %d of %d" % [str(lines[0]), _quick_page + 1, OnlineLines.QUICK.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#3c2d1e"))
+	var marker := HudStyle.marker_font()
+	for i in 4:
+		var text := str(lines[i + 1]) if i < 3 else OnlineLines.QUICK_MORE.capitalize()
+		_quick.draw_string(marker, Vector2(50, 72 + i * 35), text, HORIZONTAL_ALIGNMENT_LEFT, SIGN.x - 60, 19, HudStyle.INK if i < 3 else Color("#5a4630"))
+
+
+## A D-pad drawn in marker, the direction that says the line filled in.
+static func _dpad(b: ShapeBatch, c: Vector2, arm: String) -> void:
+	var s := 6.0
+	var arms := {"up": Vector2(0, -1), "right": Vector2(1, 0), "down": Vector2(0, 1), "left": Vector2(-1, 0)}
+	for k: String in arms:
+		var r := Rect2(c + (arms[k] as Vector2) * s * 1.4 - Vector2(s, s) * 0.7, Vector2(s, s) * 1.4)
+		if k == arm:
+			b.draw_rect(r, HudStyle.INK)
+		else:
+			b.draw_rect(r, HudStyle.INK, false, 2.0)
+	b.draw_rect(Rect2(c - Vector2(s, s) * 0.7, Vector2(s, s) * 1.4), HudStyle.INK, false, 2.0)
 
 
 func _quick_say(i: int) -> void:

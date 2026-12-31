@@ -91,6 +91,11 @@ static func find(tree: SceneTree) -> Jobs:
 	return tree.get_first_node_in_group("jobs") as Jobs if tree != null else null
 
 
+## What a job's pay says on the HUD's receipt: who paid it.
+static func receipt_note(job: Dictionary) -> String:
+	return str(job.get("company", str(job.get("kind", "job")).capitalize()))
+
+
 func _ready() -> void:
 	add_to_group("jobs")
 
@@ -292,7 +297,7 @@ func _finish() -> void:
 	active = {}
 	_clear_gps(job)
 	var gs := get_tree().root.get_node("GameState")
-	gs.call("add_money", pay, OnlineJobs.why(job))
+	gs.call("add_money", pay, OnlineJobs.why(job), Jobs.receipt_note(job))
 	gs.call("add_job_done", str(job.get("kind", "job")))
 	var how := BeatLines.ON_TIME
 	if float(p.get("time", 1.0)) >= 1.1:

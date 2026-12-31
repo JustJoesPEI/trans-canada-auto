@@ -23,6 +23,9 @@ extends Node
 ##   home        the property you start the game at ("" for the default)
 
 signal money_changed(amount: int)
+## What the money that just changed was for, while money_changed is said
+## (add_money's `note`), for the receipt.
+var last_note := ""
 ## A weapon was bought or unlocked.
 signal weapons_changed
 ## A vehicle was bought, sold, changed or moved.
@@ -73,9 +76,13 @@ func _ready() -> void:
 	save_game()
 
 
-func add_money(amount: int, why := "") -> void:
+## `note` is what the HUD's receipt prints for it ("FARE", "SOLD": short,
+## in capitals); "" prints PAID or SPENT.
+func add_money(amount: int, why := "", note := "") -> void:
 	money += amount
+	last_note = note
 	money_changed.emit(money)
+	last_note = ""
 	if online:
 		# The server's word is what counts: it answers with what's really
 		# there (set_money_from_server), this is shown till it does.
@@ -125,10 +132,10 @@ func set_money_from_server(amount: int) -> void:
 
 
 ## Pays `amount` if there's enough money; false (and nothing spent) if not.
-func spend_money(amount: int) -> bool:
+func spend_money(amount: int, note := "") -> bool:
 	if amount > money:
 		return false
-	add_money(-amount)
+	add_money(-amount, "", note)
 	return true
 
 

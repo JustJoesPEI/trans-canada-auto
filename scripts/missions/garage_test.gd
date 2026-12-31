@@ -645,7 +645,7 @@ func _end(why: String) -> void:
 		d["passed"] = true
 		_save(d)
 		if pay > 0:
-			gs.call("add_money", pay)
+			gs.call("add_money", pay, "", "Garage test")
 			money = "Paid: +%s" % CarModels.dollars(pay)
 		_kinbook("garage_pass")
 		# The story starts once the test's passed (Story).
@@ -655,7 +655,7 @@ func _end(why: String) -> void:
 	elif why == "ticket":
 		var fine := mini(GarageLines.TICKET_FINE, int(gs.get("money")))
 		if fine > 0:
-			gs.call("add_money", -fine)
+			gs.call("add_money", -fine, "", "Parking ticket")
 		money = "Parking ticket: -%s" % CarModels.dollars(fine)
 		_kinbook("garage_ticket")
 	var rows: Array = []

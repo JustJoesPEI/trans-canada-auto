@@ -213,7 +213,9 @@ func _run() -> void:
 		net.set("_welcomed", true)
 		net.set("my_id", 10)
 		net.set("my_name", "Joe")
-		net.players = {11: {"name": "Dana", "wanted": 2}, 12: {"name": "Islander 2", "wanted": 0}, 13: {"name": "Tenner's Nephew", "wanted": 0}}
+		net.players = {11: {"name": "Dana", "wanted": 2, "look": {"paint": PaintWeapons.COLOURS[2]}},
+			12: {"name": "Islander 2", "wanted": 0, "look": {"paint": PaintWeapons.COLOURS[4]}},
+			13: {"name": "Tenner's Nephew", "wanted": 0, "look": {"paint": PaintWeapons.COLOURS[0]}}}
 		net.pings = {10: 31, 11: 44, 12: 128, 13: 52}
 		_menu.call("_resume")
 		await _frames(2)
@@ -228,6 +230,13 @@ func _run() -> void:
 			qc.call("_quick_show", 1)
 			await _shot("online_quick")
 			qc.call("_quick_close")
+		# The receipt printing a fare.
+		root.get_node("GameState").call("add_money", 12, "", "Fare")
+		await _frames(3)
+		await _shot("hud_paid")
+		var gs_paid := root.get_node("GameState")
+		gs_paid.set("money", int(gs_paid.get("money")) - 12) # (not kept in the save)
+		gs_paid.call("save_game")
 		var ow := OnlineWorld.find(self)
 		if ow != null and ow.who != null:
 			(ow.who.get_child(0) as OnlinePlayers).refresh()

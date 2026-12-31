@@ -539,7 +539,7 @@ func _on_job_ended(job: Dictionary, cancelled: bool) -> void:
 	if fee:
 		var gs := _gs()
 		var take_off := mini(RETURN_FEE, int(gs.get("money")))
-		gs.call("add_money", -take_off)
+		gs.call("add_money", -take_off, "", "Towed back")
 		if economy.hud != null and economy.hud.has_method("show_title"):
 			economy.hud.call("show_title", "Truck towed back to the yard", "%s: -%s" % [COMPANY, CarModels.dollars(take_off)])
 
@@ -928,7 +928,7 @@ func _dock_bonus(job: Dictionary) -> void:
 		line = "Tidy. The forklift guy didn't even look up."
 	job["data"]["dock_secs"] = secs
 	if bonus > 0:
-		_gs().call("add_money", bonus)
+		_gs().call("add_money", bonus, "", "Backing bonus")
 		job["data"]["dock_bonus"] = bonus
 		if jobs != null:
 			jobs.beat({"head": "+%s backing bonus" % CarModels.dollars(bonus), "sub": "Docked in %d s" % roundi(secs), "body": line})
@@ -987,7 +987,7 @@ func _surplus_items() -> Array:
 func _sell(model: String, price: int) -> String:
 	var bay := free_bay()
 	if bay < 0:
-		_gs().call("add_money", price)
+		_gs().call("add_money", price, "", "Refund")
 		return "Every bay's full: move a truck out of the way first. (Refunded.)"
 	var car := spawn_truck(model, bay)
 	car.owner_id = str(economy.main.get("LOCAL_PLAYER_ID")) if economy.main != null and economy.main.get("LOCAL_PLAYER_ID") != null else "local"

@@ -101,6 +101,11 @@ static func pen_font() -> Font:
 	return _pen
 
 
+## Permanent Marker: written on cardboard (quick chat's sign).
+static func marker_font() -> Font:
+	return load("res://branding/fonts/PermanentMarker-Regular.ttf") as Font
+
+
 ## Anton, for a rubber stamp.
 static func stamp_font() -> Font:
 	return load(STAMP_FONT) as Font
