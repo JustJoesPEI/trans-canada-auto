@@ -15,7 +15,18 @@
 </head>
 <body>
 
-<header class="hero">
+<nav class="bar">
+	<a class="home" href="#top"><img src="img/icon.png" width="256" height="256" alt="">Trans-Canada Auto</a>
+	<div class="links">
+		<a href="#in-town">What's in town</a>
+		<a href="#guide">The guide</a>
+		<a href="#town">The town</a>
+		<a href="#install">Installing</a>
+	</div>
+	<a class="sign-button bar-button" href="{{ITCH_URL}}">Download</a>
+</nav>
+
+<header class="hero" id="top">
 	<img class="plate" src="img/logo_edition.png" width="1200" height="672"
 		alt="A licence plate: Trans-Canada Auto, Sand Bar, Prince Eddie Island">
 	<div class="strip">The official visitor guide</div>
@@ -38,7 +49,7 @@
 		alt="A collage of the town: Fitzroy Street, Victoria Park, the megastore lot, a Tim Hardly's rack card and the visitor map">
 </figure>
 
-<section class="card guide">
+<section class="card guide" id="in-town">
 	<h2>What's in town</h2>
 	<ol class="contents">
 		<li><span class="name">Drive</span><span class="dots"></span>
@@ -52,11 +63,34 @@
 		<li><span class="name">Get noticed</span><span class="dots"></span>
 			<span class="what">The police will notice you eventually. Your aunt already has.</span></li>
 		<li><span class="name">Play together</span><span class="dots"></span>
-			<span class="what">Up to 16 people in town at once. They've all seen you.</span></li>
+			<span class="what">Other people are in town too, with their names over their heads.</span></li>
 	</ol>
 </section>
 
-<section class="town">
+<section class="spreads" id="guide">
+	<div class="spreads-head">
+		<h2>Pages from the visitor guide</h2>
+		<div class="turn">
+			<button type="button" id="prev" aria-label="Previous page">&#8592;</button>
+			<button type="button" id="next" aria-label="Next page">&#8594;</button>
+		</div>
+	</div>
+	<div class="spread-row" id="spreads" tabindex="0">
+		<figure><img src="img/02.jpg" width="1920" height="1080" loading="lazy" alt="Safe, friendly neighbourhoods: nobody locks their car here. Just saying."></figure>
+		<figure><img src="img/03.jpg" width="1920" height="1080" loading="lazy" alt="A vibrant downtown: last call downtown. Whoever you go home with, your nan knows their nan."></figure>
+		<figure><img src="img/04.jpg" width="1920" height="1080" loading="lazy" alt="A world-class education: student housing. The condoms are free. The rent isn't."></figure>
+		<figure><img src="img/05.jpg" width="1920" height="1080" loading="lazy" alt="Getting around is easy: we have roundabouts. And roundabouts."></figure>
+		<figure><img src="img/06.jpg" width="1920" height="1080" loading="lazy" alt="Fresh Island air: that smell? The pollution control plant. It's controlling it as fast as it can."></figure>
+	</div>
+</section>
+
+<section class="facts">
+	<div><b>Every street</b><span>where it really is, from OpenStreetMap</span></div>
+	<div><b>63,000 trees</b><span>each where the lidar found it</span></div>
+	<div><b>16 in town</b><span>at once, online. They've all seen you.</span></div>
+</section>
+
+<section class="town" id="town">
 	<h2>The real town</h2>
 	<p>Every street is where it really is, from OpenStreetMap. The ground, the
 		height and roof of every building and some 63,000 trees come from Natural
@@ -81,7 +115,7 @@
 		<figcaption>Fill 'er up</figcaption></figure>
 </section>
 
-<section class="card install">
+<section class="card install" id="install">
 	<h2>Installing on Windows</h2>
 	<p><b>Easiest:</b> get the free <a href="https://itch.io/app">itch app</a>
 		and install Trans-Canada Auto from there. It updates itself whenever a
@@ -104,6 +138,7 @@
 </main>
 
 <footer>
+	<img class="foot-plate" src="img/logo_edition.png" width="1200" height="672" alt="">
 	<a class="sign-button small-button" href="{{ITCH_URL}}">Download for Windows</a>
 	<p>Version {{VERSION}}. Built in the open, a piece at a time, on Prince Edward Island.</p>
 	<p class="credits">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
@@ -113,5 +148,20 @@
 		<a href="https://godotengine.org">Godot Engine</a>. Businesses in the game are made up.</p>
 </footer>
 
+<script>
+{
+	const row = document.getElementById("spreads");
+	const page = (dir) => {
+		const w = row.firstElementChild.getBoundingClientRect().width;
+		row.scrollBy({ left: dir * w, behavior: "smooth" });
+	};
+	document.getElementById("prev").addEventListener("click", () => page(-1));
+	document.getElementById("next").addEventListener("click", () => page(1));
+	row.addEventListener("keydown", (e) => {
+		if (e.key === "ArrowLeft") { e.preventDefault(); page(-1); }
+		if (e.key === "ArrowRight") { e.preventDefault(); page(1); }
+	});
+}
+</script>
 </body>
 </html>

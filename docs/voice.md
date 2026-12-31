@@ -137,8 +137,12 @@ moves to a table above.
   orders all over town. The tip is a suggestion."; Give rides, "People wave
   you down at the curb. Most of them pay."; Paint, "Ervin's sells paint,
   and things to throw it with."; Get noticed, "The police will notice you
-  eventually. Your aunt already has."; Play together, "Up to 16 people in
-  town at once. They've all seen you." The real town ends: "The businesses
+  eventually. Your aunt already has."; Play together, "Other people are in
+  town too, with their names over their heads." Three big facts: "Every
+  street, where it really is, from OpenStreetMap", "63,000 trees, each
+  where the lidar found it", "16 in town, at once, online. They've all seen
+  you." The loading screens' spreads as "Pages from the visitor guide",
+  their captions as approved. The real town ends: "The businesses
   are made up. You'll know which ones." The footer: "Built in the open, a
   piece at a time, on Prince Edward Island." The Windows steps are the
   itch page's, as approved.

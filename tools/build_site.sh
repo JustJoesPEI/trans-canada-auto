@@ -24,12 +24,13 @@ rm -rf "$out"
 mkdir -p "$out/img" "$out/fonts"
 cp site/index.html site/site.css site/CNAME "$out/"
 cp branding/logo_edition.png branding/icon.png "$out/img/"
-cp branding/loading/01.jpg "$out/img/"
+cp branding/loading/0[1-6].jpg "$out/img/"
 for shot in peakes queen-street victoria-park gas-station roundabout university; do
 	cp "branding/screens/$shot.jpg" "$out/img/"
 done
 cp branding/fonts/BebasNeue-Regular.ttf branding/fonts/Anton-Regular.ttf \
-	branding/fonts/LiberationSans-Bold.ttf branding/fonts/OFL-*.txt "$out/fonts/"
+	branding/fonts/LiberationSans-Bold.ttf branding/fonts/OFL-bebasneue.txt \
+	branding/fonts/OFL-anton.txt branding/fonts/OFL-liberation.txt "$out/fonts/"
 
 sed -i -e "s|{{VERSION}}|$version|g" -e "s|{{ITCH_URL}}|$itch_url|g" "$out/index.html"
 echo "playtca.ca built in $out ($version, $itch_url)"
