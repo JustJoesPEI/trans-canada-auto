@@ -6,13 +6,19 @@ extends SceneTree
 ## Always: the weight is the real kerb weight, the air drag is worked out
 ## from the real drag coefficient and frontal area, the rolling resistance
 ## from the weight, and the torque curve's peak torque and peak power are
-## the real ones. With --drive it also drives each car flat out down a long
+## the real ones, and the tyres' stiffness is in step with the weight on
+## them (STIFF_PER_N). With --drive it also drives each car flat out down a long
 ## flat pad and compares its 0-100 km/h and top speed with the published
 ## ones. One "CARSPEC" line per car; exits 1 if anything is off.
 
 const TORQUE_OFF := 0.03 ## peak torque and power within 3% of the real
 const ZERO_100_OFF := 0.25 ## 0-100 within 25% of the published (a real launch and hand shifts lose time the game doesn't)
 const TOP_OFF := 0.07 ## top speed within 7%
+## The tyres' stiffness per newton on the front pair (CarModels, "tyres"):
+## under this they bite so late the car turns in lazily, over it they snap.
+## (Not the heavy trucks', over STIFF_UP_TO kg: theirs are their own.)
+const STIFF_PER_N := Vector2(9.0, 15.0)
+const STIFF_UP_TO := 4500.0
 
 var _pad: StaticBody3D
 var _driver := Node3D.new()
@@ -73,6 +79,11 @@ func _static_check(id: String, m: Dictionary) -> void:
 		peak_kw = maxf(peak_kw, t * r / 9549.3)
 		r += 25.0
 	notes += _year_off(m)
+	var tyres: Dictionary = m["drive"]["tyres"]
+	var per_n := float(tyres["stiffness"]) / (float(body["mass"]) * float(body.get("weight_front", 0.5)) * 9.81)
+	if float(body["mass"]) <= STIFF_UP_TO and (per_n < STIFF_PER_N.x or per_n > STIFF_PER_N.y):
+		_bad += 1
+		notes += "  OFF tyre stiffness %.1f per N on the front tyres, keep it %.0f to %.0f" % [per_n, STIFF_PER_N.x, STIFF_PER_N.y]
 	notes += _off("peak torque (N m)", id, peak_nm, float(real["nm"]), TORQUE_OFF)
 	notes += _off("peak power (hp)", id, peak_kw / 0.7457, float(real["hp"]), TORQUE_OFF)
 	print("CARSPEC %s: %s, %d hp, %d N m, %d kg%s" % [id, real["car"], roundi(peak_kw / 0.7457), roundi(peak_nm), roundi(float(body["mass"])), notes])

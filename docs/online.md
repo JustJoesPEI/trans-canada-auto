@@ -12,9 +12,27 @@ the server. The full online design (48 players, events, paint battles) is
   playing alone. Leaving, or losing the server, goes back to the title.
   "Play alone" is still on the menu in developer mode, and every tool
   runs the town alone as before.
-- **What's in it:** the driving, the delivery jobs (SpudDash), and the
-  police, plus anything else already polished alone. Everything else comes
-  in updates.
+- **What's in it:** a base game of the polished features, and the rest
+  added one at a time (Joe, 2026-12-31). The list is
+  `scripts/net/online_features.gd` (`OnlineFeatures`): what's off isn't
+  offered online at all (no job, no counter, no phone app, no map icon,
+  nobody waiting with a mission), and anything new is off online until
+  it's put on the list and switched on. Alone, everything's there.
+
+  | In | Not yet |
+  |---|---|
+  | Driving; buying cars at the dealers and the used lot | Tenner's Garage |
+  | SpudDash deliveries | The story after the Garage |
+  | Giving people rides | Vern's chase jobs |
+  | The police; the station and the car washes | Street challenges (speed displays, jumps, runs, races, mud runs, Records) |
+  | Parkade passes, the hotel suite, your stalls, the Garage app | Delayed & Lost: tows, supply drops, freight, Surplus |
+  | Ervin's (paint, throwables, markers, armour) | Off-road recoveries |
+  | The phone: map, Jobs, Kinbook | Red Dirt Kustoms; Maple Tire |
+
+  Bringing one in: set its `"on"` to true, play it online, move it to
+  "In" here. `tools/online_features_check.gd` (CI runs it) lists
+  everything offered and whose it is, and fails if something offered
+  isn't on the list.
 
 ## How it's split
 

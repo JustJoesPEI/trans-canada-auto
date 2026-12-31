@@ -152,7 +152,9 @@ and gearbox code, run
 
 which checks the numbers against the real car and drives each one for its
 0-100 and top speed against the published ones (CI runs it without
-`--drive`). `tools/launch_check.gd` pulls away flat out and prints the
+`--drive`), and that each car's tyre stiffness is in step with the weight
+on them. How each car takes a town corner on a pad with the help on,
+against the Civique, is `tools/turn_check.gd` (docs/feel.md section 10). `tools/launch_check.gd` pulls away flat out and prints the
 gears, revs and wheelspin (`--help=0` for a burnout, `--handbrake=2`
 on the handbrake first).
 
@@ -268,6 +270,15 @@ aim of no tick over 50 ms (a shared machine can stall one). Measure before and a
 jobs on the machine move the numbers. `--profile` says where the tick
 goes and what the slow ticks were doing; `--move` has the players walk
 about, so the town is built round them as they go.
+
+## Online: one feature at a time
+
+The online game is a base game of polished features
+(`scripts/net/online_features.gd`, `OnlineFeatures`); everything else is
+off online until Joe says it's ready. A new job kind, counter, phone app
+or map marker is off online until it's in that list, and
+`tools/online_features_check.gd` fails until it is: add it there, off,
+unless Joe has said to bring it in.
 
 ## Developer mode
 

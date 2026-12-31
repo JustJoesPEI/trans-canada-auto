@@ -371,6 +371,15 @@ town's own meshes are only about 25 MB of it (no close-up facades); the
 rest is screen buffers, the renderer's own textures, the game's textures
 and the cars.
 
+Medium and High have no budget, but a player on a shared-memory chip can
+still pick them: Joe's laptop crashed on Medium driving Belvedere at
+117 km/h (Dec 2026; `memory_budget.gd -- --drive` measured 420-450 MB
+there). So on a chip the renderer reports as integrated, the game watches
+its graphics memory (`Graphics._guard_memory`): over 380 MB it drops to
+Low at once and keeps Low for the next start, and if Low is still over,
+draws the town in a smaller circle. Anything that raises Low's memory
+toward 380 MB will set it off; `-- --memory-limit=MB` tries it on any card.
+
 And for every chunk: no mesh over 1,000 triangles without LODs (W1), no
 duplicated material (W2), no small mesh, MultiMesh or label drawn to any
 distance (W4), no small mesh casting its own shadow far (W6).

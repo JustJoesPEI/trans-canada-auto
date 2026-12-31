@@ -359,6 +359,10 @@ func _on_crash(impact: float) -> void:
 func _physics_process(delta: float) -> void:
 	if tenner == null:
 		return
+	# Not in the online game yet (OnlineFeatures): nobody in the parkade.
+	tenner.visible = state != State.IDLE or OnlineFeatures.on("garage_test")
+	if not tenner.visible:
+		return
 	var p: Node3D = economy.player
 	match state:
 		State.IDLE:

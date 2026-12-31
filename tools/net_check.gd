@@ -274,7 +274,8 @@ func _run() -> void:
 		var here := player.global_position
 		var a := here + Vector3(30.0, 0.0, 0.0)
 		var b := here + Vector3(30.0, 0.0, 30.0)
-		var run := {"kind": "check", "title": "A check run", "pay": 200, "estimate": 120.0, "gps": "route",
+		# (A kind that's in the online game, OnlineFeatures: anything else is turned away.)
+		var run := {"kind": SpudDash.KIND, "title": "A check run", "pay": 200, "estimate": 120.0, "gps": "route",
 			"stops": [{"name": "Pick up", "at": a, "radius": 6.0, "wait": 0.6, "in_vehicle": null},
 				{"name": "Drop off", "at": b, "radius": 6.0, "wait": 0.6, "in_vehicle": null}]}
 		var before: int = _gs.money

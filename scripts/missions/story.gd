@@ -264,6 +264,8 @@ func _progress(m: Dictionary, done: bool) -> void:
 
 
 func _on_goal() -> Dictionary:
+	if not OnlineFeatures.on("story"):
+		return {} # not in the online game yet (OnlineFeatures)
 	var m := current()
 	if m.is_empty() or str(saved()["stage"]) != "on":
 		return {}
@@ -352,6 +354,9 @@ func _escaped(m: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	if giver == null or economy.player == null:
+		return
+	giver.visible = OnlineFeatures.on("story")
+	if not giver.visible:
 		return
 	var p: Node3D = economy.player
 	var near := p.global_position.distance_to(giver.global_position) < NEAR

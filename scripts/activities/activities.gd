@@ -414,7 +414,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick_displays(delta)
 	var car := player_car()
-	if car == null:
+	if car == null or not OnlineFeatures.on("challenges"):
 		_trap_side.clear()
 		_jump = {}
 		return
@@ -524,6 +524,8 @@ func _check_jumps(car: Car, delta: float) -> void:
 ## The places for the town map (WorldMap._add_game_places).
 func map_places() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not OnlineFeatures.on("challenges"):
+		return out
 	for s in spots:
 		var at: Vector3 = s["at"]
 		out.append({"name": str(s.get("name", "")), "kind": str(s["kind"]), "at": Vector2(at.x, at.z), "game": true})

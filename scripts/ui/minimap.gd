@@ -523,6 +523,8 @@ func _draw_icons() -> void:
 	# with a row of challenges.
 	var order: Array[Array] = []
 	for id: String in markers:
+		if not OnlineFeatures.marker_on(id):
+			continue # not in the online game yet
 		var m: Dictionary = markers[id]
 		var at := to_map(m["at"])
 		order.append([at.distance_squared_to(mid), at, str(m["kind"])])

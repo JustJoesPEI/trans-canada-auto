@@ -239,6 +239,9 @@ func _on_arrested(_r: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if vern == null:
 		return
+	vern.visible = OnlineFeatures.on("chase_jobs")
+	if not vern.visible:
+		return
 	var p: Node3D = economy.player
 	if p == null:
 		return

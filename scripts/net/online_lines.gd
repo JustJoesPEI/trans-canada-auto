@@ -56,6 +56,9 @@ const LEAVE_BODY := "Your money stays on the server for next time. The town carr
 const JOIN_TITLE := "Into town"
 const JOIN_BODY := "Your name, as the town will see it. Your money's kept on the server, where you can't lose it and neither can we, probably."
 const CONNECTING := "Ringing the server..."
+## A job that isn't in the online game yet (OnlineFeatures), if one's
+## ever started anyway.
+const NOT_YET := "That's not open to the whole town yet. It's coming, once it's been tried on a few people."
 
 
 ## Chat, and who's in town.

@@ -58,7 +58,11 @@ extends RefCounted
 ##   engine      idle_rpm, redline_rpm, torque: [rpm, newton metres] points
 ##   gearbox     ratios (1st up), final drive, reverse, shift_time (s),
 ##               efficiency (share of the engine's torque reaching the wheels)
-##   drivetrain  fwd, rwd or awd
+##   drivetrain  fwd, rwd or awd; "awd_front" is an all-wheel drive's share
+##               of the push at the front (0.4 if not given: the sporty,
+##               rear-biased ones); the crossovers built on a front-driver's
+##               floor (CR-V, Rogue, Journey, Outback) send most of it to
+##               the front, as their real couplings do
 ##   transfer    a four-by-four's transfer case (optional): "low" range ratio,
 ##               and "part_time" (2H, 4H, 4L; else full-time 4A and 4L);
 ##               "low_kmh", the makers' speed limit in 4L where the real one
@@ -67,10 +71,33 @@ extends RefCounted
 ##               grip relative to the front), stiffness (N per radian of
 ##               slip, front pair), rear_stiffness (relative), spin_grip
 ##               (sideways grip a spinning or locked tyre keeps)
+##               The stiffness is worked out from the weight on the front
+##               tyres, the same way for every car: the front axle's load
+##               (mass x weight_front x 9.81 N) times how stiff that kind of
+##               tyre is per newton on it. A tyre's grip builds as
+##               tanh(stiffness x slip / its grip), so this is what sets how
+##               far it slips before it bites: the Civique's is 13.9 (it
+##               bites at about 8 degrees), and a car with less per newton
+##               turns in lazily however much grip it has (the heavy ones
+##               were 8 to 10.5, biting at 10 to 14 degrees). Per newton:
+##               the Imprezzo 14, the small cars and sporty coupes 13 to
+##               13.5, the crossovers 12 to 12.5, the van 11.5, the trucks
+##               and the big body-on-frame SUVs 10.5 to 11.5 (taller, softer
+##               sidewalls), the Crown Vic 11, the Roadmeister 10 (floaty on
+##               purpose). Kept as they were, as Joe drove them: the Civique,
+##               the Pony GT (12.5), the Sylph, the Filly, the Haulux and the
+##               Charlatan (9.2: stiffer made the Hellcat's back end snap).
+##               The front-drivers' back tyres are the same as their fronts,
+##               barely surer (rear_grip 1.03, the Civique's 1.02; they
+##               were 1.08 to 1.12, the Civique's old number before Joe
+##               couldn't make it let go), the van's 1.05.
 ##   suspension  spring_hz (how quickly the body bobs: higher is stiffer),
 ##               damping (0.2 bouncy, 0.5 firm), travel (m each way),
 ##               anti_roll (how much the anti-roll bars resist lean)
-##   brakes      force (N, all four), front_bias, handbrake_rear_grip
+##   brakes      force (N, all four), front_bias, handbrake_rear_grip (what
+##               the handbrake leaves the back tyres: set so a handbrake
+##               turn from 50 swings round 200 to 260 degrees, near the
+##               Civique's 233, Joe's "meet in the middle"; tools/car_test.gd)
 ##   steering    max_degrees (at a crawl), high_speed_degrees (at 100 km/h,
 ##               or at lock_kmh if it has one), speed and return (how fast
 ##               the wheel turns and centres)
@@ -220,7 +247,7 @@ const MODELS := {
 			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
 			# so low range is for crawling, not a quicker 2H.
 			"transfer": {"low": 2.69, "part_time": true, "low_kmh": 48.0},
-			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 115000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 121000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.33, "travel": 0.18, "anti_roll": 0.35},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
 			"steering": {"max_degrees": 33.0, "high_speed_degrees": 4.5, "speed": 2.6, "return": 5.0},
@@ -264,10 +291,10 @@ const MODELS := {
 			"body": {"mass": 1960.0, "weight_front": 0.58, "cg_height": 0.64, "drag": 0.601, "rolling": 11.5, "downforce": 0.0},
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6600.0, "torque": [[1000.0, 250.0], [2500.0, 315.0], [4400.0, 353.0], [5500.0, 340.0], [6350.0, 317.0], [6600.0, 295.0]]},
 			"gearbox": {"ratios": [4.13, 2.84, 2.28, 1.45, 1.0, 0.69], "final": 3.117, "reverse": 3.2, "shift_time": 0.25, "efficiency": 0.85},
-			"drivetrain": "awd",
-			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"drivetrain": "awd", "awd_front": 0.7,
+			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 134000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.45},
-			"brakes": {"force": 14000.0, "front_bias": 0.64, "handbrake_rear_grip": 0.48},
+			"brakes": {"force": 14000.0, "front_bias": 0.64, "handbrake_rear_grip": 0.55},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
 		},
 	},
@@ -314,7 +341,7 @@ const MODELS := {
 			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
 			# so low range is for crawling, not a quicker 2H.
 			"transfer": {"low": 2.64, "part_time": true, "low_kmh": 48.0},
-			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.92, "rear_grip": 1.1, "stiffness": 151000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.35, "damping": 0.35, "travel": 0.18, "anti_roll": 0.38},
 			"brakes": {"force": 17500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.46},
 			"steering": {"max_degrees": 33.0, "high_speed_degrees": 4.4, "speed": 2.6, "return": 5.0},
@@ -352,9 +379,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 800.0, "redline_rpm": 6800.0, "torque": [[1000.0, 125.0], [3000.0, 155.0], [4500.0, 172.0], [6000.0, 160.0], [6800.0, 138.0]]},
 			"gearbox": {"ratios": [3.166, 1.857, 1.259, 0.935, 0.742], "final": 4.194, "reverse": 3.0, "shift_time": 0.22, "efficiency": 0.88},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 1.0, "rear_grip": 1.08, "stiffness": 85000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 1.0, "rear_grip": 1.03, "stiffness": 96000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.8, "damping": 0.4, "travel": 0.12, "anti_roll": 0.55},
-			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.62},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.2, "speed": 3.2, "return": 5.5},
 		},
 	},
@@ -390,10 +417,10 @@ const MODELS := {
 			"body": {"mass": 1620.0, "weight_front": 0.6, "cg_height": 0.6, "drag": 0.526, "rolling": 9.5, "downforce": 0.0},
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 6500.0, "torque": [[1000.0, 170.0], [2000.0, 243.0], [5000.0, 243.0], [5600.0, 242.0], [6500.0, 195.0]]},
 			"gearbox": {"ratios": [2.645, 1.935, 1.415, 1.035, 0.757, 0.554, 0.405], "final": 5.186, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.86},
-			"drivetrain": "awd",
-			"tyres": {"grip": 0.97, "rear_grip": 1.1, "stiffness": 92000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"drivetrain": "awd", "awd_front": 0.6,
+			"tyres": {"grip": 0.97, "rear_grip": 1.1, "stiffness": 114000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.45},
-			"brakes": {"force": 13500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 13500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.58},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
 		},
 	},
@@ -472,9 +499,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 1000.0, "redline_rpm": 5200.0, "torque": [[1000.0, 300.0], [2000.0, 270.0], [3200.0, 210.0], [4400.0, 170.0], [5200.0, 150.0]], "governor_kmh": 170.0},
 			"gearbox": {"ratios": [2.8, 1.9, 1.4, 1.05, 0.8], "final": 3.27, "reverse": 3.0, "shift_time": 0.12, "efficiency": 0.9},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 0.94, "rear_grip": 1.12, "stiffness": 78000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.94, "rear_grip": 1.03, "stiffness": 96000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.6, "damping": 0.36, "travel": 0.13, "anti_roll": 0.45},
-			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.64},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},
 		},
 	},
@@ -509,9 +536,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 125.0], [2500.0, 155.0], [4400.0, 173.0], [6000.0, 157.0], [6400.0, 145.0]]},
 			"gearbox": {"ratios": [2.847, 1.552, 1.0, 0.7], "final": 4.216, "reverse": 2.343, "shift_time": 0.25, "efficiency": 0.87},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 0.97, "rear_grip": 1.12, "stiffness": 80000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.97, "rear_grip": 1.03, "stiffness": 99000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.37, "travel": 0.13, "anti_roll": 0.48},
-			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 10500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.45},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},
 		},
 	},
@@ -548,9 +575,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 5800.0, "torque": [[1000.0, 215.0], [2500.0, 265.0], [4000.0, 285.0], [5000.0, 257.0], [5800.0, 220.0]]},
 			"gearbox": {"ratios": [2.84, 1.57, 1.0, 0.69], "final": 3.588, "reverse": 2.21, "shift_time": 0.35, "efficiency": 0.84},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 0.93, "rear_grip": 1.12, "stiffness": 90000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.93, "rear_grip": 1.05, "stiffness": 132000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.2, "damping": 0.3, "travel": 0.15, "anti_roll": 0.35},
-			"brakes": {"force": 13500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 13500.0, "front_bias": 0.66, "handbrake_rear_grip": 0.33},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.6, "speed": 2.6, "return": 5.0},
 		},
 	},
@@ -589,7 +616,7 @@ const MODELS := {
 			"drivetrain": "rwd",
 			"tyres": {"grip": 1.04, "rear_grip": 1.04, "stiffness": 105000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.7, "damping": 0.42, "travel": 0.13, "anti_roll": 0.5},
-			"brakes": {"force": 18000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.42},
+			"brakes": {"force": 18000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.35},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
 		},
 	},
@@ -625,7 +652,7 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 5800.0, "torque": [[1000.0, 300.0], [2500.0, 380.0], [4000.0, 403.0], [4900.0, 363.0], [5800.0, 300.0]], "governor_kmh": 208.0},
 			"gearbox": {"ratios": [2.84, 1.55, 1.0, 0.7], "final": 3.223, "reverse": 2.32, "shift_time": 0.3, "efficiency": 0.85},
 			"drivetrain": "rwd",
-			"tyres": {"grip": 0.95, "rear_grip": 1.02, "stiffness": 88000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
+			"tyres": {"grip": 0.95, "rear_grip": 1.02, "stiffness": 110000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.1, "damping": 0.28, "travel": 0.17, "anti_roll": 0.32},
 			"brakes": {"force": 14500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.42},
 			"steering": {"max_degrees": 36.0, "high_speed_degrees": 5.0, "speed": 2.7, "return": 5.0},
@@ -676,7 +703,7 @@ const MODELS := {
 			# stay under about 25-30 mph, and the game holds it there (Car "low_kmh"),
 			# so low range is for crawling, not a quicker 2H.
 			"transfer": {"low": 2.69, "part_time": true, "low_kmh": 48.0},
-			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 100000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
+			"tyres": {"grip": 0.9, "rear_grip": 1.06, "stiffness": 122000.0, "rear_stiffness": 1.28, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.3, "travel": 0.2, "anti_roll": 0.28},
 			"brakes": {"force": 15500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.4, "speed": 2.5, "return": 4.8},
@@ -713,9 +740,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 750.0, "redline_rpm": 5800.0, "torque": [[1000.0, 140.0], [2500.0, 168.0], [4000.0, 176.0], [5000.0, 171.0], [5800.0, 145.0]]},
 			"gearbox": {"ratios": [3.58, 2.02, 1.35, 0.98, 0.69], "final": 3.752, "reverse": 3.31, "shift_time": 0.28, "efficiency": 0.87},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 0.95, "rear_grip": 1.12, "stiffness": 78000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.95, "rear_grip": 1.03, "stiffness": 95000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.34, "travel": 0.13, "anti_roll": 0.4},
-			"brakes": {"force": 10000.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 10000.0, "front_bias": 0.66, "handbrake_rear_grip": 0.6},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},
 		},
 	},
@@ -753,7 +780,7 @@ const MODELS := {
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 5500.0, "torque": [[1000.0, 310.0], [2200.0, 375.0], [3200.0, 400.0], [4400.0, 348.0], [5000.0, 300.0], [5500.0, 265.0]]},
 			"gearbox": {"ratios": [2.95, 1.94, 1.34, 1.0, 0.73], "final": 3.387, "reverse": 2.76, "shift_time": 0.25, "efficiency": 0.86},
 			"drivetrain": "rwd",
-			"tyres": {"grip": 0.98, "rear_grip": 1.04, "stiffness": 88000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
+			"tyres": {"grip": 0.98, "rear_grip": 1.04, "stiffness": 107000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.7, "damping": 0.36, "travel": 0.12, "anti_roll": 0.5},
 			"brakes": {"force": 12500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.42},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.2, "speed": 2.9, "return": 5.3},
@@ -795,9 +822,9 @@ const MODELS := {
 			# GM holds its big SUVs to about 35 mph (56 km/h) in 4 Low (Car and
 			# Driver's diesel Tahoe test); the gearing alone would run to ~165.
 			"transfer": {"low": 2.72, "low_kmh": 56.0},
-			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 120000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.93, "rear_grip": 1.08, "stiffness": 149000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.3, "damping": 0.34, "travel": 0.18, "anti_roll": 0.38},
-			"brakes": {"force": 18500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 18500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.55},
 			"steering": {"max_degrees": 33.0, "high_speed_degrees": 4.4, "speed": 2.5, "return": 4.8},
 		},
 	},
@@ -833,7 +860,7 @@ const MODELS := {
 			"engine": {"idle_rpm": 650.0, "redline_rpm": 5500.0, "torque": [[1000.0, 350.0], [2400.0, 430.0], [3200.0, 447.0], [4200.0, 420.0], [5000.0, 370.0], [5500.0, 330.0]], "governor_kmh": 174.0},
 			"gearbox": {"ratios": [3.06, 1.63, 1.0, 0.7], "final": 2.806, "reverse": 2.29, "shift_time": 0.32, "efficiency": 0.85},
 			"drivetrain": "rwd",
-			"tyres": {"grip": 0.94, "rear_grip": 1.04, "stiffness": 88000.0, "rear_stiffness": 1.24, "spin_grip": 0.42},
+			"tyres": {"grip": 0.94, "rear_grip": 1.04, "stiffness": 109000.0, "rear_stiffness": 1.24, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.05, "damping": 0.27, "travel": 0.17, "anti_roll": 0.3},
 			"brakes": {"force": 14500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.42},
 			"steering": {"max_degrees": 36.0, "high_speed_degrees": 5.0, "speed": 2.6, "return": 5.0},
@@ -910,10 +937,10 @@ const MODELS := {
 			"body": {"mass": 1640.0, "weight_front": 0.6, "cg_height": 0.62, "drag": 0.526, "rolling": 9.7, "downforce": 0.0},
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 180.0], [2400.0, 230.0], [3600.0, 245.0], [5000.0, 232.0], [6000.0, 215.0], [6400.0, 200.0]]},
 			"gearbox": {"ratios": [2.63, 1.903, 1.378, 0.997, 0.722, 0.522, 0.378], "final": 5.627, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.86},
-			"drivetrain": "awd",
-			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 92000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"drivetrain": "awd", "awd_front": 0.7,
+			"tyres": {"grip": 0.96, "rear_grip": 1.1, "stiffness": 116000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.15, "anti_roll": 0.44},
-			"brakes": {"force": 13500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 13500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.6},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
 		},
 	},
@@ -988,7 +1015,7 @@ const MODELS := {
 			"engine": {"idle_rpm": 1.0, "redline_rpm": 15500.0, "torque": [[0.0, 605.0], [3770.0, 605.0], [4400.0, 518.0], [5000.0, 456.0], [6000.0, 380.0], [7000.0, 326.0], [8000.0, 285.0], [10000.0, 228.0], [12000.0, 190.0], [15500.0, 147.0]], "launch_rpm": 1.0, "governor_kmh": 185.0},
 			"gearbox": {"ratios": [1.0], "final": 10.679, "reverse": 10.679, "shift_time": 0.0, "efficiency": 0.92},
 			"drivetrain": "awd",
-			"tyres": {"grip": 0.98, "rear_grip": 1.08, "stiffness": 98000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.98, "rear_grip": 1.08, "stiffness": 129000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.14, "anti_roll": 0.5},
 			"brakes": {"force": 16500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
@@ -1025,9 +1052,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6700.0, "torque": [[1000.0, 140.0], [2500.0, 165.0], [4500.0, 179.0], [6200.0, 169.0], [6700.0, 150.0]]},
 			"gearbox": {"ratios": [2.63, 1.903, 1.378, 0.997, 0.722, 0.522, 0.378], "final": 5.466, "reverse": 2.5, "shift_time": 0.08, "efficiency": 0.87},
 			"drivetrain": "fwd",
-			"tyres": {"grip": 0.96, "rear_grip": 1.12, "stiffness": 80000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
+			"tyres": {"grip": 0.96, "rear_grip": 1.03, "stiffness": 101000.0, "rear_stiffness": 1.3, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.14, "anti_roll": 0.42},
-			"brakes": {"force": 11000.0, "front_bias": 0.66, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 11000.0, "front_bias": 0.66, "handbrake_rear_grip": 0.68},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.5},
 		},
 	},
@@ -1063,9 +1090,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6400.0, "torque": [[1000.0, 420.0], [1300.0, 510.0], [4500.0, 510.0], [6000.0, 433.0], [6400.0, 395.0]]},
 			"gearbox": {"ratios": [3.665, 2.396, 1.61, 1.19, 1.0, 0.826, 0.643, 0.556], "final": 3.287, "reverse": 3.2, "shift_time": 0.15, "efficiency": 0.86},
 			"drivetrain": "awd",
-			"tyres": {"grip": 1.04, "rear_grip": 1.03, "stiffness": 100000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
+			"tyres": {"grip": 1.04, "rear_grip": 1.03, "stiffness": 131000.0, "rear_stiffness": 1.22, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.75, "damping": 0.44, "travel": 0.12, "anti_roll": 0.55},
-			"brakes": {"force": 16500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.4},
+			"brakes": {"force": 16500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.6},
 			"steering": {"max_degrees": 35.0, "high_speed_degrees": 5.0, "speed": 3.0, "return": 5.4},
 		},
 	},
@@ -1101,9 +1128,9 @@ const MODELS := {
 			"engine": {"idle_rpm": 800.0, "redline_rpm": 7000.0, "torque": [[1000.0, 180.0], [2500.0, 330.0], [4000.0, 407.0], [5000.0, 390.0], [6000.0, 356.0], [7000.0, 290.0]]},
 			"gearbox": {"ratios": [3.636, 2.235, 1.59, 1.137, 0.891, 0.707], "final": 3.937, "reverse": 3.545, "shift_time": 0.18, "efficiency": 0.86},
 			"drivetrain": "awd",
-			"tyres": {"grip": 1.06, "rear_grip": 1.04, "stiffness": 98000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
+			"tyres": {"grip": 1.06, "rear_grip": 1.04, "stiffness": 119000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.75, "damping": 0.42, "travel": 0.14, "anti_roll": 0.55},
-			"brakes": {"force": 14500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.45},
+			"brakes": {"force": 14500.0, "front_bias": 0.62, "handbrake_rear_grip": 0.75},
 			"steering": {"max_degrees": 36.0, "high_speed_degrees": 5.2, "speed": 3.2, "return": 5.5},
 		},
 	},
@@ -1138,8 +1165,8 @@ const MODELS := {
 			"body": {"mass": 1660.0, "weight_front": 0.59, "cg_height": 0.6, "drag": 0.526, "rolling": 9.8, "downforce": 0.0},
 			"engine": {"idle_rpm": 700.0, "redline_rpm": 6200.0, "torque": [[1000.0, 180.0], [2500.0, 225.0], [4400.0, 239.0], [5800.0, 223.0], [6200.0, 205.0]]},
 			"gearbox": {"ratios": [3.6, 2.591, 1.864, 1.342, 0.965, 0.695, 0.5], "final": 3.975, "reverse": 3.0, "shift_time": 0.08, "efficiency": 0.86},
-			"drivetrain": "awd",
-			"tyres": {"grip": 1.0, "rear_grip": 1.06, "stiffness": 92000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
+			"drivetrain": "awd", "awd_front": 0.6,
+			"tyres": {"grip": 1.0, "rear_grip": 1.06, "stiffness": 115000.0, "rear_stiffness": 1.25, "spin_grip": 0.42},
 			"suspension": {"spring_hz": 1.5, "damping": 0.38, "travel": 0.16, "anti_roll": 0.42},
 			"brakes": {"force": 13500.0, "front_bias": 0.64, "handbrake_rear_grip": 0.5},
 			"steering": {"max_degrees": 34.0, "high_speed_degrees": 4.8, "speed": 2.9, "return": 5.3},
@@ -1186,9 +1213,9 @@ const MODELS := {
 			# GM holds its big SUVs to about 35 mph (56 km/h) in 4 Low (Car and
 			# Driver's diesel Tahoe test); the gearing alone would run to ~165.
 			"transfer": {"low": 2.72, "low_kmh": 56.0},
-			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 125000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
+			"tyres": {"grip": 1.02, "rear_grip": 1.08, "stiffness": 152000.0, "rear_stiffness": 1.3, "spin_grip": 0.45},
 			"suspension": {"spring_hz": 1.5, "damping": 0.4, "travel": 0.16, "anti_roll": 0.55},
-			"brakes": {"force": 21000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.5},
+			"brakes": {"force": 21000.0, "front_bias": 0.62, "handbrake_rear_grip": 0.6},
 			"steering": {"max_degrees": 33.0, "high_speed_degrees": 4.6, "speed": 2.7, "return": 5.0},
 		},
 	},
