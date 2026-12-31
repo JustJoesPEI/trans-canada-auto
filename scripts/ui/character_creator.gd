@@ -35,13 +35,8 @@ var _turn := 0.5
 var _dragging := false
 var _focus_key := ""
 var _rng := RandomNumberGenerator.new()
-## The licence's details and the signature under its photo.
-var _fields: VBoxContainer
-var _signature: Label
-
-## The licence's plastic, pale green, and its green lettering.
-const LICENCE := Color("#e4eee0")
-const LICENCE_GREEN := Color("#2f7a5a")
+## The driver's licence the preview's the photo on.
+var _licence: LicenceCard
 
 
 func _init() -> void:
@@ -143,63 +138,21 @@ func _build() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 14)
 	row.add_child(right)
-	var card := PanelContainer.new()
-	var plastic := StyleBoxFlat.new()
-	plastic.bg_color = LICENCE
-	plastic.set_corner_radius_all(22)
-	plastic.shadow_color = HudStyle.SHADOW
-	plastic.shadow_size = 10
-	plastic.shadow_offset = Vector2(0, 3)
-	plastic.set_content_margin_all(26)
-	plastic.anti_aliasing = true
-	card.add_theme_stylebox_override("panel", plastic)
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(card)
-	var face := VBoxContainer.new()
-	face.add_theme_constant_override("separation", 10)
-	card.add_child(face)
-	var top := HBoxContainer.new()
-	face.add_child(top)
-	var island := HudStyle.menu_label("Prince Eddie Island", 40, LICENCE_GREEN)
-	var slant := FontVariation.new()
-	slant.base_font = HudStyle.body_font()
-	slant.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.22, 1), Vector2.ZERO)
-	island.add_theme_font_override("font", slant)
-	island.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(island)
-	var kind := VBoxContainer.new()
-	kind.add_theme_constant_override("separation", -2)
-	top.add_child(kind)
-	var can := HudStyle.menu_label("CAN  PE", 18, HudStyle.INK, true)
-	can.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	kind.add_child(can)
-	kind.add_child(HudStyle.menu_label("Driver Licence", 20, HudStyle.INK, true))
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 28)
-	face.add_child(body)
-	var photo := VBoxContainer.new()
-	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	photo.size_flags_stretch_ratio = 0.9
-	body.add_child(photo)
-	var holder := SubViewportContainer.new()
-	holder.stretch = true
-	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The card at its real shape, as big as fits.
+	var fit := AspectRatioContainer.new()
+	fit.ratio = LicenceCard.RATIO
+	fit.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(fit)
+	_licence = LicenceCard.new()
+	fit.add_child(_licence)
+	var holder := _licence.photo
 	holder.gui_input.connect(_on_preview_input)
-	photo.add_child(holder)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	holder.add_child(_viewport)
 	_build_stage()
-	_signature = HudStyle.menu_label("", 40, HudStyle.INK)
-	_signature.add_theme_font_override("font", HudStyle.pen_font())
-	photo.add_child(_signature)
-	# The details, as the card prints them: a number, then what it is.
-	_fields = VBoxContainer.new()
-	_fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fields.add_theme_constant_override("separation", 10)
-	body.add_child(_fields)
+	_licence.show_photo(_viewport)
 	var under := HBoxContainer.new()
 	under.add_theme_constant_override("separation", 16)
 	right.add_child(under)
@@ -212,35 +165,33 @@ func _build() -> void:
 
 ## The licence's details, from the look as it is now and your name.
 func _update_licence() -> void:
-	if _fields == null:
+	if _licence == null:
 		return
-	for c in _fields.get_children():
-		_fields.remove_child(c)
-		c.queue_free()
 	var net := OnlineState.net()
-	var who := str(net.my_name) if net != null else ""
-	var body_i := maxi(0, PeopleKit.BODIES.find(str(look.get("body", "man"))))
-	var body_name: String = PlayerLook.BODIES[mini(body_i, PlayerLook.BODIES.size() - 1)]
-	var sex := "F" if body_name.contains("oman") or body_name.contains("girl") else "M"
-	_field("4d. No/N°", "%06d" % (absi(who.hash()) % 1000000), 26)
-	_field("1.", who.to_upper() if who != "" else "ISLANDER", 26)
-	_field("8.", "SAND BAR, PE", 22)
-	_field("15.", sex, 22)
-	_field("16. Hgt/Taille", "%d cm" % roundi(float(look.get("height", 1.75)) * 100.0), 22)
-	_field("9. Class/Classe", "5", 22)
-	_field("12. Rest/Cond", "CORRECTIVE LENSES" if bool(look.get("glasses", false)) else "NONE", 22)
-	_signature.text = who if who != "" else "Islander"
-
-
-func _field(label: String, value: String, size: int) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var l := HudStyle.menu_label(label, 15, Color(HudStyle.INK, 0.75))
-	l.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(l)
-	var v := HudStyle.menu_label(value, size, HudStyle.INK, true)
-	row.add_child(v)
-	_fields.add_child(row)
+	var who := str(net.my_name).strip_edges() if net != null else ""
+	if who == "":
+		who = "Islander"
+	var parts := who.split(" ", false)
+	var surname := parts[parts.size() - 1]
+	var given := " ".join(parts.slice(0, parts.size() - 1))
+	var body := str(look.get("body", "man"))
+	var number := absi(who.hash()) % 1000000
+	# Issued today, good five years; born as old as the body looks.
+	var now := Time.get_date_dict_from_system()
+	var age := 17 if body.begins_with("teen") else 68 if body.begins_with("older") else 34
+	var born := "%04d/%02d/%02d" % [int(now["year"]) - age - number % 3, 1 + number % 12, 1 + number % 28]
+	var issued := "%04d/%02d/%02d" % [now["year"], now["month"], now["day"]]
+	var expires := "%04d/%02d/%02d" % [int(now["year"]) + 5, now["month"], now["day"]]
+	_licence.set_details({
+		"4d": "%06d" % number, "4a": issued, "4b": expires, "3": born,
+		"1": surname.to_upper(), "2": given.to_upper(),
+		"8a": "C/O THE VISITOR CENTRE", "8b": "SAND BAR, PE",
+		"15": "F" if body.contains("woman") or body.contains("girl") else "M",
+		"16": "%d cm" % roundi(float(look.get("height", 1.75)) * 100.0),
+		"18": "BRN BRU", "9": "5", "9a": "NONE",
+		"5": "DD %06d" % ((number * 7 + 13) % 1000000),
+		"12": "LENSES" if bool(look.get("glasses", false)) else "NONE",
+	}, who)
 
 
 ## The top of the form: who it's from, what it is, its number, a rule.
@@ -279,7 +230,7 @@ func _build_stage() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	# The licence photo's pale backdrop.
-	e.background_color = Color(0.7, 0.75, 0.79)
+	e.background_color = Color(0.8, 0.85, 0.87)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.65, 0.7)
 	e.ambient_light_energy = 0.75
@@ -295,7 +246,7 @@ func _build_stage() -> void:
 	fill.rotation = Vector3(-0.3, 2.8, 0.0)
 	fill.light_energy = 0.35
 	_viewport.add_child(fill)
-	# A pedestal of red clay to stand on.
+	# A step to stand on, the booth's grey.
 	var base := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.55
@@ -303,7 +254,7 @@ func _build_stage() -> void:
 	cyl.height = 0.12
 	base.mesh = cyl
 	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.55, 0.24, 0.15)
+	bm.albedo_color = Color(0.6, 0.63, 0.64)
 	bm.roughness = 0.9
 	base.material_override = bm
 	base.position.y = -0.06

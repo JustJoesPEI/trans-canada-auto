@@ -230,9 +230,11 @@ other series' look.
   you're on in highlighter, a red SAVED stamp when a change is saved.
   The character creator is the same form (Form TCA-9, photo ID): each
   answer in pen between printed arrows, the colour chosen circled in pen,
-  the turning preview the photo on an Island driver's licence (pale
-  green, the province in green slanted lettering, your name, height,
-  class and conditions, signed under the photo: Joe's photo of a real
+  the turning preview the photo on an Island driver's licence, laid out
+  as the real card (`LicenceCard`: pale green, the province ringed in
+  green in both languages with its tree, the numbered fields, the North
+  Cape turbines faint behind them, the small second photo, signed across
+  the photo's foot: Joe's photo of a real
   licence, 2026-12-31). The registration in the glovebox is the
   province's vehicle permit (Joe's photo of one): VEHICLE PERMIT in a
   navy pill, small navy labels, the car you're in or were last in typed
