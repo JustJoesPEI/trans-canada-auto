@@ -114,6 +114,25 @@ waterfront, Victoria Park and University Avenue are all there.
 It's an early prototype: no traffic or missions yet. It's being built
 in the open, a piece at a time, on Prince Edward Island.
 
+**Installing on Windows**
+
+Easiest: get the free itch app (https://itch.io/app) and install
+Trans-Canada Auto from there. It updates itself whenever a new version
+comes out, and Windows usually doesn't stop it at the door.
+
+From the zip instead:
+
+1. Unzip it first: right-click, **Extract All**. It won't run from inside
+   the zip.
+2. Open **TransCanadaAuto.exe**.
+3. If a blue box says "Windows protected your PC", click **More info**,
+   then **Run anyway**. It asks again for each new version you download
+   this way.
+
+Nothing's wrong with the game. It just isn't signed with a paid
+certificate yet, so Windows doesn't recognise the name. It wants to know
+who our father is.
+
 **Controls:** WASD to walk or drive, mouse to look, E to get in or out of a
 car, Space for the handbrake, Esc for the menu. Controllers work too.
 

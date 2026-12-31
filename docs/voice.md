@@ -127,6 +127,11 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The itch page's Windows note (2026-12-31)** (`docs/itch-page.md`,
+  "Installing on Windows"): plain steps past SmartScreen's "Windows
+  protected your PC", the itch app first, ending "Windows doesn't
+  recognise the name. It wants to know who our father is."
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've
