@@ -244,7 +244,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _idle(car: Car) -> void:
-	if car == null:
+	if car == null or not OnlineFeatures.on("challenges"):
 		return
 	var p := Vector2(car.global_position.x, car.global_position.z)
 	var v := Vector2(car.linear_velocity.x, car.linear_velocity.z)

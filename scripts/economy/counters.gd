@@ -103,7 +103,7 @@ func map_places() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: String in _counters:
 		var s: Dictionary = _counters[id]
-		if str(s["kind"]) == "":
+		if str(s["kind"]) == "" or not OnlineFeatures.counter_on(id):
 			continue
 		var at: Vector3 = s["at"]
 		out.append({"name": str(s.get("map_name", s["title"])), "kind": str(s["kind"]), "at": Vector2(at.x, at.z), "game": true})
@@ -139,6 +139,8 @@ func _look(p: Vector3, in_car: Variant) -> void:
 		var s: Dictionary = _counters[id]
 		if (in_car != null and not bool(s["in_car"])) or (in_car == null and not bool(s["on_foot"])):
 			continue
+		if not OnlineFeatures.counter_on(id):
+			continue # not in the online game yet
 		var when: Variant = s.get("when")
 		if when is Callable and (when as Callable).is_valid() and not bool((when as Callable).call()):
 			continue # not open just now
@@ -160,7 +162,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open_card(id: String) -> void:
-	if not _counters.has(id):
+	if not _counters.has(id) or not OnlineFeatures.counter_on(id):
 		return
 	var s: Dictionary = _counters[id]
 	menu.open(id, str(s["title"]), _subtitle(id), _items(id), player)

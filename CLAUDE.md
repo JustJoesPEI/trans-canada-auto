@@ -268,6 +268,15 @@ jobs on the machine move the numbers. `--profile` says where the tick
 goes and what the slow ticks were doing; `--move` has the players walk
 about, so the town is built round them as they go.
 
+## Online: one feature at a time
+
+The online game is a base game of polished features
+(`scripts/net/online_features.gd`, `OnlineFeatures`); everything else is
+off online until Joe says it's ready. A new job kind, counter, phone app
+or map marker is off online until it's in that list, and
+`tools/online_features_check.gd` fails until it is: add it there, off,
+unless Joe has said to bring it in.
+
 ## Developer mode
 
 Tools for making the game (F3 overlay, F11 weapons, F4-F7 wanted level, F6

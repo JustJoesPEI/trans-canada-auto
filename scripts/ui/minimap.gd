@@ -442,6 +442,8 @@ func _draw_icons() -> void:
 	# Fixed markers: inside, where they are; outside, on the rim pointing
 	# the way (the car washes and the station are worth finding).
 	for id: String in markers:
+		if not OnlineFeatures.marker_on(id):
+			continue # not in the online game yet
 		var m: Dictionary = markers[id]
 		var at := to_map(m["at"])
 		var off := at - mid

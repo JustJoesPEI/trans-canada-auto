@@ -117,6 +117,8 @@ func add_source(kind: String, fn: Callable) -> void:
 func offers(kinds: Array, near: Vector3, n := 4) -> Array:
 	var out: Array = []
 	for k: String in (kinds if not kinds.is_empty() else _sources.keys()):
+		if not OnlineFeatures.job_on(k):
+			continue # not in the online game yet (OnlineFeatures)
 		var fn: Variant = _sources.get(k)
 		if fn is Callable and (fn as Callable).is_valid():
 			var got: Variant = (fn as Callable).call(near, n)
@@ -141,6 +143,8 @@ func start(job: Dictionary) -> String:
 		return "You're already on a job: %s. Finish it, or cancel it on your phone (Jobs or SpudDash)." % active.get("title", "")
 	if (job.get("stops", []) as Array).is_empty():
 		return "That job has nowhere to go."
+	if not OnlineFeatures.job_on(str(job.get("kind", ""))):
+		return OnlineLines.NOT_YET
 	var why := _needs(job)
 	if why != "":
 		return why
