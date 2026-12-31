@@ -228,6 +228,9 @@ other series' look.
   province's form: printed questions, the answers in green pen, a choice a
   box ticked in pen, a slider the pen's tick on a printed line, the row
   you're on in highlighter, a red SAVED stamp when a change is saved.
+  The character creator is the same form (Form TCA-9, photo ID): each
+  answer in pen between printed arrows, the colour chosen circled in pen,
+  the turning preview the photo on its card.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.

@@ -5,7 +5,10 @@ extends Control
 ## twelve in PaintWeapons), with a turning preview of the result. Opened from the title menu; Done saves the look
 ## (PlayerLook) and puts it on the player, Cancel or Esc leaves it as it was.
 ##
-## The choices are rows down the left (arrows for a kind, swatches for a
+## It's the province's form for a photo ID (docs/style.md, "The
+## interface"), as the settings are: the choices printed down the left with
+## the answers in green pen, the one chosen of a colour circled in pen, and
+## the preview the photo on its card. The choices are rows down the left (arrows for a kind, swatches for a
 ## colour, sliders for height and build), built in code like the rest of
 ## the menus so it works with a mouse, keyboard or controller. The preview
 ## is a small world of its own on the right: drag it to turn the person,
@@ -76,7 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	var shade := ColorRect.new()
-	shade.color = Color(HudStyle.INK, 0.62)
+	shade.color = Color(HudStyle.INK, 0.55)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -84,45 +87,57 @@ func _build() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
-	# The menu's look (HudStyle): the choices on a paper card, road-sign buttons.
-	margin.theme = HudStyle.menu_theme()
+	# The province's form, as the settings are (docs/style.md, "The
+	# interface"): printed questions, the answers in green pen.
+	margin.theme = HudStyle.form_theme()
 	add_child(margin)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 32)
 	margin.add_child(row)
 
-	# Left: the choices, and the buttons along the bottom.
+	# Left: the application, its choices, and the buttons along its foot.
+	var form := PanelContainer.new()
+	form.custom_minimum_size = Vector2(600, 0)
+	form.add_theme_stylebox_override("panel", HudStyle.form_card(26))
+	row.add_child(form)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(540, 0)
 	left.add_theme_constant_override("separation", 12)
-	row.add_child(left)
-	var heading := HudStyle.label(46, true)
-	heading.text = "Your Character"
-	left.add_child(heading)
-	var panel := PanelContainer.new()
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", HudStyle.paper_card(18))
-	left.add_child(panel)
+	form.add_child(left)
+	left.add_child(_form_head("Province of Prince Eddie Island", "Your character", "Form TCA-9", "Photo ID, please print"))
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.follow_focus = true
-	panel.add_child(_scroll)
+	left.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
+	_list.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_list)
+	var rule := ColorRect.new()
+	rule.color = HudStyle.INK
+	rule.custom_minimum_size = Vector2(0, 2)
+	left.add_child(rule)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	left.add_child(bar)
-	bar.add_child(HudStyle.sign_button(_button("Randomize", _randomize, Vector2(128, 48)), 20, true))
-	bar.add_child(HudStyle.sign_button(_button("Reset", _reset, Vector2(100, 48)), 20, true))
-	bar.add_child(HudStyle.sign_button(_button("Cancel", func() -> void: _close(false), Vector2(110, 48)), 20, true))
-	bar.add_child(_button("Done", func() -> void: _close(true), Vector2(150, 48)))
+	bar.add_child(HudStyle.form_button(_button("Randomize", _randomize, Vector2(128, 44)), 19))
+	bar.add_child(HudStyle.form_button(_button("Reset", _reset, Vector2(96, 44)), 19))
+	bar.add_child(HudStyle.form_button(_button("Cancel", func() -> void: _close(false), Vector2(104, 44)), 19))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	bar.add_child(HudStyle.sign_button(_button("Done", func() -> void: _close(true), Vector2(150, 44)), 20))
 
-	# Right: the preview, a little world of its own.
+	# Right: the photo, a little world of its own, on its card.
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", HudStyle.form_card(22))
+	row.add_child(card)
 	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
+	right.add_theme_constant_override("separation", 12)
+	card.add_child(right)
+	var photo := HudStyle.menu_label("PHOTO", 16, HudStyle.INK_DIM, true)
+	right.add_child(photo)
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -134,14 +149,44 @@ func _build() -> void:
 	holder.add_child(_viewport)
 	_build_stage()
 	var under := HBoxContainer.new()
-	under.alignment = BoxContainer.ALIGNMENT_CENTER
 	under.add_theme_constant_override("separation", 16)
 	right.add_child(under)
-	_walk_button = _button("Walk", _toggle_walk, Vector2(140, 44))
+	_walk_button = HudStyle.form_button(_button("Walk", _toggle_walk, Vector2(120, 40)), 19)
 	under.add_child(_walk_button)
-	var drag := HudStyle.label(18)
-	drag.text = "Drag to turn"
+	var drag := _label("Drag the photo to turn. Hold still; it's for the province.", 17)
+	drag.add_theme_color_override("font_color", HudStyle.INK_DIM)
 	under.add_child(drag)
+
+
+## The top of the form: who it's from, what it is, its number, a rule.
+func _form_head(from: String, title: String, number: String, note: String) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var l := VBoxContainer.new()
+	l.add_theme_constant_override("separation", -4)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	l.add_child(HudStyle.menu_label(from.to_upper(), 15, HudStyle.INK_DIM, true))
+	var t := HudStyle.menu_label(title.to_upper(), 52, HudStyle.INK)
+	t.add_theme_font_override("font", HudStyle.heading_font())
+	l.add_child(t)
+	var r := VBoxContainer.new()
+	r.add_theme_constant_override("separation", -2)
+	head.add_child(r)
+	var n := HudStyle.menu_label(number.to_upper(), 26, HudStyle.INK)
+	n.add_theme_font_override("font", HudStyle.heading_font())
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	r.add_child(n)
+	var w := HudStyle.menu_label(note, 15, HudStyle.INK_DIM)
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	r.add_child(w)
+	var rule := ColorRect.new()
+	rule.color = HudStyle.INK
+	rule.custom_minimum_size = Vector2(0, 3)
+	box.add_child(rule)
+	return box
 
 
 func _build_stage() -> void:
@@ -279,8 +324,7 @@ func _changed(rebuild := false) -> void:
 
 
 func _section(title: String) -> void:
-	var l := HudStyle.menu_heading(title, 28)
-	_list.add_child(l)
+	_list.add_child(HudStyle.form_section(title, 26))
 
 
 func _row(title: String) -> HBoxContainer:
@@ -296,8 +340,11 @@ func _row(title: String) -> HBoxContainer:
 ## Arrows through a list of names; `set_index` gets the new index.
 func _choice(title: String, key: String, names: Array, index: int, set_index: Callable, rebuild := false) -> void:
 	var row := _row(title)
-	var value := _label(str(names[index]), 20)
-	value.custom_minimum_size = Vector2(220, 0)
+	# The answer, written in green pen between the printed arrows.
+	var value := _label(str(names[index]), 27)
+	value.add_theme_font_override("font", HudStyle.pen_font())
+	value.add_theme_color_override("font_color", HudStyle.PLATE)
+	value.custom_minimum_size = Vector2(230, 0)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var step := func(d: int) -> void:
 		var i := posmod(index + d, names.size())
@@ -307,9 +354,9 @@ func _choice(title: String, key: String, names: Array, index: int, set_index: Ca
 		if not rebuild:
 			index = i
 			value.text = str(names[i])
-	var prev := HudStyle.sign_button(_button("<", func() -> void: step.call(-1), Vector2(44, 40)), 20, true)
+	var prev := HudStyle.form_button(_button("<", func() -> void: step.call(-1), Vector2(40, 36)), 19)
 	prev.set_meta("key", key + "<")
-	var next := HudStyle.sign_button(_button(">", func() -> void: step.call(1), Vector2(44, 40)), 20, true)
+	var next := HudStyle.form_button(_button(">", func() -> void: step.call(1), Vector2(40, 36)), 19)
 	next.set_meta("key", key + ">")
 	row.add_child(prev)
 	row.add_child(value)
@@ -344,8 +391,8 @@ func _swatches(title: String, key: String, colours: Array, current: Color, set_c
 	var row := _row(title)
 	var flow := HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 4)
-	flow.add_theme_constant_override("v_separation", 4)
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
 	row.add_child(flow)
 	var best := 0
 	for i in colours.size():
@@ -358,16 +405,23 @@ func _swatches(title: String, key: String, colours: Array, current: Color, set_c
 		b.focus_mode = Control.FOCUS_ALL
 		b.set_meta("key", "%s%d" % [key, i])
 		b.tooltip_text = ""
-		var chosen := i == best
-		for state in ["normal", "hover", "focus", "pressed"]:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = c
-			sb.set_corner_radius_all(4)
-			# Chosen: an ink ring; picked: the gold one (HudStyle.FOCUS).
-			var lit: bool = state != "normal"
-			sb.set_border_width_all(3 if chosen or lit else 1)
-			sb.border_color = HudStyle.FOCUS if lit else (HudStyle.INK if chosen else Color(HudStyle.INK, 0.3))
-			b.add_theme_stylebox_override(state, sb)
+		# A printed chip; the one chosen circled in pen, the one you're on
+		# in highlighter, as on the rest of the form.
+		var chip := StyleBoxFlat.new()
+		chip.bg_color = c
+		chip.set_border_width_all(1)
+		chip.border_color = Color(HudStyle.INK, 0.35)
+		var hot := chip.duplicate() as StyleBoxFlat
+		hot.border_color = Color(HudStyle.HIGHLIGHTER, 1.0)
+		hot.set_border_width_all(4)
+		hot.set_expand_margin_all(4)
+		for state in ["normal", "pressed"]:
+			b.add_theme_stylebox_override(state, chip)
+		for state in ["hover", "focus"]:
+			b.add_theme_stylebox_override(state, hot)
+		if i == best:
+			b.draw.connect(func() -> void:
+				b.draw_polyline(MenuItem.pen_loop(Rect2(Vector2.ZERO, b.size), i * 7, Vector2(5, 5)), HudStyle.PLATE, 2.5, true))
 		b.pressed.connect(func() -> void:
 			set_colour.call(c)
 			_focus_key = "%s%d" % [key, i]
@@ -447,13 +501,12 @@ func _label(text: String, size: int) -> Label:
 	return l
 
 
-## A road-sign button (HudStyle.sign_button); the quieter ones are made
-## paper where they're made.
+## A button: the caller prints it on the form (HudStyle.form_button) or
+## makes it the green sign (Done).
 func _button(text: String, action: Callable, min_size: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
-	HudStyle.sign_button(b, 20)
 	b.pressed.connect(action)
 	return b
 

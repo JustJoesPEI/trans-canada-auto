@@ -121,10 +121,11 @@ func _draw_tag() -> void:
 
 ## A loop of pen round `r`, a hand's: a little lopsided, and the end runs
 ## past the start. `seed` keeps each one's wobble the same every frame.
-static func pen_loop(r: Rect2, seed: int) -> PackedVector2Array:
+## `pad` is how far it goes round the outside.
+static func pen_loop(r: Rect2, seed: int, pad := Vector2(16, 9)) -> PackedVector2Array:
 	var c := r.get_center()
-	var rx := r.size.x * 0.5 + 16.0
-	var ry := r.size.y * 0.5 + 9.0
+	var rx := r.size.x * 0.5 + pad.x
+	var ry := r.size.y * 0.5 + pad.y
 	var ph := float(seed % 97) * 0.13
 	var pts := PackedVector2Array()
 	var n := 56

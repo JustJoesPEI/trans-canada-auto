@@ -365,7 +365,10 @@ static func _draw_form_button(b: Button, size: int, ruled: StyleBox) -> void:
 	var cut := b.text.find(": ")
 	if cut < 0:
 		ruled.draw(b.get_canvas_item(), Rect2(Vector2(4, 2), b.size - Vector2(8, 4)))
-		b.draw_string(f, Vector2(16, base), b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+		var tx := 16.0
+		if b.alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			tx = (b.size.x - f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x) * 0.5
+		b.draw_string(f, Vector2(tx, base), b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
 		return
 	var q := b.text.substr(0, cut + 1)
 	var a := b.text.substr(cut + 2).strip_edges()
