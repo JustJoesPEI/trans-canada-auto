@@ -111,6 +111,7 @@ Baron, Gulf and Budget Lodge all were).
 | Victoria Park's woods signs (2026-12-02): the trailheads ("WOODLAND TRAILS / Stay on the trail. / The trees have been / through enough."), the forest restoration stakes ("Replanted after Fiona. / And the Norway maples. / And somebody's bike trail.") and Dead Man's Pond ("No swimming. / No skating. / It's in the name.") | Joe approved them all. Built from the real news (Fiona, the invasive Norway maples pulled out, the vandals' bike trail by the pond), aimed at the vandals, the last line the honest one |
 | The hauling pass's lines (2026-12-02): the yard gate's "TRUCK ENTRANCE / OPEN 7 TO 5 / ARRIVALS APPROXIMATE"; "Wheels up / ease off the wheel: it's the load that decides now"; "The strap let go / a run that hard was going to end one way or the other"; "That one'll show"; the dock bonus ("Backed in like you'd done it before. Receiving noticed.", "Tidy. The forklift guy didn't even look up."); the stuck drivers (`RecoveryJobs.LINES`: Tyler, 19, Doreen's GPS "not from here", Kyle's "only two of them were trying", Mrs. Arsenault's "watch this", Brandon's lift kit "on order", Shawn's "Tell Mom it was a moose") and "Don't tell anybody." | Joe: "Those lines are OK." Aimed at the "watch this" and the lifted truck, never the person stuck |
 | Plot 7, the mud run (2026-12-02): the Experimental Farm's sign "SOIL COMPACTION TRIAL / PLOT 7 / Volunteers bring own truck. / Results pending since 2009."; the kind "Mud run", its board head "Quickest out", and the board (Shawn M., Kayleigh J., Clayton V., Wade E., Brandon K. with the lift kit on order, Gord W., Lorne P.) | Joe approved them all. The federal research farm played straight, aimed at research that never concludes; the board ties to the recoveries' stuck drivers |
+| The itch page's Windows note (2026-12-31, `docs/itch-page.md`, "Installing on Windows"): plain steps past "Windows protected your PC", ending "Windows doesn't recognise the name. It wants to know who our father is." | Joe: "Keep it". Plain steps first, as menus are; the one joke at the end, and it's the Island's own question |
 
 | Didn't land | Lesson |
 |---|---|
@@ -126,11 +127,6 @@ Baron, Gulf and Budget Lodge all were).
 
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
-
-- **The itch page's Windows note (2026-12-31)** (`docs/itch-page.md`,
-  "Installing on Windows"): plain steps past SmartScreen's "Windows
-  protected your PC", the itch app first, ending "Windows doesn't
-  recognise the name. It wants to know who our father is."
 
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
