@@ -151,6 +151,14 @@ func _run() -> void:
 		var net: Node = root.get_node("Online")
 		net.status_heard.emit({"players": 5, "max": 16, "protocol": OnlineState.PROTOCOL})
 		await _shot("menu_title")
+		# The title with Settings open beside the guide, a change stamped.
+		(_menu.get("_page_buttons")["settings"] as Button).grab_focus()
+		_menu.call("_settings_page", "settings")
+		_menu.call("_stamp_it")
+		await _frames(10)
+		await _shot("menu_title_settings")
+		_menu.call("_settings_page", "")
+		(_menu.get("_play") as Button).grab_focus()
 		# The first time: no name yet, so Play asks for one.
 		var cfg := ConfigFile.new()
 		cfg.load(OnlineState.SAVE_PATH)
@@ -168,7 +176,12 @@ func _run() -> void:
 		_menu.set("_started", true)
 		_menu.call("_show", false)
 		await _shot("menu")
-		for page in ["settings", "controls", "credits"]:
+		# As online: Players and Leave town in the glovebox too.
+		(_menu.get("_players_button") as Control).visible = true
+		(_menu.get("_online") as Control).visible = true
+		await _shot("menu_online")
+		_menu.call("_refresh_online")
+		for page in ["settings", "controls", "keys", "credits"]:
 			_menu.call("_settings_page", page)
 			await _shot("menu_" + page)
 			if page == "settings":

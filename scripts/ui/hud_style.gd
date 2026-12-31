@@ -7,7 +7,9 @@ extends RefCounted
 ##   * a paper card with ink text (the menu's pages, the boxes it asks
 ##     with, results): paper_card, menu_label, menu_heading;
 ##   * an ink panel at 88% only where the world must show through (the HUD
-##     over the road): panel.
+##     over the road): panel;
+##   * the province's form for the settings pages: form_card, form_section,
+##     form_button (answers in green pen), form_theme.
 ## Small radius, a flat edge, a soft shadow; no gradients, no glow. Text
 ## over the world is paper with an ink outline. Bebas Neue (the plate's
 ## lettering) for headings and big numbers, Liberation Sans Bold for the
@@ -60,6 +62,8 @@ const RADIUS := 5
 const HEADING_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
 const BODY_FONT := "res://branding/fonts/LiberationSans-Bold.ttf"
 const PEN_FONT := "res://branding/fonts/Caveat-Variable.ttf"
+## Anton: a rubber stamp (SAVED on the settings form).
+const STAMP_FONT := "res://branding/fonts/Anton-Regular.ttf"
 
 static var _bebas: Font
 static var _body: Font
@@ -95,6 +99,11 @@ static func pen_font() -> Font:
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
 		_pen = f
 	return _pen
+
+
+## Anton, for a rubber stamp.
+static func stamp_font() -> Font:
+	return load(STAMP_FONT) as Font
 
 
 ## Liberation Sans Bold drawn from a distance field, for print that's
@@ -277,6 +286,167 @@ static func sign_button(b: Button, size := 22, secondary := false) -> Button:
 		b.add_theme_color_override(s, PAPER if secondary else PLATE)
 	b.add_theme_color_override("font_disabled_color", Color(fg, 0.6))
 	return b
+
+
+# --- the settings pages: a form from the province ------------------------------------------------
+
+## The form's paper: whiter than the brochure's, square, a soft shadow.
+const FORM := Color("#fffdf8")
+## The highlighter on the row you're on (the minimap's route is the same pen).
+const HIGHLIGHTER := Color("#e2ec2c", 0.55)
+static var _form_theme: Theme
+static var _tick: Texture2D
+static var _tick_hot: Texture2D
+
+
+## The sheet a settings page is printed on.
+static func form_card(margin := 30) -> StyleBoxFlat:
+	var sb := _shadow(_box(FORM, 1), 10)
+	sb.set_content_margin_all(margin)
+	return sb
+
+
+## A part of the form ("PART A: THE PICTURE"): a grey band, the heading
+## in plate green on it.
+static func form_section(text: String, size := 28) -> Label:
+	var l := menu_heading(text.to_upper(), size)
+	var band := _box(Color("#e8e4da"), 0)
+	band.content_margin_left = 12
+	band.content_margin_top = 2
+	band.content_margin_bottom = 0
+	l.add_theme_stylebox_override("normal", band)
+	return l
+
+
+## A button on the form, printed rather than a sign: a choice of several
+## (toggle_mode: Low, Medium, High) is a box ticked in pen when it's the
+## one; "Mirrors: working" is the question printed and the answer written
+## in green pen after it, on a dotted line; anything else ("Change
+## keys…") is printed in a ruled box. The row you're on is highlighted.
+static func form_button(b: Button, size := 19) -> Button:
+	b.add_theme_font_override("font", body_font())
+	b.add_theme_font_size_override("font_size", size)
+	var none := StyleBoxEmpty.new()
+	none.content_margin_right = 12
+	var ruled := _box(Color(0, 0, 0, 0), 2)
+	ruled.border_color = INK
+	ruled.set_border_width_all(2)
+	ruled.content_margin_left = 12
+	ruled.content_margin_right = 12
+	var hot := _box(HIGHLIGHTER, 1)
+	hot.set_expand_margin_all(2)
+	hot.expand_margin_left = 8
+	var near := _box(Color(HIGHLIGHTER, 0.25), 1)
+	near.expand_margin_left = 8
+	for s in ["normal", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(s, none)
+	b.add_theme_stylebox_override("hover", near)
+	b.add_theme_stylebox_override("hover_pressed", near)
+	b.add_theme_stylebox_override("focus", hot)
+	for s in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(s, Color(0, 0, 0, 0))
+	b.draw.connect(_draw_form_button.bind(b, size, ruled))
+	return b
+
+
+static func _draw_form_button(b: Button, size: int, ruled: StyleBox) -> void:
+	var f := body_font()
+	var ink := Color(INK, 0.4 if b.disabled else 1.0)
+	var base := b.size.y * 0.5 + size * 0.36
+	if b.toggle_mode:
+		# The printed box, and the pen's cross in it when it's the one.
+		var box := Rect2(0, b.size.y * 0.5 - 12, 24, 24)
+		b.draw_rect(box, ink, false, 2.0)
+		if b.button_pressed:
+			b.draw_line(box.position + Vector2(3, 3), box.end - Vector2(2, 3), PLATE, 3.5, true)
+			b.draw_line(Vector2(box.end.x - 2, box.position.y + 2), Vector2(box.position.x + 3, box.end.y - 2), PLATE, 3.5, true)
+		b.draw_string(f, Vector2(34, base), b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+		return
+	var cut := b.text.find(": ")
+	if cut < 0:
+		ruled.draw(b.get_canvas_item(), Rect2(Vector2(4, 2), b.size - Vector2(8, 4)))
+		b.draw_string(f, Vector2(16, base), b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+		return
+	var q := b.text.substr(0, cut + 1)
+	var a := b.text.substr(cut + 2).strip_edges()
+	var qw := f.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	b.draw_string(f, Vector2(0, base), q, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	var pen := pen_font()
+	var ps := int(size * 1.45)
+	var x := qw + 10.0
+	# A long answer is written smaller to fit the line.
+	var aw := pen.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, ps).x
+	if aw > b.size.x - x - 10.0:
+		ps = maxi(size, int(ps * (b.size.x - x - 10.0) / aw))
+	# The answer's line, dotted, to the end of the row.
+	var dots := PackedVector2Array()
+	var dx := x
+	while dx < b.size.x - 10.0:
+		dots.append(Vector2(dx, base + 5.0))
+		dots.append(Vector2(dx + 2.0, base + 5.0))
+		dx += 7.0
+	if dots.size() >= 2:
+		b.draw_multiline(dots, Color(INK, 0.35 * ink.a), 1.5)
+	b.draw_string(pen, Vector2(x, base + 2.0), a, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - x - 8.0, ps, Color(PLATE, ink.a))
+
+
+## The pen's tick on a slider (made once): where you've put it.
+static func _tick_mark(hot: bool) -> Texture2D:
+	var n := 30
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var a := Vector2(6, 16)
+	var m := Vector2(12, 24)
+	var e := Vector2(26, 4)
+	var w := 2.4 if not hot else 3.0
+	for y in n:
+		for x in n:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := minf(Geometry2D.get_closest_point_to_segment(p, a, m).distance_to(p),
+				Geometry2D.get_closest_point_to_segment(p, m, e).distance_to(p))
+			var al := clampf(w + 0.5 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(PLATE, al))
+	return ImageTexture.create_from_image(img)
+
+
+## The menu's theme for the form: sliders a printed line with the pen's
+## tick on it, text boxes a line to write on, the rest as menu_theme.
+static func form_theme() -> Theme:
+	if _form_theme != null:
+		return _form_theme
+	var t := menu_theme().duplicate() as Theme
+	var line := StyleBoxLine.new()
+	line.color = INK
+	line.thickness = 2
+	line.content_margin_top = 1
+	line.content_margin_bottom = 1
+	t.set_stylebox("slider", "HSlider", line)
+	t.set_stylebox("grabber_area", "HSlider", StyleBoxEmpty.new())
+	t.set_stylebox("grabber_area_highlight", "HSlider", StyleBoxEmpty.new())
+	var hot := _box(HIGHLIGHTER, 1)
+	hot.set_expand_margin_all(4)
+	t.set_stylebox("focus", "HSlider", hot)
+	if _tick == null:
+		_tick = _tick_mark(false)
+		_tick_hot = _tick_mark(true)
+	t.set_icon("grabber", "HSlider", _tick)
+	t.set_icon("grabber_highlight", "HSlider", _tick_hot)
+	var blank := StyleBoxFlat.new()
+	blank.draw_center = false
+	blank.border_color = INK
+	blank.border_width_bottom = 2
+	blank.content_margin_left = 4
+	blank.content_margin_top = 4
+	blank.content_margin_bottom = 4
+	var blank_hot := blank.duplicate() as StyleBoxFlat
+	blank_hot.draw_center = true
+	blank_hot.bg_color = HIGHLIGHTER
+	t.set_stylebox("normal", "LineEdit", blank)
+	t.set_stylebox("focus", "LineEdit", blank_hot)
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(INK, 0.4))
+	t.set_color("caret_color", "LineEdit", INK)
+	_form_theme = t
+	return t
 
 
 ## A circle for a slider's grabber (made once).

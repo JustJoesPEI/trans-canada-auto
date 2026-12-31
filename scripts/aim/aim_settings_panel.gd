@@ -40,13 +40,14 @@ var _values := {} ## setting name -> Label
 func _ready() -> void:
 	AimSettings.ensure_loaded()
 	add_theme_constant_override("separation", 8)
-	var mouse := HudStyle.menu_heading("Mouse and keyboard")
+	var mouse := HudStyle.form_section("Mouse and keyboard")
 	add_child(mouse)
 	_slider("mouse_sensitivity", "Mouse sensitivity", AimSettings.MOUSE_MIN, AimSettings.MOUSE_MAX, 0.05)
 	_invert = _button(_toggle_invert)
 	_keys = _button(func() -> void: keys_requested.emit())
 	_keys.text = "Change keys\u2026"
-	var driving := HudStyle.menu_heading("Driving")
+	_keys.set_meta("no_stamp", true)
+	var driving := HudStyle.form_section("Driving")
 	add_child(driving)
 	_steer_help = _button(func() -> void:
 		DriveSettings.steering = DriveSettings.next_level(DriveSettings.steering_level())
@@ -74,7 +75,7 @@ func _ready() -> void:
 		DriveSettings.next_speed()
 		DriveSettings.save()
 		refresh())
-	var title := HudStyle.menu_heading("Controller")
+	var title := HudStyle.form_section("Controller")
 	add_child(title)
 	_assist = _button(_next_assist)
 	_curve = _button(_next_curve)
@@ -189,7 +190,7 @@ func _button(action: Callable) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(ROW_WIDTH, 40)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	HudStyle.sign_button(b, 19, true)
+	HudStyle.form_button(b, 19)
 	b.pressed.connect(action)
 	add_child(b)
 	return b

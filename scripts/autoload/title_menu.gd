@@ -1,13 +1,16 @@
 extends Node
-## The title menu: the Trans-Canada Auto name over the live town when the
-## game starts, with Play, Character (the character creator), Settings
-## (graphics, volume, the frame rate counter: GameSettingsPanel), Controls
-## (every key and button, ControlsList; then the mouse, driving help and
-## controller settings, AimSettingsPanel, and the keyboard page,
-## KeyBindsPanel), Credits and Quit. Each page opens beside the buttons.
-## Esc during play brings it back as a pause menu (Resume, and Map and
-## Phone). While it's up the player can't move, the game's HUD is hidden,
-## and the mouse is free for clicking.
+## The title menu: the plate over the live town when the game starts, on
+## the Sand Bar Visitor Guide, whose contents are the menu (MenuItem): Play,
+## Character (the character creator), Settings (graphics, volume, the seat:
+## GameSettingsPanel), Controls (every key and button, ControlsList; then
+## the mouse, driving help and controller settings, AimSettingsPanel, and
+## the keyboard page, KeyBindsPanel), Credits and Quit. Each page is the
+## province's form, beside the guide (HudStyle.form_*). Esc during play
+## brings it back as the pause menu: the glovebox (Glovebox), a tag on each
+## thing in it (Resume, Map, Phone, Players, Character, Settings, Controls,
+## Leave town, Quit), a page in its place when one's open. While it's up
+## the player can't move, the game's HUD is hidden, and the mouse is free
+## for clicking. docs/style.md, "The interface".
 ##
 ## Clicking the version number in the corner seven times turns developer
 ## mode on (DevMode); Settings can turn it off again.
@@ -16,6 +19,16 @@ extends Node
 ## (browsers only allow that after a click). There's no Quit there.
 
 const TITLE_ART := "res://branding/title.png"
+## The visitor guide's contents, in order (what's not up is left out).
+const GUIDE := ["play", "alone", "character", "settings", "controls", "credits", "quit"]
+## Each page's form: [from, title, number, the line under it].
+const FORMS := {
+	"settings": ["Province of Prince Eddie Island", "Settings", "Form TCA-12", "Please print"],
+	"controls": ["Province of Prince Eddie Island", "Controls", "Form TCA-13", "Please print"],
+	"keys": ["Province of Prince Eddie Island", "Controls", "Form TCA-13B", "Keys, one at a time"],
+	"credits": ["Sand Bar Visitor Guide", "Credits", "", "The back page"],
+	"players": ["Sand Bar Visitor Guide", "Players", "", ""],
+}
 ## The loading screens, drawn by tools/make_branding.py, shown in turn while
 ## the town is built. The first is the same picture as the boot splash, so
 ## the hand-over from the engine's splash doesn't jump. Imported compressed
@@ -80,7 +93,27 @@ const WELCOME := [
 
 var _layer: CanvasLayer
 var _shade: ColorRect
-var _panel: VBoxContainer
+## The title's left side: the plate and the visitor guide.
+var _left: VBoxContainer
+## The guide and the page beside it (paused, the page alone, in the middle).
+var _row: HBoxContainer
+## The guide's list (the MenuItems, on the title).
+var _guide_list: VBoxContainer
+## Down the left on the title, the town a shade darker.
+var _fade: TextureRect
+## Paused: the glovebox and "PAUSED", where you are under it.
+var _pause: Control
+var _glovebox: Glovebox
+var _where: Label
+## Every MenuItem, by what it's for.
+var _items := {}
+## The form's head: who it's from, what it is, its number, the line under.
+var _form_from: Label
+var _form_title: Label
+var _form_number: Label
+var _form_note: Label
+## SAVED, stamped on the form when a change is saved.
+var _stamp: Label
 var _play: Button
 ## Leave town, in the pause menu while online. The game is online only
 ## (Joe, 2026-12-30): Play joins the server (scripts/net/, docs/online.md).
@@ -230,6 +263,7 @@ func _show(first: bool) -> void:
 	# town, and needs the room.
 	_page_buttons["credits"].visible = first
 	_alone.visible = first and DevMode.on()
+	_lay_out(first)
 	_peek_t = 0.0 # (asks how the town is straight away, on the title)
 	_refresh_online()
 	_info.text = ""
@@ -450,6 +484,16 @@ func _player() -> Node:
 ## "credits" or "" (none).
 func _settings_page(page: String) -> void:
 	_page_card.visible = page != ""
+	# Paused, a page is up in the glovebox's place.
+	_pause.visible = page == "" and _left != null and not _left.visible
+	if FORMS.has(page):
+		var form: Array = FORMS[page]
+		_form_from.text = str(form[0]).to_upper()
+		_form_title.text = str(form[1]).to_upper()
+		_form_number.text = str(form[2]).to_upper()
+		_form_note.text = str(form[3])
+	if page != _page_shown() or page == "":
+		_stamp.visible = false
 	_game_settings.visible = page == "settings"
 	_controls_page.visible = page == "controls"
 	_keys.visible = page == "keys"
@@ -660,51 +704,83 @@ func _build() -> void:
 	_layer.layer = 80
 	add_child(_layer)
 	_shade = ColorRect.new()
-	# The town shows through, a little dimmed (the menu is over it).
-	_shade.color = Color(HudStyle.INK, 0.42)
+	# Paused, the town under the glovebox, dimmed; on the title it shows
+	# as it is (the colour's set in _show).
+	_shade.color = Color(HudStyle.INK, 0.55)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(_shade)
+	# On the title, the town a shade darker down the left, where the guide
+	# lies: one gradient, not a dimmed screen.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(HudStyle.INK, 0.5))
+	grad.set_color(1, Color(HudStyle.INK, 0.0))
+	var fall := GradientTexture2D.new()
+	fall.gradient = grad
+	fall.width = 256
+	fall.height = 4
+	_fade = TextureRect.new()
+	_fade.texture = fall
+	_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_fade.stretch_mode = TextureRect.STRETCH_SCALE
+	_fade.anchor_bottom = 1.0
+	_fade.anchor_right = 0.6
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_fade)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 64)
-	# Paper cards and road-sign buttons (HudStyle).
+		margin.add_theme_constant_override("margin_" + side, 48)
 	margin.theme = HudStyle.menu_theme()
 	_layer.add_child(margin)
 	_menu = margin
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
-	margin.add_child(column)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 56)
+	margin.add_child(row)
+	_row = row
+	# The title: the plate, and the visitor guide lying under it.
+	_left = VBoxContainer.new()
+	_left.add_theme_constant_override("separation", -26)
+	row.add_child(_left)
 	var art := TextureRect.new()
 	art.texture = load(TITLE_ART) as Texture2D
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	art.custom_minimum_size = Vector2(480, 260)
+	art.custom_minimum_size = Vector2(420, 228)
 	art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(art)
-	_panel = VBoxContainer.new()
-	_panel.add_theme_constant_override("separation", 8)
-	_panel.custom_minimum_size = Vector2(320, 0)
-	_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	# The buttons, with the controller settings beside them when Controls is open.
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 48)
-	column.add_child(row)
-	row.add_child(_panel)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# The pages are on a paper card (the brochure), beside the signs.
+	art.z_index = 1
+	_left.add_child(art)
+	_left.add_child(_build_guide())
+	# Paused: the glovebox, and what it says at the top.
+	_pause = Control.new()
+	_pause.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(_pause)
+	var paused := HudStyle.label(72, true)
+	paused.text = "PAUSED"
+	_pause.add_child(paused)
+	_where = HudStyle.label(22)
+	_where.position = Vector2(2, 84)
+	_pause.add_child(_where)
+	_glovebox = Glovebox.new()
+	_pause.add_child(_glovebox)
+	_pause.resized.connect(_fit_glovebox)
+	# The pages are a form from the province, beside the guide (or, paused,
+	# in the glovebox's place).
 	_page_card = PanelContainer.new()
-	_page_card.add_theme_stylebox_override("panel", HudStyle.paper_card(28))
+	_page_card.add_theme_stylebox_override("panel", HudStyle.form_card(30))
 	_page_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_card.theme = HudStyle.form_theme()
 	_page_card.visible = false
 	row.add_child(_page_card)
+	var sheet := VBoxContainer.new()
+	sheet.add_theme_constant_override("separation", 14)
+	_page_card.add_child(sheet)
+	sheet.add_child(_build_form_head())
 	_settings = ScrollContainer.new()
 	_settings.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings.follow_focus = true
-	_page_card.add_child(_settings)
+	sheet.add_child(_settings)
 	var pages := MarginContainer.new()
 	pages.add_theme_constant_override("margin_right", 14) # room for the scroll bar
 	_settings.add_child(pages)
@@ -733,32 +809,38 @@ func _build() -> void:
 		_settings_page("controls")
 		_controls.first().grab_focus.call_deferred())
 	pages.add_child(_keys)
-	_play = _button("Play", _play_pressed)
-	_alone = _button("Play alone (developer)", _alone_pressed)
-	_online = _button(OnlineLines.LEAVE_ONLINE, _online_pressed)
-	_online.visible = false
-	_map = _button("Map", _open_map)
-	_phone = _button("Phone", _open_phone)
-	_players_button = _button("Players", func() -> void: _toggle_page("players", _players_page))
+	# A change saved on the form gets the stamp.
+	_stamp_on_change(_game_settings)
+	_game_settings.saved.connect(_stamp_it)
+	_stamp_on_change(_controls)
+	# What there is to pick: [what it's for, name, in the guide, on the tag].
+	_play = _button("play", "Play", "Into town", "Shut the glovebox")
+	_alone = _button("alone", "Play alone", "No server (developer)", "")
+	_map = _button("map", "Map", "", "")
+	_phone = _button("phone", "Phone", "", "")
+	_players_button = _button("players", "Players", "", "Who's in town")
 	_players_button.visible = false
-	_character = _button("Character", _open_creator)
-	_page_buttons["settings"] = _button("Settings", func() -> void: _toggle_page("settings", _game_settings))
-	_page_buttons["controls"] = _button("Controls", func() -> void: _toggle_page("controls", _controls_page))
-	_page_buttons["credits"] = _button("Credits", func() -> void: _toggle_page("credits", _credits))
+	_character = _button("character", "Character", "Who you are", "Your papers")
+	_page_buttons["settings"] = _button("settings", "Settings", "Graphics, sound, the seat", "Graphics, sound")
+	_page_buttons["controls"] = _button("controls", "Controls", "Keys and pad", "Keys and pad")
+	_page_buttons["credits"] = _button("credits", "Credits", "Who made it", "")
 	_page_buttons["players"] = _players_button
+	_online = _button("leave", OnlineLines.LEAVE_ONLINE, "", "Back to the title")
+	_online.visible = false
+	_play.pressed.connect(_play_pressed)
+	_alone.pressed.connect(_alone_pressed)
+	_map.pressed.connect(_open_map)
+	_phone.pressed.connect(_open_phone)
+	_players_button.pressed.connect(func() -> void: _toggle_page("players", _players_page))
+	_character.pressed.connect(_open_creator)
+	_page_buttons["settings"].pressed.connect(func() -> void: _toggle_page("settings", _game_settings))
+	_page_buttons["controls"].pressed.connect(func() -> void: _toggle_page("controls", _controls_page))
+	_page_buttons["credits"].pressed.connect(func() -> void: _toggle_page("credits", _credits))
+	_online.pressed.connect(_online_pressed)
 	if not OS.has_feature("web"):
-		_button("Quit", func() -> void:
+		_button("quit", "Quit", "Close the game", "Close the game").pressed.connect(func() -> void:
 			ConfirmBox.ask(_layer, "Quit the game?", "The bridge only charges on the way off.", "Quit", "Stay",
 				get_tree().quit))
-	_town = HudStyle.label(19)
-	column.add_child(_town)
-	# Leave town just over Quit, where a game's "leave" is looked for.
-	_panel.move_child(_online, _panel.get_child_count() - (1 if OS.has_feature("web") else 2))
-	_info = HudStyle.label(18)
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.custom_minimum_size = Vector2(520, 0)
-	_info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(_info)
 	# Which build this is, small in the bottom-right corner: the plate's
 	# renewal sticker.
 	var version := HudStyle.label(17, true, HudStyle.INK, false)
@@ -777,12 +859,216 @@ func _build() -> void:
 	_layer.add_child(version)
 
 
-func _button(text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(320, 48)
-	# A road sign: plate green, paper border, gold edge when picked.
-	HudStyle.sign_button(b, 24)
-	b.pressed.connect(action)
-	_panel.add_child(b)
+## The Sand Bar Visitor Guide: its green cover band, "What's inside", the
+## list (the MenuItems, on the title), and at its foot how the town is.
+func _build_guide() -> Control:
+	var guide := PanelContainer.new()
+	var paper := HudStyle.paper_card(0)
+	paper.bg_color = Color("#f8f4ea")
+	paper.border_width_left = 0
+	paper.border_width_top = 0
+	paper.border_width_right = 0
+	paper.border_width_bottom = 0
+	paper.set_corner_radius_all(1)
+	guide.add_theme_stylebox_override("panel", paper)
+	guide.custom_minimum_size = Vector2(560, 0)
+	guide.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	guide.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	guide.rotation = deg_to_rad(-1.2)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	guide.add_child(col)
+	var band := PanelContainer.new()
+	var green := HudStyle.sign_panel(0)
+	green.set_corner_radius_all(0)
+	green.shadow_size = 0
+	green.content_margin_left = 28
+	green.content_margin_right = 28
+	green.content_margin_top = 40
+	green.content_margin_bottom = 14
+	band.add_theme_stylebox_override("panel", green)
+	col.add_child(band)
+	var head := HBoxContainer.new()
+	band.add_child(head)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", -6)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(names)
+	names.add_child(HudStyle.label(48, true, HudStyle.PAPER, false))
+	(names.get_child(0) as Label).text = "SAND BAR VISITOR GUIDE"
+	var area := HudStyle.label(18, false, HudStyle.SEA_GLASS, false)
+	area.text = "Charlatown and area"
+	names.add_child(area)
+	var inner := MarginContainer.new()
+	for side in ["left", "right"]:
+		inner.add_theme_constant_override("margin_" + side, 28)
+	inner.add_theme_constant_override("margin_top", 16)
+	inner.add_theme_constant_override("margin_bottom", 18)
+	col.add_child(inner)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 2)
+	inner.add_child(body)
+	body.add_child(HudStyle.menu_heading("WHAT'S INSIDE", 28))
+	var rule := ColorRect.new()
+	rule.color = HudStyle.PLATE
+	rule.custom_minimum_size = Vector2(0, 3)
+	body.add_child(rule)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	body.add_child(gap)
+	_guide_list = VBoxContainer.new()
+	_guide_list.add_theme_constant_override("separation", 4)
+	body.add_child(_guide_list)
+	var foot := ColorRect.new()
+	foot.color = Color(HudStyle.INK, 0.15)
+	foot.custom_minimum_size = Vector2(0, 2)
+	body.add_child(foot)
+	_town = HudStyle.menu_label("", 17, HudStyle.INK_DIM)
+	_town.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_town.custom_minimum_size = Vector2(0, 34)
+	_town.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	body.add_child(_town)
+	_info = HudStyle.menu_label("", 17, HudStyle.CLAY)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_info)
+	return guide
+
+
+## The top of the form: who it's from, what it is, its number; and the
+## stamp that lands on it when a change is saved.
+func _build_form_head() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", -4)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(left)
+	_form_from = HudStyle.menu_label("", 16, HudStyle.INK_DIM, true)
+	left.add_child(_form_from)
+	_form_title = HudStyle.menu_label("", 58, HudStyle.INK)
+	_form_title.add_theme_font_override("font", HudStyle.heading_font())
+	left.add_child(_form_title)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", -2)
+	head.add_child(right)
+	_form_number = HudStyle.menu_label("", 28, HudStyle.INK)
+	_form_number.add_theme_font_override("font", HudStyle.heading_font())
+	_form_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(_form_number)
+	_form_note = HudStyle.menu_label("", 15, HudStyle.INK_DIM)
+	_form_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(_form_note)
+	var hold := Control.new()
+	head.add_child(hold)
+	_stamp = Label.new()
+	_stamp.text = "SAVED"
+	_stamp.add_theme_font_override("font", HudStyle.stamp_font())
+	_stamp.add_theme_font_size_override("font_size", 34)
+	_stamp.add_theme_color_override("font_color", Color(HudStyle.CLAY, 0.85))
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.border_color = Color(HudStyle.CLAY, 0.85)
+	ring.set_border_width_all(4)
+	ring.set_corner_radius_all(7)
+	ring.content_margin_left = 14
+	ring.content_margin_right = 14
+	ring.content_margin_top = 0
+	ring.content_margin_bottom = 0
+	_stamp.add_theme_stylebox_override("normal", ring)
+	_stamp.position = Vector2(-330, 36)
+	_stamp.rotation = deg_to_rad(-8.0)
+	_stamp.visible = false
+	hold.add_child(_stamp)
+	var rule := ColorRect.new()
+	rule.color = HudStyle.INK
+	rule.custom_minimum_size = Vector2(0, 3)
+	box.add_child(rule)
+	return box
+
+
+## The stamp lands when something on this page is changed (a box ticked,
+## a slider moved), not when it's only looked at.
+func _stamp_on_change(page: Node) -> void:
+	for c in page.get_children():
+		if c is HSlider:
+			(c as HSlider).value_changed.connect(func(_v: float) -> void: _stamp_it())
+		elif c is Button and not (c as Button).has_meta("no_stamp"):
+			(c as Button).pressed.connect(_stamp_it)
+		elif c is LineEdit:
+			(c as LineEdit).text_submitted.connect(func(_t: String) -> void: _stamp_it())
+		_stamp_on_change(c)
+
+
+func _stamp_it() -> void:
+	if _stamp.visible:
+		return
+	_stamp.visible = true
+	_stamp.pivot_offset = _stamp.size * 0.5
+	_stamp.scale = Vector2(1.5, 1.5)
+	_stamp.modulate.a = 0.0
+	var tw := _stamp.create_tween().set_parallel()
+	tw.tween_property(_stamp, "scale", Vector2.ONE, 0.12).set_ease(Tween.EASE_IN)
+	tw.tween_property(_stamp, "modulate:a", 1.0, 0.08)
+
+
+## The glovebox under "PAUSED", as big as there's room for.
+func _fit_glovebox() -> void:
+	_glovebox.fit(_pause.size - Vector2(0, 120))
+	_glovebox.position.y += 120.0
+
+
+## The title or the pause menu: the guide with its list, or the glovebox
+## with the tags on what's in it. The same buttons move between the two.
+func _lay_out(title: bool) -> void:
+	_left.visible = title
+	_pause.visible = not title
+	_fade.visible = title
+	_shade.color = Color(HudStyle.INK, 0.0 if title else 0.55)
+	_row.alignment = BoxContainer.ALIGNMENT_BEGIN if title else BoxContainer.ALIGNMENT_CENTER
+	_page_card.custom_minimum_size = Vector2(680, 0)
+	if title:
+		var i := 0
+		for kind: String in GUIDE:
+			var item: MenuItem = _items.get(kind)
+			if item == null:
+				continue
+			if item.get_parent() != _guide_list:
+				if item.get_parent() != null:
+					item.get_parent().remove_child(item)
+				_guide_list.add_child(item)
+			item.mode = "guide"
+			_guide_list.move_child(item, i)
+			i += 1
+		return
+	for kind: String in _items:
+		if kind == "play":
+			continue
+		if Glovebox.TAGS.has(kind):
+			_glovebox.hold(kind, _items[kind])
+		else:
+			(_items[kind] as MenuItem).visible = false
+	_glovebox.hold("resume", _items["play"])
+	var net := OnlineState.net()
+	_glovebox.owner_name = str(net.my_name) if net != null else ""
+	_glovebox.queue_redraw()
+	var scene := get_tree().current_scene
+	var hud := scene.get_node_or_null("HUD") if scene != null else null
+	var street := str(hud.get("_street_name")) if hud != null else ""
+	var p := _player()
+	var driving := p != null and p.get("vehicle") != null
+	if street == "":
+		_where.text = ""
+	else:
+		_where.text = ("Pulled over on %s." if driving else "Stopped on %s.") % street
+
+
+## One thing to pick (MenuItem): what it's for (`kind`, its place in the
+## guide's list and the glovebox), its name, what the guide says it is,
+## and what its tag in the glovebox says.
+func _button(kind: String, text: String, desc: String, sub: String) -> MenuItem:
+	var b := MenuItem.new(text, desc, sub)
+	_items[kind] = b
+	_guide_list.add_child(b)
 	return b

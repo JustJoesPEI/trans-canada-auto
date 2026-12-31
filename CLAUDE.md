@@ -118,6 +118,10 @@ for the lot, not one a shape); `tools/hud_draw_calls.gd` (with the real
 renderer, as above) counts what the wanted shields, the paint meter and
 the crosshair cost. `tools/minimap_calls.gd` (the same way) counts the
 minimap's, piece by piece (the card, streets and names, a route, wanted).
+After changing the title or pause menu (`TitleMenu`: the visitor guide,
+the glovebox, the settings form), `tools/menu_check.gd` checks the guide's
+list, that the stick reaches every tag in the glovebox, the form's pages
+and the stamp; `tools/ui_shot.gd -- --only=menu` takes their pictures.
 
 After changing the town map (`scripts/ui/world_map.gd`),
 `tools/map_frames.gd` (with the real renderer, as above) times its frames

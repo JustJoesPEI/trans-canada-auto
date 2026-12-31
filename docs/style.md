@@ -214,6 +214,20 @@ other series' look.
   waypoint circled in green pen with its name; wanted, a ticket clipped to
   the corner and the search area in dashed red pen. About the old disc's
   size (258 x 190 px at 900 high).
+- **The title is the visitor guide; paused, the glovebox; the settings a
+  form** (`TitleMenu`, `MenuItem`, `Glovebox`, `HudStyle.form_*`), not a
+  column of buttons on a dimmed screen. The title: the live town, darker
+  only down the left, the plate on the Sand Bar Visitor Guide, its
+  contents the menu (the name in Bebas, dotted leaders, what it is, plain),
+  the one you're on circled in the minimap's green pen. Paused: the
+  glovebox open in the dash, a paper tag on each thing in it (the road map
+  for Map, the registration for Character, the owner's manual for
+  Settings and Controls, the phone, the keys for Quit, online the bridge
+  toll stub for Leave town and a notepad for Players), the one you're on
+  with the gold edge; nothing in it that isn't a button. The pages are the
+  province's form: printed questions, the answers in green pen, a choice a
+  box ticked in pen, a slider the pen's tick on a printed line, the row
+  you're on in highlighter, a red SAVED stamp when a change is saved.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -347,6 +361,7 @@ AI) doing the pass to look for on the tour.
 | The buildings pass (2026-12-01, 9174a55): street fronts keep the whole window rhythm, sides and backs only what a real one has, shop glass only to the street, a window in every gable | Joe: "That looks good"; the generated-town wallpaper look was the buildings' weakest point |
 | The rest of the buildings list (2026-12-01, 985cdc2): big boxes with a front, a name and a banner; rows of windows and four roof finishes far off; heat pumps, meters and back doors round the side | Joe: "approve them all" |
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
+| The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
 | Didn't land | Lesson |
 |---|---|

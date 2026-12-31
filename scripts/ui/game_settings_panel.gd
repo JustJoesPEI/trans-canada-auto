@@ -12,6 +12,10 @@ extends VBoxContainer
 ## the graphics row. Same look as AimSettingsPanel beside it: on the menu's paper card
 ## (HudStyle).
 
+## A change the menu can't see go by (the graphics level, once it's
+## agreed): TitleMenu stamps the form.
+signal saved
+
 const ROW_WIDTH := 560.0
 ## What each setting is for, under the three buttons (Graphics.Level order).
 const LEVEL_NOTES := [
@@ -75,6 +79,7 @@ func _ready() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.text = ["Low", "Medium", "High"][l]
 		b.toggle_mode = true
+		b.set_meta("no_stamp", true) # Low asks first; _apply_level says
 		# The one chosen is filled green; the one the mouse or controller is
 		# on gets a gold edge, so the two never look alike (HudStyle).
 		row.add_child(b)
@@ -159,6 +164,7 @@ func _ready() -> void:
 			"Turn off", "Leave on", func() -> void:
 				DevMode.set_on(false)
 				refresh()))
+	_dev.set_meta("no_stamp", true)
 	add_child(_dev)
 	refresh()
 
@@ -267,6 +273,7 @@ func _apply_level(l: int) -> void:
 	if g != null:
 		g.call("set_level", l)
 	refresh()
+	saved.emit()
 
 
 func _toggle_sharp() -> void:
@@ -380,7 +387,7 @@ func _slider_row(text: String, lo: float, hi: float, changed: Callable, step := 
 
 
 func _heading(text: String) -> Label:
-	return HudStyle.menu_heading(text)
+	return HudStyle.form_section(text)
 
 
 func _label(text: String, size: int) -> Label:
@@ -393,6 +400,6 @@ func _button(action: Callable, width := ROW_WIDTH) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(width, 40)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	HudStyle.sign_button(b, 19, true)
+	HudStyle.form_button(b, 19)
 	b.pressed.connect(action)
 	return b

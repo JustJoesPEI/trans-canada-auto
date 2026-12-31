@@ -20,7 +20,7 @@ var _reset: Button
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	var title := HudStyle.menu_heading("Keyboard and mouse")
+	var title := HudStyle.form_section("Keyboard and mouse")
 	add_child(title)
 	_note = _label("Pick a row, then press the new key or mouse button. Esc keeps the old one.", 16)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -131,7 +131,7 @@ func _button(text: String, action: Callable) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(ROW_WIDTH, 34)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	HudStyle.sign_button(b, 17, true)
+	HudStyle.form_button(b, 17)
 	b.pressed.connect(action)
 	add_child(b)
 	return b
