@@ -1358,6 +1358,25 @@ var _door_amount := {-1: 0.0, 1: 0.0}
 var _door_labels := {}
 
 
+## Where a front door's handle is now, as it swings (world; side -1 the
+## driver's): the pull outside, just ahead of the door's back edge under
+## the window, or (`inside`) the pull on the door card. INF if the doors
+## don't open.
+func door_handle(side: float, inside := false) -> Vector3:
+	if not has_doors():
+		return Vector3.INF
+	var s := -1 if side < 0.0 else 1
+	var d: Dictionary = _builder.doors[s]
+	var hinge: Vector3 = d["hinge"]
+	var y := float(shape["cabin"]["belt"]) - 0.085
+	var p := Vector3(hinge.x + float(s) * 0.03, y, float(d["z1"]) - 0.15)
+	if inside:
+		p = Vector3(hinge.x - float(s) * 0.1, y - 0.06, float(d["z1"]) - 0.3)
+	var a := DOOR_OPEN * (1.0 - pow(1.0 - float(_door_amount[s]), 2.0))
+	var turn := Basis(Vector3.UP, float(s) * a)
+	return _body.global_transform * (hinge + turn * (p - hinge))
+
+
 ## Can this car's front doors open (a car built with them split out)?
 func has_doors() -> bool:
 	return _builder != null and not _builder.doors.is_empty() and body_mesh != null

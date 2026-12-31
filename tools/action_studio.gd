@@ -9,7 +9,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 640x400 --fixed-fps 30 \
 ##       --script res://tools/action_studio.gd -- --out=/tmp/actions [--clip=car_in_out,hose]
 ##
-## Clips: car_in_out, cruiser, doors, cop_radio, cop_notepad, cop_call,
+## Clips: walk, car_in_out, cruiser, doors, cop_radio, cop_notepad, cop_call,
 ## cop_arms, cop_curb, medic, hose, crew_out.
 
 const FPS := 30.0
@@ -35,7 +35,7 @@ func _run() -> void:
 				if c is CanvasLayer:
 					(c as CanvasLayer).visible = false
 	var out: String = _args.get("out", "/tmp/actions")
-	var all := "car_in_out,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
+	var all := "walk,car_in_out,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
 	for clip: String in str(_args.get("clip", all)).split(","):
 		_make_stage()
 		var dir := "%s/%s" % [out, clip]
@@ -161,6 +161,83 @@ func _person(look_seed: String) -> HumanoidModel:
 	return m
 
 
+## Walking and running as the player does (speeding up and stopping as
+## sharply, turning as quickly): standing, a stroll, a walk, a run, a stop,
+## a sharp turn, a turn on the spot, backing up and stepping sideways with
+## the marker up. Side on, following, with marks on the ground to judge
+## sliding feet by. `--who=SEED` picks the person.
+const WALK_PLAN := [
+	# [until (s), speed, heading (deg, 0 north, 90 west), aiming]
+	[1.0, 0.0, 0.0, false],
+	[3.0, 1.0, 0.0, false],
+	[5.0, 1.9, 0.0, false],
+	[7.0, 5.8, 0.0, false],
+	[8.0, 0.0, 0.0, false],
+	[9.5, 1.9, 90.0, false],
+	[10.5, 1.9, 0.0, false],
+	[11.5, 0.0, 0.0, false],
+	[13.0, 0.0, 180.0, false],
+	[14.0, 0.0, 0.0, false],
+	[16.0, 2.0, 180.0, true],
+	[18.0, 2.6, 90.0, true],
+	[19.0, 0.0, 0.0, true],
+]
+
+
+func _clip_walk(dir: String) -> void:
+	# Marks across the ground every half metre.
+	for i in 80:
+		var mark := MeshInstance3D.new()
+		var mm := PlaneMesh.new()
+		mm.size = Vector2(1.2 if i % 2 == 0 else 0.6, 0.03)
+		mark.mesh = mm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.9, 0.9, 0.88)
+		mark.material_override = mat
+		mark.position = Vector3(0.0, 0.004, 4.0 - i * 0.5)
+		_stage.add_child(mark)
+	var m := _person(str(_args.get("who", "walker")))
+	var body := Node3D.new()
+	_stage.add_child(body)
+	body.add_child(m)
+	var st := {"vel": Vector3.ZERO, "yaw": 0.0, "yaw_v": 0.0, "last": Vector3.ZERO, "cam": Vector3(4.0, 1.3, 0.0)}
+	var dt := 1.0 / FPS
+	await _film(dir, float(WALK_PLAN[-1][0]), func(t: float) -> void:
+		var seg: Array = WALK_PLAN[-1]
+		for sg: Array in WALK_PLAN:
+			if t < float(sg[0]):
+				seg = sg
+				break
+		var sp := float(seg[1])
+		var head := deg_to_rad(float(seg[2]))
+		var aiming := bool(seg[3])
+		var goal := Vector3(-sin(head), 0.0, -cos(head)) * sp
+		var v: Vector3 = st["vel"]
+		v = v.move_toward(goal, (55.0 if sp > 0.0 else 70.0) * dt)
+		st["vel"] = v
+		body.position += v * dt
+		# Face the way they go; aiming, face north (or the way the segment
+		# says, standing).
+		var face := 0.0 if aiming else (atan2(-v.x, -v.z) if v.length() > 0.05 else (head if sp == 0.0 and not aiming else float(st["yaw"])))
+		var yr := Smooth.spring_angle(float(st["yaw"]), float(st["yaw_v"]), face, 0.03 if aiming else (0.045 if v.length() > 0.05 else 0.25), dt)
+		var turn := angle_difference(float(st["yaw"]), yr[0]) / dt
+		st["yaw"] = yr[0]
+		st["yaw_v"] = yr[1]
+		body.rotation.y = yr[0]
+		var fwd := Vector3(-sin(yr[0]), 0.0, -cos(yr[0]))
+		var accel: float = (v - (st["last"] as Vector3)).dot(fwd) / dt
+		st["last"] = v
+		var local := body.global_basis.inverse() * v
+		var angle := atan2(-local.x, -local.z) if aiming and v.length() > 0.1 else 0.0
+		m.aim = 1.0 if aiming else 0.0
+		m.set_motion(v.length(), accel, turn, angle)
+		# Side on, following; further out at a run.
+		var back := 4.0 + clampf(v.length() - 2.0, 0.0, 4.0) * 0.6
+		var want := body.position + Vector3(back, 1.1, 0.6)
+		st["cam"] = (st["cam"] as Vector3).lerp(want, 0.12)
+		_look(st["cam"], body.position + Vector3(0.0, 0.75, 0.0)))
+
+
 ## Climbing in and out of a car: walk up to the driver's door, in, a
 ## moment at the wheel, out again.
 func _clip_car_in_out(dir: String) -> void:
@@ -173,7 +250,12 @@ func _clip_car_in_out(dir: String) -> void:
 	m.seated = true
 	var door := c.door_point()
 	var phase := [0]
-	_look(c.global_transform * Vector3(-3.6, 1.6, -1.9), c.global_transform * Vector3(-0.7, 0.75, 0.4))
+	# From behind the open door, so it doesn't hide them (`--front` for
+	# the old view, in front of it).
+	if _args.has("front"):
+		_look(c.global_transform * Vector3(-3.6, 1.6, -1.9), c.global_transform * Vector3(-0.7, 0.75, 0.4))
+	else:
+		_look(c.global_transform * Vector3(-3.0, 1.75, 2.9), c.global_transform * Vector3(-0.6, 0.75, -0.1))
 	await process_frame
 	m.climb_in(start, door)
 	await _film(dir, 7.0, func(t: float) -> void:

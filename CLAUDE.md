@@ -64,7 +64,10 @@ looks with `tools/car_studio.gd` (vehicles) or `tools/cargo_studio.gd`
 (loads), people with `tools/people_studio.gd` (a crowd, every body,
 faces; people are a kit modelled in Blender, `tools/blender/people_kit.py`,
 see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
-police, the paramedics and the hose) with `tools/action_studio.gd`. The
+police, the paramedics and the hose) with `tools/action_studio.gd`
+(`--clip=walk` is walking and running as the player does). After changing
+how people walk, `tools/gait_check.gd` checks the planted feet don't skate
+or sink (`docs/models.md`, "How people walk"). The
 front doors swing on bones (`CarBuilder._split_doors`); `tools/door_check.gd`
 checks no triangle, in any LOD, joins a door to the body (it'd stretch into
 a spike when the door opens), and `car_studio.gd -- --doors=1 --lod=4` shows

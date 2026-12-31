@@ -190,6 +190,24 @@ height (`PeopleKit.skin`).
   and the same pushing a stroller)
   and the uniforms.
 
+**How people walk.** The walk is worked out from the speed, not played
+from a clip (`HumanoidModel._legs`). A foot that's carrying weight is
+planted in the world and stays there: heel down, flat, then up on the
+ball to push off. When it lifts, it steps to where the body will be
+halfway through its next time on the ground, and the legs reach the feet
+with two-bone IK. If a leg can't reach, the hips come down (that's most of
+the bob). Walking, a foot is down for over half of each stride. Running,
+it's down for about a quarter, and the swing goes with the body, the heel
+kicking up behind. Standing, a foot shuffles back under them if the body
+turns or moves off it. Getting into a car, the feet shuffle round while
+they turn their back to the seat. A hand pulls the door open by its handle
+(`Car.door_handle`), shuts it from inside by the pull on the door card,
+and pushes it shut behind them when they get out. `tools/gait_check.gd`
+measures how far a planted foot skates each step (it was 82 to 98 cm at a
+walk and 43 cm at a run before the feet were planted; now it's 1 to 2 cm)
+and fails over 4 cm. `action_studio.gd -- --clip=walk` films the player's
+moves side on, over marks on the ground.
+
 **People in cars.** Every real traffic car near a player has a driver
 (`TrafficOccupants`): one of the people on foot's looks (the same mesh,
 shared), sat with hands on the wheel and feet on the pedals, posed once
