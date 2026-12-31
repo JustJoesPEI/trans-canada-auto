@@ -452,7 +452,7 @@ func _process(delta: float) -> void:
 	# (both down for a moment each step); running, a quarter or so (both in
 	# the air between). Set so a planted foot covers FOOT_SPAN of ground.
 	if rate > 0.05:
-		var duty := clampf(FOOT_SPAN * _k * rate / maxf(_speed, 0.05), lerpf(0.55, 0.22, run), 0.68)
+		var duty := clampf(lerpf(WALK_SPAN, FOOT_SPAN, run) * _k * rate / maxf(_speed, 0.05), lerpf(0.5, 0.22, run), 0.68)
 		_duty = lerpf(_duty, duty, 1.0 - exp(-8.0 * delta))
 	# How far the legs reach, for the arms' swing to go with it.
 	var swing := asin(clampf(s / (4.0 * LEG * cadence), 0.0, 0.72)) * lerpf(0.78, 0.72, run)
@@ -481,14 +481,14 @@ func _process(delta: float) -> void:
 		# The swing is a little behind the legs (the arms are pendulums, pulled
 		# along by the shoulders), more forward than back, and the arms come
 		# in toward the body as they swing forward. A shade bigger than life.
-		var arm_swing := lerpf(0.36, 0.8, run) * moving * clampf(swing / 0.45, 0.4, 1.2)
+		var arm_swing := lerpf(0.26, 0.8, run) * moving * clampf(swing / 0.45, 0.4, 1.2)
 		var other := sin(p + PI - 0.25)
 		# Arms swing forward a little on a stop and back on a start, with the lean.
-		var arm_x := other * arm_swing + 0.06 * moving - run * 0.12 - _lean * 0.8
+		var arm_x := other * arm_swing + 0.02 * moving - run * 0.12 - _lean * 0.8
 		var arm := BodyBuilder.UPPER_ARM_L if side == 0 else BodyBuilder.UPPER_ARM_R
 		var out := 0.03 + 0.05 * run - maxf(0.0, other) * 0.04 * moving
 		_rot(arm, Vector3(arm_x, 0.0, -out if side == 0 else out))
-		_rot(arm + 1, Vector3(0.12 + moving * 0.18 + run * 1.25 + maxf(0.0, other) * 0.3 * moving, 0.0, 0.0))
+		_rot(arm + 1, Vector3(0.1 + moving * 0.08 + run * 1.35 + maxf(0.0, other) * lerpf(0.15, 0.3, run) * moving, 0.0, 0.0))
 		_carry_arm(side, arm, arm_x, out)
 
 	# Hips. The right leg is in mid-stance at phase 0 and the left at PI.
@@ -497,14 +497,14 @@ func _process(delta: float) -> void:
 	# planted foot. Drop: the side of the swinging leg dips a few degrees.
 	# Twist: the hip of the leg going forward goes forward with it. All
 	# small: they read as weight, not as sway.
-	var bob_amp := lerpf(0.016, -0.04, run) * moving
+	var bob_amp := lerpf(0.01, -0.04, run) * moving
 	var breathe := sin(_t * 1.7) * 0.006 * (1.0 - moving)
 	var idle_shift := sin(_t * 0.45) * 0.008 * (1.0 - moving)
 	var c := cos(_phase)
 	var sideways := 0.012 * c * moving * (1.0 - run * 0.6)
-	var hip_drop := 0.05 * c * moving * (1.0 - run * 0.4)
+	var hip_drop := 0.035 * c * moving * (1.0 - run * 0.4)
 	var hip_twist := -0.08 * sin(_phase) * moving * (1.0 + run * 0.5)
-	var height := -0.02 * moving - 0.05 * run + bob_amp * cos(2.0 * _phase) * (1.0 - 0.5 * cr) - impact * lerpf(0.012, 0.02, run) - _sink - CROUCH_DROP * _k * cr
+	var height := -0.06 * run + bob_amp * cos(2.0 * _phase) * (1.0 - 0.5 * cr) - impact * lerpf(0.004, 0.02, run) - _sink - CROUCH_DROP * _k * cr
 	skeleton.set_bone_pose_position(BodyBuilder.HIPS, _rest[BodyBuilder.HIPS] + Vector3(idle_shift + sideways, height, 0.0))
 	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + _hip_yaw, hip_drop))
 	# The spine takes the hip drop back out so the shoulders stay level, and
@@ -541,6 +541,10 @@ func _process(delta: float) -> void:
 ## Ground a planted foot covers (m, 1.75 m person): the ankle's travel
 ## under the body plus the roll from heel to toe.
 const FOOT_SPAN := 0.85
+## Walking, a shorter stretch on each foot: the feet land nearer under the
+## body, so the legs reach them nearly straight (Joe: a longer one was "a
+## big strut", knees bent and hips down).
+const WALK_SPAN := 0.66
 ## The foot's heel and ball, from the ankle (1.75 m person, foot's space).
 const HEEL := Vector3(0.0, -0.085, 0.05)
 const BALL := Vector3(0.0, -0.085, -0.115)
@@ -613,7 +617,7 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	# ball to push off; backing up, the other way round and less of it.
 	var strike := lerpf(0.28, 0.12, run) * maxf(ahead, 0.0) * moving - 0.15 * maxf(-ahead, 0.0) * moving
 	var push := lerpf(0.55, 0.75, run) * maxf(ahead, 0.0) * moving + 0.1 * maxf(-ahead, 0.0) * moving
-	var lift := lerpf(0.09, 0.4, run) * _k * (1.0 - 0.3 * cr)
+	var lift := lerpf(0.055, 0.4, run) * _k * (1.0 - 0.3 * cr)
 	var ankles := _leg_ankles
 	var pitches := _leg_pitches
 	var yaws := _leg_yaws
@@ -723,7 +727,7 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	# and back up gently.
 	# (The hips are the root bone: their pose is where they are.)
 	var hips := Transform3D(Basis(skeleton.get_bone_pose_rotation(BodyBuilder.HIPS)), skeleton.get_bone_pose_position(BodyBuilder.HIPS))
-	var reach := (_rest[BodyBuilder.LOWER_LEG_L].length() + _rest[BodyBuilder.FOOT_L].length()) * 0.995
+	var reach := (_rest[BodyBuilder.LOWER_LEG_L].length() + _rest[BodyBuilder.FOOT_L].length()) * 0.998
 	var need := 0.0
 	for side in 2:
 		var leg := BodyBuilder.UPPER_LEG_L if side == 0 else BodyBuilder.UPPER_LEG_R

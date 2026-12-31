@@ -199,7 +199,7 @@ with two-bone IK. If a leg can't reach, the hips come down (that's most of
 the bob). Walking, a foot is down for over half of each stride. Running,
 it's down for about a quarter, and the swing goes with the body, the heel
 kicking up behind. Standing, a foot shuffles back under them if the body
-turns or moves off it.
+turns or moves off it. Walking stays calm (Joe: the first version was "a big strut"): the hips stay up, the steps land near under the body (`WALK_SPAN`, shorter than running's `FOOT_SPAN`), and the arms hang with a small swing.
 
 **Getting in and out of a car** goes leg first, as people do (Joe: sitting
 on the sill and pivoting in "is not how a real person gets into a car").
