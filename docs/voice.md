@@ -169,7 +169,10 @@ moves to a table above.
   and your game's on 0.1.229. Whichever's older needs updating; the itch
   app does the game for you.", "Nobody answered. The server may be down,
   or the address is wrong.", "The server hung up." The map's address box:
-  "Find an address: 45 Kent".
+  "Find an address: 45 Kent". A job that isn't in the online game yet
+  (`OnlineLines.NOT_YET`, rarely seen: what's off isn't offered): "That's
+  not open to the whole town yet. It's coming, once it's been tried on a
+  few people."
 
 - **The winch on foot (2026-12-02).** Maple Tire's snatch block: "A pulley
   for the winch line: run it through, hook it back to your truck, and it

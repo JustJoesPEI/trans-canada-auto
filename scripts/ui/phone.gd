@@ -92,7 +92,7 @@ func show_app(id: String) -> void:
 			close()
 			map.open()
 		return
-	if id != "" and not _apps.has(id):
+	if id != "" and (not _apps.has(id) or not OnlineFeatures.app_on(id)):
 		id = ""
 	_app = id
 	_home.visible = id == ""
@@ -186,6 +186,7 @@ func open(app := "") -> void:
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_layout()
+	_fill_home() # online or not may have changed since (OnlineFeatures)
 	show_app(app)
 
 
@@ -348,6 +349,8 @@ func _fill_home() -> void:
 		_home.remove_child(c)
 		c.queue_free()
 	for id: String in _order:
+		if not OnlineFeatures.app_on(id):
+			continue # not in the online game yet (OnlineFeatures)
 		var app: Dictionary = _apps[id]
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 4)

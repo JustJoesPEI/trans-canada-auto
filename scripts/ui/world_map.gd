@@ -730,6 +730,8 @@ func _add_game_places() -> void:
 		return
 	var washes := 0
 	for id: String in minimap.markers:
+		if not OnlineFeatures.marker_on(id):
+			continue
 		var m: Dictionary = minimap.markers[id]
 		var kind := str(m["kind"])
 		if not KINDS.has(kind) or str(KINDS[kind][1]) == "challenges":

@@ -107,7 +107,7 @@ func tick(delta: float) -> void:
 		_hailing(delta)
 	else:
 		var c := _player_car()
-		if c == null or manager.wanted_level() > 0 or not manager.running or not is_enabled():
+		if c == null or manager.wanted_level() > 0 or not manager.running or not is_enabled() or not OnlineFeatures.on("ride_fares"):
 			return
 		_hail_in -= delta
 		if _hail_in <= 0.0:
@@ -166,7 +166,7 @@ func _hailing(delta: float) -> void:
 		_end_hail()
 		return
 	var far := c == null or c.global_position.distance_to(hp) > HAIL_LOSE
-	if float(hailer.fare["since"]) > HAIL_PATIENCE or (far and float(hailer.fare["since"]) > 20.0) or manager.wanted_level() > 0 or not is_enabled():
+	if float(hailer.fare["since"]) > HAIL_PATIENCE or (far and float(hailer.fare["since"]) > 20.0) or manager.wanted_level() > 0 or not is_enabled() or not OnlineFeatures.on("ride_fares"):
 		hailer.resume_walking()
 		_end_hail()
 		return
