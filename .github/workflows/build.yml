@@ -208,11 +208,36 @@ jobs:
 
       - name: Send to itch.io
         if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != ''
+        # itch.io has bad spells (2026-12-31: a Cloudflare 522 page where
+        # butler should be), so each half is tried six times a minute apart
+        # before giving up, and a failure says plainly that it was itch.io.
         run: |
-          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
-          unzip -q butler.zip -d butler && chmod +x butler/butler
           version="0.1.${{ github.run_number }}"
-          ./butler/butler push build/windows "$ITCH_GAME:windows" --userversion "$version"
+          for try in 1 2 3 4 5 6; do
+            rm -rf butler butler.zip
+            if curl -fsSL --retry 2 -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default \
+                && unzip -q butler.zip -d butler; then
+              break
+            fi
+            if [ "$try" = 6 ]; then
+              echo "::error::itch.io didn't hand over butler in six tries. Re-run this job once itch.io is back."
+              exit 1
+            fi
+            echo "itch.io didn't hand over butler (try $try of 6). Trying again in a minute."
+            sleep 60
+          done
+          chmod +x butler/butler
+          for try in 1 2 3 4 5 6; do
+            if ./butler/butler push build/windows "$ITCH_GAME:windows" --userversion "$version"; then
+              exit 0
+            fi
+            if [ "$try" = 6 ]; then
+              echo "::error::itch.io wouldn't take $version in six tries. Re-run this job once itch.io is back."
+              exit 1
+            fi
+            echo "itch.io wouldn't take $version (try $try of 6). Trying again in a minute."
+            sleep 60
+          done
 
   # The online server (docs/online.md): this build copied to it and
   # restarted, once its address and key are set up (tools/server/setup_vps.sh):
