@@ -300,6 +300,14 @@ version number in the menu's corner seven times. A new debug key checks
 `DevMode.on()` and gets a line in `ControlsList.DEV_ROWS`. Players get
 their settings in the menu (Settings, Controls), never on a function key.
 
+## The website
+
+playtca.ca is `site/`, built by `tools/build_site.sh` and sent to GitHub
+Pages by `.github/workflows/site.yml` after each passing build on `main`;
+its words follow `docs/voice.md` and its look `docs/style.md`. The domain's
+records, and `server.playtca.ca` for the online server, are
+`docs/website.md`.
+
 ## Godot
 
 A new `class_name` script needs `godot --headless --path . --import`

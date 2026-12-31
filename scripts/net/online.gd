@@ -82,6 +82,7 @@ var _peeking := false
 var _peek_until := 0
 const PEEK_WAIT_MS := 5000
 var _resolving := -1 ## the background name lookup under way, or -1
+var _resolving_default := false ## that lookup is the town's own name (DEFAULT_IP if it fails)
 var _port := PORT
 
 
@@ -185,6 +186,7 @@ func _connect() -> void:
 	if host_name.is_valid_ip_address():
 		_open(host_name)
 		return
+	_resolving_default = host_name == DEFAULT_HOST
 	_resolving = IP.resolve_hostname_queue_item(host_name, IP.TYPE_IPV4)
 
 
@@ -202,6 +204,9 @@ func _poll_resolve() -> void:
 		_:
 			IP.erase_resolve_item(_resolving)
 			_resolving = -1
+	if _resolving_default:
+		_open(OnlineState.DEFAULT_IP) # (the town's own name didn't resolve: where it points)
+		return
 	_failed("Couldn't find %s. Check your internet, or the address in Settings." % host_label())
 
 

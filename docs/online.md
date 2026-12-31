@@ -132,8 +132,11 @@ Once, to set it up:
    and folder, under 1 GB, and leaves a firewall that's guarding something
    else as it was (open UDP 24680 in it, or in the host's own firewall). Note its address (IPv4).
 2. **The address.** The game joins `OnlineState.DEFAULT_HOST` when the box
-   is left blank: now the droplet, `159.89.123.220`. (A name, an `A`
-   record pointing at it, can take its place there later.)
+   is left blank: the name `server.playtca.ca`, an `A` record pointing at
+   the server (now the droplet, `159.89.123.220`; `docs/website.md`). If
+   the name can't be looked up, it joins `OnlineState.DEFAULT_IP`, where
+   the name pointed when the build was made. A new server: change the
+   record and `DEFAULT_IP`.
 3. **A key for GitHub to deploy with**, on any computer (the server's own
    web console will do):
 

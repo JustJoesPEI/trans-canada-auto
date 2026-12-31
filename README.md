@@ -11,7 +11,7 @@ Charlottetown, the way GTA's cities stand in for real ones. Signs and the
 title screen say Charlatown; on the Island everyone just calls it town.
 Right now it's a prototype that feels good to move around in, not a full game.
 
-Website (coming): playtca.ca
+Website: https://playtca.ca (`site/`, `docs/website.md`)
 
 **Status: all of Charlottetown inside the bypass is playable** (Riverside Drive,
 the Arterial Highway, Upton Road and Capital Drive round the outside, the

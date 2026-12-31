@@ -128,6 +128,21 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The website, playtca.ca (2026-12-31)** (`site/index.html`). Under the
+  plate: "An open-world driving game set in the real Charlottetown, Prince
+  Edward Island. Every street where it really is. Nobody locks their car
+  here. Just saying." Under the button: "Free. Through itch.io, which keeps
+  it up to date." What's in town: Drive, "Two dozen cars at the dealers,
+  each one driving like the real one it's based on."; Deliver, "SpudDash
+  orders all over town. The tip is a suggestion."; Give rides, "People wave
+  you down at the curb. Most of them pay."; Paint, "Ervin's sells paint,
+  and things to throw it with."; Get noticed, "The police will notice you
+  eventually. Your aunt already has."; Play together, "Up to 16 people in
+  town at once. They've all seen you." The real town ends: "The businesses
+  are made up. You'll know which ones." The footer: "Built in the open, a
+  piece at a time, on Prince Edward Island." The Windows steps are the
+  itch page's, as approved.
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've

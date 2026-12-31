@@ -1,0 +1,55 @@
+# playtca.ca (docs/website.md): site/ and the pictures in branding/, with
+# the latest version and the itch.io link stamped in, served by GitHub
+# Pages. Sent after every "Build and publish" on main that passed (so the
+# version it shows is the one on itch.io), and when the page itself changes.
+#
+# Once, in the repository's Settings > Pages: Source "GitHub Actions",
+# Custom domain "playtca.ca", then Enforce HTTPS once it offers it.
+name: Website
+
+on:
+  workflow_run:
+    workflows: ["Build and publish"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ["site/**", "tools/build_site.sh", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  site:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the page with the latest version on itch.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+        run: |
+          n="${{ github.event.workflow_run.run_number }}"
+          [ -n "$n" ] || n=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].run_number // empty')
+          tools/build_site.sh _site "0.1.${n:-?}" "$ITCH_GAME"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
