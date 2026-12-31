@@ -17,6 +17,12 @@ static func draw(ci: Object, kind: String, at: Vector2, k: float, font: Font) ->
 	ci.draw_circle(at, r + 1.6 * k, HudStyle.PAPER)
 	ci.draw_circle(at, r, c)
 	var w := HudStyle.INK if c.get_luminance() > 0.6 else HudStyle.PAPER
+	glyph(ci, kind, at, k, w, font)
+
+
+## The picture alone, in `w`, with no disc: the minimap prints the minor
+## places this way, small and in ink, like a road map's legend.
+static func glyph(ci: Object, kind: String, at: Vector2, k: float, w: Color, font: Font) -> void:
 	var s := k
 	match kind:
 		"park":
@@ -65,7 +71,7 @@ static func draw(ci: Object, kind: String, at: Vector2, k: float, font: Font) ->
 		"gas":
 			# A pump.
 			ci.draw_rect(Rect2(at + Vector2(-3.5, -4.5) * s, Vector2(5, 9) * s), w)
-			ci.draw_rect(Rect2(at + Vector2(-2.5, -3.5) * s, Vector2(3, 2.5) * s), WorldMap.kind_colour(kind))
+			ci.draw_rect(Rect2(at + Vector2(-2.5, -3.5) * s, Vector2(3, 2.5) * s), WorldMap.kind_colour(kind) if w != HudStyle.INK else HudStyle.PAPER)
 			ci.draw_line(at + Vector2(1.5, -2) * s, at + Vector2(3.8, 0) * s, w, 1.2 * s)
 			ci.draw_line(at + Vector2(3.8, 0) * s, at + Vector2(3.8, 3.5) * s, w, 1.2 * s)
 		"grocery", "shop", "cinema":
@@ -79,7 +85,7 @@ static func draw(ci: Object, kind: String, at: Vector2, k: float, font: Font) ->
 			ci.draw_circle(at + Vector2(2.8, 2.4) * s, 1.4 * s, DARK)
 		"police_station":
 			ci.draw_colored_polygon(_pts(at, s, [Vector2(0, -5.5), Vector2(4.5, -3.8), Vector2(4.5, 0), Vector2(0, 5.5), Vector2(-4.5, 0), Vector2(-4.5, -3.8)]), w)
-			ci.draw_circle(at + Vector2(0, -0.8) * s, 1.6 * s, WorldMap.kind_colour(kind))
+			ci.draw_circle(at + Vector2(0, -0.8) * s, 1.6 * s, WorldMap.kind_colour(kind) if w != HudStyle.INK else HudStyle.PAPER)
 		"job_board":
 			# A briefcase.
 			ci.draw_rect(Rect2(at + Vector2(-5, -2.5) * s, Vector2(10, 7) * s), w)

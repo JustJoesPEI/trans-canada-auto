@@ -13,9 +13,11 @@ extends Control
 ##
 ##   Minimap.find(get_tree())          the one on the HUD (or null)
 ##   set_marker(id, kind, at)          a fixed icon at a world point; kinds:
-##                                     "car_wash", "police_station" (shown
-##                                     at the edge, pointing the way, when
-##                                     off the map)
+##                                     "mission" (a full badge), "car_wash",
+##                                     the street challenges (printed small
+##                                     in ink), "police_station" (a badge,
+##                                     and at the edge pointing the way,
+##                                     while you're wanted)
 ##   remove_marker(id)
 ##   track(node, kind)                 an icon that follows a Node3D; kinds:
 ##                                     "police", "fip" (a unit; dropped when
@@ -516,34 +518,40 @@ func _draw_icons() -> void:
 	var words: Array[Array] = [] # [font, at, text, size, colour], drawn after the shapes
 	_draw_folds(k)
 	_draw_margin(k, words)
-	# Fixed markers: inside, where they are; outside, at the edge pointing
-	# the way (the car washes and the station are worth finding).
-	# At the edge they're smaller, and one that would sit on another
-	# already there is left off (nearest first), so the edge doesn't fill
-	# with a row of challenges.
-	var order: Array[Array] = []
+	# Fixed markers. Only what matters now is a full-size badge: a mission
+	# to start, and the police station while you're wanted (that one also
+	# waits at the edge, pointing the way, when it's off the sheet). The
+	# rest (the street challenges, the car washes, the station otherwise)
+	# are printed small in ink, like a road map's legend, and only where
+	# they are on the sheet; one that would sit on another is left off. A
+	# row of badges along the edge was the minimap's biggest mess (Joe).
+	var badges: Array[Array] = []
+	var printed: Array[Vector2] = []
 	for id: String in markers:
 		if not OnlineFeatures.marker_on(id):
 			continue # not in the online game yet
 		var m: Dictionary = markers[id]
+		var kind := str(m["kind"])
 		var at := to_map(m["at"])
-		order.append([at.distance_squared_to(mid), at, str(m["kind"])])
-	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var on_edge: Array[Vector2] = []
-	for o: Array in order:
-		var at: Vector2 = o[1]
-		if inner.has_point(at):
-			_icon(o[2], at, k, false)
+		var big := kind == "mission" or (kind == "police_station" and alarm)
+		if not inner.has_point(at):
+			if kind == "police_station" and alarm:
+				badges.append([kind, _to_edge(mid, at, inner), true])
 			continue
-		at = _to_edge(mid, at, inner)
+		if big:
+			badges.append([kind, at, false])
+			continue
 		var clear := true
-		for e in on_edge:
-			if e.distance_to(at) < 17.0 * k:
+		for q in printed:
+			if q.distance_to(at) < 11.0 * k:
 				clear = false
 				break
 		if clear:
-			on_edge.append(at)
-			_icon(o[2], at, k * 0.8, true)
+			printed.append(at)
+			_batch.draw_circle(at, 6.0 * k, Color(LAND, 0.85))
+			MapIcons.glyph(_batch, kind, at, k * 0.8, Color(HudStyle.INK, 0.8), _font)
+	for bd: Array in badges:
+		_icon(bd[0], bd[1], k * (0.85 if bd[2] else 1.0), bd[2])
 	for i in range(tracked.size() - 1, -1, -1):
 		var t: Dictionary = tracked[i]
 		if not is_instance_valid(t["node"]):
