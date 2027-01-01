@@ -1034,35 +1034,57 @@ static func _aim(rest: Vector3, to: Vector3) -> Basis:
 	return Basis(Quaternion(rest.normalized(), to.normalized()))
 
 
-## Put a hand on the steering wheel: the palm at the grip, elbows down and
-## a little out, fingers curled in round the rim toward the hub.
+## How a hand sits on the steering wheel (_reach_arm): turned round the
+## rim from "back of the hand straight out" toward the driver (radians),
+## the rim's centre from the hand's middle toward the palm, and how far
+## past the wrist it is (m, at the kit's size).
+const GRIP_ROLL := 0.75
+const GRIP_PALM := 0.02
+const GRIP_ALONG := 0.105
+
+## Put a hand on the steering wheel: the rim through the fist, the back of
+## the hand out and toward the driver, the knuckles over the front of the
+## rim, the fingers round it to the hub's side and the index finger and
+## thumb on top, elbows down and a little out. The whole hand is turned
+## to the rim, not just pointed at it: a hand only pointed takes whatever
+## twist the arm leaves it, and hovers beside the rim palm up.
 func _reach_arm(side: int, grip: Vector3, hub: Vector3) -> void:
 	var up := BodyBuilder.UPPER_ARM_L if side == 0 else BodyBuilder.UPPER_ARM_R
 	var chest := skeleton.get_bone_global_pose(BodyBuilder.CHEST)
 	var shoulder := chest * _rest[up]
 	var l1 := _rest[up + 1].length()
 	var l2 := _rest[up + 2].length()
-	var palm := 0.07 * _k
 	var out := -1.0 if side == 0 else 1.0
-	# The palm rests on the driver's side of the rim, just outside it.
-	var target := grip + (grip - hub).normalized() * 0.012 + Vector3(0, 0, 0.022)
-	var inward := 0.9
-	var closed := bool(face_extras.get("wheel", false))
-	if closed:
-		# Closed hands (the player's, seen from the seat): the fist round the
-		# rim, so the wrist is outside it and behind, the hand along the
-		# forearm and only a little in, the knuckles on the rim and the
-		# back of the hand toward the driver; aimed at the hub, the fist
-		# hung inside the rim with its fingertips pointing back at you.
-		target = grip + (grip - hub).normalized() * 0.03 + Vector3(0, 0, 0.05)
-		inward = 0.3
-	var ik := _two_bone(shoulder, target, l1, l2 + palm, Vector3(out * 0.6, -1.0, 0.3))
+	# The wheel's own directions at this grip: toward the driver (n), out
+	# from the hub (r) and along the rim, upward (t).
+	var other: Vector3 = seated_grips[1 - side] if seated_grips.size() == 3 else grip + Vector3.RIGHT * -out
+	var n := (grip - hub).cross(other - hub).normalized()
+	if n.z < 0.0:
+		n = -n
+	var r := (grip - hub)
+	r = (r - n * r.dot(n)).normalized()
+	var t := n.cross(r)
+	if t.y < 0.0:
+		t = -t
+	# The hand's frame on the rim: the back of the hand (u), wrist to
+	# knuckles (d), and the index finger's side (-t: up the rim).
+	var u := r * cos(GRIP_ROLL) + n * sin(GRIP_ROLL)
+	var d := (-n * cos(GRIP_ROLL) + r * sin(GRIP_ROLL)).normalized()
+	var wrist := grip + u * GRIP_PALM * _k - d * GRIP_ALONG * _k
+	var ik := _two_bone(shoulder, wrist, l1, l2, Vector3(out * 0.6, -1.0, 0.3))
 	var elbow: Vector3 = ik[0]
-	var reach: Vector3 = ik[1]
 	var g_up := _aim(_rest[up + 1], elbow - shoulder)
-	var g_low := _aim(_rest[up + 2], reach - elbow)
-	var fingers := ((reach - elbow).normalized() + (hub - grip).normalized() * inward).normalized()
-	var g_hand := _aim(_rest[up + 2], fingers)
+	var g_low := _aim(_rest[up + 2], ik[1] - elbow)
+	# The kit's hand at rest: along the arm, the back of the hand out to
+	# the side, the thumb and index finger toward the front (-z).
+	var d0 := _rest[up + 2].normalized()
+	var u0 := Vector3(-d0.y, d0.x, 0.0).normalized()
+	if u0.x * out < 0.0:
+		u0 = -u0
+	var rest_b := Basis(d0, u0, d0.cross(u0))
+	# Both hands come out with the index finger up the rim (t): the
+	# left's index side is d0 x u0, the right's little finger's.
+	var g_hand := Basis(d, u, d.cross(u)) * rest_b.inverse()
 	skeleton.set_bone_pose_rotation(up, (chest.basis.inverse() * g_up).get_rotation_quaternion())
 	skeleton.set_bone_pose_rotation(up + 1, (g_up.inverse() * g_low).get_rotation_quaternion())
 	skeleton.set_bone_pose_rotation(up + 2, (g_low.inverse() * g_hand).get_rotation_quaternion())
