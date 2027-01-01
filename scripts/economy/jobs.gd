@@ -161,7 +161,7 @@ func start(job: Dictionary) -> String:
 	_told = -1
 	_held = -1
 	_arrived = -1
-	_point_gps()
+	point_gps()
 	started.emit(job)
 	var first := stop()
 	var b := _heading(first)
@@ -283,7 +283,7 @@ func _reach() -> void:
 	if index >= (active["stops"] as Array).size():
 		_finish()
 		return
-	_point_gps()
+	point_gps()
 	var b := _heading(stop())
 	b["stamp"] = str(s.get("stamp", BeatLines.STOP_STAMP))
 	b["quote"] = str(s.get("done_line", ""))
@@ -315,7 +315,8 @@ func _finish() -> void:
 	finished.emit(job, pay)
 
 
-func _point_gps() -> void:
+## The GPS to the stop the job under way is at (nothing without one).
+func point_gps() -> void:
 	var gps := Gps.find(get_tree())
 	var s := stop()
 	if gps == null or s.is_empty():

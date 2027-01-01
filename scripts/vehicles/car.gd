@@ -1113,6 +1113,32 @@ func start_parked() -> void:
 	_parked_time = 2.0
 
 
+## Dropping because the street under it has been taken away (the player's
+## just been moved across town, before it was held still as parked), not off
+## something: there's nothing down there but the safety floor.
+func _street_gone() -> bool:
+	if wheels_down > 0 or linear_velocity.y > -0.3:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 60.0, Layers.GROUND)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or str((hit["collider"] as Node).name) == "SafetyFloor"
+
+
+## Let go again after that: if it had sunk before it was held, back up onto
+## the street, or its wheels would be under it and it'd sit on its belly.
+func _out_of_the_road() -> void:
+	if global_basis.y.y < 0.7:
+		return
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.5, global_position, Layers.GROUND)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["position"] as Vector3).y < global_position.y + 0.2 or str((hit["collider"] as Node).name) == "SafetyFloor":
+		return
+	global_position.y = (hit["position"] as Vector3).y + 0.1
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
 ## True if the real ground is built within a few metres below a body, so
 ## it's safe to let it fall. The coarse safety floor a metre under the
 ## ground (Terrain.build_global) doesn't count: landing on it and then
@@ -1744,7 +1770,8 @@ func _drop_line() -> void:
 func coupled_rids() -> Array[RID]:
 	var a := towed_by.get_instance_id() if towed_by != null else 0
 	var b := towing.get_instance_id() if towing != null else 0
-	if a != _coupled_by or b != _coupled_to:
+	if a != _coupled_by or b != _coupled_to or _passing_changed:
+		_passing_changed = false
 		_coupled_by = a
 		_coupled_to = b
 		var out: Array[RID] = [get_rid()]
@@ -1752,8 +1779,25 @@ func coupled_rids() -> Array[RID]:
 			out.append(towed_by.get_rid())
 		if towing != null:
 			out.append(towing.get_rid())
+		out.append_array(_passing)
 		_coupled_rids = out
 	return _coupled_rids
+
+
+## Cars this one's in the same space as for now (another player's, online:
+## OnlineRemote): bodies and wheels ignore them till they're apart.
+var _passing: Array[RID] = []
+var _passing_changed := false
+
+
+func pass_through(other: Car, on: bool) -> void:
+	if on:
+		add_collision_exception_with(other)
+		_passing.append(other.get_rid())
+	else:
+		remove_collision_exception_with(other)
+		_passing.erase(other.get_rid())
+	_passing_changed = true
 
 
 ## How near to tipping over: the worst of this vehicle's and its trailer's
@@ -1866,12 +1910,13 @@ func _physics_step(delta: float) -> void:
 	else:
 		_parked_time = 0.0
 	var far := camera_position(self).distance_squared_to(global_position) > 150.0 * 150.0
-	var want_freeze := driver == null and ai_controls == null and _parked_time > 1.5 and far and (towed_by == null or towed_by.freeze)
+	var want_freeze := driver == null and ai_controls == null and far and (_parked_time > 1.5 or _street_gone()) and (towed_by == null or towed_by.freeze)
 	if want_freeze and not freeze:
 		freeze = true
 	elif freeze and not want_freeze and (driver != null or ground_below(self)):
 		# Only let go once the street under it has been built.
 		freeze = false
+		_out_of_the_road()
 	if freeze and driver == null and ai_controls == null and tool == null and tow_line == null and towing == null and towed_by == null:
 		# Held still, parked far off: nothing to move, turn or light (most of
 		# the town's real parked cars, every step).
@@ -2220,6 +2265,7 @@ func _wake_rest() -> void:
 	resting = false
 	_still_time = minf(_still_time, 0.0)
 	freeze = false
+	_out_of_the_road()
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	sleeping = false
@@ -2450,7 +2496,7 @@ func _read_controls(delta: float) -> void:
 		steer_target = clampf(float(ai_controls.get(&"steer")), -1.0, 1.0)
 		_handbrake = bool(ai_controls.get(&"handbrake"))
 		_parked_time = 0.0 # driven: never held still as parked
-	elif driver != null and controls_held:
+	elif driver != null and (controls_held or (GamePause.held() and not net_puppet)):
 		# A menu is up (a drive-thru, say; online, the pause menu or the
 		# chat box, where the town doesn't stop): held still once it's
 		# nearly stopped, and till then let coast, straight, off the pedals

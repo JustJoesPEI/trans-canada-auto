@@ -133,9 +133,11 @@ static func sell(eco: Economy, car: Car) -> String:
 			cm.close()
 		if eco.main != null and eco.main.has_method("unseat_player"):
 			eco.main.call("unseat_player")
-	eco.owned_cars.release(car.garage_id)
+	var vid := car.garage_id
+	eco.owned_cars.release(vid)
 	car.owner_id = "dealer"
-	_gs().call("add_money", value, "", "Sold")
+	# (Online, the server checks it's yours: OnlineServer._car_money.)
+	_gs().call("add_money", value, "sold:" + vid, "Sold")
 	_gs().call("save_game")
 	var msg := "Sold the %s for %s." % [name, CarModels.dollars(value)]
 	if eco != null and eco.hud != null and eco.hud.has_method("show_title"):

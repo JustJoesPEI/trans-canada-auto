@@ -607,6 +607,10 @@ func _on_money(amount: int) -> void:
 	if d == 0:
 		return
 	var gs := get_tree().root.get_node_or_null("GameState")
+	if gs != null and bool(gs.get("swapping")):
+		_money_shown = float(amount) # into town: this is what you've got, nobody paid you it
+		_receipt.set_total(amount)
+		return
 	_receipt.print_line(d, str(gs.get("last_note")) if gs != null else "")
 
 

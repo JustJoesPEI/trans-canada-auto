@@ -407,9 +407,32 @@ func _on_online_left(reason: String) -> void:
 		_refresh_online()
 		return
 	_started = false
+	_put_screens_away()
 	_show(true)
 	GamePause.set_paused(get_tree(), true)
 	_info.text = reason
+
+
+## Whatever was up when the server went (the phone, the map, a shop's
+## card, the wardrobe, the jail's page), put away: the title's next, and
+## one of them closing later would start the town again under it.
+func _put_screens_away() -> void:
+	var tree := get_tree()
+	var phone := Phone.find(tree)
+	if phone != null:
+		phone.close()
+	var map := WorldMap.find(tree)
+	if map != null:
+		map.close()
+	var counters := Counters.find(tree)
+	if counters != null and counters.menu.visible:
+		counters.menu.close()
+	var places := Properties.find(tree)
+	if places != null:
+		places.close_wardrobe()
+	for n in tree.root.get_children():
+		if n is JailPanels:
+			(n as JailPanels).put_away()
 
 
 func _refresh_online() -> void:

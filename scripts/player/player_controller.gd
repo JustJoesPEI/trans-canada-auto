@@ -86,7 +86,9 @@ const CROUCH_CAPSULE := Vector2(1.05, 0.82)
 ## Set by main.gd. Movement uses its yaw.
 var camera_rig: CameraRig
 ## When false the player ignores input (menus, sitting in a car).
-var input_enabled := true
+var input_enabled := true:
+	get:
+		return input_enabled and not GamePause.held() # (online, a menu's up)
 ## Current ground speed (m/s).
 var speed := 0.0
 ## 0..1, how much of a run this is (the camera widens its view with it).

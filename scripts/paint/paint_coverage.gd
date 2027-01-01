@@ -347,7 +347,10 @@ func _check_windscreen(p: Vector3, dir: Vector3, colour: Color, size: float) -> 
 	if facing > -0.05:
 		return # going along it or away from it: not into the windscreen
 	var s := (Vector3(0.0, belt, za) - p).dot(wn) / facing
-	if s < -0.3 or s > 1.2:
+	# The box is as tall at the bonnet as at the roof, so a flat shot meets
+	# it well ahead of the glass, in clear air over the bonnet. One that
+	# comes in lower than that would have met the bonnet first.
+	if s < -0.3 or s > (3.0 if p.y > belt else 1.2):
 		return # the glass is too far behind (or in front of) where it hit
 	p += dir * s
 	var t := (p.y - belt) / maxf(0.05, roof - belt)

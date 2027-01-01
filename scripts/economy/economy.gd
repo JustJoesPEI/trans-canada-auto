@@ -101,7 +101,7 @@ func _add_jobs_tab() -> void:
 			head.text = "No job under way"
 			var how := HudStyle.label(15, false, HudStyle.DIM, false)
 			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			how.text = "Pick one up at a job board, or on your phone."
+			how.text = "Pick one up at a job board, or on your phone." if not OnlineFeatures.online() else "SpudDash is on your phone. It's always hiring; that should tell you something."
 			box.add_child(how)
 		else:
 			var job := jobs.active

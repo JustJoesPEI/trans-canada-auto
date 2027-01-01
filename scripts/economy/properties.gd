@@ -543,13 +543,20 @@ func _open_wardrobe() -> void:
 		if saved and model != null:
 			model.set_look(PlayerLook.copy(creator.look))
 			player.set("paint_colour", creator.look.get("paint", player.get("paint_colour")))
-		GamePause.set_paused(get_tree(), false)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		_wardrobe.queue_free()
-		_wardrobe = null)
+		close_wardrobe())
 	GamePause.set_paused(get_tree(), true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	creator.open(look)
+
+
+## Puts the wardrobe away (nothing if it isn't up).
+func close_wardrobe() -> void:
+	if _wardrobe == null:
+		return
+	GamePause.set_paused(get_tree(), false)
+	_wardrobe.queue_free()
+	_wardrobe = null
 
 
 # --- the Garage app --------------------------------------------------------------------------

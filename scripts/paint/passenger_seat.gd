@@ -198,7 +198,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var upright := _car == null or _car.global_basis.y.dot(Vector3.UP) > cos(deg_to_rad(MAX_TILT))
 	var out := occupant.has_method("is_out") and bool(occupant.call("is_out"))
-	lean = move_toward(lean, 1.0 if wants_lean and upright and not out else 0.0, delta / LEAN_TIME)
+	# Still climbing in or across: nobody leans out until they've sat down.
+	lean = move_toward(lean, 1.0 if wants_lean and upright and not out and not model.climbing() else 0.0, delta / LEAN_TIME)
 	pose(model, self, lean, aim_at)
 	if marker == null:
 		return

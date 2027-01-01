@@ -290,7 +290,9 @@ The online game is a base game of polished features
 off online until Joe says it's ready. A new job kind, counter, phone app
 or map marker is off online until it's in that list, and
 `tools/online_features_check.gd` fails until it is: add it there, off,
-unless Joe has said to bring it in.
+unless Joe has said to bring it in. What's on is played through a real
+server by `tools/online_play_check.gd` (`--only=spud,fare,...`): a feature
+switched on gets its part in there too.
 
 ## Developer mode
 

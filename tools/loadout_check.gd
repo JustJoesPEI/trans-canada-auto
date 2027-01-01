@@ -242,6 +242,9 @@ func _check_passenger() -> void:
 	_rig.target = _player
 	_rig.set_vehicle_mode(false)
 	Input.action_press("aim")
+	await _frames(5)
+	_check(not _player.model.climbing() or seat.lean == 0.0, "nobody leans out while still climbing across")
+	await _climbed()
 	await _frames(int(PassengerSeat.LEAN_TIME * 60.0) + 10)
 	_check(seat.lean >= 0.99 and _player.model.seated_lean > 0.99 and _player.aim_amount > 0.99, "holding Aim leans out (%.2f)" % seat.lean)
 	_check(_player.model.position.y > 0.3 and signf(_player.model.position.x) == signf(seat.position.x), "up onto the window sill")
@@ -274,10 +277,19 @@ func _check_passenger() -> void:
 	await _frames(30)
 	_check(seat.lean <= 0.0 and _player.aim_amount < 0.05, "letting go of Aim sits back in")
 	_player.exit_vehicle(root)
+	await _climbed()
 	_check(_player.vehicle == null and not _player.passenger and m.rate_mul == 1.0 and m.spread_mul == 1.0 and _player.model.position == Vector3.ZERO, "out of the car, the marker's back to normal")
 	_check((_player.global_position - car.global_position).dot(car.global_basis.x) * signf(seat.position.x) > 0.5, "getting out on the passenger's side")
 	car.queue_free()
 	await _frames(2)
+
+
+## Wait until the player's done climbing in, across or out.
+func _climbed() -> void:
+	for i in 300:
+		if not _player.model.climbing():
+			return
+		await process_frame
 
 
 ## The seat works for anyone driven by code (an officer, later): a node,
@@ -299,6 +311,10 @@ func _check_officer_seat() -> void:
 	await _frames(30)
 	var seat := PassengerSeat.of(car)
 	seat.sit(officer, model, marker)
+	for i in 300: # in first: nobody leans out while climbing
+		if not model.climbing():
+			break
+		await process_frame
 	var hits: Array[Dictionary] = []
 	_shots.hit.connect(func(info: Dictionary) -> void:
 		if info.get("shooter") == officer:
