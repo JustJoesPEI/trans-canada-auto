@@ -799,6 +799,47 @@
       "tags": {
         "type": null
       }
+    },
+    "building:28326186": {
+      "ring": [
+        [
+          -63.1245101,
+          46.2319286
+        ],
+        [
+          -63.12407,
+          46.2315941
+        ],
+        [
+          -63.1236743,
+          46.2312878
+        ],
+        [
+          -63.1228675,
+          46.230661
+        ],
+        [
+          -63.1224105,
+          46.2309543
+        ],
+        [
+          -63.1232392,
+          46.2315695
+        ],
+        [
+          -63.1238507,
+          46.232036
+        ],
+        [
+          -63.1237883,
+          46.2320753
+        ],
+        [
+          -63.1240146,
+          46.2322469
+        ]
+      ],
+      "note": "The Delta's and the Convention Centre's footprint is one OSM way; the lidar (NRCan HRDEM 2020) has the hotel's towers at the Water Street end, a 6 m block on the corner and the centre stepping down to 7 m at the wharf. This is the 11 m podium between (the hotel's garage is under it); the rest are edit:gamma_*."
     }
   },
   "new_features": [
@@ -21195,6 +21236,182 @@
         "direction": "143.0",
         "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
       }
+    },
+    {
+      "id": "edit:gamma_entrance",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward's Water Street block"
+      },
+      "ring": [
+        [
+          -63.1245104,
+          46.2319288
+        ],
+        [
+          -63.1240146,
+          46.2322469
+        ],
+        [
+          -63.1241615,
+          46.2323583
+        ],
+        [
+          -63.1246607,
+          46.2320433
+        ]
+      ]
+    },
+    {
+      "id": "edit:conventional_centre_end",
+      "kind": "building",
+      "tags": {
+        "building": "commercial",
+        "name": "Island Conventional Centre, the wharf end"
+      },
+      "ring": [
+        [
+          -63.1228675,
+          46.230661
+        ],
+        [
+          -63.1227653,
+          46.2305818
+        ],
+        [
+          -63.1226439,
+          46.2304913
+        ],
+        [
+          -63.1225962,
+          46.2304569
+        ],
+        [
+          -63.1221432,
+          46.2307571
+        ],
+        [
+          -63.1221908,
+          46.2307915
+        ],
+        [
+          -63.1224105,
+          46.2309543
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_wing",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the Queen Street wing"
+      },
+      "ring": [
+        [
+          -63.1239458,
+          46.2317826
+        ],
+        [
+          -63.1241552,
+          46.2316482
+        ],
+        [
+          -63.1245161,
+          46.231919
+        ],
+        [
+          -63.1243067,
+          46.2320534
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_tower",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the tower"
+      },
+      "ring": [
+        [
+          -63.1235274,
+          46.2317999
+        ],
+        [
+          -63.1237749,
+          46.2316411
+        ],
+        [
+          -63.1239509,
+          46.2317732
+        ],
+        [
+          -63.1237034,
+          46.231932
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_tower_top",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the tower's tall half"
+      },
+      "ring": [
+        [
+          -63.1237749,
+          46.2316411
+        ],
+        [
+          -63.1239129,
+          46.2315525
+        ],
+        [
+          -63.1240889,
+          46.2316846
+        ],
+        [
+          -63.1239509,
+          46.2317732
+        ]
+      ]
+    },
+    {
+      "id": "edit:queens_wharf_basin_lawn",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=grass",
+        "note": "Queen's Wharf's grass on the yacht club basin side, mown to the low timber crib, as in CBC's 2016 photo from the yacht club's docks (kayaks on racks on it). Outline a guess; Joe's photo should correct it."
+      },
+      "ring": [
+        [
+          -63.1243272,
+          46.2304123
+        ],
+        [
+          -63.124042,
+          46.2305742
+        ],
+        [
+          -63.1236272,
+          46.2303403
+        ],
+        [
+          -63.1232901,
+          46.2301424
+        ],
+        [
+          -63.1232253,
+          46.2297376
+        ],
+        [
+          -63.1243532,
+          46.2298005
+        ]
+      ]
     }
   ],
   "removed_trees": [

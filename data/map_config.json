@@ -1478,19 +1478,145 @@
     },
     "28326186": {
       "name": "Gamma Prince Edward, 18 Queen Street",
-      "_comment": "The Delta at the bottom of Queen Street, by the water, as the Gamma Prince Edward: the hotel where you can take a suite (scripts/economy/properties.gd). Pale stone-coloured walls, its name over the Queen Street front. garage: parking under the building (scripts/world/underground_garage.gd): entrance (a spot by the wall the way in goes through, here the Queen Street side), depth (m from the street to the garage floor), stalls (in the long row along the far wall; a short row either side of the ramp too), apron (m of driveway from the wall out to the sidewalk).",
-      "style": "painted",
-      "colour": "#cbbfa8",
-      "trim": "white",
+      "_comment": "The Delta at the bottom of Queen Street, by the water, as the Gamma Prince Edward: the hotel where you can take a suite (scripts/economy/properties.gd). This is the podium, the hotel's lower floors and the Convention Centre joined on to it, as the Island Conventional Centre: CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it. Its towers and the two low ends are edit:gamma_* (data/edits.json). garage: parking under the building (scripts/world/underground_garage.gd): entrance (a spot by the wall the way in goes through, here the Queen Street side), depth (m from the street to the garage floor), stalls (in the long row along the far wall; a short row either side of the ramp too), apron (m of driveway from the wall out to the sidewalk).",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "wall_height": 11.0,
       "shop": false,
       "cornice": false,
       "awning": "none",
+      "cap_colour": "#e4d9bf",
+      "cap_height": 1.0,
+      "front_street": "Queen Street",
+      "entrances": [
+        {
+          "spot": [
+            46.2311177,
+            -63.1234925
+          ],
+          "facing": 227,
+          "shape": "tower",
+          "width": 30.0,
+          "depth": 2.5,
+          "height": 13.0,
+          "cap": 1.6,
+          "cap_colour": "#e4d9bf",
+          "glass": "#5b6f7a",
+          "doors": 3.6,
+          "sign": "Island Conventional Centre",
+          "sign_colour": "#e4d9bf",
+          "sign_text": "#5a2e24",
+          "sign_height": 1.1
+        }
+      ],
+      "garage": {
+        "entrance": [
+          46.230927,
+          -63.123199
+        ],
+        "depth": 3.2,
+        "stalls": 8,
+        "apron": 3.5
+      }
+    },
+    "edit:gamma_entrance": {
+      "name": "Gamma Prince Edward's Water Street block",
+      "_comment": "The low block on the Water Street corner, 6 m by the lidar, with the hotel's name over it. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 6.0,
+      "front_toward_spot": [
+        46.2322094,
+        -63.124541
+      ],
       "sign": "Gamma Prince Edward",
       "sign_colour": "#1d2b3a",
       "sign_text": "#f2e6c8",
-      "sign_height": 2.0,
-      "front_street": "Queen Street",
-      "garage": {"entrance": [46.230927, -63.123199], "depth": 3.2, "stalls": 8, "apron": 3.5}
+      "sign_height": 1.2,
+      "cap_colour": "#e4d9bf",
+      "cap_height": 0.6
+    },
+    "edit:gamma_wing": {
+      "name": "Gamma Prince Edward, the Queen Street wing",
+      "_comment": "The hotel's eight-storey wing along Queen Street, 26 m by the lidar. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 26.0,
+      "roof_units": false
+    },
+    "edit:gamma_tower": {
+      "name": "Gamma Prince Edward, the tower",
+      "_comment": "The hotel's tower across the wing, 34 m by the lidar (its south-west half is taller, edit:gamma_tower_top). CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 34.0
+    },
+    "edit:gamma_tower_top": {
+      "name": "Gamma Prince Edward, the tower's tall half",
+      "_comment": "The Queen Street half of the tower, 39 m by the lidar, with the hotel's name across the top toward the harbour. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 39.0,
+      "wall_signs": [
+        {
+          "facing": 227,
+          "at": 0.5,
+          "sign": "Gamma",
+          "sign_colour": "wall",
+          "sign_text": "#f2ebda",
+          "sign_height": 2.6,
+          "sign_y": 34.5
+        },
+        {
+          "facing": 137,
+          "at": 0.5,
+          "sign": "Gamma",
+          "sign_colour": "wall",
+          "sign_text": "#f2ebda",
+          "sign_height": 2.6,
+          "sign_y": 34.5
+        }
+      ]
+    },
+    "edit:conventional_centre_end": {
+      "name": "Island Conventional Centre, the wharf end",
+      "_comment": "The Convention Centre's end by the wharf and the year numbers, 7 m by the lidar. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a curved glass front in the middle, facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 7.0,
+      "cap_colour": "#e4d9bf",
+      "cap_height": 1.0,
+      "front_toward_spot": [
+        46.2305581,
+        -63.1223405
+      ]
     },
     "28331937": {
       "name": "Fitzroy Parkade, 130 Fitzroy Street",
@@ -6657,15 +6783,31 @@
       "sign_text": "#ffffff"
     },
     "251161699": {
-      "name": "Big low gabled building on the waterfront east of Harbourside (unnamed, 1523 m²)",
-      "_comment": "Best guess (no photo or article): One-and-a-half-storey long building, shingle siding, grey gabled roof; probably marina/commercial. Lidar 7.2 m, gabled; between Harbourside and the Delta/Gamma hotel. Joe's photo should correct it.",
-      "pitch": 19.8,
-      "wall_height": 4.4,
-      "style": "shingle",
-      "colour": "#cdbb9c",
-      "roof": "gabled",
-      "roof_colour": "#55595d",
-      "shop": false
+      "name": "The old Coast Guard building, Queen's Wharf",
+      "_comment": "From CBC's photo from the yacht club marina (2016): the old Canadian Coast Guard base's building between Harbourside and the Convention Centre, flat-roofed, black with a cream-panelled upper floor and big grey overhead doors; the province keeps it for storage (CBC). Lidar 7.2 m. Joe's photo should correct it.",
+      "style": "modern",
+      "windows": false,
+      "colour": "#2b2c2f",
+      "trim": "cream",
+      "roof": "flat",
+      "wall_height": 7.0,
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "cap_colour": "#ddd0ad",
+      "cap_height": 1.6,
+      "doors": [
+        {
+          "facing": 227,
+          "count": 3,
+          "from": 0.15,
+          "to": 0.75,
+          "width": 4.2,
+          "height": 4.6,
+          "colour": "#7b7f82",
+          "frame": "#2b2c2f"
+        }
+      ]
     },
     "251166173": {
       "name": "Peake House, Harbourside",
@@ -11386,6 +11528,74 @@
       "at": [46.230316, -63.1226224],
       "facing": 330.0,
       "height": 2.6
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Queen's Wharf's edge",
+      "_comment": "The old Coast Guard wharf's timber crib face round Queen's Wharf, from the tip south of the year numbers north-east toward Peake's: traced from the lidar (NRCan HRDEM 2020 1 m DTM, where the wharf's 2.3 m deck drops to the water inside a metre), set 2 m out where the game's 2 m ground grid meets the water. The look from CBC's 2016 photos of the waterfront study (a dark timber crib with piles, the yellow-painted timber kerb along the top, black rubber fenders where the ships tied up). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2306682,
+          -63.1213334
+        ],
+        [
+          46.2306596,
+          -63.1213901
+        ],
+        [
+          46.230454,
+          -63.1216582
+        ],
+        [
+          46.2305008,
+          -63.1217705
+        ],
+        [
+          46.2304872,
+          -63.1218391
+        ],
+        [
+          46.2301767,
+          -63.1220501
+        ],
+        [
+          46.2295633,
+          -63.122972
+        ],
+        [
+          46.229551,
+          -63.1230306
+        ],
+        [
+          46.2295901,
+          -63.1230949
+        ],
+        [
+          46.2297386,
+          -63.1232711
+        ],
+        [
+          46.2297431,
+          -63.1233256
+        ]
+      ],
+      "fender_every": 14.0
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Queen's Wharf's edge on the yacht club basin",
+      "_comment": "The low timber crib along the basin between the yacht club's docks and Queen's Wharf, the one CBC's 2016 photo (the waterfront flooding study) looks across: grass on top, kayaks on racks, the old Coast Guard building and the Convention Centre behind. From the lidar (NRCan HRDEM 2020 1 m DTM): the ground there stands under a metre over the water. Joe's photo should correct it.",
+      "line": [
+        [
+          46.229832,
+          -63.1246086
+        ],
+        [
+          46.2297529,
+          -63.1232577
+        ]
+      ],
+      "fender_every": 0.0
     },
     {
       "kind": "war_memorial",

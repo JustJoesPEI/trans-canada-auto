@@ -137,6 +137,14 @@ moves to a table above.
   changed every December; the game's shows the year on the player's
   clock.
 
+- **The Convention Centre and the hotel's tower (2027-01-01)**
+  (`map_config.json` landmarks 28326186 and edit:gamma_*). The PEI
+  Convention Centre as the Island Conventional Centre, over its glass
+  front: the honest line in the name, like Medium Tiger. The Delta's
+  tower carries "Gamma" across its top toward the harbour, as the real
+  one carries its brand; the hotel is already the Gamma Prince Edward.
+  The old Coast Guard building on the wharf has no sign, as it has none.
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've
