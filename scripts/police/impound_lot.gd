@@ -140,7 +140,7 @@ func release() -> Car:
 		return null
 	var fee := fee_now()
 	if fee > 0 and not _gs().spend_money(fee):
-		_title("Not enough money", "The machine wants %s. It does not take IOUs." % CarModels.dollars(fee))
+		_title("Not enough money", "The machine wants %s. It does not take IOUs." % CarModels.dollars(fee), true)
 		return null
 	var e: Dictionary = _gs().impounded.pop_front()
 	_gs().save_game()
@@ -189,6 +189,6 @@ func _release_spot() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), Vector3(q.x, y + 0.4, q.y))
 
 
-func _title(t: String, sub: String) -> void:
+func _title(t: String, sub: String, act := false) -> void:
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", t, sub)
+		hud.call("show_title", t, sub, act)

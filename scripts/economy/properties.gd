@@ -202,7 +202,8 @@ func _add_counters(id: String) -> void:
 	economy.counters.add({"id": "property_" + id, "title": "Gamma Prince Edward" if hotel else str(p["name"]),
 		"subtitle": "Front desk" if hotel else "Pay machine: monthly passes", "at": at, "reach": 2.5,
 		"kind": "hotel" if hotel else "parkade", "map_name": "Gamma Prince Edward" if hotel else str(p["name"]),
-		"prompt": "Front desk" if hotel else "Pay machine", "items": func() -> Array: return _desk_items(id)})
+		"prompt": "Front desk" if hotel else "Pay machine", "look": "" if hotel else "machine",
+		"items": func() -> Array: return _desk_items(id)})
 	_add_sign(id, at)
 	# At your stalls, in a car: store it.
 	var mid := stall_xform(world, id, int(p["spaces"]) / 2)
@@ -362,13 +363,13 @@ func bring_round(vid: String) -> Car:
 	if car != null and player.get("vehicle") == car:
 		return car
 	if str(v.get("stored", "")) == ImpoundLot.STORED:
-		_say("It's impounded", "The valet doesn't go to the impound lot. Nobody goes to the impound lot on purpose.")
+		_say("It's impounded", "The valet doesn't go to the impound lot. Nobody goes to the impound lot on purpose.", true)
 		return null
 	if int((Engine.get_main_loop() as SceneTree).root.get_node("Wanted").get("level")) > 0:
-		_say("Not now", "No valet will come out while the police are after you.")
+		_say("Not now", "No valet will come out while the police are after you.", true)
 		return null
 	if not _gs().spend_money(VALET_FEE):
-		_say("Not enough money", "The valet is %s; you have %s." % [CarModels.dollars(VALET_FEE), CarModels.dollars(_gs().money)])
+		_say("Not enough money", "The valet is %s; you have %s." % [CarModels.dollars(VALET_FEE), CarModels.dollars(_gs().money)], true)
 		return null
 	var stored_in := str(v.get("stored", ""))
 	_shown.erase(vid)
@@ -708,7 +709,7 @@ func _model_name(vid: String) -> String:
 	return CarModels.full_name(str(v.get("model", "civique"))) if not v.is_empty() else "car"
 
 
-func _say(title: String, sub: String) -> void:
+func _say(title: String, sub: String, act := false) -> void:
 	var hud := economy.hud
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", title, sub)
+		hud.call("show_title", title, sub, act)

@@ -7,7 +7,7 @@ extends CanvasLayer
 ## can't walk, and a car's controls are held (a drive-thru).
 ##
 ## A counter with a "look" shows it on that shop's own board instead of the
-## plain card (CounterBoard: Ervin's letters, Gerald's windshield); the
+## plain card (CounterBoard: Ervin's letters, Maple Tire's flyer); the
 ## choosing and the keys are the same.
 
 signal chosen(counter_id: String, item: Dictionary)
@@ -135,6 +135,10 @@ func _pick(i: int) -> void:
 		_message.text = ""
 	_restyle()
 	_show_selected()
+
+
+func _step(way: Vector2i) -> int:
+	return _board.step(way) if _board != null else posmod(selected + way.y, maxi(1, items.size()))
 
 
 ## What's on the card, for the shop's board.
@@ -311,9 +315,13 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("weapon_wheel") or (event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
 		close()
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_forward"):
-		_pick(posmod(selected - 1, maxi(1, items.size())))
+		_pick(_step(Vector2i(0, -1)))
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_back"):
-		_pick(posmod(selected + 1, maxi(1, items.size())))
+		_pick(_step(Vector2i(0, 1)))
+	elif _board != null and _board.columns() > 1 and (event.is_action_pressed("ui_left") or event.is_action_pressed("move_left")):
+		_pick(_step(Vector2i(-1, 0)))
+	elif _board != null and _board.columns() > 1 and (event.is_action_pressed("ui_right") or event.is_action_pressed("move_right")):
+		_pick(_step(Vector2i(1, 0)))
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		_choose()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
