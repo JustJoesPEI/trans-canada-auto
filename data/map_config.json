@@ -7286,7 +7286,7 @@
     },
     "28331947": {
       "name": "Founders' Hall (Founders' Food Hall & Market), 6 Prince Street",
-      "_comment": "From CBC's photos: Two parts. Main hall: red-orange common brick (#8e4a36), two tall storeys (lidar top 9.8 m, eave 7.1), long side with five bays of very tall round-arched green-framed windows (dark green #2f5e4a frames, small panes) in two tiers, a weathered wood panel between tiers; raised tan stone sill/coping, a stepped/pointed gable parapet with cream stone coping over the centre bay carrying a blue-and-white square logo and 'FOUNDERS HALL / SALLE DES FONDATEURS' in cream letters; brick 'X' tie-plate ornaments between windows; short grey roof behind the parapet. Entrance block at the left end: a square flat-roofed tower clad in pink-salmon stucco/panel with a scored grid (#e5b39e), red coping band at top (#a8433a), brick arch panel on its face with a big arched window and 'FOUNDERS HALL / SALLE DES FONDATEURS' letters, green copper-coloured curved canopy (#5d8b7a) over glass double doors; newer signage on it reads 'Founders' Food Hall & Market' in script. A glass curtain-wall link (dark frames) joins tower to hall. Inside: exposed timber trusses, polished concrete, stalls clad in white shiplap and corrugated metal. Built 1908 by E.A. Wallberg as the railway car shop (repaired rail cars). Became Founders' Hall, a Confederation exhibit run by CADC, which closed and sold it in 2017 to the port authority (Port Charlottetown). Port reopened the main floor as Founders' Food Hall & Market in Aug 2019 after delays (20+ vendors: Big Burger, Receiver Coffee, Stir It Up...). Closed March 2020 for COVID, reopened; open 7 days from July 2021. Vax-pass spot-check spat with two vendors, autumn 2021. Since summer 2024 the Downtown Charlottetown Farmers Market (Sundays) sets up nearby at Confederation Landing; its hot-food vendors were told no because the hall already has food businesses. City New Year's Eve party held there. entrance tower at the west end in pink stucco #e5b39e, ~10.5 m, flat with red cap; check which side faces Water Street vs the lawn Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/founders-food-hall-opening-1.5247049, https://www.cbc.ca/news/canada/prince-edward-island/pei-founders-hall-1.6091365, https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-vintage-photos-165-years-old-1.5673844",
+      "_comment": "From CBC's photos: Two parts. Main hall: red-orange common brick (#8e4a36), two tall storeys (lidar top 9.8 m, eave 7.1), long side with five bays of very tall round-arched green-framed windows (dark green #2f5e4a frames, small panes) in two tiers, a weathered wood panel between tiers; raised tan stone sill/coping, a stepped/pointed gable parapet with cream stone coping over the centre bay carrying a blue-and-white square logo and 'FOUNDERS HALL / SALLE DES FONDATEURS' in cream letters; brick 'X' tie-plate ornaments between windows; short grey roof behind the parapet. Entrance block at the left end: a square flat-roofed tower clad in pink-salmon stucco/panel with a scored grid (#e5b39e), red coping band at top (#a8433a), brick arch panel on its face with a big arched window and 'FOUNDERS HALL / SALLE DES FONDATEURS' letters, green copper-coloured curved canopy (#5d8b7a) over glass double doors; newer signage on it reads 'Founders' Food Hall & Market' in script. A glass curtain-wall link (dark frames) joins tower to hall. CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). The arched bays, gables and X plates are drawn on plain brick (windows false): the hall's long sides have their bays of tall round-headed windows over a wood panel and a lower window, nine down the lot side and five past the tower on Water Street, the stepped gables over the middle of each. Joe's photo should correct it.",
       "style": "brick",
       "colour": "#8e4a36",
       "roof": "flat",
@@ -7298,14 +7298,59 @@
       "cap_height": 0.4,
       "base_colour": "#a89a86",
       "base_height": 0.6,
-      "sign": "Founders' Hall Food Hall & Market",
-      "sign_colour": "#8e4a36",
-      "sign_text": "#f2e6c8",
-      "front_street": "Water Street"
+      "front_street": "Water Street",
+      "windows": false,
+      "arched_bays": [
+        {
+          "facing": 137,
+          "bays": 9,
+          "width": 3.0
+        },
+        {
+          "facing": 317,
+          "from": 0.0,
+          "to": 0.53,
+          "bays": 5,
+          "width": 3.0
+        },
+        {
+          "facing": 317,
+          "from": 0.87,
+          "to": 1.0,
+          "bays": 1,
+          "width": 3.0
+        },
+        {
+          "facing": 47,
+          "bays": 2,
+          "width": 2.6
+        },
+        {
+          "facing": 227,
+          "bays": 2,
+          "width": 2.6
+        }
+      ],
+      "gable_parapets": [
+        {
+          "facing": 137,
+          "at": 0.5,
+          "width": 17.0,
+          "height": 3.2,
+          "sign": "FOUNDERS HALL"
+        },
+        {
+          "facing": 317,
+          "at": 0.265,
+          "width": 16.0,
+          "height": 3.2,
+          "sign": "FOUNDERS HALL"
+        }
+      ]
     },
     "edit:founders_tower": {
       "name": "Founders' Hall's entrance tower, Lower Prince Street",
-      "_comment": "From CBC's photo (2021): a square flat-topped tower beside the hall's gable end, clad in salmon panels scored in a grid (#e5b39e) under a red coping band, a green curved canopy over glass doors; a glass link joins it to the brick hall. The jogged corner of the hall's OSM footprint on Lower Prince Street. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-founders-hall-1.6091365",
+      "_comment": "Founders' Hall's entrance tower (the 2001 addition) standing out of the hall's Water Street side, square with the hall: a flat-topped box clad in salmon panels scored in a grid under a red coping band, a brick panel up its face to a shallow arch with the big arched window, iron X plates either side, green glass doors and a green curved canopy with the visitor centre's teal band. CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). Joe's photo should correct it.",
       "style": "painted",
       "colour": "#e5b39e",
       "roof": "flat",
@@ -7313,13 +7358,44 @@
       "cornice": false,
       "cap_colour": "#a8433a",
       "cap_height": 0.6,
+      "windows": false,
+      "arch_panels": [
+        {
+          "facing": 317,
+          "width": 6.6,
+          "sign": "Food Hall & Market",
+          "band_sign": "Visitor Information"
+        }
+      ]
+    },
+    "edit:founders_link": {
+      "name": "Founders' Hall's glass link",
+      "_comment": "The glass curtain wall between the entrance tower and the brick hall (dark frames, a red band along its top). CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). Joe's photo should correct it.",
+      "style": "modern",
+      "colour": "#3c4a50",
+      "roof": "flat",
+      "wall_height": 7.6,
+      "cornice": false,
+      "cap_colour": "#a8433a",
+      "cap_height": 0.35
+    },
+    "edit:founders_pavilion": {
+      "name": "The visitor centre's pavilion, Founders' Hall",
+      "_comment": "The little brick pavilion beside the tower on the lawn side, with its red round roof and the blue question-mark sign (built with the food hall, 2019; CBC 2024, pei-downtown-market-moving-founders-hall-1.7169999), drawn with a low red gable. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8e4a36",
+      "roof": "gabled",
+      "pitch": 28,
+      "roof_colour": "#b3342c",
+      "wall_height": 4.4,
       "trim": "green",
-      "shop": false,
-      "awning": "#5d8b7a",
-      "front_street": "Lower Prince Street",
-      "sign": "Founders' Hall",
-      "sign_colour": "#8e4a36",
-      "sign_text": "#f2e6c8"
+      "sign": "?",
+      "sign_colour": "#1f5fa8",
+      "sign_text": "#ffffff",
+      "front_toward_spot": [
+        46.233748486110755,
+        -63.1210363028926
+      ]
     },
     "405709203": {
       "name": "about -263,365 (Water St / waterfront)",
