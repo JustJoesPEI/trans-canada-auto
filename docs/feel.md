@@ -579,7 +579,7 @@ can compare with other players once the game's online.
 | Change | What Joe said | Kept? |
 |---|---|---|
 | Civique and Pony GT engines rebuilt cycle by cycle (no loop joins, rungs blend in step, coasting its own sound; the Pony keeps its real starter) | waiting for his listen | |
-| Every engine's cylinders on their own header lengths (a voice pulling, not one smooth note), a V8's two pipes less alike, a bark on a stab of the throttle | "they still sound not very satisfying" (2027-01-01; waiting for his listen) | |
+| Every engine's cylinders on their own header lengths (a voice pulling, not one smooth note), a V8's two pipes less alike, a bark on a stab of the throttle | "they still sound not very satisfying" (2027-01-01); after listening to before and after: "after is better, merge" | yes |
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |
