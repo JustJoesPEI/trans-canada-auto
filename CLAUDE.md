@@ -132,6 +132,12 @@ After changing the title or pause menu (`TitleMenu`: the visitor guide,
 the glovebox, the settings form), `tools/menu_check.gd` checks the guide's
 list, that the stick reaches every tag in the glovebox, the form's pages
 and the stamp; `tools/ui_shot.gd -- --only=menu` takes their pictures.
+A shop's board (`CounterBoard`), Records and To Do on the phone, and the
+news sign under the street name are photographed without the town, in
+seconds, by `tools/board_shot.gd` (`-- --only=flyer,chest,machine,
+clipboard,desk,stall,vern,tenner,slips,phone,news`). A `ShapeBatch` is begun once in a draw callback
+(flush as often as you like), and a font or texture drawn with must be
+kept somewhere: one let go before the frame is drawn comes out as blocks.
 
 After changing the town map (`scripts/ui/world_map.gd`),
 `tools/map_frames.gd` (with the real renderer, as above) times its frames

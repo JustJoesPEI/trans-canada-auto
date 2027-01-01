@@ -186,7 +186,7 @@ func _upgrade_checks() -> void:
 	_check(car.parts.has("engine_tune") and car.parts.has("intake_exhaust"), "stage 2 on top of stage 1 (%s)" % str(car.parts))
 	await _pick("back")
 	# Tyres, with a Maple Tire kit.
-	gs.call("add_item", "all_terrain_tyres", 1)
+	gs.call("add_item", "all_terrain_tires", 1)
 	await _pick("page_tyres")
 	var at := _find("all_terrain")
 	_check(int(at.get("price", 0)) == 250 and str(at.get("note", "")).contains("kit"), "a kit from Maple Tire is fitted for the labour ($%d)" % int(at.get("price", 0)))
@@ -194,7 +194,7 @@ func _upgrade_checks() -> void:
 	await _pick("all_terrain")
 	car = economy.owned_cars.car_for(id)
 	var mud1 := CustomShop.stats(car.model_id, car.parts)
-	_check(int(gs.call("item_count", "all_terrain_tyres")) == 0 and float(car.spec["tyres"]["offroad"]) > 0.4 and int(mud1["mud"]) > int(mud0["mud"]) + 10,
+	_check(int(gs.call("item_count", "all_terrain_tires")) == 0 and float(car.spec["tyres"]["offroad"]) > 0.4 and int(mud1["mud"]) > int(mud0["mud"]) + 10,
 		"all-terrain tyres: the kit's used up, grip in mud %d%% → %d%%" % [int(mud0["mud"]), int(mud1["mud"])])
 	car._kind[0] = GroundMap.FIELD
 	var field_grip := car._ground_grip(0)

@@ -1313,27 +1313,87 @@ def pop_shot(cfg, seed):
 # --------------------------------------------------------------------------------------------
 
 
-def tyre_squeal(seed, seconds=4.0):
-    """Rubber stick-slipping across the road: a few tones that wander and stutter."""
+def tread_block(f0, belt, grip, zeta=0.02, over=4):
+    """One tread block on its spring (its own pitch, f0), dragged across the
+    road at belt speed with grip pressing it down. Rubber grips harder the
+    slower it slides (velocity-weakening friction), so past a certain grip
+    the block sticks, is pulled along, snaps free and sticks again, hundreds
+    of times a second: that stick-slip is the squeal. Under it, nothing;
+    over it, a tone that pulls flatter the harder it's pressed and comes and
+    goes as the grip wanders. Returns the block's speed (what radiates)."""
+    dt = 1.0 / (FS * over)
+    w = 2 * np.pi * f0
+    x = v = 0.0
+    n = len(belt)
+    out = np.empty(n)
+    for i in range(n):
+        vb = belt[i]
+        nf = grip[i] * w * vb
+        eps = 0.05 * vb
+        vs = 0.5 * vb
+        for _ in range(over):
+            vr = vb - v
+            mu = (0.55 + 0.45 * np.exp(-abs(vr) / vs)) * np.tanh(vr / eps)
+            v += (nf * mu - w * w * x - 2 * zeta * w * v) * dt
+            x += v * dt
+        out[i] = v
+    return out
+
+
+# The tread blocks' own pitches: a cluster a little apart, as a real
+# tyre's blocks and carcass modes are.
+TREAD_HZ = [(640.0, 0.6), (790.0, 1.0), (905.0, 0.9), (1040.0, 0.8), (1210.0, 0.6), (1430.0, 0.45), (1690.0, 0.3)]
+
+
+def tyre_squeal(seed, seconds=8.0):
+    """A tyre sliding: tread blocks stick-slipping (tread_block), each
+    pressed by the tyre's load, which heaves slowly and chatters over the
+    road's texture. One or two lock in loud at a time and hand over to
+    others, the pitch jumping as they do, the way a real squeal does (it
+    used to be four steady tones played as a chord: a whistle). Under them
+    the rubber's scrub."""
     rng = np.random.default_rng(seed)
     fade = int(0.35 * FS)
     n = int(seconds * FS)
     total = n + fade
+    load = smooth_noise(rng, total, 0.7)  # the whole tyre's load, heaving
+    belt = 1.0 + 0.15 * smooth_noise(rng, total, 0.5)
     y = np.zeros(total)
-    for base, amp in ((860.0, 1.0), (1120.0, 0.75), (1530.0, 0.5), (690.0, 0.35)):
-        drift = smooth_noise(rng, total, 1.2) * base * 0.06
-        flutter = smooth_noise(rng, total, 35.0) * base * 0.012
-        f = base + drift + flutter
-        ph = np.cumsum(f / FS) * 2 * np.pi
-        tone = np.sin(ph) + 0.25 * np.sin(2 * ph + 0.7) + 0.08 * np.sin(3 * ph + 2.1)
-        stutter = np.clip(0.55 + 0.6 * smooth_noise(rng, total, 9.0), 0, 1.4)
-        stutter *= np.clip(0.7 + 0.4 * smooth_noise(rng, total, 0.8), 0.2, 1.3)
-        y += tone * stutter * amp
-    hiss = filt(rng.standard_normal(total), "bp", 3200, 0.8)
-    hiss *= np.clip(0.6 + 0.5 * smooth_noise(rng, total, 12), 0, 1.5)
-    y = y / np.std(y) + hiss / np.std(hiss) * 0.28
-    y = saturate(y, 1.4)
+    for f0, amp in TREAD_HZ:
+        own = smooth_noise(rng, total, 2.5)  # this block's share of the contact patch
+        chatter = smooth_noise(rng, total, 30.0)  # the road's texture under it
+        grip = 0.95 + 0.35 * load + 0.45 * own + 0.12 * chatter
+        blk = tread_block(f0 * rng.uniform(0.98, 1.02), belt, np.clip(grip, 0.2, 2.5))
+        y += blk * amp
+    y = filt(y, "hp", 380, 0.7)
+    y = filt(y, "lp", 6000, 0.6)
+    y /= np.std(y) + 1e-9
+    y += tyre_scrub_noise(rng, total) * 0.35
+    y = saturate(y, 1.3)
     y = outdoors(y, rng)
+    return loopify(y, n, fade)
+
+
+def tyre_scrub_noise(rng, n):
+    """Rubber dragged across the road short of a squeal: a rough, grainy
+    hiss with the tread blocks ringing faintly in it (struck, not yet
+    stick-slipping), rough from the road's texture. Unit level."""
+    grains = np.abs(smooth_noise(rng, n, 180.0)) ** 1.5  # the road's stones, one after another
+    hiss = filt(filt(rng.standard_normal(n), "bp", 1100, 0.5), "lp", 3500, 0.6) * (0.35 + grains)
+    ring = sum(filt(rng.standard_normal(n) * (0.3 + grains), "bp", f0, 12.0) * amp for f0, amp in TREAD_HZ)
+    body = filt(rng.standard_normal(n), "bp", 420, 0.9) * (0.5 + 0.5 * grains)
+    y = hiss / np.std(hiss) + 0.45 * ring / np.std(ring) + 0.4 * body / np.std(body)
+    y *= np.clip(1.0 + 0.35 * smooth_noise(rng, n, 3.0), 0.3, 1.8)
+    return y / (np.std(y) + 1e-9)
+
+
+def tyre_scrub(seed, seconds=6.0):
+    """The tyres working at the edge of their grip, before they squeal
+    (CarAudio plays it coming up to the limit, and under the squeal)."""
+    rng = np.random.default_rng(seed)
+    fade = int(0.35 * FS)
+    n = int(seconds * FS)
+    y = outdoors(tyre_scrub_noise(rng, n + fade), rng)
     return loopify(y, n, fade)
 
 
@@ -1977,6 +2037,7 @@ def main():
         print("shared")
         shared = {
             "tyre_squeal": (tyre_squeal(7), 0.6),
+            "tyre_scrub": (tyre_scrub(12), 0.5),
             "road": (road_roar(8), 0.5),
             "wind": (wind(9), 0.5),
         }

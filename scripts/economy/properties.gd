@@ -202,13 +202,14 @@ func _add_counters(id: String) -> void:
 	economy.counters.add({"id": "property_" + id, "title": "Gamma Prince Edward" if hotel else str(p["name"]),
 		"subtitle": "Front desk" if hotel else "Pay machine: monthly passes", "at": at, "reach": 2.5,
 		"kind": "hotel" if hotel else "parkade", "map_name": "Gamma Prince Edward" if hotel else str(p["name"]),
-		"prompt": "Front desk" if hotel else "Pay machine", "items": func() -> Array: return _desk_items(id)})
+		"prompt": "Front desk" if hotel else "Pay machine", "look": "registration" if hotel else "machine",
+		"items": func() -> Array: return _desk_items(id)})
 	_add_sign(id, at)
 	# At your stalls, in a car: store it.
 	var mid := stall_xform(world, id, int(p["spaces"]) / 2)
 	economy.counters.add({"id": "stalls_" + id, "title": "Your spaces", "subtitle": str(p["name"]),
 		"at": mid.origin, "reach": 9.0, "on_foot": false, "in_car": true, "kind": "",
-		"prompt": "Store this car", "items": func() -> Array: return _stall_items(id)})
+		"prompt": "Store this car", "look": "stall", "items": func() -> Array: return _stall_items(id)})
 
 
 ## A sign on the wall over the pay machine or the front desk.
@@ -280,11 +281,21 @@ func _buy(id: String) -> String:
 
 func _stall_items(id: String) -> Array:
 	if not _gs().owns_property(id):
-		return [{"id": "none", "name": "Reserved", "note": "Pass holders only", "price": 0, "enabled": false,
-			"why": "Buy a pass to park here." if str(PLACES[id]["kind"]) == "parkade" else "These are for guests in the suites."}]
+		var parkade := str(PLACES[id]["kind"]) == "parkade"
+		return [{"id": "none", "name": "Reserved", "note": "Pass holders only" if parkade else "Suite guests only", "price": 0, "enabled": false,
+			"why": "Buy a pass to park here." if parkade else "These are for guests in the suites.",
+			"small": "The machine's on the ground floor. It takes cards.\nIt takes its time." if parkade else "Ask at the front desk. Ring the bell.\nKeep ringing."}]
 	var car: Car = player.get("vehicle") as Car
 	var why := _why_not_store(id, car)
-	return [{"id": "store", "name": "Store this car", "note": "%d of %d spaces used" % [stored_at(id).size(), int(PLACES[id]["spaces"])],
+	# For the sign's picture of them (StallBoard).
+	var cars := {}
+	for vid in stored_at(id):
+		cars[stall_of(vid, id)] = Color.html(str(_gs().vehicle(vid).get("paint", "#808080")))
+	var hotel := str(PLACES[id]["kind"]) == "hotel"
+	return [{"id": "store", "spaces": int(PLACES[id]["spaces"]), "cars": cars, "goes": _free_stall(id) if why == "" else -1,
+		"where": "Under the Gamma Prince Edward" if hotel else "%s, level 2" % PLACES[id]["name"],
+		"car": CarModels.year_name(car.model_id) if car != null else "On foot",
+		"name": "Store this car", "note": "%d of %d spaces used" % [stored_at(id).size(), int(PLACES[id]["spaces"])],
 		"price": 0, "enabled": why == "", "why": why,
 		"action": func(_it: Dictionary) -> String:
 			economy.counters.menu.close()
@@ -362,13 +373,13 @@ func bring_round(vid: String) -> Car:
 	if car != null and player.get("vehicle") == car:
 		return car
 	if str(v.get("stored", "")) == ImpoundLot.STORED:
-		_say("It's impounded", "The valet doesn't go to the impound lot. Nobody goes to the impound lot on purpose.")
+		_say("It's impounded", "The valet doesn't go to the impound lot. Nobody goes to the impound lot on purpose.", true)
 		return null
 	if int((Engine.get_main_loop() as SceneTree).root.get_node("Wanted").get("level")) > 0:
-		_say("Not now", "No valet will come out while the police are after you.")
+		_say("Not now", "No valet will come out while the police are after you.", true)
 		return null
 	if not _gs().spend_money(VALET_FEE):
-		_say("Not enough money", "The valet is %s; you have %s." % [CarModels.dollars(VALET_FEE), CarModels.dollars(_gs().money)])
+		_say("Not enough money", "The valet is %s; you have %s." % [CarModels.dollars(VALET_FEE), CarModels.dollars(_gs().money)], true)
 		return null
 	var stored_in := str(v.get("stored", ""))
 	_shown.erase(vid)
@@ -708,7 +719,7 @@ func _model_name(vid: String) -> String:
 	return CarModels.full_name(str(v.get("model", "civique"))) if not v.is_empty() else "car"
 
 
-func _say(title: String, sub: String) -> void:
+func _say(title: String, sub: String, act := false) -> void:
 	var hud := economy.hud
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", title, sub)
+		hud.call("show_title", title, sub, act)

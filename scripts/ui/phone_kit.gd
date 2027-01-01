@@ -228,6 +228,213 @@ static func bay(phone: Phone, text: String) -> Control:
 	return c
 
 
+# --- Records: the honour board at the rink ---------------------------------------------------------
+
+const WOOD := Color("#5a3619")
+const WOOD_DARK := Color("#3a200e")
+const GILT := Color("#e9c765")
+const MASKING := Color("#efe9d6")
+## px of a row's right side: the town's best, and yours.
+const BOARD_COLS := Vector2(86, 84)
+
+
+## Varnished boards down the page, the same ones every time.
+static func boards(ci: Control, top: float, rad: float) -> void:
+	var b := batch(ci)
+	b.begin()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1948
+	var x := 0.0
+	while x < ci.size.x:
+		var w := minf(ci.size.x * rng.randf_range(0.09, 0.15), ci.size.x - x)
+		# (not past the screen's round corners)
+		var into := maxf(0.0, rad - minf(x, ci.size.x - x - w))
+		var foot := ci.size.y - (rad - sqrt(maxf(0.0, rad * rad - into * into)))
+		b.draw_rect(Rect2(x, top, w, foot - top), WOOD.lightened(rng.randf_range(0.0, 0.05)) if rng.randf() < 0.5 else WOOD.darkened(rng.randf_range(0.02, 0.1)))
+		b.draw_rect(Rect2(x, top, maxf(1.0, rad * 0.05), foot - top), WOOD.darkened(0.25))
+		x += w
+	b.flush()
+
+
+## A kind's heading, painted white; the first has the columns' names.
+static func board_head(phone: Phone, text: String, cols: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = phone.u(34)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.draw.connect(func() -> void:
+		var f := HudStyle.heading_font()
+		var k := phone.scale_k()
+		c.draw_string(f, Vector2(9 * k, c.size.y - 5 * k), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(23), HudStyle.PAPER)
+		if cols:
+			c.draw_string(f, Vector2(c.size.x - (BOARD_COLS.x + BOARD_COLS.y + 6) * k, c.size.y - 5 * k), "TOWN", HORIZONTAL_ALIGNMENT_CENTER, BOARD_COLS.x * k, phone.u(17), HudStyle.PAPER)
+			c.draw_string(f, Vector2(c.size.x - (BOARD_COLS.y + 6) * k, c.size.y - 5 * k), "YOU", HORIZONTAL_ALIGNMENT_CENTER, BOARD_COLS.y * k, phone.u(17), HudStyle.PAPER))
+	return c
+
+
+## A line of the board: the place, the best there painted in gold with
+## whose it is, and the other one on masking tape. Yours is on tape till
+## it's the best; then it's yours in gold and theirs on tape.
+static func board_row(phone: Phone, place: String, best: String, whose: String, taped: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = "%s %s %s %s" % [place, best, whose, taped]
+	b.clip_text = true
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size.y = phone.u(47)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", phone.u(10))
+	for s in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(s, Color(0, 0, 0, 0)) # (drawn below)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var sb := box(Color(1, 1, 1, 0.07 if state in ["hover", "pressed", "hover_pressed"] else 0.0), phone.u(3), Vector2.ZERO)
+		if state == "focus":
+			sb.border_color = HudStyle.FOCUS
+			sb.set_border_width_all(3)
+		b.add_theme_stylebox_override(state, sb)
+	b.pressed.connect(action)
+	b.draw.connect(func() -> void:
+		var k := phone.scale_k()
+		var w := b.size.x
+		var h := b.size.y
+		var bt := batch(b)
+		bt.begin()
+		bt.draw_rect(Rect2(0, h - 2 * k, w, k), WOOD_DARK)
+		bt.draw_rect(Rect2(0, h - k, w, k), WOOD.lightened(0.14))
+		var tape := Transform2D(-0.026, Vector2(w - (BOARD_COLS.y + 6) * k, 12 * k))
+		bt.draw_colored_polygon(tape * PackedVector2Array([Vector2(0, 2) * k, Vector2(BOARD_COLS.y, 2) * k, Vector2(BOARD_COLS.y, 27) * k, Vector2(0, 27) * k]), Color(0, 0, 0, 0.3))
+		bt.draw_colored_polygon(tape * PackedVector2Array([Vector2.ZERO, Vector2(BOARD_COLS.y, 0) * k, Vector2(BOARD_COLS.y, 25) * k, Vector2(0, 25) * k]), MASKING)
+		bt.flush()
+		var gilt := HudStyle.sign_painter_font()
+		var room := w - (BOARD_COLS.x + BOARD_COLS.y + 20) * k
+		var s := phone.u(16)
+		while s > 9 and gilt.get_multiline_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, room, s).y > h - 5 * k:
+			s -= 1
+		var ph := gilt.get_multiline_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, room, s).y
+		b.draw_multiline_string(gilt, Vector2(9 * k, (h - ph) * 0.5 + gilt.get_ascent(s) - k), place, HORIZONTAL_ALIGNMENT_LEFT, room, s, -1, GILT)
+		var x := w - (BOARD_COLS.x + BOARD_COLS.y + 8) * k
+		_fitted(b, gilt, best, Vector2(x, 23 * k), BOARD_COLS.x * k - 4, phone.u(19), GILT)
+		_fitted(b, HudStyle.body_font(), whose, Vector2(x, 38 * k), BOARD_COLS.x * k - 4, phone.u(12), Color("#cdb282"))
+		b.draw_set_transform_matrix(tape)
+		_fitted(b, HudStyle.marker_font(), taped, Vector2(3, 19.5) * k, (BOARD_COLS.y - 6) * k, phone.u(18), HudStyle.INK)
+		b.draw_set_transform(Vector2.ZERO))
+	return b
+
+
+## Words centred in `w` from `at` (its baseline), smaller if they have to be.
+static func _fitted(ci: CanvasItem, f: Font, text: String, at: Vector2, w: float, s: int, c: Color) -> void:
+	while s > 8 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > w:
+		s -= 1
+	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_CENTER, w, s, c)
+
+
+# --- To Do: the fridge door --------------------------------------------------------------------------
+
+const FRIDGE := Color("#e4e7e5")
+
+
+## The door's sheen, top to bottom.
+static func fridge(ci: Control, _top: float, _rad: float) -> void:
+	var top := 0.0
+	var w := ci.size.x
+	var h := ci.size.y
+	ci.draw_polygon(PackedVector2Array([Vector2(w * 0.12, top), Vector2(w * 0.3, top), Vector2(w * 0.3, h), Vector2(w * 0.12, h)]),
+		PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)]))
+	ci.draw_polygon(PackedVector2Array([Vector2(w * 0.3, top), Vector2(w * 0.55, top), Vector2(w * 0.55, h), Vector2(w * 0.3, h)]),
+		PackedColorArray([Color(1, 1, 1, 0.5), Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.5)]))
+
+
+## The list under the potato magnet. Each line is {"text", "box" (to tick),
+## "done" (crossed out), "red", "tight" (the next is part of it)}.
+static func fridge_note(phone: Phone, title: String, lines: Array) -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pen := HudStyle.pen_font()
+	var k := phone.scale_k()
+	var s := phone.u(25)
+	var step := pen.get_height(s)
+	var wide := 274.0 * k ## the words' room, a line's box taken off
+	var rows: Array = []
+	for l: Dictionary in lines:
+		var at := PackedStringArray()
+		var now := ""
+		for word in str(l["text"]).split(" ", false):
+			if now != "" and pen.get_string_size(now + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > wide - 30 * k:
+				at.append(now)
+				now = ""
+			now += ("" if now == "" else " ") + word
+		at.append(now)
+		for i in at.size():
+			rows.append([at[i], l, i == 0])
+		if not l.has("tight"): # (what goes with it is on the next line)
+			rows.append(["", {}, false])
+	c.custom_minimum_size.y = (64 * k) + step * maxf(6.0, rows.size() + 1.0) + 10 * k
+	c.draw.connect(func() -> void:
+		var w := 318.0 * k
+		var h := c.size.y - 30 * k
+		c.draw_set_transform(Vector2((c.size.x - w) * 0.5, 26 * k), -0.022)
+		var b := batch(c)
+		b.begin()
+		b.draw_rect(Rect2(2 * k, 5 * k, w, h), Color(0, 0, 0, 0.2))
+		b.draw_rect(Rect2(0, 0, w, h), Color("#fbf6d8"))
+		var base := 62.0 * k
+		var y := base + 5 * k
+		while y < h - 4 * k:
+			b.draw_rect(Rect2(0, y, w, maxf(1.0, k)), Color("#9fc0d0", 0.55))
+			y += step
+		for i in rows.size():
+			var l: Dictionary = rows[i][1]
+			if bool(rows[i][2]) and l.has("box"):
+				b.draw_rect(Rect2(20 * k, base + step * (i + 1) - 18 * k, 18 * k, 18 * k), PEN, false, 2.5 * k)
+		b.flush()
+		c.draw_string(pen, Vector2(20 * k, base), title, HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(34), PEN)
+		for i in rows.size():
+			var l: Dictionary = rows[i][1]
+			var text := str(rows[i][0])
+			if text == "":
+				continue
+			var x := (48.0 if l.has("box") or l.has("red") else 20.0) * k
+			var at := Vector2(x, base + step * (i + 1))
+			var ink := HudStyle.BARN if l.has("red") else Color(PEN, 0.6 if l.has("done") else 1.0)
+			c.draw_string(pen, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, ink)
+			if l.has("done"):
+				var tw := pen.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+				c.draw_line(at + Vector2(-4, -6) * k, at + Vector2(tw + 4 * k, -9 * k), ink, 2.2 * k, true)
+		# The magnet.
+		c.draw_set_transform(Vector2(c.size.x * 0.5 - 42 * k, 0))
+		var flat := Transform2D(0.0, Vector2(1.18, 0.78), 0.0, Vector2(-10, 2) * k)
+		b.draw_colored_polygon(Transform2D(0.0, Vector2(3, 5) * k) * (flat * _spud_ring(0.82 * k)), Color(0, 0, 0, 0.25))
+		b.draw_colored_polygon(flat * _spud_ring(0.82 * k), Color("#a97b45"))
+		b.draw_line(Vector2(28, 17) * k, Vector2(46, 12) * k, Color("#c79b63"), 5 * k, true)
+		for eye in [Vector2(58, 20), Vector2(34, 31), Vector2(58, 34)]:
+			b.draw_circle(eye * k, 2.4 * k, Color("#6b4526"))
+		b.flush()
+		c.draw_set_transform(Vector2.ZERO))
+	return c
+
+
+## The power bill, there for company. It never asks for money.
+static func power_bill(phone: Phone) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = phone.u(140)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.draw.connect(func() -> void:
+		var k := phone.scale_k()
+		c.draw_set_transform(Vector2(c.size.x - 206 * k, 12 * k), 0.05)
+		var b := batch(c)
+		b.begin()
+		b.draw_rect(Rect2(k, 4 * k, 184 * k, 108 * k), Color(0, 0, 0, 0.2))
+		b.draw_rect(Rect2(0, 0, 184 * k, 108 * k), Color.WHITE)
+		b.draw_circle(Vector2(93, 3) * k, 12 * k, Color(0, 0, 0, 0.25))
+		b.draw_circle(Vector2(92, 0) * k, 12 * k, HudStyle.BARN)
+		b.draw_circle(Vector2(88, -4) * k, 3 * k, HudStyle.BARN.lightened(0.4))
+		b.flush()
+		c.draw_string(HudStyle.heading_font(), Vector2(13, 35) * k, "POWER BILL", HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(23), HudStyle.HARBOUR)
+		c.draw_string(HudStyle.body_font(), Vector2(13, 52) * k, "Estimated reading.", HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(12), DIM)
+		c.draw_string(HudStyle.body_font(), Vector2(13, 67) * k, "Actual amount.", HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(12), DIM)
+		c.draw_string(HudStyle.heading_font(), Vector2(13, 96) * k, "$612.18", HORIZONTAL_ALIGNMENT_LEFT, -1, phone.u(29), HudStyle.CLAY)
+		c.draw_set_transform(Vector2.ZERO))
+	return c
+
+
 # --- the home screen's icons ---------------------------------------------------------------------
 
 ## What each app's icon is drawn on.
@@ -302,6 +509,17 @@ static func _at(xy: Array, k: float) -> PackedVector2Array:
 
 ## SpudDash's potato, making its best time (92 x 72 at s 1).
 static func spud(b: ShapeBatch, at: Vector2, s: float) -> void:
+	var ring := Transform2D(0.0, at) * _spud_ring(s, true)
+	b.draw_colored_polygon(ring.slice(0, ring.size() - 1), Color("#d9a860"))
+	b.draw_polyline(ring, HudStyle.INK, 3.0 * s, true)
+	for eye in [Vector2(46, 27), Vector2(68, 33), Vector2(54, 50)]:
+		b.draw_circle(at + eye * s, 3.2 * s, Color("#9a6a30"))
+	for l: Array in [[2, 20, 26], [8, 19, 40], [2, 24, 54]]:
+		b.draw_line(at + Vector2(l[0], l[2]) * s, at + Vector2(l[1], l[2]) * s, HudStyle.PAPER, 5.0 * s, true)
+
+
+## A potato's outline at `s` (closed: its first point again at the end).
+static func _spud_ring(s: float, closed := false) -> PackedVector2Array:
 	var c := Curve2D.new()
 	var pts := [Vector2(26, 40), Vector2(34, 17), Vector2(60, 10), Vector2(82, 25), Vector2(83, 48), Vector2(68, 64), Vector2(46, 64), Vector2(30, 54)]
 	for i in pts.size() + 1:
@@ -309,10 +527,5 @@ static func spud(b: ShapeBatch, at: Vector2, s: float) -> void:
 		c.add_point(pts[i % pts.size()], -along, along)
 	var ring := PackedVector2Array()
 	for p in c.tessellate(4, 3.0):
-		ring.append(at + p * s)
-	b.draw_colored_polygon(ring.slice(0, ring.size() - 1), Color("#d9a860"))
-	b.draw_polyline(ring, HudStyle.INK, 3.0 * s, true)
-	for eye in [Vector2(46, 27), Vector2(68, 33), Vector2(54, 50)]:
-		b.draw_circle(at + eye * s, 3.2 * s, Color("#9a6a30"))
-	for l: Array in [[2, 20, 26], [8, 19, 40], [2, 24, 54]]:
-		b.draw_line(at + Vector2(l[0], l[2]) * s, at + Vector2(l[1], l[2]) * s, HudStyle.PAPER, 5.0 * s, true)
+		ring.append(p * s)
+	return ring if closed else ring.slice(0, ring.size() - 1)

@@ -68,6 +68,9 @@ const STAMP_FONT := "res://branding/fonts/Anton-Regular.ttf"
 static var _bebas: Font
 static var _body: Font
 static var _pen: Font
+static var _marker: Font
+static var _stamp: Font
+static var _bevan: Font
 static var _print: Font
 static var _menu_theme: Theme
 static var _grabber: Texture2D
@@ -103,12 +106,23 @@ static func pen_font() -> Font:
 
 ## Permanent Marker: written on cardboard (quick chat's sign).
 static func marker_font() -> Font:
-	return load("res://branding/fonts/PermanentMarker-Regular.ttf") as Font
+	if _marker == null: # (kept: a font let go before the frame is drawn comes out as blocks)
+		_marker = load("res://branding/fonts/PermanentMarker-Regular.ttf") as Font
+	return _marker
+
+
+## Bevan, for names painted in gold on a varnished board (Records).
+static func sign_painter_font() -> Font:
+	if _bevan == null:
+		_bevan = load("res://branding/fonts/Bevan-Regular.ttf") as Font
+	return _bevan
 
 
 ## Anton, for a rubber stamp.
 static func stamp_font() -> Font:
-	return load(STAMP_FONT) as Font
+	if _stamp == null:
+		_stamp = load(STAMP_FONT) as Font
+	return _stamp
 
 
 ## Liberation Sans Bold drawn from a distance field, for print that's
@@ -170,6 +184,19 @@ static func sign_panel(border := 2) -> StyleBoxFlat:
 	sb.content_margin_right = 16
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
+	return sb
+
+
+## The sign news drops in on, under the street's (Hud.show_title): paper,
+## or gold when there's something to do about it.
+static func news_sign(act := false) -> StyleBoxFlat:
+	var sb := sign_panel()
+	sb.bg_color = GOLD if act else PAPER
+	sb.border_color = INK
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 4
 	return sb
 
 

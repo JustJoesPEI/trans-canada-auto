@@ -94,6 +94,7 @@ func _run() -> void:
 	await _ervins_checks(gs, economy.counters, player)
 	_armour_checks(gs, hud, player)
 	await _maple_checks(gs, economy.counters)
+	await _flyer_checks(economy.counters)
 	_site_checks()
 
 	# Put the save back as it was.
@@ -221,6 +222,24 @@ func _maple_checks(gs: Node, counters: Counters) -> void:
 	_buy(counters, "maple_tire_1", "winch_kit")
 	_check(int(gs.call("item_count", "winch_kit")) == 0 and int(gs.call("item_count", Stores.MAPLE_ITEM)) == cents, "short of cash, nothing's bought and no Maple Money is used")
 	gs.set("money", money)
+
+
+## The flyer's squares: left and right as well as up and down, round the ends.
+func _flyer_checks(counters: Counters) -> void:
+	counters.open_card("maple_tire_1")
+	await process_frame
+	await process_frame
+	var menu := counters.menu
+	var went: Array[int] = []
+	for action in ["move_right", "move_back", "move_back", "move_back", "move_forward", "move_left"]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = true
+		menu._input(ev)
+		went.append(menu.selected)
+	_check(menu._board is FlyerBoard and went == [1, 4, 1, 4, 1, 0], "the flyer: D-pad and keys go across as well as down %s" % str(went))
+	_check(menu._board._rows.is_empty() or menu._board._rows.size() == menu.items.size(), "the mouse has a square for each thing")
+	menu.close()
 
 
 func _site_checks() -> void:

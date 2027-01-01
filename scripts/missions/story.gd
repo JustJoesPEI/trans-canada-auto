@@ -52,6 +52,11 @@ func _ready() -> void:
 	add_to_group("story")
 
 
+## How To Do looks on the phone (Phone.add_app): the fridge door.
+static var APP_LOOK := {"head": Color(PhoneKit.FRIDGE, 0.0), "page": PhoneKit.FRIDGE,
+	"ground": PhoneKit.fridge, "bright": true, "untitled": true}
+
+
 static func _gs() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("GameState")
 
@@ -99,7 +104,7 @@ func setup(e: Economy) -> void:
 				saved()["level"] = 0)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("todo", StoryLines.APP_TITLE, HudStyle.PLATE, _build_app)
+		phone.add_app("todo", StoryLines.APP_TITLE, HudStyle.PLATE, _build_app, APP_LOOK)
 	_place_giver()
 
 
@@ -148,7 +153,7 @@ func _place_giver() -> void:
 	_giver_at = at
 	economy.counters.add({"id": COUNTER_ID, "title": str(g.get("name", "")), "subtitle": str(m.get("title", "")),
 		"at": at, "reach": 7.0, "on_foot": true, "in_car": true, "kind": "mission",
-		"map_name": str(m.get("title", "Mission")), "prompt": "Talk to %s" % g.get("name", ""), "items": func() -> Array: return items_for("")})
+		"map_name": str(m.get("title", "Mission")), "prompt": "Talk to %s" % g.get("name", ""), "items": func() -> Array: return items_for(""), "look": "slip"})
 	if mm != null:
 		mm.set_marker(COUNTER_ID, "mission", at)
 
@@ -163,21 +168,43 @@ func items_for(who: String) -> Array:
 		return []
 	var st := saved()
 	var stage := str(st["stage"])
-	var item := {"id": "story", "price": 0}
+	var item := {"id": "story", "price": 0, "slip": str(m.get("slip", "looseleaf")), "short": str(m["title"]), "pay": int(m.get("pay", 0)),
+		"written": str(m.get("card", m.get("todo", ""))), "aside": str(m.get("aside", "")), "from": str(g.get("name", "")), "done": stage == "back"}
+	_times(m, item)
 	match stage:
 		"offered":
 			item["name"] = "Listen (%s)" % m["title"]
-			item["note"] = str(m.get("todo", ""))
+			item["note"] = item["written"]
+			item["verb"] = "Listen"
 		"on":
 			item["name"] = "What was it again?"
-			item["note"] = str(m.get("todo", ""))
+			item["note"] = item["written"]
+			item["verb"] = "Say it again"
 		_:
 			item["name"] = "It's done"
 			item["note"] = "%s pays %s." % [g.get("name", ""), CarModels.dollars(int(m.get("pay", 0)))]
+			item["verb"] = "Get paid"
 	item["action"] = func(_i: Dictionary) -> String:
 		_talk.call_deferred()
 		return ""
 	return [item]
+
+
+## For a mission that's a time or a distance: what there is to beat, and
+## your best (the time slip).
+func _times(m: Dictionary, item: Dictionary) -> void:
+	var goal: Dictionary = m["goal"]
+	var acts := Activities.find(get_tree())
+	if str(goal["type"]) != "record" or acts == null:
+		return
+	for s: Dictionary in acts.spots:
+		if str(s.get("id", "")) != str(goal["spot"]):
+			continue
+		var kind := str(s["kind"])
+		item["beat"] = Activities.value_text(kind, float(Activities.board(s)[0][1]) if str(goal["value"]) == "top" else float(goal["value"]))
+		var mine := Activities.record(str(s["id"]))
+		if not mine.is_empty():
+			item["yours"] = Activities.value_text(kind, float(mine["best"]))
 
 
 func _talk() -> void:
@@ -371,36 +398,44 @@ func _physics_process(delta: float) -> void:
 			_bubble_i += 1
 
 
+## To Do: a note on the fridge. What's next, and the last thing or two
+## you've done, crossed out.
 func _build_app(box: VBoxContainer) -> void:
-	var m := current()
-	var head := HudStyle.label(22, true, Color.WHITE, false)
-	box.add_child(head)
-	var body := HudStyle.label(15, false, HudStyle.DIM, false)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(body)
-	if m.is_empty():
-		var garage: Dictionary = (_gs().get("missions") as Dictionary).get("garage", {})
-		head.text = StoryLines.APP_TITLE
-		body.text = StoryLines.APP_DONE if bool(garage.get("passed", false)) else StoryLines.APP_NONE
-		return
-	var st := saved()
-	var g: Dictionary = m["giver"]
-	head.text = str(m["title"])
-	match str(st["stage"]):
-		"offered":
-			body.text = StoryLines.NEW_MISSION % str(g.get("name", ""))
-		"on":
-			body.text = str(m.get("todo", ""))
-		_:
-			body.text = StoryLines.GO_SEE % str(g.get("name", ""))
 	var phone := Phone.find(get_tree())
-	if phone != null and _giver_at != Vector3.INF and str(st["stage"]) != "on":
+	if phone == null:
+		return
+	var m := current()
+	var garage: Dictionary = (_gs().get("missions") as Dictionary).get("garage", {})
+	var passed := bool(garage.get("passed", false))
+	var st := saved()
+	var on := str(st["stage"]) == "on"
+	var lines: Array = []
+	if m.is_empty():
+		lines.append({"text": StoryLines.APP_DONE if passed else StoryLines.APP_NONE})
+	else:
+		var who := str((m["giver"] as Dictionary).get("name", ""))
+		lines.append({"text": str(m.get("todo", "")) if on else (StoryLines.NEW_MISSION if str(st["stage"]) == "offered" else StoryLines.GO_SEE) % who, "box": true})
+		var need := int((m.get("goal", {}) as Dictionary).get("count", 1))
+		if on and need > 1:
+			lines[0]["tight"] = true
+			lines.append({"text": StoryLines.APP_COUNT % [int(st["count"]), maxi(0, need - int(st["count"]))], "red": true})
+	var was: Array = [StoryLines.APP_GARAGE] if passed else []
+	for i in mini(int(st["index"]) if passed else 0, StoryLines.STORY.size()):
+		was.append(str(StoryLines.STORY[i]["title"]))
+	was.reverse()
+	for done: String in was.slice(0, 2):
+		lines.append({"text": done, "done": true})
+	box.add_child(PhoneKit.fridge_note(phone, StoryLines.APP_TITLE, lines))
+	box.add_child(PhoneKit.power_bill(phone))
+	if not m.is_empty() and _giver_at != Vector3.INF and not on:
 		var at := _giver_at
-		var nm := str(g.get("name", ""))
-		box.add_child(phone.make_button("Show me where", func() -> void:
+		var nm := str((m["giver"] as Dictionary).get("name", ""))
+		var go := PhoneKit.button(phone, "Show me where", func() -> void:
 			var gps := Gps.find(get_tree())
 			if gps != null:
-				gps.set_waypoint(at, nm, "route")))
+				gps.set_waypoint(at, nm, "route"))
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(go)
 
 
 ## For the check tool: the stage and count now.

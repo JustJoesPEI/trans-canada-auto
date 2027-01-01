@@ -180,6 +180,9 @@ func _storing() -> void:
 	_player.global_position = Properties.aisle_xform(_world, "gamma_suite", 1).origin
 	var items: Array = _props.call("_stall_items", "gamma_suite")
 	_check(not items.is_empty() and not bool(items[0].get("enabled", true)), "on foot, the stalls' card won't store a car (%s)" % str(items[0].get("why", "")))
+	var cars: Dictionary = items[0].get("cars", {})
+	_check(int(items[0].get("spaces", 0)) == 4 and cars.size() == Properties.stored_at("gamma_suite").size() and int(items[0].get("goes", 0)) == -1,
+		"the sign shows each stored car in its stall (%s)" % str(cars.keys()))
 
 
 func _valet() -> void:

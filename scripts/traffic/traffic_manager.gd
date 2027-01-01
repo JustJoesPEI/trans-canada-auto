@@ -1602,7 +1602,7 @@ func _taken(d: TrafficDriver) -> void:
 	if bool(wanted.call("player_crime", "take_car", at)) or d.abandoned:
 		return
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", "\"Hey! That's my car!\"", "they're calling it in")
+		hud.call("show_title", "\"Hey! That's my car!\"", "they're calling it in", true)
 	wanted.call("phone_call", d, true)
 	await get_tree().create_timer(randf_range(OWNER_CALL.x, OWNER_CALL.y)).timeout
 	if is_instance_valid(wanted):

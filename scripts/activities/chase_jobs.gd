@@ -80,7 +80,7 @@ func setup(e: Economy) -> void:
 	vern.place(at, e.world.terrain.at(middle, 0.0))
 	economy.counters.add({"id": COUNTER_ID, "title": ChaseLines.CARD_TITLE, "subtitle": ChaseLines.CARD_SUB,
 		"at": at, "reach": 7.0, "on_foot": true, "in_car": true, "kind": "mission",
-		"map_name": ChaseLines.MAP_NAME, "prompt": ChaseLines.PROMPT, "items": _items})
+		"map_name": ChaseLines.MAP_NAME, "prompt": ChaseLines.PROMPT, "items": _items, "look": "bag"})
 	var mm := Minimap.find(get_tree())
 	if mm != null:
 		mm.set_marker(COUNTER_ID, "mission", at)
@@ -151,7 +151,7 @@ func _items() -> Array:
 		out.append_array(story.items_for("vern"))
 	for o in _offers():
 		var load: Array = o["load"]
-		var item := {"id": "chase_%d" % out.size(), "name": ChaseLines.TAKE % str(load[0]), "note": str(load[2]), "price": 0,
+		var item := {"id": "chase_%d" % out.size(), "name": ChaseLines.TAKE % str(load[0]), "short": str(load[0]), "note": str(load[2]), "price": 0,
 			"pay": int(o["pay"])}
 		if car == null or bool(p.get("passenger")):
 			item["enabled"] = false

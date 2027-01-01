@@ -64,6 +64,9 @@ func _run() -> void:
 		var vern := str(mission["giver"].get("look", "")) == "vern"
 		var items := story.items_for("vern" if vern else "")
 		_check(items.size() == 1, "  %s has it on their card%s" % [mission["giver"]["name"], " (Vern's own)" if vern else ""])
+		var slip: Dictionary = items[0] if not items.is_empty() else {}
+		_check(str(slip.get("written", "")) != "" and slip.get("verb") == "Listen" and not bool(slip.get("done")) and (str(mission.get("slip", "")) != "timeslip" or str(slip.get("beat", "")) != ""),
+			"  what they hand you has it written on (%s)" % str(slip.get("written", "")))
 		_check(story._giver_at != Vector3.INF and world.is_in_play_area(Vector2(story._giver_at.x, story._giver_at.z)),
 			"  they stand at %s" % story._giver_at)
 		await _talk(story)

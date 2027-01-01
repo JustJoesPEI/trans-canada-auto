@@ -110,7 +110,7 @@ func _run() -> void:
 	if _want("phone") and phone != null:
 		phone.open()
 		await _shot("phone_home")
-		for app in ["jobs", "spuddash", "garage", "kinbook"]:
+		for app in ["jobs", "spuddash", "garage", "kinbook", "records", "todo"]:
 			phone.show_app(app)
 			await _shot("phone_" + app)
 		phone.close()

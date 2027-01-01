@@ -117,7 +117,7 @@ func setup(e: Economy) -> void:
 	_place_board()
 	economy.counters.add({"id": COUNTER_ID, "title": GarageLines.CARD_TITLE, "subtitle": GarageLines.CARD_SUB,
 		"at": tenner.global_position, "reach": 6.0, "on_foot": true, "in_car": true, "kind": "mission",
-		"map_name": "The Garage", "prompt": "Talk to Tenner", "items": _items,
+		"map_name": "The Garage", "prompt": "Talk to Tenner", "items": _items, "look": "business_card",
 		# Not mid-test: his card's in reach of the aisle you're driving.
 		"when": func() -> bool: return state == State.IDLE})
 	var mm := Minimap.find(get_tree())

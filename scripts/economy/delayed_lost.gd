@@ -164,9 +164,9 @@ func setup(e: Economy) -> void:
 	jobs.cancelled.connect(func(j: Dictionary) -> void: _on_job_ended(j, true))
 	counters.add({"id": "delayed_lost_dispatch", "title": "Delayed & Lost dispatch", "subtitle": "Tows, supply drops and freight. Trucks lent.",
 		"map_name": "Delayed & Lost Trucking", "at": point(WINDOW_AT), "reach": 6.0, "on_foot": true, "in_car": true, "kind": "job_board",
-		"prompt": "Delayed & Lost dispatch", "items": _dispatch_items})
+		"prompt": "Delayed & Lost dispatch", "items": _dispatch_items, "look": "clipboard"})
 	counters.add({"id": "delayed_lost_surplus", "title": "Delayed & Lost Surplus", "subtitle": "Retired fleet. As described, mostly.",
-		"map_name": "Delayed & Lost Surplus", "at": point(SURPLUS_AT), "reach": 3.0, "kind": "dealer", "items": _surplus_items})
+		"map_name": "Delayed & Lost Surplus", "at": point(SURPLUS_AT), "reach": 3.0, "kind": "dealer", "items": _surplus_items, "look": "clipboard"})
 	_booth(WINDOW_AT, "DISPATCH")
 	_booth(SURPLUS_AT, "SURPLUS SALES")
 
@@ -380,7 +380,7 @@ func _dispatch_items() -> Array:
 	for k: String in KINDS:
 		var why := licence_why(k)
 		if why != "":
-			out.append({"id": "locked_" + k, "name": "%s: locked" % _kind_name(k), "note": "Your %s licence: %s." % [_kind_name(k).to_lower(), why],
+			out.append({"id": "locked_" + k, "name": _kind_name(k), "note": "Your %s licence: %s." % [_kind_name(k).to_lower(), why],
 				"enabled": false, "why": "Not yet: %s." % why, "why_short": "Locked"})
 	for job: Dictionary in _board:
 		var k := str(job.get("kind", ""))
@@ -388,13 +388,12 @@ func _dispatch_items() -> Array:
 			continue
 		var truck := str(job.get("truck", ""))
 		var bits: Array[String] = []
-		bits.append("Pays about %s" % CarModels.dollars(int(job.get("pay", 0))))
 		bits.append("%d min" % maxi(1, roundi(float(job.get("estimate", 300.0)) / 60.0)))
 		if truck != "":
 			bits.append(CarModels.full_name(truck) + (" and trailer" if job.has("trailer") else ""))
 		var note := " · ".join(bits)
 		if str(job.get("line", "")) != "":
-			note += "\n%s: \"%s\"" % [str(job.get("client", "Client")), str(job["line"])]
+			note += "\n\"%s\" %s" % [str(job["line"]), str(job.get("client", ""))]
 		out.append({"id": "job_%d" % out.size(), "name": str(job.get("title", "Job")), "note": note, "price": -1,
 			"price_text": "+" + CarModels.dollars(int(job.get("pay", 0))), "job": job, "action": _take_item})
 	if out.size() == 0 or _board.is_empty():
@@ -970,7 +969,7 @@ func _surplus_items() -> Array:
 	var bay := free_bay()
 	for s: Dictionary in SURPLUS:
 		var m := str(s["model"])
-		var item := {"id": m, "name": CarModels.full_name(m), "note": "%s %s" % [str(CarModels.get_model(m).get("kind", "")), str(s["note"])], "price": int(s["price"]),
+		var item := {"id": m, "name": CarModels.full_name(m), "note": "%s\n%s" % [str(CarModels.get_model(m).get("kind", "")), str(s["note"])], "price": int(s["price"]),
 			"action": func(_i: Dictionary) -> String: return _sell(m, int(s["price"]))}
 		if not bool(gs.call("has_space")):
 			item["enabled"] = false
