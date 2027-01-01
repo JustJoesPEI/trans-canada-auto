@@ -11,6 +11,7 @@ signal closed
 
 const LAYER := 65
 const WIDTH := 460.0
+const EDGE := 24.0 ## px kept clear above and below the card
 
 var counter_id := ""
 var items: Array = []
@@ -20,12 +21,14 @@ var _held_car: Object
 var _panel: PanelContainer
 var _title: Label
 var _subtitle: Label
+var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _money: Label
 var _message: Label
 var _hint: Label
 var _rows: Array[PanelContainer] = []
 var _opened_frame := 0
+var _placing := false
 
 
 func _ready() -> void:
@@ -58,13 +61,22 @@ func _ready() -> void:
 	col.add_child(_subtitle)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
-	col.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Scrolls when there's more for sale than the screen has room for.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_list)
+	col.add_child(_scroll)
 	_message = HudStyle.label(16, false, HudStyle.ACCENT, false)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_message)
 	_hint = HudStyle.label(13, false, HudStyle.DIM, false)
 	col.add_child(_hint)
 	get_viewport().size_changed.connect(_place)
+	# The notes wrap a frame or two after they're filled in, and the card's
+	# height isn't right until they have: fitted again each time it changes.
+	_panel.minimum_size_changed.connect(_place_soon)
+	_list.minimum_size_changed.connect(_place_soon)
 
 
 func open(id: String, title: String, subtitle: String, list: Array, who: Node3D) -> void:
@@ -108,6 +120,7 @@ func set_items(list: Array) -> void:
 	items = list
 	selected = clampi(selected, 0, maxi(0, items.size() - 1))
 	for r in _rows:
+		_list.remove_child(r) # (now, or its height still counts in _place)
 		r.queue_free()
 	_rows.clear()
 	for i in items.size():
@@ -184,13 +197,32 @@ func _key(action: String) -> String:
 	return "E"
 
 
+func _place_soon() -> void:
+	if not _placing:
+		_placing = true
+		_place.call_deferred()
+
+
+## Fits the card to what's on it, on the right, centred up and down, never
+## taller than the screen (the list scrolls).
 func _place() -> void:
+	_placing = false
 	if not is_inside_tree():
 		return
 	var vp := get_viewport().get_visible_rect().size
-	_panel.size = Vector2.ZERO
+	var list_h := _list.get_combined_minimum_size().y
+	var rest := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	_scroll.custom_minimum_size.y = minf(list_h, maxf(120.0, vp.y - EDGE * 2.0 - rest))
+	_panel.size = Vector2.ZERO # (as small as it goes)
 	var s := _panel.get_combined_minimum_size()
-	_panel.position = Vector2(vp.x - s.x - 60.0, (vp.y - s.y) * 0.5)
+	_panel.position = Vector2(vp.x - s.x - 60.0, maxf(EDGE, (vp.y - s.y) * 0.5))
+	_show_selected.call_deferred()
+
+
+## The row picked, scrolled into view.
+func _show_selected() -> void:
+	if visible and selected < _rows.size() and is_instance_valid(_rows[selected]):
+		_scroll.ensure_control_visible(_rows[selected])
 
 
 func _choose() -> void:
@@ -230,9 +262,11 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_forward"):
 		selected = posmod(selected - 1, maxi(1, items.size()))
 		_restyle()
+		_show_selected()
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_back"):
 		selected = posmod(selected + 1, maxi(1, items.size()))
 		_restyle()
+		_show_selected()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		_choose()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:

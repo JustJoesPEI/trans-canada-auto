@@ -47,6 +47,7 @@ var _player: Node3D
 var _street: Label
 var _street_sign: PanelContainer
 var _heading: Label
+var _left_col: VBoxContainer
 var _street_name := ""
 var _street_fade := 1.0
 var _help: RichTextLabel
@@ -193,6 +194,7 @@ func show_title(title: String, subtitle := "") -> void:
 	_title.text = title
 	_subtitle.text = subtitle
 	_title_time = 3.5
+	_fit_subtitle()
 
 
 ## Moves the titles down to start at `y` (px from the top), out from under
@@ -200,7 +202,41 @@ func show_title(title: String, subtitle := "") -> void:
 func set_title_top(y: float) -> void:
 	_title_top = 70.0 if y < 0.0 else y
 	_title.position.y = _title_top
-	_subtitle.position.y = _title_top + 54.0
+	_subtitle.position.y = _title_top + _subtitle_drop()
+
+
+## px from the title down to the line under it: none when there's only the line.
+func _subtitle_drop() -> float:
+	return 54.0 if _title.text != "" else 0.0
+
+
+## The line under the title wraps rather than run over the left column
+## (the police radio, the chat).
+func _fit_subtitle() -> void:
+	var w := get_viewport().get_visible_rect().size.x - 2.0 * (EDGE.x + left_width() + 12.0)
+	var f := _subtitle.get_theme_font("font")
+	var long := f.get_string_size(_subtitle.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _subtitle.get_theme_font_size("font_size")).x > w
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	_subtitle.custom_minimum_size.x = w if long else 0.0
+	_subtitle.reset_size()
+	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	_subtitle.position.y = _title_top + _subtitle_drop()
+
+
+## The top left is one column, each thing under the last: the street sign,
+## the heading and the key hints, then the police radio, then the chat.
+## How wide the words in it run, clear of the middle of the screen.
+func left_width() -> float:
+	return clampf(get_viewport().get_visible_rect().size.x * 0.5 - 246.0, 240.0, 540.0)
+
+
+## px down the screen to the first free spot under the sign and the hints.
+func left_below() -> float:
+	return EDGE.y + _left_col.get_combined_minimum_size().y + 4.0
+
+
+## Where the radio's last line ends (PoliceRadio says), 0 when it's quiet.
+var radio_bottom := 0.0
 
 
 ## Show a prompt like "E  Get in", or hide it with an empty text.
@@ -527,6 +563,7 @@ func _build_street() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 4)
 	add_child(col)
+	_left_col = col
 	col.position = EDGE
 	_street_sign = PanelContainer.new()
 	_street_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1126,7 +1163,7 @@ func _process(delta: float) -> void:
 	_subtitle.modulate.a = ta * 0.9
 	var drop := 10.0 * (1.0 - clampf((3.5 - _title_time) / 0.25, 0.0, 1.0))
 	_title.position.y = _title_top - drop
-	_subtitle.position.y = _title_top + 54.0 - drop * 0.6
+	_subtitle.position.y = _title_top + _subtitle_drop() - drop * 0.6
 	# The key hints fade after a while.
 	if _help.visible:
 		_help_time -= delta
