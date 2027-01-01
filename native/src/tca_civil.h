@@ -18,7 +18,7 @@ namespace godot {
 // A computer driver's road manners, each physics step: the native twin of
 // CivilDriving.want_speed and everything it calls (_scan, _check_pass,
 // _turn_lanes, _check_junctions, _gap_clear, _clear_time, _siren_crossing, _crossing_us,
-// _room_after, _lead_waiting, _steer_lateral, curb_room, _idm) in
+// _room_after, _lead_waiting, _steer_lateral, curb_room, _idm, _follow) in
 // scripts/ai/civil_driving.gd, which it must match exactly (CivilParity).
 // The CivilDriving keeps its settings and what others read of it (it
 // hands them over when they change, and gets back what changed); what it
@@ -152,6 +152,8 @@ private:
 	void do_startle(double seconds);
 	void do_rush(double factor, double seconds);
 	double idm(double v, double v0, double gap, double dv, double s0) const;
+	double past_end(const Vector2 &p, double au) const;
+	double follow(double v, double v0, double gap, double dv, double s0) const;
 	bool lead_waiting() const;
 	void steer_lateral(double along, double delta, double v);
 	double room_right(double along) const;

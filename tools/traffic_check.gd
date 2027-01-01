@@ -753,53 +753,63 @@ func _follow_test() -> void:
 	line = StreetRoute._offset_line(best.points, StreetRoute._lane_offset(best, true))
 	var r := StreetRoute.along(line, {"lat_accel": 3.2})
 	await _settle_at(r.sample(40.0))
-	var lead := _car("halfton", r.sample(45.0), r.dir_at(45.0), false)
-	var me := _car("civique", r.sample(15.0), r.dir_at(15.0))
-	_focus = me
-	var lap := _ap(lead)
-	lap.cruise_speed_kmh = 30.0
-	_ap(me).civil.speed_factor = 1.6 # keen to go faster than the car ahead
-	await _wait(0.5)
-	lap.drive_route(r, 45.0, _v3(r.goal))
-	_ap(me).drive_route(StreetRoute.along(line, {"lat_accel": 3.2}), 15.0, _v3(r.goal))
-	var t0 := _t
-	var samples := {30: [], 60: []}
-	var gaps: Array[float] = []
+	# Behind a car at 30 km/h, then 60 (this driver would go 80), then 40
+	# (from the start of the road again) with this driver keeping to the
+	# limit like most in town (47): at the end of each, the gap should be
+	# the one it wants. In the last a driver near its own speed was
+	# hanging back. Each: [the lead's km/h, speed_factor, seconds, the gaps
+	# of its last three seconds, from the start].
+	var legs: Array = [[30, 1.6, 28.0, [], true], [60, 1.6, 22.0, [], false], [40, 0.95, 30.0, [], true]]
+	var leg := 0
 	var flips := 0
 	var last_pedal := 0
 	var last_change := -10.0
-	while _t - t0 < 50.0 and _ap(me).along < r.length - 60.0:
+	var lead: Car = null
+	var me: Car = null
+	var lap: CarAutopilot = null
+	var t0 := 0.0
+	var settings := [0.0, 0.0]
+	while leg < legs.size():
+		if t0 == 0.0:
+			if legs[leg][4]:
+				if me != null:
+					await _clear_cars([lead, me])
+				lead = _car("halfton", r.sample(45.0), r.dir_at(45.0), false)
+				me = _car("civique", r.sample(15.0), r.dir_at(15.0))
+				settings = [_ap(me).civil.standstill_gap, _ap(me).civil.headway]
+				_focus = me
+				lap = _ap(lead)
+				await _wait(0.5)
+				lap.drive_route(r, 45.0, _v3(r.goal))
+				_ap(me).drive_route(StreetRoute.along(line, {"lat_accel": 3.2}), 15.0, _v3(r.goal))
+			t0 = _t
+		if _ap(me).along > r.length - 60.0:
+			break # (out of road)
 		await physics_frame
 		_trace_car("follow", me)
-		if _t - t0 > 22.0:
-			lap.cruise_speed_kmh = 60.0
 		var ap := _ap(me)
+		lap.cruise_speed_kmh = float(legs[leg][0])
+		ap.civil.speed_factor = float(legs[leg][1])
 		var pedal := 1 if ap.throttle > 0.05 else (-1 if ap.brake > 0.05 else 0)
 		if pedal != 0 and pedal != last_pedal:
 			if last_pedal != 0 and _t - last_change < 0.5:
 				flips += 1
 			last_pedal = pedal
 			last_change = _t
-		var lv := lead.speed * 3.6
-		var gap := ap.civil.leader_gap
-		# Following, not still closing in: the gap no more than half a
-		# metre different from a second ago. (By the speeds alone, the
-		# last of the approach, 25 m down to 15 at under 1 m/s between
-		# them, counted too, and the gap at 30 km/h read 19 m for 15.)
-		gaps.append(gap)
-		var settled := gaps.size() > 60 and absf(gap - float(gaps[gaps.size() - 61])) < 0.5
-		if gap < INF and settled and absf(me.speed - lead.speed) < 1.0:
-			for k: int in [30, 60]:
-				if absf(lv - k) < 4.0:
-					(samples[k] as Array).append(gap)
-	var g30 := _mean(samples[30])
-	var g60 := _mean(samples[60])
-	var c := _ap(me).civil
-	var want30 := c.standstill_gap + 30.0 / 3.6 * c.headway
-	var want60 := c.standstill_gap + 60.0 / 3.6 * c.headway
-	var ok := (samples[30] as Array).size() > 60 and (samples[60] as Array).size() > 60 and g60 > g30 + 4.0 and absf(g30 - want30) < want30 * 0.35 and absf(g60 - want60) < want60 * 0.35 and flips < 3
-	_result("follow", ok, "on %s: gap %.1f m at 30 km/h (wanted %.1f), %.1f m at 60 km/h (wanted %.1f); %d/%d samples; throttle-brake flips under 0.5 s: %d" % [
-		best.name, g30, want30, g60, want60, (samples[30] as Array).size(), (samples[60] as Array).size(), flips])
+		if _t - t0 > float(legs[leg][2]) - 3.0 and ap.civil.leader_gap < INF:
+			(legs[leg][3] as Array).append(ap.civil.leader_gap)
+		if _t - t0 > float(legs[leg][2]):
+			leg += 1
+			t0 = 0.0
+	var ok := leg == legs.size() and flips < 3
+	var said: PackedStringArray = []
+	for l: Array in legs:
+		var gap := _mean(l[3])
+		var want: float = settings[0] + float(l[0]) / 3.6 * float(settings[1])
+		ok = ok and (l[3] as Array).size() > 120 and absf(gap - want) < want * 0.25
+		said.append("%.1f m at %d km/h (wanted %.1f)" % [gap, l[0], want])
+	_result("follow", ok, "on %s: gap %s; %d of %d stretches driven; throttle-brake flips under 0.5 s: %d" % [
+		best.name, ", ".join(said), leg, legs.size(), flips])
 	await _clear_cars([lead, me])
 
 
@@ -2110,7 +2120,7 @@ func _ring_test() -> void:
 			for i in ins.size():
 				if clear_at.call(i, 60.0):
 					send.call(i, 60.0, 1)
-		if amb == null and el > 12.0 and clear_at.call(0, 95.0):
+		if amb_time < 0.0 and el > 12.0 and clear_at.call(0, 95.0):
 			var x: Array = ins[0]
 			var at: Array = _lane_point(x[0], x[1], minf(95.0, (x[1] as RoadNetwork.Incident).edge.length - 5.0), true)
 			var o: Array = outs[(outs.size() / 2) % outs.size()]
@@ -2121,10 +2131,13 @@ func _ring_test() -> void:
 			amb.police.set_mode(PoliceGear.Mode.SIREN)
 			_ap(amb).cruise_speed_kmh = 60.0
 			_ap(amb).drive_to(_v3(goal[0]))
-			_ap(amb).arrived.connect(func() -> void: amb_arrived[0] = true)
+			var amb_car := amb
+			_ap(amb).arrived.connect(func() -> void:
+				amb_arrived[0] = true
+				_gone(amb_car)) # (as the rest: left there, it shut that way out for good)
 			cars.append(amb)
 			amb_time = el
-		worst = maxf(worst, _ring_stuck(cars, stuck, amb))
+		worst = maxf(worst, _ring_stuck(cars, stuck, amb if is_instance_valid(amb) else null))
 		if _trace and _crashes.size() > seen_crashes[0]:
 			seen_crashes[0] = _crashes.size()
 			for c: Variant in cars:

@@ -459,13 +459,14 @@ func _want_speed_gd(route: StreetRoute, along: float, v: float, top: float, delt
 	if _lead_user != null and is_instance_valid(_lead_user.node):
 		var lp := _lead_user.node.global_position
 		var la := route.project(Vector2(lp.x, lp.z), _lead_along, 15.0)
+		la += _past_end(route, Vector2(lp.x, lp.z), la)
 		var gap := la - along - half_len - _lead_user.half_len
 		var lv := _lead_user.vel.dot(route.dir_at(la))
 		leader = _lead_user.node
 		leader_gap = gap
 		var first := pass_first != null and _lead_user.node == pass_first
 		var s0 := standstill_gap + (PASS_ROOM if first else 0.0)
-		var a := _idm(v, v0, gap, v - lv, s0)
+		var a := _follow(v, v0, gap, v - lv, s0)
 		if v < 0.5 and gap < s0 + 1.5 and lv < 0.5:
 			a = minf(a, -1.0) # stopped close behind: stay put, don't creep
 		if a < acc:
@@ -549,6 +550,22 @@ func _idm(v: float, v0: float, gap: float, dv: float, s0: float) -> float:
 	return max_accel * (free - (ss / s) * (ss / s))
 
 
+## Following a car: as _idm, but it settles at the gap the driver wants
+## (standstill_gap + speed * headway) at any speed up to `v0`. _idm only
+## gets there well below it: behind a car going nearly as fast as the
+## driver would anyway (most of town), it hung back at twice that (the
+## "improved" form of the same model, Treiber and Kesting).
+func _follow(v: float, v0: float, gap: float, dv: float, s0: float) -> float:
+	var ss := s0 + maxf(0.0, v * headway + v * dv / (2.0 * sqrt(max_accel * comfort_brake)))
+	var z := ss / maxf(gap, 0.05)
+	var free := max_accel * (1.0 - pow(clampf(v / maxf(v0, 0.3), 0.0, 3.0), 4.0))
+	if z >= 1.0:
+		return minf(free, 0.0) + max_accel * (1.0 - z * z)
+	if free < 0.05:
+		return free
+	return free * (1.0 - pow(z, 2.0 * max_accel / free))
+
+
 ## The car ahead is waiting its turn (at a light, in a queue, giving way),
 ## not stopped for nothing: by what its driver says, or for one without a
 ## computer driver (the player), by its being just short of a junction.
@@ -576,7 +593,9 @@ func aim_shift(route: StreetRoute, at: float) -> Vector2:
 func _steer_lateral(route: StreetRoute, along: float, delta: float, v := 10.0) -> void:
 	var target := _lat_target
 	var rate := 0.9
-	if pulls_over and _time - _siren_t < 1.5:
+	if pulls_over and _time - _siren_t < 1.5 and not _siren_roll:
+		# (Not on a roundabout or in a junction: it's rolling on out of the
+		# way, and over to the right on the bend was up the curb.)
 		target = -_room_right(along)
 		rate = 1.4
 	if to_curb >= 0.0:
@@ -866,6 +885,10 @@ func _scan(route: StreetRoute, along: float, v: float) -> void:
 		var p := route.sample(au)
 		var dir := route.dir_at(au)
 		var lat := (u.pos - p).dot(Vector2(dir.y, -dir.x))
+		var past := _past_end(route, u.pos, au)
+		if past > 1.0 and not u.person and u.fwd.dot(dir) < -0.5:
+			continue # coming the other way, further on than we're going
+		au += past
 		var against := u.fwd.dot(dir) < -0.5 and u.speed > 1.0
 		if against and body is RoadFollower:
 			continue # far off, without a body: they get by each other
@@ -956,6 +979,17 @@ func _scan(route: StreetRoute, along: float, v: float) -> void:
 	_check_pass(route, along, v, users, me, fwd)
 	_check_junctions(route, along, v, users, siren)
 	_turn_lanes(along)
+
+
+## How far past the end of the route `p` is (m; 0 if it's beside it), when
+## the nearest place on the route, `au`, is its end. Without it everything
+## further down the street counted as standing right at the end: a car
+## nearly there stopped dead for a queue facing it 20 m on, in the way out
+## of a roundabout, and shut it.
+static func _past_end(route: StreetRoute, p: Vector2, au: float) -> float:
+	if au < (route.points.size() - 1) * StreetRoute.STEP - 0.5:
+		return 0.0
+	return maxf(0.0, (p - route.sample(au)).dot(route.dir_at(au)))
 
 
 ## A road user off to the side of our lane at `au` (`lat` off the route's
@@ -1268,7 +1302,10 @@ func _gap_clear(j: Dictionary, users: Array[RoadUsers.User], oncoming_only: bool
 	var nid: String = j["nid"]
 	var waited := float(j["wait"])
 	var claim: Variant = _claims.get(nid)
-	if claim != null and waited < 15.0:
+	# (Not onto a roundabout: each way in is a junction of its own, so the
+	# claim was only ever the car in front's, and held up the one behind it
+	# for five seconds, one car at a time.)
+	if claim != null and waited < 15.0 and not bool(j["ring"]):
 		var who: Variant = claim[0]
 		if who != body and is_instance_valid(who) and float(claim[1]) > _time:
 			return false
