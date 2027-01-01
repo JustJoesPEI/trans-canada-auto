@@ -6708,13 +6708,25 @@
     },
     "251166174": {
       "name": "Brakish (restaurant), waterfront",
-      "_comment": "Best guess (no photo or article): One-storey, shingle siding, patio, flat or low gable. Seafood restaurant/bar near Peake's Wharf. Briny Joe's photo should correct it.",
-      "wall_height": 3.4,
-      "style": "shingle",
-      "colour": "#bfae8f",
+      "_comment": "OSM: two storeys, wood, white, black gabled roof. Seafood restaurant/bar near Peake's Wharf. Briny. Joe's photo should correct it.",
+      "wall_height": 4.2,
+      "style": "clapboard",
+      "colour": "#eeece4",
       "roof": "gabled",
       "shop": true,
-      "sign": "Briny"
+      "sign": "Briny",
+      "roof_colour": "#2e3033",
+      "trim": "white"
+    },
+    "251166161": {
+      "name": "Peake's Wharf shop, the yellow one",
+      "_comment": "OSM: two storeys, wood, yellow, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
+      "style": "clapboard",
+      "colour": "#e9cf6f",
+      "roof": "gabled",
+      "roof_colour": "#34373a",
+      "trim": "white",
+      "shop": true
     },
     "256320302": {
       "name": "Moonsnail Soapworks, Water Street",
@@ -6773,17 +6785,18 @@
     },
     "251166159": {
       "name": "Charlottetown Yacht Club, 2 Pownal Street",
-      "_comment": "Best guess (no photo or article): One-and-a-half-storey clubhouse with grey or white shingle siding, gabled roof, deck facing the marina, flagpole with burgee. Run by the Dolan family since 1994 (with Peake's Quay). Marina with removable floating docks. Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/pei-liam-kim-dolan-tourism-entrepreneurs-1.5927898",
+      "_comment": "From CBC's photos (the new seawall, July 2025; race week, 2018): a pale yellow clapboard clubhouse, a storey and a half under grey-green shingle gables (dark green metal in 2018) with white trim and corner boards, a second gabled block behind, a deck on posts with stairs up to it on the marina side; raised about a metre on the new concrete seawall with its timber cap. Run by the Dolan family since 1994 (with Peake's Quay). Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-yacht-club-seawall-project-1.7576540, https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-race-week-yacht-club-boats-1.4742927",
       "wall_height": 4.3,
-      "style": "shingle",
-      "colour": "#d8d4c8",
+      "style": "clapboard",
+      "colour": "#e6cd7c",
       "roof": "gabled",
-      "roof_colour": "#3c3f43",
+      "roof_colour": "#4c5a50",
       "trim": "white",
       "shop": false,
       "sign": "Charlatown Yacht Club",
       "sign_colour": "#1d2b3a",
-      "sign_text": "#ffffff"
+      "sign_text": "#ffffff",
+      "pitch": 34
     },
     "251161699": {
       "name": "The old Coast Guard building, Queen's Wharf",
@@ -6923,11 +6936,59 @@
       "shop": true
     },
     "1559181736": {
-      "name": "Shelter at Peake's Wharf (new, no lidar)",
-      "_comment": "Best guess (no photo or article): Open timber shelter, shingle roof. Small shelter added after 2020. Joe's photo should correct it.",
+      "name": "The gazebo on Peake's Wharf",
+      "_comment": "From CBC's photo of the Christmas village at Peake's Wharf (2021): a white gazebo with lattice rails and a red shingle hipped roof under a little lantern, on the plaza's grey pavers among stone-block planters. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "style": "plain",
+      "roof": "hipped",
+      "windows": false,
+      "colour": "#f4f2ec",
+      "roof_colour": "#a3342c",
+      "wall_height": 2.6,
+      "trim": "white"
+    },
+    "1559181766": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#9cc0d4",
+      "roof": "hipped",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "1559181767": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#b8312b",
       "roof": "gabled",
-      "windows": false
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "1559181768": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#efe4c8",
+      "roof": "hipped",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "703957245": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#3f7f7a",
+      "roof": "gabled",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
     },
     "285024024": {
       "name": "Landscapers' shed, Confederation Landing",
@@ -6955,30 +7016,36 @@
     },
     "251213727": {
       "name": "Mrs. Peake's Fancy Goods, Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Tiny painted-board cabin (pastel), gabled, sign over door. Seasonal gift shop. Joe's photo should correct it.",
+      "_comment": "OSM: two storeys, wood, pink, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Seasonal gift shop. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 4.8,
       "style": "clapboard",
-      "colour": "#9fc2c7",
+      "colour": "#e3a7b2",
       "roof": "gabled",
       "shop": true,
-      "sign": "Fancy Goods on the Quay"
+      "sign": "Fancy Goods on the Quay",
+      "trim": "white",
+      "roof_colour": "#34373a"
     },
     "251166163": {
       "name": "Sea House (souvenirs), Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Tiny cedar-shingle cabin, painted trim, gabled. Seasonal souvenir shop. Joe's photo should correct it.",
+      "_comment": "From CBC's photo of the Christmas village at Peake's Wharf (2021): a navy-teal clapboard cabin with white trim and corner boards, its gable to the plaza with a loft window, white barn doors and a cream name board over them, a dark shingle roof. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 3.6,
-      "style": "shingle",
-      "colour": "#cdb994",
+      "style": "clapboard",
+      "colour": "#2f5b6c",
       "roof": "gabled",
       "shop": true,
-      "sign": "Sea Shed"
+      "sign": "Sea Shed",
+      "trim": "white",
+      "roof_colour": "#34373a",
+      "sign_colour": "#efe6cf",
+      "sign_text": "#2f5b6c"
     },
     "251166162": {
       "name": "COWS ice cream, Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Small one-storey cedar-shingle shop, white trim, a big black-and-white cow-spotted sign. Island ice cream chain's waterfront shop. HEIFERS ice cream (proposed; check no real shop by that name) Joe's photo should correct it.",
+      "_comment": "OSM: two storeys, wood, light blue, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Island ice cream chain's waterfront shop. HEIFERS ice cream (proposed; check no real shop by that name). Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 3.7,
-      "style": "shingle",
-      "colour": "#cdb994",
+      "style": "clapboard",
+      "colour": "#a9c9dc",
       "roof": "gabled",
       "roof_colour": "#3c3f43",
       "trim": "white",
@@ -7235,6 +7302,24 @@
       "sign_colour": "#8e4a36",
       "sign_text": "#f2e6c8",
       "front_street": "Water Street"
+    },
+    "edit:founders_tower": {
+      "name": "Founders' Hall's entrance tower, Lower Prince Street",
+      "_comment": "From CBC's photo (2021): a square flat-topped tower beside the hall's gable end, clad in salmon panels scored in a grid (#e5b39e) under a red coping band, a green curved canopy over glass doors; a glass link joins it to the brick hall. The jogged corner of the hall's OSM footprint on Lower Prince Street. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-founders-hall-1.6091365",
+      "style": "painted",
+      "colour": "#e5b39e",
+      "roof": "flat",
+      "wall_height": 10.5,
+      "cornice": false,
+      "cap_colour": "#a8433a",
+      "cap_height": 0.6,
+      "trim": "green",
+      "shop": false,
+      "awning": "#5d8b7a",
+      "front_street": "Lower Prince Street",
+      "sign": "Founders' Hall",
+      "sign_colour": "#8e4a36",
+      "sign_text": "#f2e6c8"
     },
     "405709203": {
       "name": "about -263,365 (Water St / waterfront)",
