@@ -7,7 +7,7 @@ extends RefCounted
 ## letters are drawn after the batch is flushed (tape_letters).
 ##
 ## Used by the vehicle wheel (the car's steering wheel, VehicleWheel) and
-## the weapon wheel (the paint can lid, WeaponWheel).
+## the weapon wheel (the tapes and a loonie, WeaponWheel).
 
 ## Where the light comes from (screen space, y down): the top left.
 const LIGHT := Vector2(-0.6, -0.8)

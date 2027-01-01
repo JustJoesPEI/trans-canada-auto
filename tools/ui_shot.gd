@@ -146,14 +146,14 @@ func _run() -> void:
 		wheel.queue_redraw()
 		await _shot("wheel")
 		wheel.close(false)
-		# On foot: the weapon wheel, the paint can lid.
+		# On foot: the weapon wheel, the tapes and the loonie.
 		var ww: WeaponWheel = _main.get("weapon_wheel")
 		if ww != null:
 			ww.process_mode = Node.PROCESS_MODE_DISABLED
 			ww.open()
 			await _shot("weapons_held")
 			ww.pointed = 2
-			ww.set("_turn", ww.target_turn())
+			ww.set("_coin", ww.coin_target())
 			ww.queue_redraw()
 			await _shot("weapons")
 			ww.close(false)

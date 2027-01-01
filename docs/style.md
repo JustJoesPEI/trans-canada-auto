@@ -260,13 +260,12 @@ other series' look.
   it turns. The things to do are on label-maker tape round it; the wheel
   turns its centre stripe to the one you point at, that tape goes red,
   and what it does is written in pen underneath.
-- **On foot the weapon wheel is a paint can lid from Ervin's** (`WeaponWheel`,
-  2027-01-01, "the same idea"): seen from above, a rolled tin edge, the
-  store stamped round it, your paint dried in the groove, and a wooden stir
-  stick, its end dipped in your colour, swinging to the gun you point at.
-  The guns on label-maker tape, a dab of your paint on the one you're
-  holding. Both wheels draw from `DrawnKit` (the tape, the tube-shaded rim,
-  the light from the top left).
+- **On foot the weapon wheel is quiet** (`WeaponWheel`, Joe, 2027-01-01:
+  "it should be subtle, people will be looking at it a lot"): nothing
+  behind it, the guns on label-maker tape round the middle, the one
+  pointed at red, ones you don't own faded, a loonie sliding towards it,
+  one line in pen underneath. Both wheels draw from `DrawnKit` (the tape,
+  the tube-shaded rim, the light from the top left).
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -404,6 +403,7 @@ AI) doing the pass to look for on the tour.
 | The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
 | The vehicle wheel as the car's own steering wheel, tan vinyl, the maker's badge, label-maker tape (fifth mockup, 2026-12-31) | Joe: "this wheel I like", build it with depth and detail; the dark see-through pie was the last generic piece |
+| The quiet weapon wheel: tapes round the middle, a loonie sliding to the pick (mockup O, 2027-01-01) | Joe: "Build O" |
 | The quiet HUD: money a receipt stub, the gun a paint chip, chat small Kinbook bubbles, quick chat a cardboard sign (third mockup, 2026-12-31) | Joe: "Build it"; the dark see-through panels and "$0" looked like every AI-made city game |
 | Didn't land | Lesson |
 |---|---|
@@ -417,4 +417,7 @@ AI) doing the pass to look for on the tour.
 | A sculpted face on the Blender pair (a nose, eye sockets, lips as shapes) | Trying to be real: paint the features on instead |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
 | The HUD mockup at full size: a Kinbook card for chat, a whole receipt, a big paint chip (2026-12-31) | "Almost too distracting, takes up too much screen and attention": the HUD is small at rest, full only when something happens |
+| The weapon wheel as a paint can lid from Ervin's with a stir stick (built, 2027-01-01) | "Cool but doesn't make sense": Ervin's is a gas station that happens to sell weapons. The object has to belong where it's from |
+| An energy drink can, then a craft beer tallboy, for the weapon wheel | Joe saved the beer (Tide's Out IPA, `docs/style_refs/ideas/`) for something else: right can, wrong place |
+| A Spin 'N' Win scratch ticket for the weapon wheel | "Too much now, it should be subtle": what's opened a hundred times an hour is a few tapes and one small thing, not a whole object |
 | Chat as plain lines with no card (the second, quiet mockup) | "Looks too generic now": keep it Kinbook, just small |
