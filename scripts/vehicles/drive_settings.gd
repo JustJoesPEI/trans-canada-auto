@@ -27,7 +27,7 @@ extends RefCounted
 ##                    (Car._stick_steer: Car.STICK_CURVE times this, 1 to
 ##                    start; parking speeds stay straight across)
 ##   stick_speed      how quick the wheel follows the stick (Car.STICK_RATE
-##                    times this, 1 to start)
+##                    times this, and Car.STICK_SETTLE over it, 1 to start)
 ## None of them touches the keyboard or the computer drivers.
 ##
 ## Both helps on to start. Off, the car is all its own: its whole lock and all
@@ -53,8 +53,9 @@ static var _loaded := false
 ## fifth of the stick doing nothing (10 and 20 for a pad that drifts).
 const DEADZONES: Array[int] = [6, 3, 0, 10, 20]
 const DEFAULT_DEADZONE := 6
-## The stick's curve, straight, some or lots: Car.STICK_CURVE times these.
-const CURVES: Array[float] = [0.0, 1.0, 1.6]
+## The stick's curve, straight, some or lots: Car.STICK_CURVE times these
+## ("lots" is the old "some", 0.5, from before 2026-12-31).
+const CURVES: Array[float] = [0.0, 1.0, 1.67]
 const CURVE_NAMES: Array[String] = ["straight", "some", "lots"]
 ## The wheel following the stick, slower, normal or quicker: Car.STICK_RATE
 ## times these.

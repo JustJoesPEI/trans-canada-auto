@@ -157,13 +157,41 @@ touch the keyboard or the computer drivers): the **deadzone** (6%, 3%,
 0%, 10%, 20%; the steer actions' own in the input map, so what's past it
 still reaches full lock, and 0 is really 0; 6% to start (Joe, 2026-12-03),
 past most worn sticks' drift and near the 0 to 3% sim players run; it was
-the input map's 20%, the first fifth of the stick doing nothing), the **curve** (straight, some, lots: `Car.STICK_CURVE` times 0, 1
-or 1.6, half the stick at 100 km/h a half, 0.31 or 0.2 of the lock;
+the input map's 20%, the first fifth of the stick doing nothing), the **curve** (straight, some, lots: `Car.STICK_CURVE`, 0.3, times 0, 1
+or 1.67, half the stick at 100 km/h a half, 0.39 or 0.31 of the lock;
 straight across at parking speeds either way) and the **steering speed**
-(slower, normal, quicker: `Car.STICK_RATE` times 0.7, 1 or 1.4). None
+(slower, normal, quicker: `Car.STICK_RATE` times 0.7, 1 or 1.4, and
+`STICK_SETTLE` over it). None
 limits countersteer: the help's lock (`_assisted_lock`) still leaves that
-free. The defaults are exactly the steering before them.
-**Check:** `tools/steer_feel.gd` (each car with the help off, some and
+free.
+**Highway speed on a pad (2026-12-31).** Joe: "a little hard to control at
+high speeds. the turning or adjusting on the roads is a little jarring
+too. I am playing on game pad". `tools/pad_feel.gd` drives a thumb's moves
+(a nudge, a lane change, a bend, an S-bend, a long sweeper) at 100 and
+140 and found two things:
+- **The car's nose swung past the turn.** A thumb puts the stick over in
+  a tenth of a second and the wheel followed it as fast, which at 140
+  swings the nose past where it settles and back: the Civique's yaw went
+  55% over its settled turn in an S-bend, the Pony GT's 44%, the
+  Halfton's 75%. Now the wheel trails the stick a touch at speed
+  (`Car.STICK_SETTLE`, 0.16 s more by 130 km/h, none below 50, none while
+  the tail's out so a slide's still caught at once): 9%, 16% and 32%,
+  the bends about as quick as before and the jolt (how fast the sideways
+  g changes) down a fifth.
+- **The stick's middle barely turned the car and its outer part four
+  times as hard.** Held at 140, a quarter of the stick gave 0.08 g, half
+  0.20, three quarters 0.37 and all of it 0.61: a fast bend that needed
+  more than half the stick came on in a lurch. The curve's "some" (the
+  start) is now 0.3, was 0.5: 0.09, 0.20, 0.33, 0.50 g, the outer part
+  twice the middle, not four times. The old one is "lots".
+Not changed: what full stick gets at speed with the help full (about 0.5
+g at 140 once it's settled; the tyres can give 0.8). More lock there was
+tried (an understeer allowance in `_assisted_lock`): the cars didn't
+corner harder, the nose just swung further (76% over, the Halfton's tail
+11 degrees out at 140).
+**Check:** `tools/pad_feel.gd` (a pad at highway speed: overshoot, jolt,
+`--holds` the sideways g at each share of the stick),
+`tools/steer_feel.gd` (each car with the help off, some and
 full), `tools/hot_lap.gd -- --pad` (`--stick-deadzone=10
 --stick-curve=straight --stick-speed=quicker` for a lap on other stick
 settings, the thumb read through the deadzone), `tools/controls_check.gd`
@@ -535,6 +563,7 @@ can compare with other players once the game's online.
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |
 | Pad stick settings: deadzone (6% to start, was 20%; down to 0), curve (straight, some, lots), steering speed (slower, normal, quicker) | waiting for his drive | |
+| A pad at highway speed (2026-12-31): the wheel trails the stick 0.16 s at speed (`STICK_SETTLE`), the curve's "some" 0.3, was 0.5 (now "lots") | "a little hard to control at high speeds ... the turning or adjusting on the roads is a little jarring" (waiting for his drive) | |
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |

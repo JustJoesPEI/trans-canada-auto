@@ -260,7 +260,9 @@ what they add to a frame). `tools/shot.sh` shots with `+seat` in the
 name are from the driver's seat (`seat.json` in the shot folder for the
 look, the dials and the mirrors), and `car_studio.gd -- --views=seat
 --dials=52,2600` is the same in the studio. A pad's steering (`Car._stick_steer`) is on a lap in
-`tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
+`tools/hot_lap.gd -- --pad` (`--old-stick` compares), and at highway speed
+in `tools/pad_feel.gd` (how far the nose swings past a turn, the jolt, and
+`--holds` the sideways g at each share of the stick). The body leaning,
 diving and squatting you see (`Car._sway_body`: drawn only, over the
 springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
 `tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
