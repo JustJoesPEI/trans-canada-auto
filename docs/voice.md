@@ -145,7 +145,8 @@ moves to a table above.
   their captions as approved. The real town ends: "The businesses
   are made up. You'll know which ones." The footer: "Built in the open, a
   piece at a time, on Prince Edward Island." Under the driver's-seat
-  picture: "University Avenue, from behind the wheel of a Hanaka Civique". The Windows steps are the
+  picture: "University Avenue, from behind the wheel of a Hanaka Civique". Under the Visitor Centre corner: "University Avenue at Belvedere.
+  Everyone starts here." The Windows steps are the
   itch page's, as approved.
 
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
