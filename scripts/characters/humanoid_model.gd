@@ -172,6 +172,14 @@ var _duty := 0.6 # share of a cycle a foot is down
 var _vel := Vector3.ZERO # world, where the body's going (smoothed)
 var _last_pos := Vector3.INF
 var _hip_fix := 0.0 # hips lowered so the legs reach the planted feet
+# Turning: how fast the body's turning (rad/s, left +, measured off the body
+# itself, so it works whoever moves it), and the hips held back toward the
+# planted feet (radians, the body's frame) while the shoulders lead.
+var _spin := 0.0
+var _spin_now := 0.0 # the same, barely smoothed: a quick turn that's over reads 0 here first
+var _last_yaw := INF
+var _plant_lag := 0.0
+var _plant_lag_goal := 0.0
 # (Kept, not made each frame.)
 var _leg_ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _leg_pitches: Array[float] = [0.0, 0.0]
@@ -506,7 +514,11 @@ func _process(delta: float) -> void:
 	var hip_twist := -0.08 * sin(_phase) * moving * (1.0 + run * 0.5)
 	var height := -0.06 * run + bob_amp * cos(2.0 * _phase) * (1.0 - 0.5 * cr) - impact * lerpf(0.004, 0.02, run) - _sink - CROUCH_DROP * _k * cr
 	skeleton.set_bone_pose_position(BodyBuilder.HIPS, _rest[BodyBuilder.HIPS] + Vector3(idle_shift + sideways, height, 0.0))
-	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + _hip_yaw, hip_drop))
+	# Turning, the shoulders lead and the hips follow over the planted feet,
+	# so the legs don't wring round under a body that's already turned.
+	_plant_lag = lerpf(_plant_lag, _plant_lag_goal, 1.0 - exp(-14.0 * delta))
+	var low_yaw := _hip_yaw + _plant_lag
+	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + low_yaw, hip_drop))
 	# The spine takes the hip drop back out so the shoulders stay level, and
 	# turns the shoulders the other way from the hips, with the arms.
 	# Aiming, the shoulders stay square (a steady aim) and the chest tips
@@ -519,8 +531,8 @@ func _process(delta: float) -> void:
 	# Older bodies stoop a little at the shoulders, the head up to look ahead.
 	var stoop := 0.12 if str(face_extras.get("body", "")).begins_with("older") else 0.0
 	lean += stoop
-	_rot(BodyBuilder.SPINE, Vector3(-lean * 0.5 + breathe + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - _hip_yaw * 0.6, -hip_drop * 0.75 + fl.y * 0.5))
-	_rot(BodyBuilder.CHEST, Vector3(-lean * 0.5 + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - _hip_yaw * 0.4, -hip_drop * 0.25 + fl.y * 0.5))
+	_rot(BodyBuilder.SPINE, Vector3(-lean * 0.5 + breathe + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - low_yaw * 0.6, -hip_drop * 0.75 + fl.y * 0.5))
+	_rot(BodyBuilder.CHEST, Vector3(-lean * 0.5 + aim_tilt * 0.5 + fl.x * 0.5, -hip_twist * 0.5 + twist * 0.5 - low_yaw * 0.4, -hip_drop * 0.25 + fl.y * 0.5))
 	skeleton.set_bone_pose_scale(BodyBuilder.CHEST, Vector3(1.0 + breathe, 1.0 + breathe, 1.0 + breathe * 2.0))
 	# Keep the head steady, level and looking ahead (it lags the lean a
 	# little); aiming, it looks up or down along the aim.
@@ -549,6 +561,10 @@ const WALK_SPAN := 0.66
 const HEEL := Vector3(0.0, -0.085, 0.05)
 const BALL := Vector3(0.0, -0.085, -0.115)
 const ANKLE_UP := 0.085
+## How far a planted foot can point from the way the body faces, walking,
+## before it pivots round on the ball (radians). Wider, a sharp turn wrung the legs
+## round under the hips (Joe: "a jello man").
+const PIVOT := 0.45
 
 
 ## Where foot `side` is in its cycle: 0 as it lands, _duty as it lifts, 1
@@ -595,6 +611,14 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 		var v := (flat - _last_pos) / delta
 		_vel = _vel.lerp(v, 1.0 - exp(-20.0 * delta))
 	_last_pos = flat
+	if _last_yaw != INF and not jumped and delta > 0.0:
+		var spin := clampf(angle_difference(_last_yaw, yaw) / delta, -8.0, 8.0)
+		_spin = lerpf(_spin, spin, 1.0 - exp(-12.0 * delta))
+		_spin_now = lerpf(_spin_now, spin, 1.0 - exp(-40.0 * delta))
+	else:
+		_spin = 0.0
+		_spin_now = 0.0
+	_last_yaw = yaw
 	# Feet a little apart standing; closer to one line walking and running.
 	var width := lerpf(0.11, lerpf(0.085, 0.07, run), moving) * _k + 0.03 * _k * cr
 	# Getting out, the legs swing out over the sill onto the ground by the
@@ -675,9 +699,19 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 				var t := (1.0 - phi) / r + mid
 				if wrapped:
 					t = mid
-				var go := _vel * minf(t, 0.7)
+				# On a curve, round it: the body's heading turns as it goes,
+				# so the step lands on the arc (the chord is turned half as
+				# far), and the foot points the way the body will face over
+				# it rather than the way it faces now.
+				var ahead_t := minf(t, 0.7)
+				# (Only while it's still turning: a quick turn that's done
+				# mustn't put the foot down past it.)
+				var turning := minf(absf(_spin), absf(_spin_now)) * signf(_spin) if _spin * _spin_now > 0.0 else 0.0
+				var bend := clampf(turning * ahead_t, -0.5, 0.5)
+				var go := _vel.rotated(Vector3.UP, bend * 0.5) * ahead_t
 				go = go.limit_length(0.95 * _k)
-				land = flat + go + right * width * sgn
+				land = flat + go + (right * width * sgn).rotated(Vector3.UP, bend)
+				land_yaw += bend
 			var land_pitch := strike if not _shuffling[side] else 0.0
 			var to := _rolled(land, land_yaw, land_pitch)
 			var e := smoothstep(0.0, 1.0, u)
@@ -694,6 +728,11 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			at.y += up * arc
 			ankles[side] = at
 			yaws[side] = lerp_angle(_lift_yaw[side], land_yaw, e)
+			# In the air it turns with the leg: never left pointing the way
+			# the body faced before a quick turn.
+			var off := angle_difference(yaw, yaws[side])
+			if absf(off) > PIVOT:
+				yaws[side] = yaw + signf(off) * PIVOT
 			pitches[side] = lerpf(_lift_pitch[side], land_pitch, smoothstep(0.15, 0.95, u)) - 0.12 * arc * (1.0 - run) * moving
 			if u >= 1.0:
 				_swing[side] = -1.0
@@ -704,13 +743,33 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			# Planted: heel down, flat, then up on the ball as it pushes off.
 			var su := clampf(phi / maxf(_duty, 0.01), 0.0, 1.0)
 			var pitch := strike * (1.0 - smoothstep(0.0, 0.22, su)) - push * smoothstep(0.5, 1.0, su)
-			# The body turning on a planted foot: it pivots on the ball.
+			# The body turning on a planted foot: it pivots on the ball
+			# (with the hips held back toward it, the leg twists only
+			# about half this).
+			# (Standing, wider: past 0.6 a foot shuffles round instead.)
 			var turned := angle_difference(yaw, _foot_yaw[side])
-			if absf(turned) > 0.7:
-				_foot_yaw[side] = yaw + signf(turned) * 0.7
+			var pivot := PIVOT if walking else 0.7
+			if absf(turned) > pivot:
+				# Round the ball of the foot, not the ankle: the ball stays
+				# where it is and the heel swings.
+				var ball := Vector3(BALL.x, 0.0, BALL.z) * _k
+				var new_yaw := yaw + signf(turned) * pivot
+				var at_ball := _foot_at[side] + Basis(Vector3.UP, _foot_yaw[side]) * ball
+				_foot_at[side] = at_ball - Basis(Vector3.UP, new_yaw) * ball
+				_foot_yaw[side] = new_yaw
 			ankles[side] = _rolled(_foot_at[side], _foot_yaw[side], pitch)
 			pitches[side] = pitch
 			yaws[side] = _foot_yaw[side]
+
+	# The hips follow the planted feet round part of the way (the shoulders
+	# lead a turn, the hips come after, the feet last).
+	var lag := 0.0
+	var planted := 0
+	for side in 2:
+		if _swing[side] < 0.0:
+			lag += angle_difference(yaw, _foot_yaw[side] - (-0.08 if side == 0 else 0.08))
+			planted += 1
+	_plant_lag_goal = clampf(lag / planted * 0.5, -0.4, 0.4) if planted > 0 and _climb_u < 0.0 else 0.0
 
 	# Into the skeleton's space, from the ground under the body.
 	var skel := body * skeleton.transform
