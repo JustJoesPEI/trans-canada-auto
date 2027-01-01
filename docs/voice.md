@@ -129,6 +129,12 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The phone and shop boards (2027-01-01).** Joe saw most of these in the
+  mockups he said to build: "RIDES GIVEN / People wave, you stop, they
+  pay." (Jobs' poster), "EMPTY SPACE" (Garage), "Keep it" (Gerald's other
+  key). New since: "AND 4 MORE LIKE IT" on the last empty space, "It's
+  "Tourist Season"." on Ervin's note, and the tally's "Pulled out" and
+  "Vern's chases".
 - **The big red year numbers at Queen's Wharf (2027-01-01)** (Monuments
   "year_sign", `tools/make_year_sign.py`). Copied straight off the real
   one, the town's name swapped: "#DiscoverCharlatown" at the left of the

@@ -1,0 +1,145 @@
+class_name CounterBoard
+extends Control
+## A counter's card drawn as the thing that shop would really have up
+## (docs/style.md, the interface), in place of CounterMenu's plain card:
+## LetterBoard (Ervin's), WindshieldBoard (Gerald's used lot). CounterMenu
+## still does the choosing, the paying and the keys; a board is given what
+## to show (`show_state`) and only draws it, and says what the mouse is on.
+##
+## Laid out in px at 900 high and drawn `k` times that size. Redrawn only
+## when something on it changes, never every frame.
+
+signal hovered(index: int)
+signal picked(index: int)
+
+const MONEY_BAR_H := 42.0
+## px the HUD's receipt and hopper take up the bottom right corner (theirs
+## don't grow with the screen).
+const RECEIPT := 190.0
+
+var k := 1.0
+var title := ""
+var subtitle := ""
+var items: Array = []
+var selected := 0
+var money := 0
+## What just happened ("Every hopper's full."), "" for nothing.
+var message := ""
+## The keys' names: {"choose", "close"}.
+var keys := {"choose": "E", "close": "Esc"}
+## Where each item is, for the mouse (px on this Control).
+var _rows: Array[Rect2] = []
+var _batch: ShapeBatch
+
+
+## A board by its name in a counter's "look" (null for the plain card).
+static func make(look: String) -> CounterBoard:
+	match look:
+		"letters":
+			return LetterBoard.new()
+		"windshield":
+			return WindshieldBoard.new()
+	return null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_batch = ShapeBatch.new(self)
+
+
+func show_state(state: Dictionary) -> void:
+	for key: String in state:
+		set(key, state[key])
+	queue_redraw()
+
+
+## Its size at 900 high, for what's on it now.
+func _design_size() -> Vector2:
+	return Vector2(400, 400)
+
+
+## px from the screen's right edge, at 900 high.
+func _right() -> float:
+	return 60.0
+
+
+## As big as the screen's height says, on the right, centred up and down.
+func fit(vp: Vector2) -> void:
+	var d := _design_size()
+	k = minf(clampf(vp.y / 900.0, 0.4, 2.4), (vp.y - 32.0) / d.y)
+	size = d * k
+	# A little over the middle, clear of the till receipt in the corner.
+	position = Vector2(vp.x - size.x - _right() * k, maxf(12.0, minf((vp.y - size.y) * 0.5 - 48.0 * k, vp.y - RECEIPT - size.y))).round()
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not event is InputEventMouse:
+		return
+	var at := (event as InputEventMouse).position
+	for i in _rows.size():
+		if _rows[i].has_point(at):
+			if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				picked.emit(i)
+			elif event is InputEventMouseMotion and i != selected:
+				hovered.emit(i)
+			accept_event()
+			return
+
+
+func item() -> Dictionary:
+	return items[selected] if selected >= 0 and selected < items.size() else {}
+
+
+## What an item costs, or why it can't be had ("Owned").
+static func price_text(it: Dictionary) -> String:
+	if not bool(it.get("enabled", true)):
+		return str(it.get("why_short", "—"))
+	if it.has("price_text"):
+		return str(it["price_text"])
+	var p := int(it.get("price", 0))
+	return CarModels.dollars(p) if p > 0 else ("Free" if p == 0 else "")
+
+
+# --- drawing, in px at 900 high ----------------------------------------------------------------
+
+func r(x: float, y: float, w: float, h: float) -> Rect2:
+	return Rect2(Vector2(x, y) * k, Vector2(w, h) * k)
+
+
+func fs(px: float) -> int:
+	return maxi(8, roundi(px * k))
+
+
+## Text with its left end (or middle, or right end) at x, its baseline at y.
+func words(font: Font, text: String, x: float, y: float, px: float, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, fit_w := 0.0) -> void:
+	var s := fs(px)
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+	if fit_w > 0.0 and w > fit_w * k:
+		s = maxi(8, int(s * fit_w * k / w))
+		w = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+	var left := x * k
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		left -= w * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		left -= w
+	draw_string(font, Vector2(left, y * k), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
+
+
+## The paper strip under a board: your money, and the two keys.
+func money_bar(x: float, y: float, w: float, choose: String, close: String) -> void:
+	var xf := Transform2D(0.0, Vector2.ZERO)
+	DrawnKit.round_box(_batch, xf, Rect2(r(x, y, w, MONEY_BAR_H).position + Vector2(0, 2) * k, Vector2(w, MONEY_BAR_H) * k), 4.0 * k, Color(0, 0, 0, 0.28))
+	DrawnKit.round_box(_batch, xf, r(x, y, w, MONEY_BAR_H), 4.0 * k, HudStyle.PAPER)
+	_batch.flush()
+	words(HudStyle.heading_font(), CarModels.dollars(money), x + 13, y + 31, 27, HudStyle.INK)
+	var f := HudStyle.body_font()
+	var right := x + w - 13.0
+	for pair: Array in [[str(keys["close"]), close], [str(keys["choose"]), choose]]:
+		var tw := f.get_string_size(str(pair[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs(14)).x / k
+		words(f, str(pair[1]), right - tw, y + 26, 14, HudStyle.INK)
+		var kw := maxf(24.0, f.get_string_size(str(pair[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs(14)).x / k + 14.0)
+		var cap := r(right - tw - 7.0 - kw, y + 9, kw, 24)
+		HudStyle.keycap().draw(get_canvas_item(), cap)
+		words(f, str(pair[0]), right - tw - 7.0 - kw * 0.5, y + 26, 14, HudStyle.INK, HORIZONTAL_ALIGNMENT_CENTER)
+		right -= tw + kw + 7.0 + 16.0

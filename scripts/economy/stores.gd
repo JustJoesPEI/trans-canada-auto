@@ -106,11 +106,11 @@ func add_counters(site: Dictionary, n: int) -> void:
 	var c := economy.counters
 	if str(site["brand"]) == ERVINS:
 		c.add({"id": "ervins_%d" % n, "title": ERVINS, "subtitle": "Paint, throwables, markers, armour. The pumps are for show.",
-			"at": site["door"], "reach": DOOR_REACH, "kind": "gas", "items": ervins_items})
+			"at": site["door"], "reach": DOOR_REACH, "kind": "gas", "items": ervins_items, "look": "letters"})
 		if site.has("pumps"):
 			c.add({"id": "ervins_%d_pumps" % n, "title": ERVINS, "subtitle": "Pull up, pay at the pump. No gas, just paint.",
 				"prompt": "Ervin's: paint and armour", "at": site["pumps"], "reach": float(site.get("pumps_reach", 7.0)),
-				"on_foot": false, "in_car": true, "kind": "", "items": ervins_items})
+				"on_foot": false, "in_car": true, "kind": "", "items": ervins_items, "look": "letters"})
 	else:
 		c.add({"id": "maple_tire_%d" % n, "title": MAPLE_TIRE, "subtitle": maple_line,
 			"at": site["door"], "reach": DOOR_REACH, "kind": "shop", "items": maple_items})

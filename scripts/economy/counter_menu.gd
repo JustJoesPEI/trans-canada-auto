@@ -5,6 +5,10 @@ extends CanvasLayer
 ## arrows, D-pad, stick) pick, the interact key, Enter, Space or A buys,
 ## Esc, Tab, LB or B closes (the map and the phone stay shut while it's up); the mouse works too. While it's up the player
 ## can't walk, and a car's controls are held (a drive-thru).
+##
+## A counter with a "look" shows it on that shop's own board instead of the
+## plain card (CounterBoard: Ervin's letters, Gerald's windshield); the
+## choosing and the keys are the same.
 
 signal chosen(counter_id: String, item: Dictionary)
 signal closed
@@ -29,6 +33,8 @@ var _hint: Label
 var _rows: Array[PanelContainer] = []
 var _opened_frame := 0
 var _placing := false
+var _board: CounterBoard ## the shop's own board, null for the plain card
+var _look := ""
 
 
 func _ready() -> void:
@@ -79,8 +85,9 @@ func _ready() -> void:
 	_list.minimum_size_changed.connect(_place_soon)
 
 
-func open(id: String, title: String, subtitle: String, list: Array, who: Node3D) -> void:
+func open(id: String, title: String, subtitle: String, list: Array, who: Node3D, look := "") -> void:
 	counter_id = id
+	_set_look(look)
 	_player = who
 	_title.text = title
 	_subtitle.text = subtitle
@@ -105,6 +112,42 @@ func close() -> void:
 	closed.emit()
 
 
+## The board this counter's card is on (kept while it's the same kind).
+func _set_look(look: String) -> void:
+	if look != _look:
+		_look = look
+		if _board != null:
+			_board.queue_free()
+		_board = CounterBoard.make(look)
+		if _board != null:
+			add_child(_board)
+			_board.hovered.connect(_pick)
+			_board.picked.connect(func(i: int) -> void:
+				_pick(i)
+				_choose())
+	_panel.visible = _board == null
+
+
+## On to another row: what was said about the last one goes.
+func _pick(i: int) -> void:
+	if i != selected:
+		selected = i
+		_message.text = ""
+	_restyle()
+	_show_selected()
+
+
+## What's on the card, for the shop's board.
+func _update_board() -> void:
+	if _board == null:
+		return
+	var gs := get_tree().root.get_node_or_null("GameState")
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	_board.show_state({"title": _title.text, "subtitle": _subtitle.text, "items": items, "selected": selected,
+		"money": int(gs.get("money")) if gs != null else 0, "message": _message.text,
+		"keys": {"choose": _key("interact"), "close": "B" if hud != null and hud.pad else "Esc"}})
+
+
 ## Changes the line under the title (a balance that a purchase changed).
 func set_subtitle(text: String) -> void:
 	_subtitle.text = text
@@ -114,6 +157,7 @@ func set_subtitle(text: String) -> void:
 ## Shows a line under the list ("Bought a tow strap.").
 func say(text: String) -> void:
 	_message.text = text
+	_update_board()
 
 
 func set_items(list: Array) -> void:
@@ -187,6 +231,7 @@ func _restyle() -> void:
 		_rows[i].add_theme_stylebox_override("panel", sb)
 	var gs := get_tree().root.get_node_or_null("GameState")
 	_money.text = CarModels.dollars(int(gs.get("money"))) if gs != null else ""
+	_update_board()
 	_hint.text = "%s choose  ·  %s close" % [_key("interact"), "Esc"]
 
 
@@ -210,6 +255,9 @@ func _place() -> void:
 	if not is_inside_tree():
 		return
 	var vp := get_viewport().get_visible_rect().size
+	if _board != null:
+		_board.fit(vp)
+		return
 	var list_h := _list.get_combined_minimum_size().y
 	var rest := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
 	_scroll.custom_minimum_size.y = minf(list_h, maxf(120.0, vp.y - EDGE * 2.0 - rest))
@@ -221,7 +269,7 @@ func _place() -> void:
 
 ## The row picked, scrolled into view.
 func _show_selected() -> void:
-	if visible and selected < _rows.size() and is_instance_valid(_rows[selected]):
+	if visible and _board == null and selected < _rows.size() and is_instance_valid(_rows[selected]):
 		_scroll.ensure_control_visible(_rows[selected])
 
 
@@ -260,13 +308,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("weapon_wheel") or (event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
 		close()
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_forward"):
-		selected = posmod(selected - 1, maxi(1, items.size()))
-		_restyle()
-		_show_selected()
+		_pick(posmod(selected - 1, maxi(1, items.size())))
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_back"):
-		selected = posmod(selected + 1, maxi(1, items.size()))
-		_restyle()
-		_show_selected()
+		_pick(posmod(selected + 1, maxi(1, items.size())))
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		_choose()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:

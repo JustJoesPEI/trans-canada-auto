@@ -5078,7 +5078,7 @@
     },
     "34954441": {
       "name": "Staples, 655 University Avenue (Plaza REIT) -> Staplers",
-      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): the front is white split-face block with a tall stepped parapet of red horizontal ribbed metal over the middle and the name in big white letters; glass in red frames either side of the red doors, red bollards. Faces its lot toward University Avenue; the drive-through Starbucks and the Staples / Starbucks pylon by the street.",
+      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): the front is white split-face block with a tall stepped parapet of red horizontal ribbed metal over the middle and the name in big white letters; glass in red frames either side of the red doors, red bollards. Faces its lot toward University Avenue (the east wall; Joe: the entrance was on the wrong side, on the north wall facing the back of Buchanan Drive Plaza); the drive-through Starbucks and the Staples / Starbucks pylon by the street.",
       "style": "plain",
       "colour": "#e8e7e3",
       "roof": "flat",
@@ -5092,16 +5092,16 @@
       "base_height": 0.8,
       "windows": false,
       "front_toward_spot": [
-        46.263339,
-        -63.1478055
+        46.2632,
+        -63.1466
       ],
       "entrances": [
         {
           "spot": [
-            46.2631369,
-            -63.1478916
+            46.2630676,
+            -63.1474389
           ],
-          "facing": 336,
+          "facing": 65,
           "shape": "tower",
           "width": 22.0,
           "depth": 1.2,

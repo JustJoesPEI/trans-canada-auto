@@ -84,7 +84,7 @@ func setup(w: Node, p: Node3D, h: Node) -> void:
 		_wanted.arrested.connect(func(_r: Dictionary) -> void: _arrested = true)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("kinbook", "Kinbook", HudStyle.SLATE, _build_tab)
+		phone.add_app("kinbook", "Kinbook", HudStyle.SLATE, _build_tab, {"untitled": true})
 
 
 func _process(delta: float) -> void:

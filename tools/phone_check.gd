@@ -143,7 +143,7 @@ func _run() -> void:
 
 	_phone.show_app("garage")
 	await process_frame
-	_check(_text(_phone).contains("Garage:"), "the Garage app lists your spaces")
+	_check(_text(_phone).contains("of 1 spaces"), "the Garage app lists your spaces")
 	await _shot("garage")
 	await _pad(JOY_BUTTON_B)
 	_check(_phone.is_open and _phone.current_app() == "", "B in an app goes back to the home screen")
