@@ -118,7 +118,7 @@ func host(port := PORT, max_players := MAX_PLAYERS) -> int:
 	server.name = "Server"
 	server.max_players = max_players
 	add_child(server)
-	print("ONLINE server listening on UDP %d for %d players (protocol %d, build %s)" % [port, max_players, PROTOCOL, BuildInfo.VERSION])
+	print("ONLINE server listening on UDP %d for %d players (protocol %d, build %s), town clock %s" % [port, max_players, PROTOCOL, BuildInfo.VERSION, GameClock.clock_text(GameClock.hour())])
 	return OK
 
 

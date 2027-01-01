@@ -3,10 +3,11 @@ extends RefCounted
 ## How much traffic there is: a cap, a share of it by the time of day, and more of it where the streets are busier (downtown, the
 ## Arterial) than out in the suburbs.
 ##
-## The game has no clock of its own yet. Until it does, the hour is
-## `hour` (early afternoon by default), or the `hour` of a node in group
-## "game_clock" if there is one, so a day/night cycle only has to put itself
-## in that group. The month (for the tourists) is the real one.
+## The hour is the town's clock (GameClock, by way of DayLight in group
+## "game_clock": morning to suppertime and back), or `hour` (early
+## afternoon) where there's none: the server tools, and tools run with the
+## town unless they pass `--hour=`. The month (for the tourists) is the
+## real one.
 
 ## The hour of day (0-24) when no "game_clock" node says otherwise.
 static var hour := 13.0

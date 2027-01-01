@@ -51,6 +51,10 @@ extends SceneTree
 ## (what the dials read), "mirrors": false (the glass left plain),
 ## "fill": false (no light in the cabin, Car.cabin_fill)}.
 ##
+## A shot with "+h" and an hour in its name (harbour+h19:..., +h7.5) is lit
+## as the town is at that hour (DayLight, GameClock); without, it's the
+## approved afternoon the tools always draw.
+##
 ## The game watches data/edits.json as usual, so map editor changes show up
 ## in the next picture without a restart. Changes to scripts, shaders,
 ## scenes or map_config.json need a fresh start, which shot.sh does by itself.
@@ -170,8 +174,13 @@ func _shot(spec: String) -> String:
 		await _seat(deg_to_rad(v[2]))
 	if _no_hud:
 		_hide_canvas(root)
+	var light := _main.get_node_or_null("DayLight") as DayLight
+	var lit_at := _shot_hour(nm)
+	if light != null and lit_at >= 0.0:
+		light.apply(lit_at)
 	RenderingServer.render_loop_enabled = true
-	for i in DRAW_FRAMES:
+	# (The sky's lighting is redone a layer a frame after the sun moves.)
+	for i in DRAW_FRAMES + (12 if lit_at >= 0.0 else 0):
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var out := _dir.path_join(nm + ".png")
@@ -209,6 +218,8 @@ func _shot(spec: String) -> String:
 	var shadow_calls := RenderingServer.viewport_get_render_info(root.get_viewport_rid(),
 		RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 	RenderingServer.render_loop_enabled = false
+	if light != null and lit_at >= 0.0:
+		light.apply(light.light_hour)
 	if nm.contains("+route") and gps != null:
 		gps.clear()
 	if nm.contains("+wanted") and wanted != null:
@@ -266,6 +277,13 @@ func _write(file: String, text: String) -> void:
 
 
 var _cast_nodes: Array = []
+
+
+## The hour in a shot's name ("+h19", "+h7.5"), or -1.
+func _shot_hour(nm: String) -> float:
+	var re := RegEx.create_from_string("\\+h(\\d+(?:\\.\\d+)?)")
+	var m := re.search(nm)
+	return float(m.get_string(1)) if m != null else -1.0
 
 
 ## A car on the spot and the camera in its driver's seat (see "+seat" above).
