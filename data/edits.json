@@ -844,67 +844,27 @@
     "building:28331947": {
       "ring": [
         [
-          -63.120998,
-          46.2335376
-        ],
-        [
           -63.1208126,
           46.2334009
         ],
         [
           -63.1200866,
-          46.2338723
+          46.2338724
         ],
         [
-          -63.120237,
-          46.233983
+          -63.1202363,
+          46.2339834
         ],
         [
-          -63.1206428,
-          46.2337194
+          -63.1209623,
+          46.2335119
         ],
         [
-          -63.120683,
-          46.23375
-        ],
-        [
-          -63.1206609,
-          46.2337644
-        ],
-        [
-          -63.1207504,
-          46.23383
-        ],
-        [
-          -63.1209371,
-          46.2337095
-        ],
-        [
-          -63.1209301,
-          46.233714
-        ],
-        [
-          -63.1208593,
-          46.233714
-        ],
-        [
-          -63.1208593,
-          46.2335916
-        ],
-        [
-          -63.1209957,
-          46.2335916
-        ],
-        [
-          -63.1209954,
-          46.2335988
-        ],
-        [
-          -63.120998,
-          46.2335376
+          -63.1208126,
+          46.2334009
         ]
       ],
-      "note": "Founders' Hall's footprint is one OSM way; its entrance tower (salmon panels, red coping: CBC's photo, 2021) is the jogged corner on Lower Prince Street, split off as edit:founders_tower."
+      "note": "Founders' Hall's brick railway shop alone, 76.7 by 16.9 m square with its own walls (OSM's outline also takes in the entrance tower, the glass link and the visitor centre on the Water Street side, which are buildings of their own here: edit:founders_tower, edit:founders_link, edit:founders_pavilion). CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049)."
     },
     "area:1559181772": {
       "tags": {
@@ -21508,64 +21468,24 @@
       },
       "ring": [
         [
-          -63.1209838,
-          46.2336879
+          -63.1207919,
+          46.2336226
         ],
         [
-          -63.1209838,
-          46.2336681
+          -63.1206783,
+          46.2336963
         ],
         [
-          -63.1209993,
-          46.2336681
+          -63.120805,
+          46.2337903
         ],
         [
-          -63.1210123,
-          46.233669
+          -63.1209186,
+          46.2337165
         ],
         [
-          -63.1210149,
-          46.2336267
-        ],
-        [
-          -63.1209851,
-          46.2336258
-        ],
-        [
-          -63.1209863,
-          46.2335979
-        ],
-        [
-          -63.1209954,
-          46.2335988
-        ],
-        [
-          -63.1209957,
-          46.2335916
-        ],
-        [
-          -63.1208593,
-          46.2335916
-        ],
-        [
-          -63.1208593,
-          46.233714
-        ],
-        [
-          -63.1209301,
-          46.233714
-        ],
-        [
-          -63.1209371,
-          46.2337095
-        ],
-        [
-          -63.1209825,
-          46.2337104
-        ],
-        [
-          -63.1209838,
-          46.2336879
+          -63.1207919,
+          46.2336226
         ]
       ]
     },
@@ -21853,6 +21773,352 @@
       "tags": {
         "type": "prop=planter",
         "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:founders_link",
+      "kind": "building",
+      "tags": {
+        "building": "yes"
+      },
+      "ring": [
+        [
+          -63.1206783,
+          46.2336963
+        ],
+        [
+          -63.1206206,
+          46.2337338
+        ],
+        [
+          -63.1207145,
+          46.2338034
+        ],
+        [
+          -63.1207722,
+          46.233766
+        ],
+        [
+          -63.1206783,
+          46.2336963
+        ]
+      ]
+    },
+    {
+      "id": "edit:founders_pavilion",
+      "kind": "building",
+      "tags": {
+        "building": "yes"
+      },
+      "ring": [
+        [
+          -63.1208677,
+          46.2335734
+        ],
+        [
+          -63.1207957,
+          46.2336201
+        ],
+        [
+          -63.1208542,
+          46.2336635
+        ],
+        [
+          -63.1209261,
+          46.2336167
+        ],
+        [
+          -63.1208677,
+          46.2335734
+        ]
+      ]
+    },
+    {
+      "id": "edit:fh_shrub0",
+      "kind": "point",
+      "pos": [
+        -63.1206219,
+        46.2337465
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub1",
+      "kind": "point",
+      "pos": [
+        -63.1205619,
+        46.2337855
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub2",
+      "kind": "point",
+      "pos": [
+        -63.120545,
+        46.2337964
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub3",
+      "kind": "point",
+      "pos": [
+        -63.1204851,
+        46.2338354
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub4",
+      "kind": "point",
+      "pos": [
+        -63.1204681,
+        46.2338464
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub5",
+      "kind": "point",
+      "pos": [
+        -63.1204082,
+        46.2338853
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub6",
+      "kind": "point",
+      "pos": [
+        -63.1203913,
+        46.2338963
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub7",
+      "kind": "point",
+      "pos": [
+        -63.1203313,
+        46.2339352
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub8",
+      "kind": "point",
+      "pos": [
+        -63.1203144,
+        46.2339462
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub9",
+      "kind": "point",
+      "pos": [
+        -63.1202545,
+        46.2339851
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub10",
+      "kind": "point",
+      "pos": [
+        -63.1207222,
+        46.2334461
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub11",
+      "kind": "point",
+      "pos": [
+        -63.1206415,
+        46.2334984
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub12",
+      "kind": "point",
+      "pos": [
+        -63.1205609,
+        46.2335508
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub13",
+      "kind": "point",
+      "pos": [
+        -63.1204802,
+        46.2336032
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub14",
+      "kind": "point",
+      "pos": [
+        -63.1203995,
+        46.2336556
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub15",
+      "kind": "point",
+      "pos": [
+        -63.1203188,
+        46.233708
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub16",
+      "kind": "point",
+      "pos": [
+        -63.1202382,
+        46.2337604
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub17",
+      "kind": "point",
+      "pos": [
+        -63.1201575,
+        46.2338127
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_planter18",
+      "kind": "point",
+      "pos": [
+        -63.1208989,
+        46.233744
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_planter19",
+      "kind": "point",
+      "pos": [
+        -63.1208459,
+        46.2337785
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bench20",
+      "kind": "point",
+      "pos": [
+        -63.1206655,
+        46.2337527
+      ],
+      "tags": {
+        "type": "prop=bench",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bench21",
+      "kind": "point",
+      "pos": [
+        -63.1205975,
+        46.2337747
+      ],
+      "tags": {
+        "type": "prop=bench",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bike_rack22",
+      "kind": "point",
+      "pos": [
+        -63.120906,
+        46.2336545
+      ],
+      "tags": {
+        "type": "prop=bike_rack",
+        "direction": "227"
+      }
+    },
+    {
+      "id": "edit:fh_waste_basket23",
+      "kind": "point",
+      "pos": [
+        -63.1208269,
+        46.2337933
+      ],
+      "tags": {
+        "type": "prop=waste_basket",
+        "direction": "317"
       }
     }
   ],

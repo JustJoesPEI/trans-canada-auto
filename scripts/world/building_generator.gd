@@ -806,6 +806,12 @@ func _make(b: StreetData.Building, id: float) -> Dictionary:
 			collision.append_array(_units(walls, ring, fc - ft * half, fc + ft * half, {"units": [unit], "on_line": true}, spec, signs))
 	for od: Dictionary in landmark.get("doors", []):
 		_overhead_doors(walls, ring, spec, od)
+	for ab: Dictionary in landmark.get("arched_bays", []):
+		_arched_bays(walls, ring, spec, ab)
+	for gp: Dictionary in landmark.get("gable_parapets", []):
+		_gable_parapet(walls, ring, spec, gp, wall_color, style, bay_w, signs)
+	for ap: Dictionary in landmark.get("arch_panels", []):
+		_arch_panel(walls, ring, spec, ap, bay_w, signs)
 	if landmark.is_empty() and spec.get("big_box", false) and not lod:
 		# A big footprint nobody tagged is a plant or a warehouse, as a rule.
 		var kind_t := "warehouse" if btype == "yes" and area > 800.0 else btype
@@ -4033,6 +4039,354 @@ func _wall_sign(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, lm: 
 	var board_w := minf(seg * 0.8, maxf(4.0, text.length() * h * 0.56))
 	board["pixel"] = minf(board_w * 0.85 / maxf(1.0, text.length() * 64.0 * 0.55), h * 0.7 / 64.0)
 	signs.append(board)
+
+
+## One wall of a landmark ("facing", compass degrees it looks toward) as
+## [p0, p1, seg, t, out, o3], its stretch from "from" to "to" (0 to 1 from
+## the left end as you face it, which is p1) as [s_from, s_to]; empty if
+## the footprint has no such wall.
+func _facing_wall(ring: PackedVector2Array, d: Dictionary, min_len := 2.0) -> Array:
+	var bearing := deg_to_rad(float(d.get("facing", 0.0)))
+	var line := _side_line(ring, Vector2(sin(bearing), -cos(bearing)))
+	if line.is_empty():
+		return []
+	var p0: Vector2 = line[0]
+	var p1: Vector2 = line[1]
+	var seg := p0.distance_to(p1)
+	if seg < min_len:
+		return []
+	var t := (p1 - p0) / seg
+	var out := Vector2(t.y, -t.x)
+	var s_from := seg * (1.0 - clampf(float(d.get("to", 1.0)), 0.0, 1.0))
+	var s_to := seg * (1.0 - clampf(float(d.get("from", 0.0)), 0.0, 1.0))
+	return [p0, p1, seg, t, out, Vector3(out.x, 0.0, out.y), s_from, s_to]
+
+
+## A window flat on a wall, centred at c, from y0 up to its spring line y1
+## and `rise` higher in its head (round when rise is half the width, a
+## segmental arch when less, square at 0): the frame, the glass a touch
+## proud of it, and (near) the glazing bars in `cols` columns and a bar
+## every `row_h` metres. In the walls mesh, as the overhead doors are.
+func _flat_window(walls: MeshKit, c: Vector2, t: Vector2, out: Vector2, w: float, y0: float, y1: float, rise: float, frame: Color, glass: Color, cols := 3, row_h := 0.0) -> void:
+	var o3 := Vector3(out.x, 0.0, out.y)
+	var layers := [[w * 0.5 + 0.14, 0.05, frame, rise + 0.14], [w * 0.5, 0.07, glass, rise]]
+	for l: Array in layers:
+		var hw: float = l[0]
+		var q: Vector2 = c + out * float(l[1])
+		var r: float = l[3]
+		walls.color = l[2]
+		var yb := y0 - (0.14 if l[2] == frame else 0.0)
+		walls.quad(MeshKit.v3(q - t * hw, yb), MeshKit.v3(q + t * hw, yb), MeshKit.v3(q + t * hw, y1), MeshKit.v3(q - t * hw, y1), o3)
+		if r > 0.01:
+			# The head: a fan over the spring line, the arc through both
+			# corners and `r` over the middle.
+			var rad := (hw * hw + r * r) / (2.0 * r)
+			var cy := y1 + r - rad
+			var a0 := asin(clampf(hw / rad, -1.0, 1.0))
+			var steps := 8
+			var mid := MeshKit.v3(q, y1)
+			for k in steps:
+				var f0 := -a0 + 2.0 * a0 * float(k) / steps
+				var f1 := -a0 + 2.0 * a0 * float(k + 1) / steps
+				var e0 := MeshKit.v3(q + t * (rad * sin(f0)), maxf(y1, cy + rad * cos(f0)))
+				var e1 := MeshKit.v3(q + t * (rad * sin(f1)), maxf(y1, cy + rad * cos(f1)))
+				walls.tri(mid, e0, e1, o3)
+	if lod:
+		return
+	walls.color = frame
+	var g := c + out * 0.085
+	var hw2 := w * 0.5
+	for k in range(1, cols):
+		var x := -hw2 + w * float(k) / cols
+		walls.quad(MeshKit.v3(g + t * (x - 0.03), y0), MeshKit.v3(g + t * (x + 0.03), y0), MeshKit.v3(g + t * (x + 0.03), y1), MeshKit.v3(g + t * (x - 0.03), y1), o3)
+	if row_h > 0.0:
+		var y := y0 + row_h
+		while y < y1 - 0.2:
+			walls.quad(MeshKit.v3(g - t * hw2, y - 0.03), MeshKit.v3(g + t * hw2, y - 0.03), MeshKit.v3(g + t * hw2, y + 0.03), MeshKit.v3(g - t * hw2, y + 0.03), o3)
+			y += row_h
+	# The transom across the spring line under an arched head.
+	if rise > 0.01:
+		walls.quad(MeshKit.v3(g - t * hw2, y1 - 0.04), MeshKit.v3(g + t * hw2, y1 - 0.04), MeshKit.v3(g + t * hw2, y1 + 0.04), MeshKit.v3(g - t * hw2, y1 + 0.04), o3)
+
+
+## An iron tie-plate X on a wall at c, height y (the ends of the rods that
+## tie an old brick shed's walls together).
+func _tie_x(walls: MeshKit, c: Vector2, t: Vector2, out: Vector2, y: float, size: float, colour: Color) -> void:
+	var o3 := Vector3(out.x, 0.0, out.y)
+	var q := c + out * 0.06
+	walls.color = colour
+	var h := size * 0.5
+	var b := 0.08
+	for sd: float in [-1.0, 1.0]:
+		var a0 := q + t * (-h * sd)
+		var a1 := q + t * (h * sd)
+		walls.quad(MeshKit.v3(a0 - t * b * sd, y - h), MeshKit.v3(a0 + t * b * sd, y - h), MeshKit.v3(a1 + t * b * sd, y + h), MeshKit.v3(a1 - t * b * sd, y + h), o3)
+
+
+## Tall round-arched windows down one wall in bays ("arched_bays" in a
+## landmark entry), the way an old railway shop's brick walls have them:
+## each bay a lower window, a weathered wood panel, and a tall window with
+## a round head over it, in a green frame, an iron X between bays up by
+## the top. Each entry is {facing, from, to (as doors), bays (default one
+## every 8 m), width (the windows', m), frame (colour), panel (the wood
+## panel's colour, or false for one tall window), skip (bay numbers from
+## the left as you face it to leave blank)}. Set the landmark's "windows"
+## false so the wall shader paints plain brick round them.
+func _arched_bays(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, ab: Dictionary) -> void:
+	var fw := _facing_wall(ring, ab, 4.0)
+	if fw.is_empty():
+		return
+	var p0: Vector2 = fw[0]
+	var t: Vector2 = fw[3]
+	var out: Vector2 = fw[4]
+	var s_from: float = fw[6]
+	var s_to: float = fw[7]
+	var wall_h := float(spec["wall_h"])
+	var n := maxi(1, int(ab.get("bays", maxi(1, int(round((s_to - s_from) / 8.0))))))
+	var pitch := (s_to - s_from) / float(n)
+	var w := minf(float(ab.get("width", pitch * 0.5)), pitch - 1.0)
+	if w < 0.8 or wall_h < 4.0:
+		return
+	var frame := _vertex_color(Color.from_string(str(ab.get("frame", "#2f5e4a")), Color(0.18, 0.37, 0.29)), 0.0)
+	var glass := _vertex_color(Color(0.13, 0.16, 0.17), 0.0)
+	var iron := _vertex_color(Color(0.16, 0.15, 0.14), 0.0)
+	var panel_v: Variant = ab.get("panel", "#9a8468")
+	var skip: Array = ab.get("skip", [])
+	var save_uv := walls.uv2
+	var save_c := walls.color
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	var r := w * 0.5
+	var spring := wall_h - 0.9 - r
+	var lo_top := minf(wall_h * 0.42, spring - 2.2)
+	for k in n:
+		# Bays count from the left as you face the wall, which is p1's end.
+		if skip.has(n - 1 - k):
+			continue
+		var c := p0 + t * (s_from + pitch * (float(k) + 0.5))
+		if panel_v is String:
+			_flat_window(walls, c, t, out, w, 0.7, lo_top, 0.0, frame, glass, 3, 0.75)
+			walls.color = _vertex_color(Color.from_string(str(panel_v), Color(0.6, 0.52, 0.41)), 0.0)
+			var q := c + out * 0.05
+			walls.quad(MeshKit.v3(q - t * (r + 0.14), lo_top + 0.1), MeshKit.v3(q + t * (r + 0.14), lo_top + 0.1), MeshKit.v3(q + t * (r + 0.14), lo_top + 1.2), MeshKit.v3(q - t * (r + 0.14), lo_top + 1.2), Vector3(out.x, 0.0, out.y))
+			_flat_window(walls, c, t, out, w, lo_top + 1.44, spring, r, frame, glass, 3, 0.75)
+		else:
+			_flat_window(walls, c, t, out, w, 0.7, spring, r, frame, glass, 3, 0.75)
+	if not lod:
+		for k in range(1, n):
+			_tie_x(walls, p0 + t * (s_from + pitch * float(k)), t, out, wall_h - 1.3, 0.8, iron)
+	walls.uv2 = save_uv
+	walls.color = save_c
+
+
+## A stepped gable standing up over the top of one wall ("gable_parapets"
+## in a landmark entry), the brick of the wall with a cream stone coping
+## round it, the way a railway shop shows its middle bay to the street.
+## Each is {facing, at (0 to 1 along the wall from its left end as you face
+## it, default 0.5), width (m), height (over the wall's top), shoulder (the
+## upright ends, m), coping (colour), sign, sign_text (letters straight on
+## the brick)}.
+func _gable_parapet(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, gp: Dictionary, wall_color: Color, style: int, bay_w: float, signs: Array) -> void:
+	var fw := _facing_wall(ring, gp, 6.0)
+	if fw.is_empty():
+		return
+	var p1: Vector2 = fw[1]
+	var seg: float = fw[2]
+	var t: Vector2 = fw[3]
+	var out: Vector2 = fw[4]
+	var o3: Vector3 = fw[5]
+	var wall_h := float(spec["wall_h"])
+	var hw := minf(float(gp.get("width", 12.0)), seg * 0.9) * 0.5
+	var h := float(gp.get("height", 3.0))
+	var sh := minf(float(gp.get("shoulder", 0.9)), h * 0.5)
+	var c := p1 - t * seg * clampf(float(gp.get("at", 0.5)), 0.0, 1.0)
+	var y0 := wall_h - 0.3
+	var y_top := wall_h + 0.5
+	var save_uv := walls.uv2
+	var save_c := walls.color
+	walls.uv2 = Vector2(style, 0.0)
+	walls.color = _vertex_color(wall_color, 0.0)
+	# The gable's outline across (x along t from c, y): up the shoulders,
+	# then the slopes to the peak.
+	var prof := [Vector2(-hw, y_top + sh), Vector2(0.0, y_top + h), Vector2(hw, y_top + sh)]
+	var depth := 0.4
+	for side: float in [1.0, -1.0]:
+		var q := c + out * (0.03 if side > 0.0 else -depth)
+		var n := o3 * side
+		var u := func(x: float) -> float: return -100.0 + (x + hw) / bay_w
+		# Left half and right half, wound to face n.
+		var quads := [[Vector2(-hw, y0), Vector2(0.0, y0), Vector2(0.0, y_top + h), Vector2(-hw, y_top + sh)],
+			[Vector2(0.0, y0), Vector2(hw, y0), Vector2(hw, y_top + sh), Vector2(0.0, y_top + h)]]
+		for qd: Array in quads:
+			var v: Array = []
+			for pt: Vector2 in qd:
+				v.append(MeshKit.v3(q + t * pt.x, pt.y))
+			var uvs: Array = []
+			for pt: Vector2 in qd:
+				uvs.append(Vector2(u.call(pt.x), pt.y))
+			if side > 0.0:
+				walls.quad(v[0], v[1], v[2], v[3], n, uvs[0], uvs[1], uvs[2], uvs[3])
+			else:
+				walls.quad(v[1], v[0], v[3], v[2], n, uvs[1], uvs[0], uvs[3], uvs[2])
+	# The ends of the shoulders.
+	for sd: float in [-1.0, 1.0]:
+		var e := c + t * hw * sd
+		var n3 := Vector3(t.x, 0.0, t.y) * sd
+		var a := MeshKit.v3(e + out * 0.03, y0)
+		var b := MeshKit.v3(e - out * depth, y0)
+		var a1 := MeshKit.v3(e + out * 0.03, y_top + sh)
+		var b1 := MeshKit.v3(e - out * depth, y_top + sh)
+		if sd > 0.0:
+			walls.quad(a, b, b1, a1, n3)
+		else:
+			walls.quad(b, a, a1, b1, n3)
+	# The coping: a stone slab along each slope and over each shoulder.
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	walls.color = _vertex_color(Color.from_string(str(gp.get("coping", "#d8ccb0")), Color(0.85, 0.8, 0.69)), 0.0)
+	var edge := [Vector2(-hw - 0.1, y_top + sh), prof[0], prof[1], prof[2], Vector2(hw + 0.1, y_top + sh)]
+	for i in range(1, 3):
+		var a2: Vector2 = edge[i]
+		var b2: Vector2 = edge[i + 1]
+		var lo := MeshKit.v3(c + out * 0.13 + t * a2.x, a2.y - 0.05)
+		var lo2 := MeshKit.v3(c + out * 0.13 + t * b2.x, b2.y - 0.05)
+		var hi := MeshKit.v3(c + out * 0.13 + t * a2.x, a2.y + 0.22)
+		var hi2 := MeshKit.v3(c + out * 0.13 + t * b2.x, b2.y + 0.22)
+		var bk := MeshKit.v3(c - out * (depth + 0.1) + t * a2.x, a2.y + 0.22)
+		var bk2 := MeshKit.v3(c - out * (depth + 0.1) + t * b2.x, b2.y + 0.22)
+		walls.quad(lo, lo2, hi2, hi, o3)
+		walls.quad(hi, hi2, bk2, bk, Vector3.UP)
+	for sd: float in [-1.0, 1.0]:
+		var e0 := c + t * (hw + 0.1) * sd
+		var e1 := c + t * (hw - 0.5) * sd
+		var y := y_top + sh
+		var f0 := MeshKit.v3(e0 + out * 0.13, y + 0.22)
+		var f1 := MeshKit.v3(e1 + out * 0.13, y + 0.22)
+		var k0 := MeshKit.v3(e0 - out * (depth + 0.1), y + 0.22)
+		var k1 := MeshKit.v3(e1 - out * (depth + 0.1), y + 0.22)
+		if sd > 0.0:
+			walls.quad(f1, f0, k0, k1, Vector3.UP)
+		else:
+			walls.quad(f0, f1, k1, k0, Vector3.UP)
+	walls.uv2 = save_uv
+	walls.color = save_c
+	var text := str(gp.get("sign", ""))
+	if text != "":
+		var bh := float(gp.get("sign_height", 0.9))
+		var bw := minf(hw * 1.4, text.length() * bh * 0.56)
+		var board := _name_board(walls, text, c - t * bw * 0.5, c + t * bw * 0.5, y_top + sh * 0.4, bh, wall_color)
+		board["colour"] = Color.from_string(str(gp.get("sign_text", "#f2e6c8")), Color(0.95, 0.9, 0.78))
+		signs.append(board)
+
+
+## An entrance set in a brick panel on a wall ("arch_panels" in a landmark
+## entry), as on a tower clad in another colour: the panel up to a shallow
+## arch near the top, a big arched window in it with an iron X either
+## side, green glass doors at the foot and a curved canopy over them with a
+## sign on its front. Each is {facing, at (0 to 1 from the left as you face
+## it), width (the panel's, m), colour (the brick), frame (the window's and
+## doors'), canopy (its colour), band (the sign band under its front, or
+## false), band_text, band_sign (the words on the band), sign, sign_text
+## (letters on the brick in the arch)}.
+func _arch_panel(walls: MeshKit, ring: PackedVector2Array, spec: Dictionary, ap: Dictionary, bay_w: float, signs: Array) -> void:
+	var fw := _facing_wall(ring, ap, 4.0)
+	if fw.is_empty():
+		return
+	var p1: Vector2 = fw[1]
+	var seg: float = fw[2]
+	var t: Vector2 = fw[3]
+	var out: Vector2 = fw[4]
+	var o3: Vector3 = fw[5]
+	var wall_h := float(spec["wall_h"])
+	var pw := minf(float(ap.get("width", 6.5)), seg - 1.0)
+	var hw := pw * 0.5
+	var c := p1 - t * seg * clampf(float(ap.get("at", 0.5)), 0.0, 1.0)
+	var brick := Color.from_string(str(ap.get("colour", "#8e4a36")), Color(0.56, 0.29, 0.21))
+	var frame := _vertex_color(Color.from_string(str(ap.get("frame", "#2f5e4a")), Color(0.18, 0.37, 0.29)), 0.0)
+	var glass := _vertex_color(Color(0.13, 0.16, 0.17), 0.0)
+	var save_uv := walls.uv2
+	var save_c := walls.color
+	# The brick panel, proud of the cladding, up to a shallow arch.
+	var spring := wall_h - 1.5
+	var rise := 0.9
+	walls.uv2 = Vector2(Style.BRICK, 0.0)
+	walls.color = _vertex_color(brick, 0.0)
+	var q := c + out * 0.1
+	var u := func(x: float) -> float: return -100.0 + (x + hw) / bay_w
+	walls.quad(MeshKit.v3(q - t * hw, 0.0), MeshKit.v3(q + t * hw, 0.0), MeshKit.v3(q + t * hw, spring), MeshKit.v3(q - t * hw, spring), o3,
+		Vector2(u.call(-hw), 0.0), Vector2(u.call(hw), 0.0), Vector2(u.call(hw), spring), Vector2(u.call(-hw), spring))
+	var rad := (hw * hw + rise * rise) / (2.0 * rise)
+	var cy := spring + rise - rad
+	var a0 := asin(hw / rad)
+	for k in 8:
+		var f0 := -a0 + 2.0 * a0 * float(k) / 8.0
+		var f1 := -a0 + 2.0 * a0 * float(k + 1) / 8.0
+		var x0 := rad * sin(f0)
+		var x1 := rad * sin(f1)
+		var yy0 := cy + rad * cos(f0)
+		var yy1 := cy + rad * cos(f1)
+		walls.tri(MeshKit.v3(q, spring), MeshKit.v3(q + t * x0, yy0), MeshKit.v3(q + t * x1, yy1), o3,
+			Vector2(u.call(0.0), spring), Vector2(u.call(x0), yy0), Vector2(u.call(x1), yy1))
+	# Its sides, down to the cladding.
+	for sd: float in [-1.0, 1.0]:
+		var e := c + t * hw * sd
+		var n3 := Vector3(t.x, 0.0, t.y) * sd
+		var a := MeshKit.v3(e, 0.0)
+		var b := MeshKit.v3(e + out * 0.1, 0.0)
+		var a1 := MeshKit.v3(e, spring)
+		var b1 := MeshKit.v3(e + out * 0.1, spring)
+		if sd > 0.0:
+			walls.quad(b, a, a1, b1, n3)
+		else:
+			walls.quad(a, b, b1, a1, n3)
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	# The big window, the X plates, the doors.
+	var ww := pw * 0.66
+	var win_y0 := maxf(4.9, wall_h * 0.5)
+	var win_y1 := spring - 0.9
+	if win_y1 - win_y0 > 1.0:
+		_flat_window(walls, c + out * 0.1, t, out, ww, win_y0, win_y1, 0.45, frame, glass, 4, (win_y1 - win_y0) * 0.5)
+		if not lod:
+			for sd: float in [-1.0, 1.0]:
+				_tie_x(walls, c + out * 0.1 + t * sd * (ww * 0.5 + (hw - ww * 0.5) * 0.5), t, out, win_y0 + 0.3, 0.6, _vertex_color(Color(0.62, 0.62, 0.6), 0.0))
+	var dw := minf(3.6, pw - 1.0)
+	_flat_window(walls, c + out * 0.1, t, out, dw, 0.0, 2.5, 0.0, frame, glass, 4, 2.0)
+	# The canopy: a curved sheet over the doors, out 1.6 m, on a beam.
+	var cw := minf(hw + 0.8, 4.2)
+	var cy0 := 3.3
+	var crise := 0.45
+	var depth_c := 1.6
+	walls.color = _vertex_color(Color.from_string(str(ap.get("canopy", "#5d8b7a")), Color(0.36, 0.55, 0.48)), 0.0)
+	var steps := 8
+	for k in steps:
+		var x0 := -cw + 2.0 * cw * float(k) / steps
+		var x1 := -cw + 2.0 * cw * float(k + 1) / steps
+		var y0 := cy0 + 0.6 + crise * (1.0 - pow(x0 / cw, 2.0))
+		var y1 := cy0 + 0.6 + crise * (1.0 - pow(x1 / cw, 2.0))
+		var w0 := c + out * 0.1 + t * x0
+		var w1 := c + out * 0.1 + t * x1
+		var nrm := Vector3.UP
+		walls.quad(MeshKit.v3(w0 + out * depth_c, y0), MeshKit.v3(w1 + out * depth_c, y1), MeshKit.v3(w1, y1), MeshKit.v3(w0, y0), nrm)
+		walls.quad(MeshKit.v3(w1 + out * depth_c, y1 - 0.08), MeshKit.v3(w0 + out * depth_c, y0 - 0.08), MeshKit.v3(w0, y0 - 0.08), MeshKit.v3(w1, y1 - 0.08), -nrm)
+	# The band across the front under it (the sign) and the beam behind.
+	var band_v: Variant = ap.get("band", "#2f7f73")
+	var f := c + out * (0.1 + depth_c)
+	if band_v is String:
+		walls.color = _vertex_color(Color.from_string(str(band_v), Color(0.18, 0.5, 0.45)), 0.0)
+		walls.quad(MeshKit.v3(f - t * cw * 0.8, cy0), MeshKit.v3(f + t * cw * 0.8, cy0), MeshKit.v3(f + t * cw * 0.8, cy0 + 0.75), MeshKit.v3(f - t * cw * 0.8, cy0 + 0.75), o3)
+	walls.color = _vertex_color(Color(0.4, 0.33, 0.26), 0.0)
+	walls.quad(MeshKit.v3(c + out * 0.12 - t * cw, cy0 - 0.35), MeshKit.v3(c + out * 0.12 + t * cw, cy0 - 0.35), MeshKit.v3(c + out * 0.12 + t * cw, cy0 + 0.1), MeshKit.v3(c + out * 0.12 - t * cw, cy0 + 0.1), o3)
+	walls.uv2 = save_uv
+	walls.color = save_c
+	var band_sign := str(ap.get("band_sign", ""))
+	if band_v is String and band_sign != "":
+		var b := _name_board(walls, band_sign, f - t * cw * 0.75 + out * 0.02, f + t * cw * 0.75 + out * 0.02, cy0 + 0.1, 0.55, Color.from_string(str(band_v), Color(0.18, 0.5, 0.45)))
+		b["colour"] = Color.from_string(str(ap.get("band_text", "#f2f2ec")), Color(0.95, 0.95, 0.92))
+		signs.append(b)
+	var text := str(ap.get("sign", ""))
+	if text != "":
+		var bh := float(ap.get("sign_height", 0.8))
+		var board := _name_board(walls, text, c - t * hw * 0.9 + out * 0.05, c + t * hw * 0.9 + out * 0.05, win_y1 + 0.35, bh, brick)
+		board["colour"] = Color.from_string(str(ap.get("sign_text", "#f2e6c8")), Color(0.95, 0.9, 0.78))
+		signs.append(board)
 
 
 ## A row of overhead doors on one wall ("doors" in a landmark entry): a
