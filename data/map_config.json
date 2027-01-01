@@ -11608,7 +11608,61 @@
   "heritage_district_m": 900.0,
   "red_crosswalks_m": 450.0,
   "_red_crosswalks_comment": "Marked crosswalks within this many metres of the origin are painted red and white, as downtown's are (Joe's photos at Great George and Grafton); further out they're plain white zebras.",
+  "raised_ground": [
+    {
+      "name": "The floating food court, Peake's Quay",
+      "_comment": "Its outline (OSM 703957241), 2 m in from its two sides on the water so the ground's slope down stays under its deck's edge, and out to the wharf on its land side (the wharf_edge monument of the same name). The float's deck stands 0.4 m over the water.",
+      "ring": [
+        [
+          46.2318118,
+          -63.1223028
+        ],
+        [
+          46.2318153,
+          -63.122297
+        ],
+        [
+          46.2318328,
+          -63.1223195
+        ],
+        [
+          46.2319484,
+          -63.1221328
+        ],
+        [
+          46.2321077,
+          -63.1223409
+        ],
+        [
+          46.2321234,
+          -63.1223159
+        ],
+        [
+          46.2321338,
+          -63.1223287
+        ],
+        [
+          46.2320339,
+          -63.1224881
+        ],
+        [
+          46.2320204,
+          -63.1224713
+        ],
+        [
+          46.2319844,
+          -63.1225298
+        ]
+      ],
+      "height": 0.55
+    }
+  ],
   "sunk_water": [
+    {"name": "The mound in Peake's Quay's marina", "_comment": "A bank off the shops' wharf the survey has at up to 1.1 m, just over the marina's cut-off in tools/find_tidal_flats.py; the aerials (CBC 2021) have open water and floating docks there.", "ring": [[46.2318247, -63.1222659], [46.2318337, -63.1220455], [46.2317078, -63.1219937], [46.2316358, -63.1221233], [46.2316898, -63.1222789]], "depth": -0.6, "top": 1.4},
+    {"name": "In front of peake's Wharf's edge, the north side", "_comment": "The water deep right up to the timber face: the ground grid's slope down from the wharf would show as mud in front of it, or as sand through shallow water; only ground under 0.6 m, so the wharf's lawn is left.", "ring": [[46.2318553, -63.1216449], [46.2319273, -63.1217227], [46.231975, -63.1218005], [46.2321522, -63.1220339], [46.2321801, -63.1220857], [46.2321846, -63.1221116], [46.2321657, -63.1221894], [46.2321612, -63.1222672], [46.2322152, -63.1223307], [46.2322512, -63.122332], [46.2322755, -63.1223709], [46.2322692, -63.1223969], [46.2322512, -63.1224085], [46.2322053, -63.1223709], [46.2321612, -63.1223061], [46.2321432, -63.1223074], [46.2321325, -63.1222638], [46.2321373, -63.1221825], [46.2321536, -63.1221042], [46.232131, -63.1220621], [46.2319556, -63.1218311], [46.2319077, -63.1217533], [46.231838, -63.1216781]], "depth": -1.2, "top": 0.6},
+    {"name": "Under the deck of peake's Wharf's edge, the north side", "_comment": "A metre in behind the face, under the wharf's deck strip where it doesn't show, taken down too, so the ground grid's slope meets the water at the face's foot and not in front of it.", "ring": [[46.2321432, -63.1223074], [46.2321612, -63.1223061], [46.2322053, -63.1223709], [46.2322512, -63.1224085], [46.2322692, -63.1223969], [46.2322755, -63.1223709], [46.2322512, -63.122332], [46.2322152, -63.1223307], [46.2321612, -63.1222672], [46.2321657, -63.1221894], [46.2321846, -63.1221116], [46.2321801, -63.1220857], [46.2321522, -63.1220339], [46.231975, -63.1218005], [46.2319273, -63.1217227], [46.2318553, -63.1216449], [46.2318612, -63.1216335], [46.231934, -63.1217122], [46.2319821, -63.1217905], [46.23216, -63.1220252], [46.2321885, -63.1220782], [46.2321945, -63.1221109], [46.2321755, -63.1221924], [46.2321715, -63.1222609], [46.2322188, -63.1223166], [46.2322578, -63.1223214], [46.2322848, -63.1223661], [46.2322782, -63.1224029], [46.2322552, -63.1224215], [46.2322471, -63.1224215], [46.2321989, -63.1223818], [46.2321573, -63.1223207], [46.2321437, -63.1223216]], "depth": -1.2},
+    {"name": "In front of peake's Wharf's edge, the shops' side", "_comment": "The water deep right up to the timber face: the ground grid's slope down from the wharf would show as mud in front of it, or as sand through shallow water; only ground under 0.6 m, so the wharf's lawn is left.", "ring": [[46.2318373, -63.122332], [46.2318193, -63.1223398], [46.2316322, -63.1226302], [46.2316295, -63.1226561], [46.2317321, -63.1227858], [46.2317402, -63.1228117], [46.231751, -63.1229673], [46.2317474, -63.1229932], [46.2317192, -63.1229851], [46.2317219, -63.1229652], [46.2317084, -63.1228111], [46.2316066, -63.1226812], [46.2316007, -63.1226582], [46.2316043, -63.12262], [46.2316111, -63.122602], [46.2318004, -63.1223085], [46.231829, -63.1222923]], "depth": -1.2, "top": 0.6},
+    {"name": "Under the deck of peake's Wharf's edge, the shops' side", "_comment": "A metre in behind the face, under the wharf's deck strip where it doesn't show, taken down too, so the ground grid's slope meets the water at the face's foot and not in front of it.", "ring": [[46.2317474, -63.1229932], [46.231751, -63.1229673], [46.2317402, -63.1228117], [46.2317321, -63.1227858], [46.2316295, -63.1226561], [46.2316322, -63.1226302], [46.2318193, -63.1223398], [46.2318373, -63.122332], [46.2318401, -63.1223457], [46.2318247, -63.1223523], [46.2316415, -63.1226367], [46.2316401, -63.1226505], [46.2317394, -63.1227761], [46.2317492, -63.1228058], [46.2317609, -63.1229673], [46.2317571, -63.122996]], "depth": -1.2},
     {
       "name": "The yacht club basin, off Queen's Wharf",
       "_comment": "South of the low crib along the basin (the wharf_edge monument) out to the yacht club's docks: the lidar has it at 0 to 0.75 m, tidal flats and the marina's main dock, drawn as sand; CBC's 2016 photo from the docks shows open water to the crib.",
@@ -11928,6 +11982,155 @@
       "_comment": "From Joe's photos driving on south down University Avenue to Euston Street (2026-11-24): the black iron fence along the old burying ground on the left, at the back of the sidewalk.",
       "line": [[46.2396323, -63.1307438], [46.2398764, -63.1309096], [46.2401205, -63.1310753], [46.2403565, -63.1312355]],
       "height": 1.3
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Peake's Wharf's edge, the north side",
+      "_comment": "Peake's Wharf's timber edge round Peake's Quay's marina, from Confederation Landing's armour stone along the north side (a slip by the food court) and, past the floating food court, down the shops' side toward Peake's Quay's lawn: traced from the lidar (NRCan HRDEM 2020 1 m DTM), where the wharf's 1.8 m deck drops straight to the water, at 0.1 m so the ground grid's slope is all behind the face. The look from CBC's photos (2020, the Chip Shack's turnstile: a weathered plank boardwalk with a plain timber kerb; the aerials of the marina, 2021: straight timber wharves all round). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2318553,
+          -63.1216449
+        ],
+        [
+          46.2319273,
+          -63.1217227
+        ],
+        [
+          46.231975,
+          -63.1218005
+        ],
+        [
+          46.2321522,
+          -63.1220339
+        ],
+        [
+          46.2321801,
+          -63.1220857
+        ],
+        [
+          46.2321846,
+          -63.1221116
+        ],
+        [
+          46.2321657,
+          -63.1221894
+        ],
+        [
+          46.2321612,
+          -63.1222672
+        ],
+        [
+          46.2322152,
+          -63.1223307
+        ],
+        [
+          46.2322512,
+          -63.122332
+        ],
+        [
+          46.2322755,
+          -63.1223709
+        ],
+        [
+          46.2322692,
+          -63.1223969
+        ],
+        [
+          46.2322512,
+          -63.1224085
+        ],
+        [
+          46.2322053,
+          -63.1223709
+        ],
+        [
+          46.2321612,
+          -63.1223061
+        ],
+        [
+          46.2321432,
+          -63.1223074
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#9e9a8f",
+      "kerb": "#7d766a"
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Peake's Wharf's edge, the shops' side",
+      "_comment": "Peake's Wharf's timber edge round Peake's Quay's marina, from Confederation Landing's armour stone along the north side (a slip by the food court) and, past the floating food court, down the shops' side toward Peake's Quay's lawn: traced from the lidar (NRCan HRDEM 2020 1 m DTM), where the wharf's 1.8 m deck drops straight to the water, at 0.1 m so the ground grid's slope is all behind the face. The look from CBC's photos (2020, the Chip Shack's turnstile: a weathered plank boardwalk with a plain timber kerb; the aerials of the marina, 2021: straight timber wharves all round). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2318373,
+          -63.122332
+        ],
+        [
+          46.2318193,
+          -63.1223398
+        ],
+        [
+          46.2316322,
+          -63.1226302
+        ],
+        [
+          46.2316295,
+          -63.1226561
+        ],
+        [
+          46.2317321,
+          -63.1227858
+        ],
+        [
+          46.2317402,
+          -63.1228117
+        ],
+        [
+          46.231751,
+          -63.1229673
+        ],
+        [
+          46.2317474,
+          -63.1229932
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#9e9a8f",
+      "kerb": "#7d766a"
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "The floating food court's deck, Peake's Quay",
+      "_comment": "The floating food court's deck off Peake's Wharf (OSM's outline, a wooden footway area), its two sides on the water: a float's pale deck with a plain skirt just under the water, no kerb or piles (CBC's photos, 2019: white decking, picnic tables, clapboard kiosks). The ground under it is raised to the deck (map_config raised_ground), which the survey saw straight through to the water, so the kiosks stand on it. Joe's photo should correct it.",
+      "line": [
+        [
+          46.2321432,
+          -63.1223074
+        ],
+        [
+          46.2321198,
+          -63.1223217
+        ],
+        [
+          46.2319471,
+          -63.1220961
+        ],
+        [
+          46.2318193,
+          -63.1223022
+        ],
+        [
+          46.2318373,
+          -63.122332
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#d9d5ca",
+      "kerb": false,
+      "piles": false,
+      "foot": -0.35,
+      "deck_width": 4.0
     }
   ],
   "_heritage_comment": "heritage_district_m: buildings and streets within this many metres of the origin get the downtown look (Victorian brick blocks and shopfronts, black cast-iron lamp posts). Elsewhere: houses, plain modern boxes for big buildings, and street lights on wooden poles.",

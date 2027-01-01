@@ -22,7 +22,7 @@ const PAGES := {
 	"lots1": ["cart_corral", "loading_bumper", "drive_thru_menu", "drive_thru_speaker", "height_bar"],
 	"lots2": ["oil_drums", "tyre_stack", "pallet_stack", "lobster_traps", "waste_carts", "compost_cart"],
 	"yard": ["shed", "trampoline", "lawn_chair", "fire_pit", "picnic_table"],
-	"yard1": ["swing_set", "playground", "patio_set", "patio_table"],
+	"yard1": ["swing_set", "playground", "patio_set", "patio_table", "plaza_table"],
 	"park": ["cannon", "cow_statue", "bronze_statue", "headstone", "headstone_dark", "marble_tablet"],
 	"park1": ["soccer_goal", "basketball_hoop", "swan_lamp"],
 	"big": ["iron_arch", "car_wash", "judges_stand", "red_portal", "stratford_sign"],

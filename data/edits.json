@@ -905,6 +905,20 @@
         ]
       ],
       "note": "Founders' Hall's footprint is one OSM way; its entrance tower (salmon panels, red coping: CBC's photo, 2021) is the jogged corner on Lower Prince Street, split off as edit:founders_tower."
+    },
+    "area:1559181772": {
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "note": "Peake's Wharf's grass went to grey concrete pavers in 2021 (CBC, 'Peakes Quay upgraded to handle increased foot traffic')."
+    },
+    "area:256364960": {
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "note": "Peake's Wharf's grass went to grey concrete pavers in 2021 (CBC, 'Peakes Quay upgraded to handle increased foot traffic')."
     }
   },
   "new_features": [
@@ -21662,6 +21676,184 @@
         "type": "prop=waste_basket",
         "direction": "137"
       }
+    },
+    {
+      "id": "edit:peakes_wharf_plaza",
+      "kind": "area",
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "ring": [
+        [
+          -63.1229012,
+          46.2319777
+        ],
+        [
+          -63.1226937,
+          46.2321126
+        ],
+        [
+          -63.1225265,
+          46.2319993
+        ],
+        [
+          -63.122332,
+          46.2318373
+        ],
+        [
+          -63.1223398,
+          46.2318193
+        ],
+        [
+          -63.1226302,
+          46.2316322
+        ],
+        [
+          -63.1226561,
+          46.2316295
+        ],
+        [
+          -63.1227858,
+          46.2317321
+        ],
+        [
+          -63.1229141,
+          46.2318427
+        ]
+      ]
+    },
+    {
+      "id": "edit:pw_table0",
+      "kind": "point",
+      "pos": [
+        -63.1227489,
+        46.2318797
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "56.3"
+      }
+    },
+    {
+      "id": "edit:pw_table1",
+      "kind": "point",
+      "pos": [
+        -63.1226719,
+        46.2318564
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "5.9"
+      }
+    },
+    {
+      "id": "edit:pw_table2",
+      "kind": "point",
+      "pos": [
+        -63.1225948,
+        46.231833
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "1.2"
+      }
+    },
+    {
+      "id": "edit:pw_table3",
+      "kind": "point",
+      "pos": [
+        -63.1225226,
+        46.2317728
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "75.4"
+      }
+    },
+    {
+      "id": "edit:pw_table4",
+      "kind": "point",
+      "pos": [
+        -63.1225467,
+        46.2317929
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "23.3"
+      }
+    },
+    {
+      "id": "edit:pw_table5",
+      "kind": "point",
+      "pos": [
+        -63.1225708,
+        46.2318129
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "21.1"
+      }
+    },
+    {
+      "id": "edit:pw_table6",
+      "kind": "point",
+      "pos": [
+        -63.1227248,
+        46.2318597
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "89.6"
+      }
+    },
+    {
+      "id": "edit:pw_planter0",
+      "kind": "point",
+      "pos": [
+        -63.122791,
+        46.2319012
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter1",
+      "kind": "point",
+      "pos": [
+        -63.1226315,
+        46.2318229
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter2",
+      "kind": "point",
+      "pos": [
+        -63.1224837,
+        46.2317501
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter3",
+      "kind": "point",
+      "pos": [
+        -63.1226937,
+        46.2319237
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
     }
   ],
   "removed_trees": [
@@ -23483,6 +23675,41 @@
         ]
       ],
       "height": 0.9
+    },
+    {
+      "id": "edit:pw_lights",
+      "kind": "string_lights",
+      "pts": [
+        [
+          -63.1227755,
+          46.2318794
+        ],
+        [
+          -63.1226892,
+          46.2318919
+        ],
+        [
+          -63.1227224,
+          46.2318352
+        ],
+        [
+          -63.122636,
+          46.2318476
+        ],
+        [
+          -63.1226692,
+          46.231791
+        ],
+        [
+          -63.1225829,
+          46.2318034
+        ],
+        [
+          -63.1226161,
+          46.2317467
+        ]
+      ],
+      "height": 4.6
     }
   ],
   "erased_props": [

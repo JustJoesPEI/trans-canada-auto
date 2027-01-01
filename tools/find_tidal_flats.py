@@ -39,7 +39,11 @@ SEA_CELLS = 20000
 # Mapped land a flat never takes.
 LAND = ("landuse=residential", "landuse=industrial", "landuse=commercial", "landuse=retail",
         "amenity=parking", "natural=wood", "landuse=forest", "landuse=meadow", "landuse=grass",
-        "landuse=farmland", "leisure=pitch", "leisure=playground", "landuse=cemetery")
+        "landuse=farmland", "leisure=pitch", "leisure=playground", "landuse=cemetery",
+        "natural=beach", "natural=sand", "natural=wetland")
+# Footpaths don't keep a flat dry: a marina's docks are mapped as footways
+# out over the water.
+FOOT = ("footway", "path", "pedestrian", "steps", "cycleway")
 
 
 def main():
@@ -83,7 +87,7 @@ def main():
                 dl.polygon([px(q) for q in f["ring"]], fill=1)
     for ft in json.load(open(os.path.join(city, "roads.geojson"), encoding="utf-8"))["features"]:
         g = ft["geometry"]
-        if g["type"] == "LineString":
+        if g["type"] == "LineString" and ft["properties"].get("highway") not in FOOT:
             db.line([px(q) for q in g["coordinates"]], fill=1, width=6)
     blocked = ndimage.binary_dilation(np.array(built) > 0, iterations=3) | (np.array(land) > 0)
 

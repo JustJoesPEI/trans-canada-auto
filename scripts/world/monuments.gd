@@ -39,7 +39,12 @@ extends Node3D
 ##    lower: the crib face and its piles down into the water, a concrete
 ##    deck strip over the slope the ground grid makes of the drop, the
 ##    yellow-painted timber kerb along the top, black rubber fenders and
-##    iron bollards every "fender_every" metres (0 for none).
+##    iron bollards every "fender_every" metres (0 for none). Optional:
+##    "deck_colour" (the strip's top, concrete grey by default: weathered
+##    planks for a boardwalk), "deck_width" (m, 4), "kerb" (its colour, or
+##    false for none), "piles": false (a floating deck's plain skirt) and
+##    "foot" (m, how far down the face goes: a float's skirt stops just
+##    under the water).
 ##
 ## There are only a few, so they're built once at startup, on the main
 ## thread, rather than with the chunks.
@@ -832,6 +837,13 @@ func _wharf_edge(line: PackedVector2Array, m: Dictionary) -> void:
 	var n := line.size()
 	if n < 2:
 		return
+	var deck_w := float(m.get("deck_width", WHARF_DECK_W))
+	var deck_c: Color = Color.html(str(m["deck_colour"])) if m.has("deck_colour") else WHARF_DECK
+	var kerb_v: Variant = m.get("kerb", true)
+	var kerb_on := not (kerb_v is bool and not bool(kerb_v))
+	var kerb_c: Color = Color.html(str(kerb_v)) if kerb_v is String else WHARF_KERB
+	var piles_on := bool(m.get("piles", true))
+	var foot := float(m.get("foot", WHARF_FOOT))
 	# Which side is the water: the lower ground, off the middle of the
 	# longest run.
 	var best := 0
@@ -854,7 +866,7 @@ func _wharf_edge(line: PackedVector2Array, m: Dictionary) -> void:
 		var c := maxf(0.35, mv.dot(n1))
 		miter.append(mv / c)
 		var h := -INF
-		for d: float in [WHARF_DECK_W, WHARF_DECK_W + 1.0]:
+		for d: float in [deck_w, deck_w + 1.0]:
 			h = maxf(h, _terrain.h2(line[i] - mv * d))
 		deck.append(h + 0.04)
 	var wood := MeshKit.new()
@@ -878,38 +890,40 @@ func _wharf_edge(line: PackedVector2Array, m: Dictionary) -> void:
 		var o3 := Vector3(out.x, 0, out.y)
 		var ya := deck[i]
 		var yb := deck[i + 1]
-		var ia := a - miter[i] * WHARF_DECK_W
-		var ib := b - miter[i + 1] * WHARF_DECK_W
+		var ia := a - miter[i] * deck_w
+		var ib := b - miter[i + 1] * deck_w
 		# The deck strip, and its inner edge down into the ground (the
 		# ground's slope starts under it).
-		stone.color = WHARF_DECK
+		stone.color = deck_c
 		_wharf_top(stone, MeshKit.v3(ia, ya), MeshKit.v3(ib, yb), MeshKit.v3(b, yb), MeshKit.v3(a, ya))
 		_wharf_quad(stone, ia, ib, ya - 0.7, yb - 0.7, ya, yb, -o3)
 		# The crib face: dark timber, with a waler along under the kerb.
 		wood.color = WHARF_TIMBER
-		_wharf_quad(wood, a, b, WHARF_FOOT, WHARF_FOOT, ya, yb, o3)
+		_wharf_quad(wood, a, b, foot, foot, ya, yb, o3)
 		wood.color = WHARF_PILE
 		var wa := a + miter[i] * 0.12
 		var wb := b + miter[i + 1] * 0.12
 		_wharf_quad(wood, wa, wb, ya - 0.55, yb - 0.55, ya - 0.2, yb - 0.2, o3)
 		_wharf_top(wood, MeshKit.v3(a, ya - 0.2), MeshKit.v3(b, yb - 0.2), MeshKit.v3(wb, yb - 0.2), MeshKit.v3(wa, ya - 0.2))
-		# The yellow kerb: a timber beam along the top, set in from the face.
-		wood.color = WHARF_KERB
-		var k0a := a - miter[i] * 0.06
-		var k0b := b - miter[i + 1] * 0.06
-		var k1a := a - miter[i] * 0.36
-		var k1b := b - miter[i + 1] * 0.36
-		_wharf_box_run(wood, k1a, k1b, k0a, k0b, ya, yb, 0.26, o3)
+		# The kerb (yellow on a working wharf): a timber beam along the top,
+		# set in from the face.
+		if kerb_on:
+			wood.color = kerb_c
+			var k0a := a - miter[i] * 0.06
+			var k0b := b - miter[i + 1] * 0.06
+			var k1a := a - miter[i] * 0.36
+			var k1b := b - miter[i + 1] * 0.36
+			_wharf_box_run(wood, k1a, k1b, k0a, k0b, ya, yb, 0.26, o3)
 		# Piles up the face every 2.4 m.
 		wood.color = WHARF_PILE
-		var piles := maxi(1, int(round(seg / 2.4)))
+		var piles := maxi(1, int(round(seg / 2.4))) if piles_on else -1
 		for k in piles + 1:
 			if k == piles and i < n - 2:
 				continue
 			var f := float(k) / piles
 			var q := a.lerp(b, f) + out * 0.13
 			var y := lerpf(ya, yb, f)
-			_block(wood, MeshKit.v3(q, WHARF_FOOT), Vector3(0.3, y - 0.12 - WHARF_FOOT, 0.26), t)
+			_block(wood, MeshKit.v3(q, foot), Vector3(0.3, y - 0.12 - foot, 0.26), t)
 		# Fenders and bollards every so often along the whole line.
 		while every > 0.0 and next_fender < run + seg:
 			var f := (next_fender - run) / seg
@@ -923,11 +937,12 @@ func _wharf_edge(line: PackedVector2Array, m: Dictionary) -> void:
 			next_fender += every
 		run += seg
 		# Solid: the deck (to stand and drive on over the slope) and the kerb.
-		var c2 := (a + b) * 0.5 - out * WHARF_DECK_W * 0.5
+		var c2 := (a + b) * 0.5 - out * deck_w * 0.5
 		var ym := (ya + yb) * 0.5
 		var yaw := atan2(-t.y, t.x)
-		_box_body(root, MeshKit.v3(c2, WHARF_FOOT), Vector3(seg, ym - WHARF_FOOT, WHARF_DECK_W), yaw)
-		_box_body(root, MeshKit.v3((a + b) * 0.5 - out * 0.21, ym), Vector3(seg, 0.26, 0.3), yaw)
+		_box_body(root, MeshKit.v3(c2, foot), Vector3(seg, ym - foot, deck_w), yaw)
+		if kerb_on:
+			_box_body(root, MeshKit.v3((a + b) * 0.5 - out * 0.21, ym), Vector3(seg, 0.26, 0.3), yaw)
 	var mi := MeshInstance3D.new()
 	mi.name = "Wharf"
 	mi.mesh = ModelLod.finish_kits([[_linear(wood), _vertex_colour_material(0.9, 0.0)], [_linear(stone), _vertex_colour_material(0.95, 0.0)]])

@@ -22,7 +22,7 @@ const KINDS := ["bench", "picnic_table", "waste_basket", "post_box", "fire_hydra
 	"playground", "swing_set", "flagpole", "fire_pit", "shed", "trampoline", "lawn_chair",
 	"car_wash", "tyre_stack", "oil_drums",
 	"cannon", "cow_statue", "bronze_statue", "judges_stand", "gangway_tower",
-	"waste_carts", "compost_cart", "patio_set", "patio_table", "soccer_goal", "basketball_hoop", "tennis_net",
+	"waste_carts", "compost_cart", "patio_set", "patio_table", "plaza_table", "soccer_goal", "basketball_hoop", "tennis_net",
 	"headstone", "headstone_dark", "marble_tablet", "iron_arch", "swan_lamp", "sandwich_board", "flowers", "pallet_stack", "sailboat", "motorboat", "lobster_boat", "lobster_traps", "stratford_sign", "red_portal",
 	"shrub", "fern", "fallen_tree", "sapling", "log_crossing", "log_pile", "trail_stake"]
 ## Kinds a car drives over rather than into (a mud run's log crossing):
@@ -68,7 +68,7 @@ const SHADOW_SHAPES := {
 	"mailbox": ShadowProxy.Shape.SELF, "drive_thru_menu": ShadowProxy.Shape.SELF,
 	"cannon": ShadowProxy.Shape.SELF, "cow_statue": ShadowProxy.Shape.SELF, "bronze_statue": ShadowProxy.Shape.SELF,
 	"judges_stand": ShadowProxy.Shape.BOX, "gangway_tower": ShadowProxy.Shape.SELF,
-	"waste_carts": ShadowProxy.Shape.BOX, "compost_cart": ShadowProxy.Shape.BOX, "patio_set": ShadowProxy.Shape.SELF, "patio_table": ShadowProxy.Shape.SELF,
+	"waste_carts": ShadowProxy.Shape.BOX, "compost_cart": ShadowProxy.Shape.BOX, "patio_set": ShadowProxy.Shape.SELF, "patio_table": ShadowProxy.Shape.SELF, "plaza_table": ShadowProxy.Shape.SELF,
 	"soccer_goal": ShadowProxy.Shape.SELF, "basketball_hoop": ShadowProxy.Shape.SELF, "tennis_net": ShadowProxy.Shape.SELF,
 	"headstone": ShadowProxy.Shape.BOX, "headstone_dark": ShadowProxy.Shape.BOX, "marble_tablet": ShadowProxy.Shape.BOX,
 	"iron_arch": ShadowProxy.Shape.SELF, "swan_lamp": ShadowProxy.Shape.POST,
@@ -1370,6 +1370,8 @@ static func _yard_and_park_props() -> void:
 	_shape("patio_set", Vector3(0.5, 0.37, 0.5), 0.37)
 	_meshes["patio_table"] = _patio(false)
 	_shape("patio_table", Vector3(0.5, 0.37, 0.5), 0.37)
+	_meshes["plaza_table"] = _plaza_table()
+	_shape("plaza_table", Vector3(0.55, 0.38, 0.55), 0.38)
 	_meshes["soccer_goal"] = _soccer_goal()
 	_shape("soccer_goal", Vector3(0.06, 1.05, 0.06), 1.05, -3.2)
 	_shape("soccer_goal", Vector3(0.06, 1.05, 0.06), 1.05, 3.2)
@@ -1474,6 +1476,29 @@ static func _patio(umbrella: bool) -> ArrayMesh:
 			kit.tri(p0, top, p1, nn)
 			kit.tri(p1, top, p0, -nn)
 	return _commit(kit, 0.7)
+
+
+## A plaza's table as on Peake's Wharf (CBC, 2021): a round top of
+## weathered planks on a white steel frame, and four round stools on arms
+## off the same frame, all of a piece, bolted to the pavers.
+static func _plaza_table() -> ArrayMesh:
+	var kit := _kit()
+	var white := Color(0.9, 0.9, 0.88)
+	_col(kit, white)
+	_cyl(kit, 0.05, 0.0, 0.7, 8)
+	for k in 4:
+		var a := TAU * k / 4.0 + PI / 4.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		_col(kit, white)
+		# The arm out along the ground and up to the stool.
+		StreetProps._bar(kit, d * 0.05 + Vector3.UP * 0.12, d * 0.66 + Vector3.UP * 0.12, 0.022)
+		StreetProps._bar(kit, d * 0.66 + Vector3.UP * 0.12, d * 0.72 + Vector3.UP * 0.42, 0.022)
+		_cyl_at(kit, d * 0.72 + Vector3.UP * 0.42, 0.17, 0.04)
+	_col(kit, Color(0.42, 0.38, 0.33))
+	_cyl(kit, 0.5, 0.7, 0.75, 12)
+	_col(kit, white)
+	_cyl(kit, 0.52, 0.67, 0.7, 12)
+	return _commit(kit, 0.75)
 
 
 ## A white soccer goal, mouth to the front: posts, crossbar and the frame
