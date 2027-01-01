@@ -20939,6 +20939,262 @@
         "direction": "111",
         "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
       }
+    },
+    {
+      "id": "edit:year_sign_pavers",
+      "kind": "area",
+      "ring": [
+        [
+          -63.1225309,
+          46.230359
+        ],
+        [
+          -63.1227218,
+          46.2302825
+        ],
+        [
+          -63.1227373,
+          46.2303012
+        ],
+        [
+          -63.1227421,
+          46.2303122
+        ],
+        [
+          -63.1227401,
+          46.230325
+        ],
+        [
+          -63.1227314,
+          46.2303388
+        ],
+        [
+          -63.1227165,
+          46.2303527
+        ],
+        [
+          -63.1226966,
+          46.2303656
+        ],
+        [
+          -63.122673,
+          46.2303768
+        ],
+        [
+          -63.1226472,
+          46.2303854
+        ],
+        [
+          -63.1226211,
+          46.2303909
+        ],
+        [
+          -63.1225964,
+          46.2303929
+        ],
+        [
+          -63.1225748,
+          46.2303912
+        ],
+        [
+          -63.1225578,
+          46.230386
+        ],
+        [
+          -63.1225464,
+          46.2303776
+        ],
+        [
+          -63.1225309,
+          46.230359
+        ]
+      ],
+      "tags": {
+        "type": "highway=pedestrian",
+        "area": "yes",
+        "surface": "paving_stones",
+        "note": "The stamped pavers in front of the big red year numbers, where everyone stands for the picture: a half round on the plan, brick under foot in the photos. From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26); outline from the plan, Joe's photo should correct it."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_lawn",
+      "kind": "area",
+      "ring": [
+        [
+          -63.1231734,
+          46.2306192
+        ],
+        [
+          -63.1230049,
+          46.2306642
+        ],
+        [
+          -63.122603,
+          46.2304483
+        ],
+        [
+          -63.1221622,
+          46.2307452
+        ],
+        [
+          -63.121864,
+          46.2307182
+        ],
+        [
+          -63.1217344,
+          46.2305023
+        ],
+        [
+          -63.1218122,
+          46.2300345
+        ],
+        [
+          -63.1223307,
+          46.2296026
+        ],
+        [
+          -63.1233679,
+          46.2296026
+        ],
+        [
+          -63.1236272,
+          46.2299625
+        ],
+        [
+          -63.123342,
+          46.2300974
+        ],
+        [
+          -63.1232901,
+          46.2304123
+        ],
+        [
+          -63.1231734,
+          46.2306192
+        ]
+      ],
+      "tags": {
+        "type": "landuse=grass",
+        "note": "Queen's Wharf's mown lawn, the berms and the grass out to the water (green since 2017, CBC). Outline a guess, run under the parking lot's edge (the lot draws over it); from Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_spruce",
+      "kind": "point",
+      "pos": [
+        -63.1226285,
+        46.2302783
+      ],
+      "tags": {
+        "type": "natural=tree",
+        "leaf_type": "needleleaved",
+        "note": "The spruce standing behind the 2 and the 0 in Joe's photo, on the berm. From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26).",
+        "height": "5.5"
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub1",
+      "kind": "point",
+      "pos": [
+        -63.1225438,
+        46.2303205
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "0",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub2",
+      "kind": "point",
+      "pos": [
+        -63.1225918,
+        46.2302972
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "83",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub3",
+      "kind": "point",
+      "pos": [
+        -63.1226812,
+        46.2302697
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "166",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub4",
+      "kind": "point",
+      "pos": [
+        -63.1226465,
+        46.2302586
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "249",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_light",
+      "kind": "point",
+      "pos": [
+        -63.1225499,
+        46.2302828
+      ],
+      "tags": {
+        "type": "prop=lot_light",
+        "direction": "330.0",
+        "note": "The tall light behind the numbers on the right as you face them, lighting the wharf at night ('it's lit down there in the evening', DCI to CBC, 2020). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair1",
+      "kind": "point",
+      "pos": [
+        -63.1222789,
+        46.2301829
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "127.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair2",
+      "kind": "point",
+      "pos": [
+        -63.1222504,
+        46.230209
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "135.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair3",
+      "kind": "point",
+      "pos": [
+        -63.1222218,
+        46.2302351
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "143.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
     }
   ],
   "removed_trees": [

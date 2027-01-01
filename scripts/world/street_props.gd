@@ -1150,6 +1150,18 @@ func _trees(root: Node3D) -> void:
 		var at := terrain.at(p.pos, -0.05)
 		var size := rng.randf_range(0.9, 1.35)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size, size))
+		if str(p.tags.get("leaf_type", "")) == "needleleaved":
+			# A spruce (OSM's leaf_type): one of the lidar's spruces, its
+			# trunk in the chunk's trunk shape like theirs, scaled as they
+			# are to a "height" in metres if it has one (OSM's height).
+			var tall := float(p.tags.get("height", 0.0))
+			if tall > 0.0:
+				var sy := clampf(tall / 10.5, 0.3, 2.6)
+				var sx := clampf(sy * 1.3, 0.4, 1.8)
+				basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sx, sy, sx))
+			spruce_xforms[rng.randi() % _spruces.size()].append(Transform3D(basis, at))
+			trunk_spots.append(at)
+			continue
 		trunk_xforms[rng.randi() % _trunks.size()].append(Transform3D(basis, at))
 		if lod:
 			light_xforms[rng.randi() % 4].append(Transform3D(basis, at + Vector3(0, CROWN_Y * size, 0)))
