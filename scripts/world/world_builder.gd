@@ -347,13 +347,34 @@ func _smooth_streets(net: RoadNetwork, t: Terrain) -> void:
 	WorkerThreadPool.wait_for_task_completion(task)
 
 
-## Parking dug into the ground, and the banks under retaining walls cut
-## into steps (EditLines.shape_ground). Not in GroundCache: it also clears
+const TIDAL_FLATS := "res://data/tidal_flats.json"
+
+
+## Parking dug into the ground, the banks under retaining walls cut
+## into steps (EditLines.shape_ground), and the survey's dry spots in the
+## water put under it (map_config "sunk_water"). Not in GroundCache: it also clears
 ## props and keeps spots clear in the map data, and it's quick.
 static func _flatten_garages(net: RoadNetwork, t: Terrain, d: StreetData) -> void:
 	Parkade.flatten(d, net, t)
 	UndergroundGarage.flatten(d, t)
 	EditLines.shape_ground(d, t)
+	# map_config "sunk_water": water the survey has above sea level, put
+	# back under it (each {ring: [[latitude, longitude], ...], depth}).
+	for w: Dictionary in d.config.get("sunk_water", []):
+		var ring := PackedVector2Array()
+		for ll: Array in w.get("ring", []):
+			ring.append(d.projection.to_ground(float(ll[1]), float(ll[0])))
+		t.sink_area(ring, float(w.get("depth", -0.9)))
+	# The tidal flats the survey caught dry (tools/find_tidal_flats.py).
+	var f := FileAccess.open(TIDAL_FLATS, FileAccess.READ)
+	var j: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+	if j is Dictionary:
+		var jd: Dictionary = j
+		for fl: Dictionary in jd.get("flats", []):
+			var ring := PackedVector2Array()
+			for ll: Array in fl.get("ring", []):
+				ring.append(d.projection.to_ground(float(ll[1]), float(ll[0])))
+			t.sink_area(ring, float(jd.get("depth", -0.4)), float(fl.get("top", jd.get("top", 0.55))))
 
 
 func edit_xform(spot: Dictionary, lift: float) -> Transform3D:

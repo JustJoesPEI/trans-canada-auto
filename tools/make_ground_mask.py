@@ -154,6 +154,8 @@ def repack(paths):
 def kind(props):
     surface = props.get("surface", "")
     t = props.get("type", "")
+    if t == "leisure=track" and surface in ("asphalt", "paved") and not str(props.get("osm_id", "")).startswith("r"):
+        return "track" # a paved walk round a lawn, drawn as its outline
     if surface == "grass":
         return "grass"
     if surface in ("paving_stones", "brick", "sett", "concrete") and t != "amenity=parking":
@@ -269,6 +271,11 @@ def paint(w, h, to_px, res, roads, areas):
                     draws["parking"].polygon(ring, fill=0)
             elif k == "trail":
                 draws["path"].polygon(ring, fill=180)
+            elif k == "track":
+                tw = max(1, int(round(TRACK_W / res)))
+                for name, inside, edge in (("grass", 255, 0), ("parking", 0, 255), ("plaza", 0, 0)):
+                    draws[name].polygon(ring, fill=inside)
+                    draws[name].line(ring + ring[1:2], fill=edge, width=tw, joint="curve")
             elif k in SOFT_B:
                 draws["plaza"].polygon(ring, fill=SOFT_B[k])
                 draws["grass"].polygon(ring, fill=0)
@@ -302,7 +309,12 @@ def paint(w, h, to_px, res, roads, areas):
 # come after the parks round them (Victoria Park's woods are inside the
 # park), then the lawns, pitches and playgrounds mapped inside a park are
 # painted again over the woods ("lawn_in_woods").
-ORDER = ("yard", "grass", "woods", "lawn_in_woods", "field", "wet", "sand", "trail", "mud", "clay", "bare", "parking", "plaza")
+ORDER = ("yard", "grass", "woods", "lawn_in_woods", "field", "wet", "sand", "trail", "mud", "clay", "bare", "parking", "plaza", "track")
+# A paved track mapped as one outline (Confederation Landing's oval: an
+# asphalt walk round the lawn concerts are on, CBC 2025) is drawn as that:
+# a walk TRACK_W wide round a lawn. A track mapped as a ring (a
+# relation with its hole, UPEI's) or unpaved (Red Shores) fills its area.
+TRACK_W = 3.0
 
 
 def regrass(props):
@@ -328,6 +340,9 @@ def paint_kinds(w, h, to_px, res, roads, areas):
                 d.polygon(ring, fill=KINDS["rough"] if t in ROUGH_AREAS else KINDS["lawn"])
             elif k == "trail":
                 d.polygon(ring, fill=KINDS["rough"])
+            elif k == "track":
+                d.polygon(ring, fill=KINDS["lawn"])
+                d.line(ring + ring[1:2], fill=KINDS["paved"], width=max(1, int(round(TRACK_W / res))), joint="curve")
             elif k in SOFT_B:
                 d.polygon(ring, fill=KINDS[SOFT_GROUND[k]]) # woods: leaf litter over roots, rough
             else:
