@@ -536,35 +536,56 @@ func _add_app() -> void:
 	var phone := Phone.find(get_tree())
 	if phone == null:
 		return
-	phone.add_app("records", ActivityLines.APP_TITLE, HudStyle.GOLD, func(box: VBoxContainer) -> void:
-		var head := HudStyle.label(22, true, Color.WHITE, false)
-		head.text = ActivityLines.APP_HEAD
-		box.add_child(head)
-		var note := HudStyle.label(14, false, HudStyle.DIM, false)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.text = ActivityLines.APP_NOTE
-		box.add_child(note)
-		if runs != null and runs.is_running():
-			box.add_child(phone.make_button(ActivityLines.APP_STOP, func() -> void:
-				runs.abandon("cancel")
-				phone.refresh()))
-		for kind: String in ["speed_trap", "jump", "street_run", "race", "mud_run"]:
-			var title := HudStyle.label(17, true, HudStyle.GOLD, false)
-			title.text = str(ActivityLines.KIND_NAMES[kind]) + "s"
-			box.add_child(title)
-			for s in spots:
-				if s["kind"] != kind:
-					continue
-				var r := record(str(s["id"]))
-				var b := board(s)
-				var row := HudStyle.label(14, false, Color.WHITE, false)
-				row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				var mine := value_text(kind, float(r["best"])) if not r.is_empty() else ActivityLines.APP_NOT_TRIED
-				row.text = "%s\n  You: %s   Town: %s, %s" % [str(s.get("name", "")), mine, value_text(kind, float(b[0][1])), str(b[0][0])]
-				box.add_child(row)
-				var at: Vector3 = s["at"]
-				var nm := str(s.get("name", ""))
-				box.add_child(phone.make_button(ActivityLines.APP_SHOW, func() -> void:
-					var gps := Gps.find(get_tree())
-					if gps != null:
-						gps.set_waypoint(at, nm, "route"))))
+	phone.add_app("records", ActivityLines.APP_TITLE, HudStyle.GOLD, _build_records.bind(phone), {"head": PhoneKit.WOOD_DARK, "page": PhoneKit.WOOD,
+		"ground": PhoneKit.boards, "dark": true, "font": HudStyle.sign_painter_font(), "ink": PhoneKit.GILT, "centre": true, "caps": true,
+		"rule": Color("#c99a3a"), "line": ActivityLines.APP_NOTE, "gap": 0.0})
+
+
+## Records: the honour board at the rink. Picking a line opens "Show me
+## where" under it.
+func _build_records(box: VBoxContainer, phone: Phone) -> void:
+	if runs != null and runs.is_running():
+		box.add_child(PhoneKit.button(phone, ActivityLines.APP_STOP, func() -> void:
+			runs.abandon("cancel")
+			phone.refresh(), false, true))
+	var first := true
+	for kind: String in ["speed_trap", "jump", "street_run", "race", "mud_run"]:
+		var head := str(ActivityLines.KIND_NAMES[kind]) + "s"
+		box.add_child(PhoneKit.board_head(phone, head, first))
+		first = false
+		for s in spots:
+			if s["kind"] != kind:
+				continue
+			var r := record(str(s["id"]))
+			var top: Array = board(s)[0]
+			var best := value_text(kind, float(top[1]))
+			var whose := str(top[0])
+			var taped := ActivityLines.APP_NOT_TRIED
+			if not r.is_empty():
+				taped = value_text(kind, float(r["best"]))
+				if better(kind, float(r["best"]), float(top[1])) or is_equal_approx(float(r["best"]), float(top[1])):
+					var theirs := best
+					best = taped
+					whose = ActivityLines.APP_YOU
+					taped = theirs
+			var at: Vector3 = s["at"]
+			var nm := str(s.get("name", ""))
+			var show := HBoxContainer.new()
+			show.alignment = BoxContainer.ALIGNMENT_CENTER
+			show.visible = false
+			show.add_to_group("records_show")
+			var go := PhoneKit.button(phone, ActivityLines.APP_SHOW, func() -> void:
+				var gps := Gps.find(get_tree())
+				if gps != null:
+					gps.set_waypoint(at, nm, "route"))
+			show.custom_minimum_size.y = phone.u(44)
+			go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			show.add_child(go)
+			box.add_child(PhoneKit.board_row(phone, nm, best, whose, taped, func() -> void:
+				var open := not show.visible
+				for other in get_tree().get_nodes_in_group("records_show"):
+					(other as Control).visible = false
+				show.visible = open
+				if open and phone.pad:
+					go.grab_focus.call_deferred()))
+			box.add_child(show)

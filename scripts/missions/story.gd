@@ -52,6 +52,11 @@ func _ready() -> void:
 	add_to_group("story")
 
 
+## How To Do looks on the phone (Phone.add_app): the fridge door.
+static var APP_LOOK := {"head": Color(PhoneKit.FRIDGE, 0.0), "page": PhoneKit.FRIDGE,
+	"ground": PhoneKit.fridge, "bright": true, "untitled": true}
+
+
 static func _gs() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("GameState")
 
@@ -99,7 +104,7 @@ func setup(e: Economy) -> void:
 				saved()["level"] = 0)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("todo", StoryLines.APP_TITLE, HudStyle.PLATE, _build_app)
+		phone.add_app("todo", StoryLines.APP_TITLE, HudStyle.PLATE, _build_app, APP_LOOK)
 	_place_giver()
 
 
@@ -371,36 +376,44 @@ func _physics_process(delta: float) -> void:
 			_bubble_i += 1
 
 
+## To Do: a note on the fridge. What's next, and the last thing or two
+## you've done, crossed out.
 func _build_app(box: VBoxContainer) -> void:
-	var m := current()
-	var head := HudStyle.label(22, true, Color.WHITE, false)
-	box.add_child(head)
-	var body := HudStyle.label(15, false, HudStyle.DIM, false)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(body)
-	if m.is_empty():
-		var garage: Dictionary = (_gs().get("missions") as Dictionary).get("garage", {})
-		head.text = StoryLines.APP_TITLE
-		body.text = StoryLines.APP_DONE if bool(garage.get("passed", false)) else StoryLines.APP_NONE
-		return
-	var st := saved()
-	var g: Dictionary = m["giver"]
-	head.text = str(m["title"])
-	match str(st["stage"]):
-		"offered":
-			body.text = StoryLines.NEW_MISSION % str(g.get("name", ""))
-		"on":
-			body.text = str(m.get("todo", ""))
-		_:
-			body.text = StoryLines.GO_SEE % str(g.get("name", ""))
 	var phone := Phone.find(get_tree())
-	if phone != null and _giver_at != Vector3.INF and str(st["stage"]) != "on":
+	if phone == null:
+		return
+	var m := current()
+	var garage: Dictionary = (_gs().get("missions") as Dictionary).get("garage", {})
+	var passed := bool(garage.get("passed", false))
+	var st := saved()
+	var on := str(st["stage"]) == "on"
+	var lines: Array = []
+	if m.is_empty():
+		lines.append({"text": StoryLines.APP_DONE if passed else StoryLines.APP_NONE})
+	else:
+		var who := str((m["giver"] as Dictionary).get("name", ""))
+		lines.append({"text": str(m.get("todo", "")) if on else (StoryLines.NEW_MISSION if str(st["stage"]) == "offered" else StoryLines.GO_SEE) % who, "box": true})
+		var need := int((m.get("goal", {}) as Dictionary).get("count", 1))
+		if on and need > 1:
+			lines[0]["tight"] = true
+			lines.append({"text": StoryLines.APP_COUNT % [int(st["count"]), maxi(0, need - int(st["count"]))], "red": true})
+	var was: Array = [StoryLines.APP_GARAGE] if passed else []
+	for i in mini(int(st["index"]) if passed else 0, StoryLines.STORY.size()):
+		was.append(str(StoryLines.STORY[i]["title"]))
+	was.reverse()
+	for done: String in was.slice(0, 2):
+		lines.append({"text": done, "done": true})
+	box.add_child(PhoneKit.fridge_note(phone, StoryLines.APP_TITLE, lines))
+	box.add_child(PhoneKit.power_bill(phone))
+	if not m.is_empty() and _giver_at != Vector3.INF and not on:
 		var at := _giver_at
-		var nm := str(g.get("name", ""))
-		box.add_child(phone.make_button("Show me where", func() -> void:
+		var nm := str((m["giver"] as Dictionary).get("name", ""))
+		var go := PhoneKit.button(phone, "Show me where", func() -> void:
 			var gps := Gps.find(get_tree())
 			if gps != null:
-				gps.set_waypoint(at, nm, "route")))
+				gps.set_waypoint(at, nm, "route"))
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(go)
 
 
 ## For the check tool: the stage and count now.

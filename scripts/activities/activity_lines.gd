@@ -75,10 +75,11 @@ const JUMP_TOO_SHORT := "That was more of a hop."
 const APP_TITLE := "Records"
 const APP_HEAD := "Around town"
 const APP_EMPTY := "Nothing yet. There's a speed display on University Avenue. It wants to hear from you."
-const APP_NOT_TRIED := "Not tried"
+const APP_NOT_TRIED := "not tried"
 const APP_SHOW := "Show me where"
 const APP_STOP := "Stop the run"
-const APP_NOTE := "Speed displays, jumps, street runs and races. Drive through a start line to go. The town's best on each one is somebody's whole personality."
+const APP_NOTE := "The town's best is somebody's whole personality."
+const APP_YOU := "You"
 
 ## Kinbook, when you take the top of a board (KinbookLines.ABOUT_YOU
 ## "record"; {street}, {colour}, {car} filled in there, {what} and {value} here).

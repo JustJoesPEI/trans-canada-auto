@@ -15,7 +15,11 @@ extends CanvasLayer
 ## colour and words ("head", "font", "line", "spud"), its page ("page", a
 ## colour; "cork") and the words in the header's right corner ("corner", a
 ## Callable). Without one it's the plain ink page; "untitled" leaves the
-## name off (Kinbook has its own across the top). What they're drawn with
+## name off (Kinbook has its own across the top). "ground" (a Callable
+## given the screen, where the page starts and its corners' radius) draws
+## something on the page (Records' boards); "bright" puts ink words over a
+## pale head, "dark" paper ones under a dark page; "ink", "centre", "caps"
+## and "rule" are the name's colour, place, capitals and the line under it. What they're drawn with
 ## is PhoneKit.
 ##
 ## The game is paused while it's out, like the map.
@@ -434,7 +438,19 @@ func _dress() -> void:
 	hs.content_margin_right = u(20)
 	hs.content_margin_top = u(9)
 	hs.content_margin_bottom = u(0 if home else 9)
+	if look.has("rule"):
+		hs.border_color = look["rule"]
+		hs.border_width_bottom = u(4)
 	_head.add_theme_stylebox_override("panel", hs)
+	var over := HudStyle.INK if look.has("bright") else HudStyle.PAPER
+	for l: Label in [_clock, _money]:
+		l.add_theme_color_override("font_color", over)
+	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		_back.add_theme_color_override(s, over)
+	_title.add_theme_color_override("font_color", look.get("ink", HudStyle.PAPER))
+	_line.add_theme_color_override("font_color", Color(look.get("ink", HudStyle.PAPER), 0.85))
+	for l: Label in [_title, _line]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if look.has("centre") else HORIZONTAL_ALIGNMENT_LEFT
 	for l: Array in [[_clock, 17], [_money, 17], [_line, 13], [_corner, 21], [_hint, 12.5]]:
 		(l[0] as Label).add_theme_font_size_override("font_size", u(l[1]))
 	(_head.find_child("Notch", true, false) as Control).custom_minimum_size = Vector2(u(70), u(17))
@@ -450,14 +466,14 @@ func _dress() -> void:
 	_title.get_parent().get_parent().set("visible", not home and not look.has("untitled"))
 	_title.text = "" if home else str(_apps[_app]["title"])
 	var own := look.has("font")
-	_title.uppercase = own_head and not own
+	_title.uppercase = (own_head and not own) or look.has("caps")
 	_title.add_theme_font_override("font", look["font"] if own else HudStyle.heading_font())
 	_title.add_theme_font_size_override("font_size", u(31 if own else 35))
 	_line.text = str(look.get("line", ""))
 	_line.visible = _line.text != ""
 	_logo.visible = bool(look.get("spud", false))
 	_logo.custom_minimum_size = Vector2(u(50), u(39))
-	_hint.add_theme_color_override("font_color", HudStyle.PAPER if home or not own_head or look.has("cork") else HudStyle.INK_DIM)
+	_hint.add_theme_color_override("font_color", HudStyle.PAPER if home or not own_head or look.has("cork") or look.has("dark") else HudStyle.INK_DIM)
 	var side := u(16 if home or not own_head else 7)
 	_page.add_theme_constant_override("margin_left", side)
 	_page.add_theme_constant_override("margin_right", side)
@@ -489,6 +505,8 @@ func _draw_screen() -> void:
 		if look.has("cork"):
 			var top := _head.size.y
 			PhoneKit.cork(_screen, Rect2(4, top, s.x - 10, s.y - top - rad))
+		if look.has("ground"):
+			(look["ground"] as Callable).call(_screen, _head.size.y, rad)
 		return
 	if _wallpaper == null:
 		_wallpaper = load(WALLPAPER) as Texture2D

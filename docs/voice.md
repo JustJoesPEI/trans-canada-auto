@@ -135,6 +135,13 @@ moves to a table above.
   key). New since: "AND 4 MORE LIKE IT" on the last empty space, "It's
   "Tourist Season"." on Ervin's note, and the tally's "Pulled out" and
   "Vern's chases".
+- **The last shop boards, Records and To Do (2027-01-01).** In the mockups
+  Joe said to build: "THIS WEEK'S FLYER / SAME AS LAST WEEK'S", "WE FIT
+  NOTHING / Red Dirt Kustoms does. Bring the box.", "No cash, no change,
+  no refunds.", "Card: chip, tap or argue", "Machine on level 1 works.
+  This one also works.", "ON DISPLAY AT ALL TIMES", "NOT YET", "POWER BILL
+  / Estimated reading. Actual amount." New since: "Shut the drawer", and
+  "The town's best is somebody's whole personality." (cut down to fit).
 - **The crane's drop-offs (2027-01-01)** (`SupplyJobs._drop_hint`): "Set
   the lumber on the tarp on the lawn", "on the tarp in the driveway",
   "over the fence onto the tarp with the crane". Plain directions, said

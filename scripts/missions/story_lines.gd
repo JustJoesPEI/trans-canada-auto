@@ -138,6 +138,8 @@ const STORY := [
 
 ## The phone's To Do app.
 const APP_TITLE := "To Do"
+const APP_COUNT := "%d done, %d to go"
+const APP_GARAGE := "See Tenner in the parkade"
 const APP_NONE := "Nothing on. Tenner's in the Queen Parkade, if you haven't seen him."
 const APP_DONE := "That's everything, for now. More when Joe writes it."
 const GO_SEE := "Go see %s"

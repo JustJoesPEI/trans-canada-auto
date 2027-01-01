@@ -364,13 +364,14 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 	if (ln != nullptr) {
 		Vector3 lp = ln->get_global_position();
 		double la = route->project(Vector2(lp.x, lp.z), lead_along, 15.0);
+		la += past_end(Vector2(lp.x, lp.z), la);
 		double gap = la - along - half_len - lead_user->half_len;
 		double lv = dot(lead_user->vel, route->dir_at(la));
 		leader = lead_user->node;
 		leader_gap = gap;
 		bool first = pass_first != 0 && lead_user->node == pass_first;
 		double s0 = standstill_gap + (first ? PASS_ROOM : 0.0);
-		double a = idm(v, v0, gap, v - lv, s0);
+		double a = follow(v, v0, gap, v - lv, s0);
 		if (v < 0.5 && gap < s0 + 1.5 && lv < 0.5) {
 			a = minf(a, -1.0); // stopped close behind: stay put, don't creep
 		}
@@ -471,6 +472,26 @@ double TcaCivil::idm(double v, double v0, double gap, double dv, double s0) cons
 	return max_accel * (free - (ss / s) * (ss / s));
 }
 
+double TcaCivil::past_end(const Vector2 &p, double au) const {
+	if (au < (double)(route->size() - 1) * TcaRoute::STEP - 0.5) {
+		return 0.0;
+	}
+	return maxf(0.0, dot(p - route->sample(au), route->dir_at(au)));
+}
+
+double TcaCivil::follow(double v, double v0, double gap, double dv, double s0) const {
+	double ss = s0 + maxf(0.0, v * headway + v * dv / (2.0 * std::sqrt(max_accel * comfort_brake)));
+	double z = ss / maxf(gap, 0.05);
+	double free = max_accel * (1.0 - std::pow(clampf(v / maxf(v0, 0.3), 0.0, 3.0), 4.0));
+	if (z >= 1.0) {
+		return minf(free, 0.0) + max_accel * (1.0 - z * z);
+	}
+	if (free < 0.05) {
+		return free;
+	}
+	return free * (1.0 - std::pow(z, 2.0 * max_accel / free));
+}
+
 static bool is_waiting(const String &r) {
 	return r == names->red || r == names->amber || r == names->stop_sign || r == names->yield || r == names->box ||
 			r == names->queue || r == names->siren || r == names->crash || r == names->launch || r == names->pass_wait;
@@ -496,7 +517,7 @@ bool TcaCivil::lead_waiting() const {
 void TcaCivil::steer_lateral(double along, double delta, double v) {
 	double target = lat_target;
 	double rate = 0.9;
-	if (pulls_over && time - siren_t < 1.5) {
+	if (pulls_over && time - siren_t < 1.5 && !siren_roll) {
 		target = -room_right(along);
 		rate = 1.4;
 	}
@@ -648,6 +669,11 @@ void TcaCivil::scan(double along, double v) {
 		Vector2 p = route->sample(au);
 		Vector2 dir = route->dir_at(au);
 		double lat = dot(u.pos - p, Vector2(dir.y, -dir.x));
+		double past = past_end(u.pos, au);
+		if (past > 1.0 && !u.person && dot(u.fwd, dir) < -0.5) {
+			continue; // coming the other way, further on than we're going
+		}
+		au += past;
 		bool against = dot(u.fwd, dir) < -0.5 && u.speed > 1.0;
 		if (against && is_follower) {
 			continue;
@@ -1097,7 +1123,7 @@ bool TcaCivil::gap_clear(Junction &j, bool oncoming_only, double need_scale) {
 	TcaRoadUsers *ru = TcaRoadUsers::singleton;
 	double waited = j.wait;
 	const Variant claim = claims.get(j.nid_v, Variant());
-	if (claim.get_type() != Variant::NIL && waited < 15.0) {
+	if (claim.get_type() != Variant::NIL && waited < 15.0 && !j.ring) {
 		const Array c = claim;
 		const Variant who = c[0];
 		if (who.get_validated_object() != nullptr && who.get_validated_object() != (Object *)body && double(c[1]) > time) {

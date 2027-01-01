@@ -508,7 +508,7 @@ func _add_yard_counter() -> void:
 		var at: Vector3 = (v["xform"] as Transform3D).origin
 		economy.counters.add({"id": "supplies_orders", "title": "Supply orders", "subtitle": "Delayed & Lost: building supplies, crane truck",
 			"at": at, "reach": 6.0, "on_foot": true, "in_car": false, "kind": "job_board", "map_name": "Delayed & Lost supply orders",
-			"items": _order_items})
+			"items": _order_items, "look": "clipboard"})
 		return
 
 
@@ -518,8 +518,8 @@ func _order_items() -> Array:
 	var near := p.global_position if p != null else Vector3.ZERO
 	for job: Dictionary in offers(near, 3):
 		var stores: Array = job["data"]["stores"]
-		out.append({"id": "order_%d" % out.size(), "name": str(job["title"]), "note": "%s · pays about %s" % [str(job["line"]), CarModels.dollars(int(job["pay"]))],
-			"price": 0, "action": func(_i: Dictionary) -> String:
+		out.append({"id": "order_%d" % out.size(), "name": str(job["title"]), "note": "\n%s" % str(job["line"]),
+			"price": -1, "price_text": "+" + CarModels.dollars(int(job["pay"])), "action": func(_i: Dictionary) -> String:
 				var why := jobs.start(job)
 				if why != "":
 					return why

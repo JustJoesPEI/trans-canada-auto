@@ -65,7 +65,12 @@ var at_counter := false
 var _title: Label
 var _subtitle: Label
 var _title_time := 0.0
-var _title_top := 70.0
+var _title_hold := 0.0 ## s more it stays, for a longer line
+var _news: PanelContainer ## the sign those are on, and the slot it slides in
+var _news_slot: Control
+var _news_out := 0.0 ## 0 up under the street's sign, 1 all the way down
+## px the words on it run before they wrap.
+const NEWS_W := 400.0
 var _card: VBoxContainer
 var _card_keys: RichTextLabel
 var _card_status: Label
@@ -150,18 +155,6 @@ func _ready() -> void:
 	move_child(_scope, 0) # under the rest of the HUD
 	_build_crosshair()
 	_build_paint()
-	_title = HudStyle.label(48, true)
-	_title.add_theme_constant_override("outline_size", 8)
-	add_child(_title)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-	_title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_subtitle = HudStyle.label(18)
-	add_child(_subtitle)
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-	_subtitle.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	set_title_top(-1.0)
 	minimap = Minimap.new()
 	minimap.name = "Minimap"
 	add_child(minimap)
@@ -179,39 +172,46 @@ func _ready() -> void:
 	_layout_minimap_bits.call_deferred()
 
 
-## A title across the top of the screen for a few seconds, e.g. the car's
-## name when you get in.
-func show_title(title: String, subtitle := "") -> void:
+## News, on a sign that drops in under the street's name for a few seconds:
+## "You've arrived". White for news; `act` makes it gold, for when there's
+## something to do about it. Never in the middle of the screen (Joe).
+func show_title(title: String, subtitle := "", act := false) -> void:
 	_title.text = title
+	_title.visible = title != ""
 	_subtitle.text = subtitle
+	_subtitle.visible = subtitle != ""
 	_title_time = 3.5
-	_fit_subtitle()
+	_title_hold = maxf(0.0, (subtitle.length() - 45) * 0.045) # (longer to read, longer up)
+	_news.add_theme_stylebox_override("panel", HudStyle.news_sign(act))
+	var wide := minf(NEWS_W, left_width())
+	_fit_news(_title, wide)
+	_fit_news(_subtitle, wide)
+	_news.reset_size()
 
 
-## Moves the titles down to start at `y` (px from the top), out from under
-## the wanted level; negative puts them back.
-func set_title_top(y: float) -> void:
-	_title_top = 70.0 if y < 0.0 else y
-	_title.position.y = _title_top
-	_subtitle.position.y = _title_top + _subtitle_drop()
+## A line of the sign wraps rather than run past `wide`.
+func _fit_news(l: Label, wide: float) -> void:
+	var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if w > wide else TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size = Vector2(wide if w > wide else 0.0, 0.0)
 
 
-## px from the title down to the line under it: none when there's only the line.
-func _subtitle_drop() -> float:
-	return 54.0 if _title.text != "" else 0.0
-
-
-## The line under the title wraps rather than run over the left column
-## (the police radio, the chat).
-func _fit_subtitle() -> void:
-	var w := get_viewport().get_visible_rect().size.x - 2.0 * (EDGE.x + left_width() + 12.0)
-	var f := _subtitle.get_theme_font("font")
-	var long := f.get_string_size(_subtitle.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _subtitle.get_theme_font_size("font_size")).x > w
-	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
-	_subtitle.custom_minimum_size.x = w if long else 0.0
-	_subtitle.reset_size()
-	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
-	_subtitle.position.y = _title_top + _subtitle_drop()
+## Slides the sign out from under the street's, and back up after.
+func _move_news(delta: float) -> void:
+	if _title_hold > 0.0 and _title_time < 2.0:
+		_title_hold -= delta
+	else:
+		_title_time -= delta
+	_news_out = move_toward(_news_out, 1.0 if _title_time > 0.0 else 0.0, delta * 5.0)
+	_news_slot.visible = _news_out > 0.0
+	if not _news_slot.visible:
+		return
+	var s := _news.get_combined_minimum_size()
+	_news.size = s
+	var e := smoothstep(0.0, 1.0, _news_out)
+	_news.position.y = (e - 1.0) * (s.y + 4.0)
+	_news_slot.clip_contents = e < 1.0
+	_news_slot.custom_minimum_size = Vector2(s.x, (s.y + 4.0) * e)
 
 
 ## The top left is one column, each thing under the last: the street sign,
@@ -549,6 +549,24 @@ func _build_street() -> void:
 	col.add_child(_street_sign)
 	_street = HudStyle.label(32, true, HudStyle.PAPER, false)
 	_street_sign.add_child(_street)
+	_news_slot = Control.new()
+	_news_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_news_slot.visible = false
+	col.add_child(_news_slot)
+	_news = PanelContainer.new()
+	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_news_slot.add_child(_news)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", -3)
+	_news.add_child(lines)
+	_title = HudStyle.label(27, true, HudStyle.INK, false)
+	_title.uppercase = true
+	_title.add_theme_constant_override("line_spacing", -10)
+	lines.add_child(_title)
+	_subtitle = HudStyle.label(14, false, HudStyle.INK, false)
+	_subtitle.add_theme_font_override("font", HudStyle.body_font())
+	lines.add_child(_subtitle)
 	_heading = HudStyle.label(15, true, HudStyle.ACCENT)
 	_heading.add_theme_constant_override("outline_size", 4)
 	col.add_child(_heading)
@@ -1039,14 +1057,7 @@ func _process(delta: float) -> void:
 		_armour.queue_redraw()
 	_armour_seen = maxf(0.0, _armour_seen - delta)
 	_armour.visible = (_plates > 0 or _plate_flash > 0.0) and (_hits_taken > 0 or _ammo.visible or _armour_seen > 0.0)
-	# Titles: fade in quickly, sink a little into place, fade out.
-	_title_time -= delta
-	var ta := clampf(_title_time / 0.6, 0.0, 1.0) * clampf((3.5 - _title_time) / 0.15, 0.0, 1.0)
-	_title.modulate.a = ta
-	_subtitle.modulate.a = ta * 0.9
-	var drop := 10.0 * (1.0 - clampf((3.5 - _title_time) / 0.25, 0.0, 1.0))
-	_title.position.y = _title_top - drop
-	_subtitle.position.y = _title_top + _subtitle_drop() - drop * 0.6
+	_move_news(delta)
 	# The key hints fade after a while.
 	if _help.visible:
 		_help_time -= delta

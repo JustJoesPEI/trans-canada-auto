@@ -163,6 +163,27 @@ func _run() -> void:
 	await _shot("garage")
 	await _pad(JOY_BUTTON_B)
 	_check(_phone.is_open and _phone.current_app() == "", "B in an app goes back to the home screen")
+	# Records: a line picked opens "Show me where" under it, which sets the GPS.
+	_phone.show_app("records")
+	await process_frame
+	var lines := _phone.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.contains("not tried") or (b as Button).text.contains(" km/h"))
+	_check(lines.size() >= 6, "Records lists the spots (%d lines)" % lines.size())
+	if not lines.is_empty():
+		(lines[0] as Button).pressed.emit()
+		var shown := _phone.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text == "Show me where" and (b as Button).is_visible_in_tree())
+		_check(shown.size() == 1, "picking one opens its Show me where")
+		if shown.size() == 1:
+			(shown[0] as Button).pressed.emit()
+			var gps := Gps.find(self)
+			_check(gps != null and gps.active, "and that sets the GPS")
+			if gps != null:
+				gps.clear()
+	await _shot("records")
+	_phone.show_app("todo")
+	await process_frame
+	_check(_phone.current_app() == "todo", "To Do opens")
+	await _shot("todo")
+	_phone.show_app("")
 	await _pad(JOY_BUTTON_B)
 	_check(not _phone.is_open and not paused, "B on the home screen puts it away")
 

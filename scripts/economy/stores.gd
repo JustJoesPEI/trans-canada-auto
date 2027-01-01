@@ -114,7 +114,7 @@ func add_counters(site: Dictionary, n: int) -> void:
 				"on_foot": false, "in_car": true, "kind": "", "items": ervins_items, "look": "letters"})
 	else:
 		c.add({"id": "maple_tire_%d" % n, "title": MAPLE_TIRE, "subtitle": maple_line,
-			"at": site["door"], "reach": DOOR_REACH, "kind": "shop", "items": maple_items})
+			"at": site["door"], "reach": DOOR_REACH, "kind": "shop", "items": maple_items, "look": "flyer"})
 
 
 # --- Ervin's ------------------------------------------------------------------------------------

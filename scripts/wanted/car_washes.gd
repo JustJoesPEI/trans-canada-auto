@@ -120,10 +120,10 @@ func update(delta: float, car: Node3D) -> String:
 		_title("Squeaky clean", _line(bay, "That red dirt never really comes out, though."))
 		return "washed"
 	if not _seen and bool(wanted.call("wash_too_soon")):
-		_title("Too soon", "Clean car, but they're still combing these streets. Lie low a bit first.")
+		_title("Too soon", "Clean car, but they're still combing these streets. Lie low a bit first.", true)
 		return "seen"
 	if _seen or not bool(wanted.call("car_wash")):
-		_title("They saw you go in", "Clean car, same wanted level. They're waiting outside.")
+		_title("They saw you go in", "Clean car, same wanted level. They're waiting outside.", true)
 		return "seen"
 	_title("Squeaky clean", "Nobody saw you go in. The paint's gone, and so are they.")
 	return "cleared"
@@ -156,9 +156,9 @@ func _wanted() -> Node:
 	return get_tree().root.get_node_or_null("Wanted") if is_inside_tree() else null
 
 
-func _title(t: String, sub: String) -> void:
+func _title(t: String, sub: String, act := false) -> void:
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", t, sub)
+		hud.call("show_title", t, sub, act)
 
 
 func _wash_bar(amount: float) -> void:
