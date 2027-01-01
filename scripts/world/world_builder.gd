@@ -347,6 +347,9 @@ func _smooth_streets(net: RoadNetwork, t: Terrain) -> void:
 	WorkerThreadPool.wait_for_task_completion(task)
 
 
+const TIDAL_FLATS := "res://data/tidal_flats.json"
+
+
 ## Parking dug into the ground, the banks under retaining walls cut
 ## into steps (EditLines.shape_ground), and the survey's dry spots in the
 ## water put under it (map_config "sunk_water"). Not in GroundCache: it also clears
@@ -362,6 +365,16 @@ static func _flatten_garages(net: RoadNetwork, t: Terrain, d: StreetData) -> voi
 		for ll: Array in w.get("ring", []):
 			ring.append(d.projection.to_ground(float(ll[1]), float(ll[0])))
 		t.sink_area(ring, float(w.get("depth", -0.9)))
+	# The tidal flats the survey caught dry (tools/find_tidal_flats.py).
+	var f := FileAccess.open(TIDAL_FLATS, FileAccess.READ)
+	var j: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+	if j is Dictionary:
+		var jd: Dictionary = j
+		for fl: Dictionary in jd.get("flats", []):
+			var ring := PackedVector2Array()
+			for ll: Array in fl.get("ring", []):
+				ring.append(d.projection.to_ground(float(ll[1]), float(ll[0])))
+			t.sink_area(ring, float(jd.get("depth", -0.4)), float(fl.get("top", jd.get("top", 0.55))))
 
 
 func edit_xform(spot: Dictionary, lift: float) -> Transform3D:

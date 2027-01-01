@@ -202,9 +202,10 @@ func lower_grid(ix: int, iz: int, h: float) -> void:
 
 ## Lowers every grid point inside `ring` (ground points) to at most `h`:
 ## water the survey caught above sea level (tidal flats at low tide, a
-## dock it took for ground) put back under it. At startup only, as
-## lower_grid.
-func sink_area(ring: PackedVector2Array, h: float) -> void:
+## dock it took for ground) put back under it, only the points still
+## under `top` (so an outline can't take the bank beside it down). At
+## startup only, as lower_grid.
+func sink_area(ring: PackedVector2Array, h: float, top := INF) -> void:
 	if ring.size() < 3 or is_flat():
 		return
 	var box := Rect2(ring[0], Vector2.ZERO)
@@ -216,6 +217,10 @@ func sink_area(ring: PackedVector2Array, h: float) -> void:
 	var iz1 := ceili((box.end.y - origin.y) / spacing)
 	for iz in range(iz0, iz1 + 1):
 		for ix in range(ix0, ix1 + 1):
+			if ix < 0 or iz < 0 or ix >= nx or iz >= nz:
+				continue
+			if _cm.decode_s16((iz * nx + ix) * 2) * 0.01 >= top:
+				continue
 			if Geometry2D.is_point_in_polygon(origin + Vector2(ix, iz) * spacing, ring):
 				lower_grid(ix, iz, h)
 
