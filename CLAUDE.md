@@ -312,7 +312,10 @@ before headless tools can see it.
     tools/shot.sh name:x,z,yaw,pitch[,lift] [more...]
 
 saves `/tmp/tca-shots/name.png` (x, z game metres; yaw 0 north, 90 west;
-pitch negative looks down; lift metres above ground). It keeps the game
+pitch negative looks down; lift metres above ground). The town's clock
+(`GameClock`, `DayLight`: morning to suppertime and back, never dark) is
+held at the approved 16:00 in every tool; `+h19` in a shot's name lights
+it at that hour, and `-- --hour=8` runs a tool at one. It keeps the game
 running between calls: the first call loads the town (about two minutes
 in a cloud container, drawing in software), later shots near the last one
 take a few seconds, a spot across town about a minute. It restarts itself

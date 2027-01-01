@@ -32,6 +32,9 @@ const CHAT_WINDOW := 10.0
 ## Standing still this long (s) with the game up, and they're sent home:
 ## a slot is a slot.
 const IDLE_KICK := 20.0 * 60.0
+## Seconds between telling everyone the town's time (GameClock): a game's
+## own clock drifts a second a day, so this is plenty.
+const CLOCK_EVERY := 60.0
 
 var max_players := OnlineState.MAX_PLAYERS
 ## Peers who've said hello: id -> {name, look, vehicle, wanted, token_hash}.
@@ -50,6 +53,7 @@ var _waiting := {} ## peers connected but not said hello yet: id -> msec
 var _chat_times := {} ## id -> [msec of each recent line]
 var _moved := {} ## id -> [last place, msec it was last somewhere new]
 var _ping_t := 0.0
+var _clock_t := 0.0
 
 
 func _ready() -> void:
@@ -125,6 +129,7 @@ func hello(id: int, info: Dictionary) -> void:
 	for k: int in players:
 		everyone[k] = _public(players[k])
 	OnlineState.net()._welcome.rpc_id(id, id, everyone, accounts[id])
+	_send_clock(id)
 	for k: int in players:
 		if k != id:
 			OnlineState.net()._joined.rpc_id(k, id, _public(p))
@@ -303,6 +308,13 @@ func _physics_process(delta: float) -> void:
 			pings[id] = int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if pp != null else -1
 		for id: int in players:
 			OnlineState.net()._pings.rpc_id(id, pings)
+	# The town's clock, every CLOCK_EVERY seconds (GameClock): the server's
+	# time is the town's.
+	_clock_t += 1.0 / OnlineState.SEND_RATE
+	if _clock_t >= CLOCK_EVERY:
+		_clock_t = 0.0
+		for id: int in players:
+			_send_clock(id)
 	# Standing still too long: sent home.
 	for id: int in players.keys():
 		if now - int((_moved.get(id, [null, now]) as Array)[1]) > IDLE_KICK * 1000.0:
@@ -331,6 +343,11 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		for id: int in players:
 			_save_account(id)
+
+
+## The server's time, which is the town's (GameClock.set_server_time).
+func _send_clock(id: int) -> void:
+	OnlineState.net()._told.rpc_id(id, "clock", {"unix": Time.get_unix_time_from_system()})
 
 
 func _refuse(id: int, reason: String) -> void:
