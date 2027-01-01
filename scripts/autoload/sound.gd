@@ -41,6 +41,7 @@ var _shelf: AudioEffectHighShelfFilter
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS # paused or not (_process)
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
@@ -49,6 +50,27 @@ func _ready() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		volume = clampf(float(cfg.get_value("sound", "volume", 1.0)), 0.0, 1.0)
 	_apply()
+
+
+## Waits, once a frame, for any sound mix under way to finish: works round a
+## crash in Godot (4.7.2, and still there in its master branch, Jan 2027).
+##
+## Every change to a playing sound's volume, and every 3D sound moving,
+## swaps in a new list of its volumes, and the engine frees the old one two
+## frames later (AudioServer._cleanup_lists) without checking that the sound
+## thread has finished copying it (AudioServer._mix_step). When the computer
+## is busy and the frames are quick (--fixed-fps, several runs at once), the
+## sound thread can be held up that long, and it crashes reading the freed
+## list. The log says "caller thread can't call propagate_notification()",
+## but that's only the crash handler, telling the scene it's going down from
+## the sound thread.
+##
+## The sound thread holds this lock for a whole mix, so once we've had it,
+## nothing is still reading a list swapped out before now. This has to run
+## every frame, paused or not.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 func set_volume(v: float) -> void:
