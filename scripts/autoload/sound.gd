@@ -42,6 +42,7 @@ var _shelf: AudioEffectHighShelfFilter
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # paused or not (_process)
+	set_process(DisplayServer.get_name() == "headless")
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
@@ -68,6 +69,11 @@ func _ready() -> void:
 ## The sound thread holds this lock for a whole mix, so once we've had it,
 ## nothing is still reading a list swapped out before now. This has to run
 ## every frame, paused or not.
+##
+## Only with --headless (the tools and the servers; Joe, Jan 2027): about one
+## frame in a hundred waits 1 to 3 ms for the mix, and at a player's frame
+## rate the sound thread would have to be held up some 33 ms at just the
+## wrong moment.
 func _process(_delta: float) -> void:
 	AudioServer.lock()
 	AudioServer.unlock()
