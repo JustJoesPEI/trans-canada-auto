@@ -47,6 +47,7 @@ var _player: Node3D
 var _street: Label
 var _street_sign: PanelContainer
 var _heading: Label
+var _left_col: VBoxContainer
 var _street_name := ""
 var _street_fade := 1.0
 var _help: RichTextLabel
@@ -58,22 +59,13 @@ var _timer := 0.0
 var _prompt_panel: PanelContainer
 var _prompt_key: Label
 var _prompt_text: Label
-var _speed_panel: PanelContainer
-var _speed: Label
-var _speed_unit: Label
-var _revs: Control # the rev strip over the speed (set_revs)
-var _rev_rpm := 0.0
-var _rev_redline := 0.0
-var _rev_shift := 0.0 # where the gold shift window starts; 0 for none
-var _rev_limit := false
-var _gear_box: StyleBoxFlat
-var _gear_text := ""
-var _gear_up := false
+var _sign: SpeedSign ## the speedometer
+## A shop's card is up (CounterMenu): the speed sign makes way for it.
+var at_counter := false
 var _title: Label
 var _subtitle: Label
 var _title_time := 0.0
 var _title_top := 70.0
-var _gear: Label
 var _card: VBoxContainer
 var _card_keys: RichTextLabel
 var _card_status: Label
@@ -193,6 +185,7 @@ func show_title(title: String, subtitle := "") -> void:
 	_title.text = title
 	_subtitle.text = subtitle
 	_title_time = 3.5
+	_fit_subtitle()
 
 
 ## Moves the titles down to start at `y` (px from the top), out from under
@@ -200,7 +193,41 @@ func show_title(title: String, subtitle := "") -> void:
 func set_title_top(y: float) -> void:
 	_title_top = 70.0 if y < 0.0 else y
 	_title.position.y = _title_top
-	_subtitle.position.y = _title_top + 54.0
+	_subtitle.position.y = _title_top + _subtitle_drop()
+
+
+## px from the title down to the line under it: none when there's only the line.
+func _subtitle_drop() -> float:
+	return 54.0 if _title.text != "" else 0.0
+
+
+## The line under the title wraps rather than run over the left column
+## (the police radio, the chat).
+func _fit_subtitle() -> void:
+	var w := get_viewport().get_visible_rect().size.x - 2.0 * (EDGE.x + left_width() + 12.0)
+	var f := _subtitle.get_theme_font("font")
+	var long := f.get_string_size(_subtitle.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _subtitle.get_theme_font_size("font_size")).x > w
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	_subtitle.custom_minimum_size.x = w if long else 0.0
+	_subtitle.reset_size()
+	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	_subtitle.position.y = _title_top + _subtitle_drop()
+
+
+## The top left is one column, each thing under the last: the street sign,
+## the heading and the key hints, then the police radio, then the chat.
+## How wide the words in it run, clear of the middle of the screen.
+func left_width() -> float:
+	return clampf(get_viewport().get_visible_rect().size.x * 0.5 - 246.0, 240.0, 540.0)
+
+
+## px down the screen to the first free spot under the sign and the hints.
+func left_below() -> float:
+	return EDGE.y + _left_col.get_combined_minimum_size().y + 4.0
+
+
+## Where the radio's last line ends (PoliceRadio says), 0 when it's quiet.
+var radio_bottom := 0.0
 
 
 ## Show a prompt like "E  Get in", or hide it with an empty text.
@@ -318,50 +345,31 @@ func set_windscreen(pc: PaintCoverage, cockpit: bool, camera: Camera3D) -> void:
 ## Show the speedometer (km/h) and the gear ("4", "R"), or hide it with
 ## a negative speed.
 func set_speed(kmh: float, gear := "") -> void:
-	_speed_panel.visible = kmh >= 0.0
+	_sign.visible = kmh >= 0.0 and not at_counter
 	if kmh >= 0.0:
 		if not _drove:
 			# The first time behind the wheel: the driving keys.
 			_drove = true
 			_show_help("drive")
-		_speed.text = "%d" % roundi(kmh)
-		_gear_text = gear
-		_gear.visible = gear != ""
-		_show_gear()
+		_sign.kmh = roundi(kmh)
+		_sign.gear = gear
+		_sign.update()
 
 
-## The rev strip: the engine's revs and redline, where the shift window
+## The revs along the sign's foot: the engine's revs and redline, where the shift window
 ## starts (Car.shift_rpm; 0 for none, as with the automatic) and whether
 ## it's on the limiter. A redline of 0 hides it (no gears to change: an
 ## electric car, a forklift).
 func set_revs(rpm: float, redline: float, shift_at := 0.0, limiting := false) -> void:
-	_revs.visible = redline > 0.0
-	if redline <= 0.0:
-		return
-	if absf(rpm - _rev_rpm) > 20.0 or redline != _rev_redline or shift_at != _rev_shift or limiting != _rev_limit or limiting:
-		_rev_rpm = rpm
-		_rev_redline = redline
-		_rev_shift = shift_at
-		_rev_limit = limiting
-		_revs.queue_redraw()
-		_show_gear()
+	_sign.rpm = rpm
+	_sign.redline = redline
+	_sign.shift_at = shift_at
+	_sign.limit_lit = limiting and _limit_lit()
+	_sign.update()
 
 
-## The gear's gold box, with a ▲ once it's time to change up, red clay on
-## the limiter.
-func _show_gear() -> void:
-	var up := _rev_shift > 0.0 and _rev_rpm >= _rev_shift and _revs.visible
-	_gear.text = _gear_text
-	_gear_box.bg_color = HudStyle.WARN if _rev_limit and _limit_lit() else HudStyle.ACCENT
-	if up != _gear_up:
-		# Room on the right of the box for the arrow (drawn, not a glyph).
-		_gear_up = up
-		_gear_box.content_margin_right = 24 if up else 8
-		_gear.update_minimum_size()
-		_gear.queue_redraw()
-
-
-## On the limiter the strip and the gear pulse, about seven times a second.
+const REV_PULSE_HZ := 7.0
+## On the limiter the revs and the gear's tab pulse, about seven times a second.
 func _limit_lit() -> bool:
 	return fmod(Time.get_ticks_msec() / 1000.0 * REV_PULSE_HZ, 1.0) < 0.6
 
@@ -527,6 +535,7 @@ func _build_street() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 4)
 	add_child(col)
+	_left_col = col
 	col.position = EDGE
 	_street_sign = PanelContainer.new()
 	_street_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -654,105 +663,12 @@ func _build_bottom_right() -> void:
 	_bottom_right.position += Vector2(-EDGE.x, -34)
 
 
-## The speedometer: the speed big in Bebas Neue, km/h small beside it, the
-## gear in a gold box, and over them the rev strip (_draw_revs).
+## The speedometer: the speed sign (SpeedSign).
 func _build_speed() -> void:
-	_speed_panel = PanelContainer.new()
-	_speed_panel.add_theme_stylebox_override("panel", HudStyle.panel())
-	_speed_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	_speed_panel.add_child(col)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(row)
-	_gear = Label.new()
-	_gear.add_theme_font_override("font", HudStyle.heading_font())
-	_gear.add_theme_font_size_override("font_size", 24)
-	_gear.add_theme_color_override("font_color", HudStyle.INK)
-	var gb := StyleBoxFlat.new()
-	_gear_box = gb
-	gb.bg_color = HudStyle.ACCENT
-	gb.set_corner_radius_all(4)
-	gb.content_margin_left = 8
-	gb.content_margin_right = 8
-	_gear.add_theme_stylebox_override("normal", gb)
-	_gear.draw.connect(func() -> void:
-		if _gear_up:
-			var x := _gear.size.x - 18.0
-			var y := _gear.size.y * 0.5 - 1.0
-			_gear.draw_colored_polygon(PackedVector2Array([Vector2(x, y + 5.0), Vector2(x + 12.0, y + 5.0), Vector2(x + 6.0, y - 6.0)]), HudStyle.INK))
-	_gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_gear.custom_minimum_size.x = 30
-	_gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_gear)
-	_speed = Label.new()
-	_speed.add_theme_font_override("font", HudStyle.heading_font())
-	_speed.add_theme_font_size_override("font_size", 54)
-	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_speed.custom_minimum_size.x = 76
-	row.add_child(_speed)
-	_speed_unit = Label.new()
-	_speed_unit.text = "KM/H"
-	_speed_unit.add_theme_font_override("font", HudStyle.heading_font())
-	_speed_unit.add_theme_font_size_override("font_size", 17)
-	_speed_unit.add_theme_color_override("font_color", HudStyle.DIM)
-	_speed.add_theme_color_override("font_color", HudStyle.TEXT)
-	_speed_unit.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(_speed_unit)
-	_revs = Control.new()
-	_revs.custom_minimum_size = Vector2(REV_WIDTH, REV_HEIGHT + 19)
-	_revs.draw.connect(_draw_revs)
-	col.add_child(_revs)
-	col.move_child(_revs, 0)
-	_bottom_right.add_child(_speed_panel)
-	_speed_panel.visible = false
-
-
-## The rev strip: REV_SEGMENTS segments from nothing to a little past the
-## redline (the next 500 rpm past it plus a bit), the thousands under them. Lit segments are paper; the shift
-## window (from Car.shift_rpm to the redline) is outlined in sticker gold
-## and fills gold as the revs reach it; past the redline is red clay. On the
-## limiter everything lit goes red clay and pulses. The tourism board's
-## dash: flat segments, no glow (docs/style.md, panels).
-const REV_WIDTH := 260.0
-const REV_HEIGHT := 16.0
-const REV_SEGMENTS := 28
-const REV_GAP := 2.0
-const REV_PULSE_HZ := 7.0
-
-
-func _draw_revs() -> void:
-	var top := ceilf((_rev_redline + 300.0) / 500.0) * 500.0
-	if top <= 0.0:
-		return
-	var w := (_revs.size.x - REV_GAP * (REV_SEGMENTS - 1)) / REV_SEGMENTS
-	var lit_red := _rev_limit and _limit_lit()
-	for i in REV_SEGMENTS:
-		var at := (i + 0.5) / REV_SEGMENTS * top
-		var r := Rect2(i * (w + REV_GAP), 0.0, w, REV_HEIGHT)
-		var on := at <= _rev_rpm
-		if at >= _rev_redline:
-			_revs.draw_rect(r, HudStyle.WARN if on else Color(HudStyle.WARN, 0.35))
-		elif _rev_shift > 0.0 and at >= _rev_shift:
-			if on:
-				_revs.draw_rect(r, HudStyle.WARN if lit_red else HudStyle.ACCENT)
-			else:
-				_revs.draw_rect(r, Color(HudStyle.ACCENT, 0.12))
-				_revs.draw_rect(r.grow(-0.75), HudStyle.ACCENT, false, 1.5)
-		elif on:
-			_revs.draw_rect(r, HudStyle.WARN if lit_red else HudStyle.PAPER)
-		else:
-			_revs.draw_rect(r, Color(HudStyle.PAPER, 0.12))
-	var font := HudStyle.heading_font()
-	var k := 0
-	while k * 1000.0 <= top:
-		var x := k * 1000.0 / top * _revs.size.x
-		var t := str(k)
-		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		_revs.draw_string(font, Vector2(clampf(x - tw * 0.5, 0.0, _revs.size.x - tw), REV_HEIGHT + 16.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HudStyle.DIM)
-		k += 1
+	_sign = SpeedSign.new()
+	_sign.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_bottom_right.add_child(_sign)
+	_sign.visible = false
 
 
 ## A small ring and dot in the middle of the screen, outlined so it shows
@@ -1130,7 +1046,7 @@ func _process(delta: float) -> void:
 	_subtitle.modulate.a = ta * 0.9
 	var drop := 10.0 * (1.0 - clampf((3.5 - _title_time) / 0.25, 0.0, 1.0))
 	_title.position.y = _title_top - drop
-	_subtitle.position.y = _title_top + 54.0 - drop * 0.6
+	_subtitle.position.y = _title_top + _subtitle_drop() - drop * 0.6
 	# The key hints fade after a while.
 	if _help.visible:
 		_help_time -= delta

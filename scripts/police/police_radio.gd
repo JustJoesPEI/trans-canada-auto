@@ -1,7 +1,8 @@
 class_name PoliceRadio
 extends Control
 ## The police radio on the HUD: short lines during a chase (RadioLines),
-## at the top left under the street name, the newest at the bottom, each
+## at the top left under the street name and the key hints (Hud.left_below),
+## the chat moving down under it, the newest at the bottom, each
 ## fading after a few seconds. `say(topic)` picks an exchange it hasn't
 ## used lately and queues it; lines come out one at a time with a pause
 ## between, so an exchange (the city and the FIP bickering) reads as one.
@@ -84,6 +85,7 @@ func _process(delta: float) -> void:
 		if float(s[1]) <= 0.0:
 			l.queue_free()
 			_shown.remove_at(i)
+	_fit()
 	_wait -= delta
 	if _wait > 0.0 or _queue.is_empty():
 		return
@@ -98,7 +100,7 @@ func _process(delta: float) -> void:
 	var l := Label.new()
 	l.text = "%s:  %s" % [who, q[1]]
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(540, 0)
+	l.custom_minimum_size = Vector2(_width(), 0)
 	l.add_theme_font_size_override("font_size", 16)
 	l.add_theme_color_override("font_color", _colour_of(str(q[0])))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -108,6 +110,27 @@ func _process(delta: float) -> void:
 	while _shown.size() > MAX_SHOWN:
 		var old: Array = _shown.pop_front()
 		(old[0] as Label).queue_free()
+
+
+func _width() -> float:
+	var hud := get_parent() as Hud
+	return hud.left_width() if hud != null else 540.0
+
+
+## Keeps to its place in the left column, and to a quarter of the screen
+## (the oldest lines go first).
+func _fit() -> void:
+	var hud := get_parent() as Hud
+	if hud == null:
+		return
+	position.y = hud.left_below()
+	var tall := _box.get_combined_minimum_size().y
+	if _shown.size() > 1 and tall > hud.get_viewport().get_visible_rect().size.y * 0.25:
+		var old: Array = _shown.pop_front()
+		_box.remove_child(old[0] as Label)
+		(old[0] as Label).queue_free()
+		tall = _box.get_combined_minimum_size().y
+	hud.radio_bottom = position.y + tall if not _shown.is_empty() else 0.0
 
 
 static func _colour_of(who: String) -> Color:

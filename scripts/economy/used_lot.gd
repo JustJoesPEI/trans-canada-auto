@@ -117,6 +117,7 @@ static func sell_item(eco: Economy, by: String) -> Dictionary:
 	var value := sale_value(car.garage_id)
 	return {"id": "sell", "name": "Sell the %s for %s" % [car.display_name(), CarModels.dollars(value)],
 		"note": "%s will take it as it stands. You get out here." % by, "price": -1,
+		"offer": value, "short": "Sell the %s" % str(CarModels.get_model(car.model_id)["model"]), # (Gerald's windshield)
 		"action": func(_i: Dictionary) -> String: return sell(eco, car)}
 
 
@@ -154,7 +155,7 @@ func setup(e: Economy) -> void:
 
 func _add_counter() -> void:
 	economy.counters.add({"id": COUNTER_ID, "title": TITLE, "subtitle": "Every car certified (by Gerald). Drive in to sell yours; the ones for sale are on the lot.",
-		"at": at, "reach": REACH, "on_foot": false, "in_car": true, "kind": "dealer", "prompt": "Sell your car at " + TITLE,
+		"at": at, "reach": REACH, "on_foot": false, "in_car": true, "kind": "dealer", "look": "windshield", "prompt": "Sell your car at " + TITLE,
 		"items": func() -> Array: return [sell_item(economy, "Gerald")]})
 
 

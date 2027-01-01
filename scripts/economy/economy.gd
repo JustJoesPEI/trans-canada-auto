@@ -20,6 +20,9 @@ extends Node
 ## counters, job sources and map tabs there, and keeps to its own files.
 
 ## The feature modules, in the order they're set up.
+## The kinds of job (jobs_done) as you'd write them on the tally.
+const JOB_NAMES := {"spuddash": "SpudDash", "tow": "Tows", "freight": "Freight", "recovery": "Pulled out", "chase": "Vern's chases"}
+
 const MODULES: Array[String] = [
 	"res://scripts/economy/delayed_lost.gd",
 	"res://scripts/economy/supplies.gd",
@@ -94,37 +97,58 @@ func _add_jobs_tab() -> void:
 	var phone := Phone.find(get_tree())
 	if phone == null:
 		return
-	phone.add_app("jobs", "Jobs", HudStyle.BUTTER, func(box: VBoxContainer) -> void:
-		var head := HudStyle.label(22, true, Color.WHITE, false)
-		box.add_child(head)
-		if jobs.active.is_empty():
-			head.text = "No job under way"
-			var how := HudStyle.label(15, false, HudStyle.DIM, false)
-			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			how.text = "Pick one up at a job board, or on your phone." if not OnlineFeatures.online() else "SpudDash is on your phone. It's always hiring; that should tell you something."
-			box.add_child(how)
-		else:
-			var job := jobs.active
-			head.text = str(job.get("title", "Job"))
-			head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var info := HudStyle.label(15, false, HudStyle.DIM, false)
-			info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var s := jobs.stop()
-			info.text = "%s\nNext: %s %s\nPays %s if you finish now" % [str(job.get("company", "")), str(s.get("name", "")), str(s.get("address", "")), CarModels.dollars(int(jobs.pay_now().get("pay", 0)))]
-			box.add_child(info)
-			box.add_child(phone.make_button("Cancel the job", func() -> void:
-				jobs.cancel()
-				phone.refresh()))
-		# People waving for a ride while you drive: on or off.
-		box.add_child(phone.make_button("Ride fares: %s (switch %s)" % ["on" if RideFares.is_enabled() else "off", "off" if RideFares.is_enabled() else "on"], func() -> void:
-			RideFares.set_enabled(not RideFares.is_enabled())
+	phone.add_app("jobs", "Jobs", HudStyle.BUTTER, _build_jobs.bind(phone), {"head": PhoneKit.CORK_EDGE, "cork": true, "gap": 22.0})
+
+
+## A corkboard: the job under way on a slip, the ride fares' poster with
+## its tabs, and your tally in pen.
+func _build_jobs(box: VBoxContainer, phone: Phone) -> void:
+	var s := PhoneKit.slip(phone, HudStyle.PAPER, HudStyle.BARN, -0.018)
+	box.add_child(s["panel"])
+	var col: VBoxContainer = s["col"]
+	if jobs.active.is_empty():
+		col.add_child(PhoneKit.words(phone, "No job under way", 30, HudStyle.INK, HudStyle.heading_font()))
+		col.add_child(PhoneKit.words(phone, "Pick one up at a job board, or on your phone." if not OnlineFeatures.online()
+			else "SpudDash is on your phone. It's always hiring; that should tell you something.", 14, HudStyle.INK_DIM))
+	else:
+		var job := jobs.active
+		var who := str(job.get("company", ""))
+		col.add_child(PhoneKit.words(phone, ((who + "  ·  ") if who != "" else "").to_upper() + "UNDER WAY", 12, HudStyle.BARN.darkened(0.2)))
+		var head := PhoneKit.words(phone, str(job.get("title", "Job")), 29, HudStyle.INK, HudStyle.heading_font())
+		head.add_theme_constant_override("line_spacing", -2)
+		col.add_child(head)
+		var stop := jobs.stop()
+		col.add_child(PhoneKit.words(phone, ("Next: %s, %s" % [str(stop.get("name", "")), str(stop.get("address", ""))]).trim_suffix(", "), 14, HudStyle.INK_DIM))
+		col.add_child(PhoneKit.words(phone, "Pays %s if you finish now" % CarModels.dollars(int(jobs.pay_now().get("pay", 0))), 24, PhoneKit.PEN, HudStyle.pen_font()))
+		col.add_child(PhoneKit.asking(phone, "Cancel the job", "Keep at it", "Cancel it, no pay", func() -> void:
+			jobs.cancel()
 			phone.refresh()))
-		var done: Dictionary = get_tree().root.get_node("GameState").get("jobs_done")
-		if not done.is_empty():
-			var tally := HudStyle.label(15, false, HudStyle.DIM, false)
-			var parts: Array[String] = []
-			for k: String in done:
-				parts.append("%s %d" % [k, int(done[k])])
-			tally.text = "Done so far: " + ", ".join(parts)
-			tally.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			box.add_child(tally))
+	# People waving for a ride while you drive: on or off.
+	var on := RideFares.is_enabled()
+	s = PhoneKit.slip(phone, HudStyle.BUTTER, HudStyle.HARBOUR, 0.022, "RIDE", [2, 5])
+	box.add_child(s["panel"])
+	col = s["col"]
+	var big := PhoneKit.words(phone, "RIDES GIVEN", 35, HudStyle.INK, HudStyle.marker_font())
+	var small := PhoneKit.words(phone, "People wave, you stop, they pay.", 14, HudStyle.INK)
+	for l: Label in [big, small]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+	var b := PhoneKit.button(phone, "Ride fares: %s" % ("on" if on else "off"), func() -> void:
+		RideFares.set_enabled(not RideFares.is_enabled())
+		phone.refresh(), not on)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(b)
+	var done: Dictionary = get_tree().root.get_node("GameState").get("jobs_done")
+	if done.is_empty():
+		return
+	s = PhoneKit.slip(phone, HudStyle.FORM, Color("#4f8a3a"), -0.03)
+	var panel := s["panel"] as Control
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.custom_minimum_size.x = phone.u(232)
+	box.add_child(panel)
+	col = s["col"]
+	col.add_theme_constant_override("separation", 0)
+	col.add_child(PhoneKit.words(phone, "Done so far:", 25, PhoneKit.PEN, HudStyle.pen_font()))
+	for k: String in done:
+		col.add_child(PhoneKit.pair(PhoneKit.words(phone, str(JOB_NAMES.get(k, k.capitalize())), 24, PhoneKit.PEN, HudStyle.pen_font()),
+			PhoneKit.words(phone, str(int(done[k])), 24, PhoneKit.PEN, HudStyle.pen_font())))

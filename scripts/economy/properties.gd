@@ -87,7 +87,7 @@ func setup(e: Economy) -> void:
 	_refresh_marks()
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("garage", "Garage", HudStyle.SEA_GLASS, _build_tab)
+		phone.add_app("garage", "Garage", HudStyle.SEA_GLASS, _build_tab, {"head": Color("#2e4a3c"), "page": Color("#d9d8d2"), "corner": spaces_text})
 
 
 # --- where things are ---------------------------------------------------------------------
@@ -567,75 +567,101 @@ func _refresh_tab() -> void:
 		phone.refresh()
 
 
+## "1 of 3 spaces", for the app's corner.
+func spaces_text() -> String:
+	return "%d of %d spaces" % [_gs().vehicles.size(), _gs().storage_spaces()]
+
+
+## Your cars, each with its picture, then the spaces still empty, then the
+## places the spaces are in.
 func _build_tab(box: VBoxContainer) -> void:
 	var phone := Phone.find(get_tree())
-	var head := HudStyle.label(22, true, Color.WHITE, false)
-	head.text = "Garage: %d of %d spaces" % [_gs().vehicles.size(), _gs().storage_spaces()]
-	box.add_child(head)
 	if _gs().vehicles.is_empty():
-		box.add_child(_line("You don't own a car yet. Buy one at a dealer: it's yours to keep."))
+		var s := PhoneKit.sheet(phone)
+		(s["col"] as Control).add_child(PhoneKit.words(phone, "You don't own a car yet. Buy one at a dealer: it's yours to keep.", 14.5, HudStyle.INK))
+		box.add_child(s["panel"])
 	var at_place := owned_place_at(player.global_position)
 	for v: Dictionary in _gs().vehicles:
-		var vid := str(v["id"])
-		var name := HudStyle.label(17, true, HudStyle.ACCENT, false)
-		name.text = _model_name(vid)
-		box.add_child(name)
-		box.add_child(_line(where_text(vid)))
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 6)
-		row.add_theme_constant_override("v_separation", 4)
-		box.add_child(row)
-		var pos := vehicle_position(vid)
-		var driving: bool = economy.owned_cars.car_for(vid) != null and player.get("vehicle") == economy.owned_cars.car_for(vid)
-		if pos != Vector3.INF and not driving:
-			row.add_child(phone.make_button("Waypoint", func() -> void:
-				var gps := Gps.find(get_tree())
-				if gps != null:
-					gps.set_waypoint(pos, _model_name(vid), "route")
-				phone.refresh()))
-		if not driving:
-			row.add_child(phone.make_button("Bring it round (%s)" % CarModels.dollars(VALET_FEE), func() -> void:
-				bring_round(vid)
-				phone.refresh()))
-		if at_place != "" and str(v.get("stored", "")) != at_place and _why_not_store(at_place, economy.owned_cars.car_for(vid)) == "" \
-				and economy.owned_cars.car_for(vid) != null and is_at(at_place, economy.owned_cars.car_for(vid).global_position):
-			row.add_child(phone.make_button("Store it", func() -> void:
-				store(vid, at_place)
-				phone.refresh()))
-	var places := HudStyle.label(20, true, Color.WHITE, false)
-	places.text = "Places"
-	box.add_child(places)
+		box.add_child(_car_card(phone, v, at_place))
+	var empty: int = _gs().storage_spaces() - _gs().vehicles.size()
+	if empty > 0:
+		box.add_child(PhoneKit.bay(phone, "EMPTY SPACE"))
+	if empty > 1:
+		box.add_child(PhoneKit.bay(phone, "EMPTY SPACE" if empty == 2 else "AND %d MORE LIKE IT" % (empty - 1)))
 	var any := false
 	for id: String in PLACES:
 		if not _gs().owns_property(id):
 			continue
 		any = true
 		var p: Dictionary = PLACES[id]
-		var n := stored_at(id).size()
-		box.add_child(_line("%s%s: %d of %d spaces used" % [str(p["name"]), " (home)" if str(_gs().home) == id else "", n, int(p["spaces"])]))
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 6)
-		row.add_theme_constant_override("v_separation", 4)
-		box.add_child(row)
+		var s := PhoneKit.sheet(phone)
+		box.add_child(s["panel"])
+		var col: VBoxContainer = s["col"]
+		col.add_child(PhoneKit.words(phone, "%s%s" % [str(p["name"]), " (home)" if str(_gs().home) == id else ""], 15, HudStyle.INK))
+		col.add_child(PhoneKit.words(phone, "%d of %d spaces used" % [stored_at(id).size(), int(p["spaces"])], 13, HudStyle.INK_DIM))
+		var row := PhoneKit.flow(phone)
+		col.add_child(row)
 		var spot := stall_xform(world, id, 0).origin
-		row.add_child(phone.make_button("Waypoint", func() -> void:
-			var gps := Gps.find(get_tree())
-			if gps != null:
-				gps.set_waypoint(spot, str(p["name"]), "route")
-			phone.refresh()))
+		row.add_child(PhoneKit.button(phone, "Waypoint", _waypoint.bind(phone, spot, str(p["name"]))))
 		if str(_gs().home) != id:
-			row.add_child(phone.make_button("Make it home", func() -> void:
+			row.add_child(PhoneKit.button(phone, "Make it home", func() -> void:
 				_gs().set_home(id)
-				phone.refresh()))
+				phone.refresh(), true))
 	if not any:
-		box.add_child(_line("One car fits on the street. For more, buy a pass at a parkade's pay machine (Queen, Pownal, Fitzroy) or a suite at the Gamma Prince Edward's front desk."))
+		box.add_child(PhoneKit.words(phone, "One car fits on the street. For more, buy a pass at a parkade's pay machine (Queen, Pownal, Fitzroy) or a suite at the Gamma Prince Edward's front desk.", 13, HudStyle.INK_DIM))
 
 
-func _line(text: String) -> Label:
-	var l := HudStyle.label(15, false, HudStyle.DIM, false)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.text = text
-	return l
+func _car_card(phone: Phone, v: Dictionary, at_place: String) -> Control:
+	var vid := str(v["id"])
+	var car := economy.owned_cars.car_for(vid)
+	var s := PhoneKit.sheet(phone, Vector2.ZERO)
+	var col: VBoxContainer = s["col"]
+	var model := str(v.get("model", "civique"))
+	if not CarModels.has_model(model):
+		model = "civique"
+	var photo := CarPhoto.of(model, Color.html(str(v.get("paint", "#808080"))))
+	photo.custom_minimum_size.y = phone.u(126)
+	col.add_child(photo)
+	var pad := MarginContainer.new()
+	for m: Array in [["left", 13], ["right", 13], ["top", 4], ["bottom", 13]]:
+		pad.add_theme_constant_override("margin_" + str(m[0]), phone.u(m[1]))
+	col.add_child(pad)
+	col = VBoxContainer.new()
+	col.add_theme_constant_override("separation", phone.u(6))
+	pad.add_child(col)
+	var plate := PhoneKit.words(phone, str(CarModels.shape_for(model).get("plate", "TCA 001")), 19, HudStyle.PLATE, HudStyle.heading_font())
+	var edge := PhoneKit.box(Color.WHITE, phone.u(4), Vector2(7, 1) * phone.scale_k())
+	edge.border_color = HudStyle.PLATE
+	edge.set_border_width_all(2)
+	plate.add_theme_stylebox_override("normal", edge)
+	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	col.add_child(PhoneKit.pair(PhoneKit.words(phone, _model_name(vid).to_upper(), 27, HudStyle.INK, HudStyle.heading_font()), plate))
+	col.add_child(PhoneKit.words(phone, where_text(vid), 14, HudStyle.INK_DIM))
+	if car != null and player.get("vehicle") == car:
+		return s["panel"] # (you're in it)
+	var row := PhoneKit.flow(phone)
+	col.add_child(row)
+	var pos := vehicle_position(vid)
+	if pos != Vector3.INF:
+		row.add_child(PhoneKit.button(phone, "Waypoint", _waypoint.bind(phone, pos, _model_name(vid))))
+	var valet := PhoneKit.button(phone, "Bring it round %s" % CarModels.dollars(VALET_FEE), func() -> void:
+		bring_round(vid)
+		phone.refresh(), true)
+	valet.set_meta(&"careful", true) # (it costs money)
+	row.add_child(valet)
+	if at_place != "" and str(v.get("stored", "")) != at_place and _why_not_store(at_place, car) == "" \
+			and car != null and is_at(at_place, car.global_position):
+		row.add_child(PhoneKit.button(phone, "Store it", func() -> void:
+			store(vid, at_place)
+			phone.refresh(), true))
+	return s["panel"]
+
+
+func _waypoint(phone: Phone, at: Vector3, name: String) -> void:
+	var gps := Gps.find(get_tree())
+	if gps != null:
+		gps.set_waypoint(at, name, "route")
+	phone.refresh()
 
 
 ## Where owned vehicle `vid` is, in words.

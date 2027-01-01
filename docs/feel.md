@@ -260,14 +260,17 @@ as they were.
 50, 70 and 90 km/h on a light foot, `--foot=0.25,0.5`, and the shifts;
 COAST: the slowing lifting off in gear).
 **Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
-shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
-paper segments to the revs, the shift window outlined in sticker gold
-(from `Car.shift_rpm`: the first revs where the next gear pulls as hard,
-from the car's own torque curve, never later than nine tenths of the
-redline; with these engines it's nearly always that cap, as in the real
-cars), filling gold with a ▲ on the gear as you reach it, red clay past the
-redline, and the whole strip and the gear pulsing red clay on the limiter.
-The automatic gets the strip without the gold. You hear it too
+shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer is
+a speed sign (`SpeedSign`, `Hud.set_revs`) with the revs along its foot:
+ink to the revs, the shift window in sticker gold (from `Car.shift_rpm`: the
+first revs where the next gear pulls as hard, from the car's own torque
+curve, never later than nine tenths of the redline; with these engines it's
+nearly always that cap, as in the real cars), red clay past the redline. The
+tab hung under it says the gear; as you reach the window it turns gold with
+a ▲ and the gear to change to, and on the limiter the revs and the tab pulse
+red clay, still saying the gear to change to ("EASE UP" there was
+"confusing", Joe, 2027-01-01). The automatic gets the revs without the gold.
+You hear it too
 (`CarAudio`): the limiter stutters (17 bounces a second, the revs dipping 380 and the engine
 10 dB quieter while the fuel's cut; it used to hold one steady note, which
 sounded like cruising), and the on-throttle sound hardens by 2.5 dB over

@@ -31,12 +31,13 @@ const MAPLE_TIRE := "Maple Tire"
 const PAINT_PRICE := 10 ## every hopper full ("ammo is cheap", section 2)
 const JARS_PRICE := 40 ## a full carry of Mustard Pickles
 const PLATE_PRICE := 150
-## Markers and throwables (section 2's table), in the order sold.
+## Markers and throwables (section 2's table), in the order sold. What a
+## hit counts comes from the gun itself (_marker_note).
 const MARKERS := [
-	["farmhand", 1500, "Scoped pump marker: slow, very accurate, out to 80 m. Each hit counts 2."],
+	["farmhand", 1500, "Scoped pump marker: slow, very accurate, out to 80 m. Each hit counts %d."],
 	["lobbyist", 2500, "Full-auto: 15 a second, a wide spread, a 100-ball hopper."],
 	["jam_jars", 600, "Paint grenades in a mustard pickle jar, carry 4. Everyone within 3.5 m. Return the jar."],
-	["tourist_season", 4000, "Paint launcher: lobs bombs, 2 hits on everyone within 5 m."],
+	["tourist_season", 4000, "Paint launcher: lobs bombs, %d hits on everyone within %d m."],
 ]
 
 ## Maple Tire's gear: id (the GameState item), name, price, note, and
@@ -106,11 +107,11 @@ func add_counters(site: Dictionary, n: int) -> void:
 	var c := economy.counters
 	if str(site["brand"]) == ERVINS:
 		c.add({"id": "ervins_%d" % n, "title": ERVINS, "subtitle": "Paint, throwables, markers, armour. The pumps are for show.",
-			"at": site["door"], "reach": DOOR_REACH, "kind": "gas", "items": ervins_items})
+			"at": site["door"], "reach": DOOR_REACH, "kind": "gas", "items": ervins_items, "look": "letters"})
 		if site.has("pumps"):
 			c.add({"id": "ervins_%d_pumps" % n, "title": ERVINS, "subtitle": "Pull up, pay at the pump. No gas, just paint.",
 				"prompt": "Ervin's: paint and armour", "at": site["pumps"], "reach": float(site.get("pumps_reach", 7.0)),
-				"on_foot": false, "in_car": true, "kind": "", "items": ervins_items})
+				"on_foot": false, "in_car": true, "kind": "", "items": ervins_items, "look": "letters"})
 	else:
 		c.add({"id": "maple_tire_%d" % n, "title": MAPLE_TIRE, "subtitle": maple_line,
 			"at": site["door"], "reach": DOOR_REACH, "kind": "shop", "items": maple_items})
@@ -154,7 +155,7 @@ func ervins_items() -> Array:
 		var id := str(m[0])
 		var w := PaintWeapons.get_weapon(id)
 		var owned := bool(gs.call("owns_weapon", id))
-		list.append({"id": id, "name": PaintWeapons.full_label(w), "note": str(m[2]), "price": int(m[1]),
+		list.append({"id": id, "name": PaintWeapons.full_label(w), "note": _marker_note(m, w), "price": int(m[1]),
 			"enabled": not owned, "why": "You've got one.", "why_short": "Owned",
 			"action": func(_i: Dictionary) -> String:
 				gs.call("unlock_weapon", id)
@@ -411,3 +412,13 @@ func _marker() -> PaintMarker:
 func _key(action: String) -> String:
 	var hud := economy.hud if economy != null else null
 	return str(hud.call("key_for", action)) if hud != null and hud.has_method("key_for") else action
+
+
+## A gun's note, its numbers the ones it really shoots with (PaintWeapons).
+static func _marker_note(m: Array, w: Dictionary) -> String:
+	match str(m[0]):
+		"farmhand":
+			return str(m[2]) % int(w["hit_value"])
+		"tourist_season":
+			return str(m[2]) % [int(w["splash_hits"]), int(w["splash_radius"])]
+	return str(m[2])
