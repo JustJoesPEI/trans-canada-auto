@@ -155,6 +155,10 @@ moves to a table above.
   one carries its brand; the hotel is already the Gamma Prince Edward.
   The old Coast Guard building on the wharf has no sign, as it has none.
 
+- **The Jobs app online, with no job (2027-01-01)** (`Economy`). There are
+  no job boards online yet, so it points at the one that's open: "SpudDash
+  is on your phone. It's always hiring; that should tell you something."
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've

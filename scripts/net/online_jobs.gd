@@ -90,8 +90,10 @@ static func ask(server: OnlineServer, id: int, what: String, args: Dictionary) -
 		return
 	match what:
 		"job_start":
-			if jobs.size() > 8:
-				return # (one at a time in the game; a few kept for their tips)
+			# One at a time in the game: the last few are kept for their
+			# tips, and the oldest let go (a good evening's a dozen runs).
+			while jobs.size() >= 8:
+				jobs.erase(jobs.keys()[0])
 			var stops: Array = []
 			for s: Variant in args.get("stops", []):
 				if s is Array and (s as Array).size() >= 3:

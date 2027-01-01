@@ -97,6 +97,20 @@ driving as it is; the server can take more over later, a system at a time.
 - `online_filter.gd`: names and chat kept fit to read: slurs starred for
   everyone by the server, swearing starred for those who'd rather
   (Settings, on to start), neither allowed in a name.
+- Coming in puts you at home, with the cars you own where you left them
+  (`OnlineWorld._start_at_home`, `OwnedCars.sync`); a car towed last time
+  is free to get back.
+- When someone gets out, their car stays where they left it, locked
+  (`OnlineRemote.parked`), for the players who were there to see it. A car
+  of theirs that turns up inside one of yours (everyone's first car waits
+  at the same spot) passes through it until the two are apart.
+- A game that freezes for a while (a slow laptop building the town, a
+  window being dragged) is still in town up to 30 seconds later
+  (`OnlineServer.SILENT_DROP`, `Online.QUIET_MS`); a server that stops is
+  noticed in about eight (`Online.SERVER_QUIET_MS`).
+- The server writes an account within a quarter second of it changing, and decides
+  money itself: nothing a game saves can set it. A car sold is paid up to
+  half its new price, once, and never more than the player has spent.
 - `online_settings.gd`: Settings, Online: your name, name tags, chat,
   swearing (the server's address in developer mode only).
 - The title asks the server how the town is before you join ("The town's
@@ -177,7 +191,15 @@ with two police cars on its tail, one walking) on this machine, loads the
 town, joins, and checks the join, the others drawn and moving smoothly,
 their chase drawn with sirens, money through the server, a job's pay
 checked, the menu's hold, that they heard us and our police, and the
-leave. CI runs it on every build. `net_bot.gd` on its own fills a server
+leave. CI runs it on every build.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
+
+plays what's switched on, as a player coming back: home and their car,
+another player's car on top of theirs, one parked, a SpudDash drop, a ride
+fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
+and the cells when the connection drops, and money kept when the server
+stops (`--only=spud,fare,...`). CI runs it too. `net_bot.gd` on its own fills a server
 with made-up players to try it with more.
 
 ## Next (updates)

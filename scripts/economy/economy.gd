@@ -108,7 +108,8 @@ func _build_jobs(box: VBoxContainer, phone: Phone) -> void:
 	var col: VBoxContainer = s["col"]
 	if jobs.active.is_empty():
 		col.add_child(PhoneKit.words(phone, "No job under way", 30, HudStyle.INK, HudStyle.heading_font()))
-		col.add_child(PhoneKit.words(phone, "Pick one up at a job board, or on your phone.", 14, HudStyle.INK_DIM))
+		col.add_child(PhoneKit.words(phone, "Pick one up at a job board, or on your phone." if not OnlineFeatures.online()
+			else "SpudDash is on your phone. It's always hiring; that should tell you something.", 14, HudStyle.INK_DIM))
 	else:
 		var job := jobs.active
 		var who := str(job.get("company", ""))

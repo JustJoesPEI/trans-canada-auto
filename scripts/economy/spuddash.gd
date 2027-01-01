@@ -379,7 +379,7 @@ func _move_drop(job: Dictionary) -> void:
 	s["title"] = "Drop off at %s" % addr
 	job["title"] = "%s to %s" % [job["data"]["offer"]["order"], addr]
 	job["estimate"] = float(job.get("estimate", 300.0)) + 60.0
-	jobs._point_gps()
+	jobs.point_gps()
 	var m: Array = SpudDashLines.MOVED[_rng.randi() % SpudDashLines.MOVED.size()]
 	jobs.beat({"head": str(m[0]), "sub": addr, "quote": str(m[1]), "warn": true, "steps": 0, "secs": 4.5}, job)
 

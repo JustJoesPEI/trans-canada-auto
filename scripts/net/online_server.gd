@@ -17,8 +17,9 @@ const ACCOUNTS_DIR := "user://accounts"
 const EARN_PER_MINUTE := 4000
 ## Money a new online player starts with.
 const START_MONEY := 500
-## How many seconds a player can be silent before they're taken as gone.
-const SILENT_DROP := 15.0
+## How many seconds a player can be silent before they're taken as gone: long
+## enough for a slow laptop stuck building the town, or a window being dragged.
+const SILENT_DROP := 30.0
 ## The biggest save a game may send (bytes of JSON).
 const SAVE_MAX := 256 * 1024
 ## Players turned away for good: one a line, the start of their account's
@@ -53,6 +54,15 @@ var _waiting := {} ## peers connected but not said hello yet: id -> msec
 var _chat_times := {} ## id -> [msec of each recent line]
 var _moved := {} ## id -> [last place, msec it was last somewhere new]
 var _ping_t := 0.0
+## Accounts changed since they were last written (id -> true), and the time
+## since: written within SAVE_EVERY seconds, so the server being stopped for
+## a new build (systemd just ends it) loses nobody's pay.
+var _unsaved := {}
+var _save_t := 0.0
+const SAVE_EVERY := 0.25
+## Kept in the account by the server only, never taken from a game's save:
+## what they've spent, less what they've been paid for cars (car_money).
+const SERVER_KEYS := ["money", "name", "spent"]
 var _clock_t := 0.0
 
 
@@ -69,6 +79,7 @@ func peer_disconnected(id: int) -> void:
 	if not players.has(id):
 		return
 	_save_account(id)
+	_unsaved.erase(id)
 	var info: Dictionary = players[id]
 	players.erase(id)
 	accounts.erase(id)
@@ -128,6 +139,10 @@ func hello(id: int, info: Dictionary) -> void:
 	var everyone := {}
 	for k: int in players:
 		everyone[k] = _public(players[k])
+	# (Their last session's over: a car towed in it is free to get back,
+	# ImpoundLot, as it is after starting the game again alone.)
+	accounts[id]["session"] = int(accounts[id].get("session", 0)) + 1
+	_unsaved[id] = true
 	OnlineState.net()._welcome.rpc_id(id, id, everyone, accounts[id])
 	_send_clock(id)
 	for k: int in players:
@@ -179,8 +194,8 @@ func peek(id: int) -> void:
 	_waiting.erase(id)
 	OnlineState.net()._status.rpc_id(id, {"players": players.size(), "max": max_players, "protocol": OnlineState.PROTOCOL})
 	get_tree().create_timer(1.0).timeout.connect(func() -> void:
-		if OnlineState.net()._peer != null and not players.has(id):
-			OnlineState.net()._peer.disconnect_peer(id))
+		if not players.has(id):
+			_hang_up(id))
 
 
 func extras(id: int, pkt: Array) -> void:
@@ -220,8 +235,9 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 			if data is Dictionary and JSON.stringify(data).length() <= SAVE_MAX:
 				var acct: Dictionary = accounts[id]
 				for k: String in (data as Dictionary):
-					if k != "money" and k != "name":
+					if not k in SERVER_KEYS:
 						acct[k] = data[k]
+				_unsaved[id] = true
 		"wanted":
 			set_info(id, "wanted", clampi(int(args.get("level", 0)), 0, 4))
 		_:
@@ -234,7 +250,12 @@ func _money(id: int, amount: int, why: String) -> void:
 	var acct: Dictionary = accounts[id]
 	var have := int(acct.get("money", 0))
 	if amount < 0:
+		acct["spent"] = _spent(acct) + mini(have, -amount)
 		have = maxi(0, have + amount)
+	elif amount > 0 and why.begins_with("sold:"):
+		var got := _car_money(acct, why.trim_prefix("sold:"), amount)
+		have += got
+		amount -= got
 	elif amount > 0 and why.begins_with("job:"):
 		# A job the server's been told about: paid if the run checks out;
 		# anything over goes to the earn limit below.
@@ -259,12 +280,47 @@ func _money(id: int, amount: int, why: String) -> void:
 	pay(id, have - int(acct.get("money", 0)))
 
 
-## Pays player `id` (no checks: the server's own decision), and tells them.
+## What a player's spent that selling a car can give back. An account from
+## before this was kept starts with what its cars cost new.
+static func _spent(acct: Dictionary) -> int:
+	if acct.has("spent"):
+		return int(acct["spent"])
+	var sum := 0
+	for v: Variant in (acct["vehicles"] if acct.get("vehicles") is Array else []):
+		if v is Dictionary and CarModels.has_model(str(v.get("model", ""))):
+			sum += CarModels.price(str(v["model"]))
+	return sum
+
+
+## Pay for selling owned car `vid`: how much of `amount` the server agrees
+## to (a dear car is far over EARN_PER_MINUTE). It has to be one they own,
+## for no more than half its price new, and never more in all than they've
+## spent here; and it's sold once. The rest falls to the earn limit.
+static func _car_money(acct: Dictionary, vid: String, amount: int) -> int:
+	var cars: Array = acct["vehicles"] if acct.get("vehicles") is Array else []
+	for i in cars.size():
+		if not cars[i] is Dictionary or str(cars[i].get("id", "")) != vid:
+			continue
+		var model := str(cars[i].get("model", ""))
+		if not CarModels.has_model(model):
+			return 0
+		var spent := _spent(acct)
+		# (Rounded to the nearest $50, as UsedLot.sale_value is.)
+		var ok := clampi(mini(roundi(CarModels.price(model) * UsedLot.RESALE / 50.0) * 50, spent), 0, amount)
+		acct["spent"] = spent - ok
+		cars.remove_at(i)
+		return ok
+	return 0
+
+
+## Pays player `id` (no checks: the server's own decision), and tells them:
+## the one answer to each _money (GameState counts them).
 func pay(id: int, amount: int) -> void:
 	if not accounts.has(id):
 		return
 	var acct: Dictionary = accounts[id]
 	acct["money"] = maxi(0, int(acct.get("money", 0)) + amount)
+	_unsaved[id] = true
 	OnlineState.net()._told.rpc_id(id, "money", {"money": acct["money"]})
 
 
@@ -323,26 +379,34 @@ func _physics_process(delta: float) -> void:
 			OnlineState.net()._kicked.rpc_id(id, "You stood still for twenty minutes, so the town gave your spot to someone else. Come back any time.")
 			var gone := id
 			get_tree().create_timer(1.0).timeout.connect(func() -> void:
-				if OnlineState.net()._peer != null:
-					OnlineState.net()._peer.disconnect_peer(gone))
+				_hang_up(gone))
 	# The silent and the ones who never said hello.
 	for id: int in players.keys():
 		if now - int(_last_heard.get(id, now)) > SILENT_DROP * 1000.0:
-			OnlineState.net()._peer.disconnect_peer(id)
+			_hang_up(id)
 	for id: int in _waiting.keys():
 		if now - int(_waiting[id]) > 10000:
 			_waiting.erase(id)
-			OnlineState.net()._peer.disconnect_peer(id)
-	# Accounts written now and then, as well as when each player leaves.
-	if Engine.get_physics_frames() % (60 * 60) == 0:
-		for id: int in players:
+			_hang_up(id)
+	# Accounts written soon after they change, as well as when each player leaves.
+	_save_t += 1.0 / OnlineState.SEND_RATE
+	if _save_t >= SAVE_EVERY:
+		_save_t = 0.0
+		for id: int in _unsaved:
 			_save_account(id)
+		_unsaved.clear()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		for id: int in players:
 			_save_account(id)
+
+
+## Ends a game's connection, if it hasn't gone already.
+func _hang_up(id: int) -> void:
+	if OnlineState.net()._peer != null and id in multiplayer.get_peers():
+		OnlineState.net()._peer.disconnect_peer(id)
 
 
 ## The server's time, which is the town's (GameClock.set_server_time).
@@ -354,8 +418,7 @@ func _refuse(id: int, reason: String) -> void:
 	print("ONLINE refused %d: %s" % [id, reason])
 	OnlineState.net()._refused.rpc_id(id, reason)
 	get_tree().create_timer(1.0).timeout.connect(func() -> void:
-		if OnlineState.net()._peer != null:
-			OnlineState.net()._peer.disconnect_peer(id))
+		_hang_up(id))
 
 
 ## True if an account's hash starts with a line of BANS_PATH.
@@ -403,6 +466,9 @@ func _load_account(hashed: String) -> Dictionary:
 		var json := JSON.new()
 		if json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary:
 			return json.data
+		# Damaged: kept aside to put right by hand, not written over.
+		push_warning("Account %s was damaged; kept as .damaged" % path)
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".damaged"))
 	return {"money": START_MONEY, "version": 2} # (GameState.SAVE_VERSION)
 
 

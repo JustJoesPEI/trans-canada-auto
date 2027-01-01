@@ -1,6 +1,6 @@
 class_name OnlinePlayers
 extends VBoxContainer
-## Who's in town (docs/online.md): the server and how full it is, then each
+## Who's in town (docs/online.md): how full the town is, then each
 ## player with their wanted stars and their ping. Drawn on a paper card:
 ## held up over the game on O (`buttons` off), and as the pause menu's
 ## Players page, where each row has Find (the waypoint on them) and Mute
@@ -48,7 +48,9 @@ func refresh() -> void:
 		_count.text = OnlineLines.PLAYERS_OFFLINE
 		return
 	var n: int = _net.players.size() + 1
-	_count.text = "%s  ·  %d of %d" % [_net.host_label(), n, OnlineState.MAX_PLAYERS]
+	_count.text = "%d of %d" % [n, OnlineState.MAX_PLAYERS]
+	if DevMode.on(): # (which server: nobody else needs its address)
+		_count.text = "%s  ·  %s" % [_net.host_label(), _count.text]
 	_row(_net.my_id, _net.my_name, int(_wanted_level()), true)
 	var ids: Array = _net.players.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return str(_net.players[a].get("name", "")).naturalnocasecmp_to(str(_net.players[b].get("name", ""))) < 0)
@@ -106,6 +108,11 @@ func _row(id: int, who: String, wanted: int, me: bool) -> void:
 		mute.toggled.connect(func(on: bool) -> void:
 			_net.set_muted(who, on))
 		row.add_child(mute)
+	elif buttons:
+		# As wide as Find and Mute: your ping under everyone else's.
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(80 + 12 + 110, 0)
+		row.add_child(gap)
 	_rows.add_child(row)
 	_update_pings()
 

@@ -1,0 +1,628 @@
+extends SceneTree
+## Plays the online base game (OnlineFeatures, docs/online.md) through a
+## real server on this machine, the way a player would meet it: someone
+## coming back to town with money, a car on the street and a home. (What's
+## sent between the games is tools/net_check.gd; each feature on its own,
+## alone, is its own check. This is the features online.)
+##
+##   godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd -- [--port=24695] [--only=back,spud...]
+##
+##   back      coming in, your car's where you left it and you start at home
+##   overlap   someone else in the same car on the same spot as yours: yours
+##             isn't thrown, and drives off
+##   waits     left across town and come back to, your car's still on the street
+##   parked    someone gets out of their car: it stays where they left it
+##   quiet     our game stuck for a while: we're still in town after
+##   spud      a SpudDash run off the phone, paid by the server to the dollar
+##   many      a dozen runs in a row are all still checked and paid
+##   fare      a ride given in the middle of a run pays, and the GPS goes
+##             back to the run after
+##   receipt   pay and a tip close together print as that, nothing else
+##   ervins    paint, a plate, a marker
+##   places    a parkade pass, made home; a car stored there
+##   sell      a dear car sells for all it says it does
+##   climb     the phone opened while getting in: the car drives after
+##   caught    caught with the phone out: the fine, the station, and the
+##             car isn't left locked
+##   impound   a car towed last session is free this one
+##   kept      the server stopped (as a new build does): nothing's lost
+##   dropped   the server gone with the map open: the title, nothing over it
+##
+## One "PLAY" line per check; fails (exit code 1) if any fails.
+
+const TOKEN := "0123456789abcdef0123456789abcdef-online-play-check"
+const START := 200000
+
+var _main: Node
+var _world: WorldBuilder
+var _player: PlayerController
+var _eco: Economy
+var _gs: Node
+var _on: Node
+var _menu: Node
+var _pids: Array[int] = []
+var _fail := false
+var _only: PackedStringArray = []
+var _host := ""
+var _log := ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(name: String, ok: bool, detail: String) -> void:
+	print("PLAY %-8s %s  %s" % [name, "ok" if ok else "FAIL", detail])
+	_fail = _fail or not ok
+
+
+func _want(name: String) -> bool:
+	return _only.is_empty() or _only.has(name)
+
+
+## Waits by the wall clock (the server's on it; this runs faster than real).
+func _real(secs: float) -> void:
+	var until := Time.get_ticks_msec() + int(secs * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await physics_frame
+
+
+func _until(what: Callable, secs: float) -> bool:
+	var end := Time.get_ticks_msec() + int(secs * 1000.0)
+	while not bool(what.call()):
+		if Time.get_ticks_msec() > end:
+			return false
+		await physics_frame
+	return true
+
+
+func _account_path() -> String:
+	return "user://accounts/%s.json" % TOKEN.sha256_text().substr(0, 32)
+
+
+func _account() -> Dictionary:
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(_account_path()))
+	return j if j is Dictionary else {}
+
+
+func _serve(port: int) -> int:
+	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--log-file", _log, "--path", ProjectSettings.globalize_path("res://"),
+		"res://scenes/net/server.tscn", "--", "--server", "--port=%d" % port])
+	_pids.append(pid)
+	return pid
+
+
+func _run() -> void:
+	_gs = root.get_node("GameState")
+	_on = root.get_node("Online")
+	_menu = root.get_node("TitleMenu")
+	var port := 24695
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--port="):
+			port = int(a.trim_prefix("--port="))
+		elif a.begins_with("--only="):
+			_only = a.trim_prefix("--only=").split(",")
+	_host = "127.0.0.1:%d" % port
+	_log = ProjectSettings.globalize_path("user://online_play_server.log")
+	TrafficManager.autostart = false
+	PedestrianManager.autostart = false
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
+	current_scene = _main
+	await process_frame
+	_world = _main.get_node("World")
+	if not _world.is_built:
+		await _world.built
+	for i in 30:
+		await process_frame
+	_player = _main.get("player")
+	_eco = Economy.find(self)
+	_gs.reset_save()
+
+	# The account they left with last time: a car on the street outside the
+	# Queen Parkade, their pass there made home, one towed.
+	var start := _world.get_spawn()
+	var q := Properties.desk_point(_world, "queen_parkade")
+	var curb := Properties.find(self).curb_spot(q)
+	DirAccess.make_dir_recursive_absolute("user://accounts")
+	var f := FileAccess.open(_account_path(), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 2, "money": START, "name": "Checker", "session": 3, "properties": ["queen_parkade"], "home": "queen_parkade",
+		"impounded": [{"model": "pony_gt", "paint": "aa2211", "owner": "local", "session": 3, "parts": []}],
+		"vehicles": [{"id": "v1", "model": "civique", "paint": "3366aa", "mods": {"paid": 24000}, "stored": "",
+			"parked": {"x": curb.origin.x, "y": curb.origin.y - 0.3, "z": curb.origin.z, "yaw": curb.basis.get_euler().y}}]}))
+	f.close()
+	_serve(port)
+	await _real(2.0)
+	# Another player, in a Filly exactly where ours is waiting.
+	var filly: Car = null
+	for c: Car in _main.get("cars"):
+		if c.model_id == "filly" and c.owner_id == "local":
+			filly = c
+			break
+	var at := filly.global_position
+	var bot := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tools/net_bot.gd", "--",
+		"--host=" + _host, "--name=Neighbour", "--model=filly", "--x=%f" % at.x, "--y=%f" % at.y, "--z=%f" % at.z,
+		"--yaw=%f" % filly.global_basis.get_euler().y, "--park", "--out_at=30", "--secs=600"])
+	_pids.append(bot)
+
+	if not await _join():
+		_finish()
+		return
+	await _real(1.0)
+	if _want("back"):
+		var mine := _eco.owned_cars.car_for("v1")
+		_check("back", mine != null and mine.global_position.distance_to(curb.origin) < 2.0 and _player.global_position.distance_to(_world.get_spawn().origin) < 3.0
+			and _world.get_spawn().origin.distance_to(start.origin) > 50.0,
+			"your car %s; you're %.0f m from home" % ["%.1f m from where you left it" % mine.global_position.distance_to(curb.origin) if mine != null else "ISN'T IN TOWN", _player.global_position.distance_to(_world.get_spawn().origin)])
+	if _want("impound"):
+		var lot := ImpoundLot.find(self)
+		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
+	if _want("overlap") or _want("parked") or _want("waits"):
+		await _overlap(filly, at)
+	if _want("quiet"):
+		await _quiet()
+	if _want("spud"):
+		await _spud()
+	if _want("fare"):
+		await _fare()
+	if _want("receipt"):
+		await _receipt()
+	if _want("ervins"):
+		await _ervins()
+	if _want("places"):
+		await _places()
+	if _want("many"):
+		await _many()
+	if _want("sell"):
+		await _sell()
+	if _want("climb"):
+		await _climb(filly)
+	if _want("caught"):
+		await _caught(filly)
+	if _want("kept"):
+		await _kept(port)
+	if _want("dropped"):
+		await _dropped()
+	_finish()
+
+
+func _join() -> bool:
+	_on.token_override = TOKEN
+	var said := [""]
+	var won := func() -> void: said[0] = "joined"
+	var lost := func(r: String) -> void: said[0] = r
+	_on.joined_session.connect(won, CONNECT_ONE_SHOT)
+	_on.join_failed.connect(lost, CONNECT_ONE_SHOT)
+	_on.join(_host, "Checker")
+	await _until(func() -> bool: return said[0] != "", 15.0)
+	if _on.joined_session.is_connected(won):
+		_on.joined_session.disconnect(won)
+	if _on.join_failed.is_connected(lost):
+		_on.join_failed.disconnect(lost)
+	if said[0] != "joined":
+		_check("join", false, "couldn't join: %s" % said[0])
+		return false
+	await process_frame
+	if not bool(_menu.get("_started")):
+		_menu.call("_resume") # (past the first-time welcome)
+	return true
+
+
+func _remote() -> OnlineRemote:
+	var ow := OnlineWorld.find(self)
+	for id: int in ow.remotes:
+		return ow.remotes[id]
+	return null
+
+
+func _put(at: Vector3) -> void:
+	if _player.vehicle != null:
+		_main.call("unseat_player")
+	_player.place(Transform3D(Basis(), at))
+
+
+## Puts the player at the wheel of `car`, at `at`.
+func _drive(car: Car, at: Vector3) -> void:
+	car.resting = false
+	car.freeze = false
+	car.global_position = at + Vector3.UP * 0.5
+	car.linear_velocity = Vector3.ZERO
+	car.reset_physics_interpolation()
+	if _player.vehicle != car:
+		if _player.vehicle != null:
+			_main.call("unseat_player")
+		_main.call("seat_player", car)
+
+
+func _overlap(filly: Car, at: Vector3) -> void:
+	await _until(func() -> bool: return _remote() != null and _remote().car != null and _remote().visible, 15.0)
+	var r := _remote()
+	if r == null or r.car == null:
+		_check("overlap", false, "the other player never showed up")
+		return
+	await _real(1.0)
+	# We come over to it: near, it's awake and the two are in each other.
+	_put(at + Vector3(4.0, 0.5, 0.0))
+	await _world.streamer.prime(Vector2(at.x, at.z), 120.0)
+	await _until(func() -> bool: return _world.streamer.is_settled() and Car.ground_below(filly), 20.0)
+	filly.keep_awake(1.0)
+	var worst := 0.0
+	var fastest := 0.0
+	for i in 150:
+		await physics_frame
+		worst = maxf(worst, filly.global_position.distance_to(at))
+		fastest = maxf(fastest, filly.linear_velocity.length())
+	_main.call("seat_player", filly)
+	Input.action_press("accelerate")
+	for i in 300:
+		await physics_frame
+		if filly.global_position.distance_to(at) > 8.0:
+			break
+	Input.action_release("accelerate")
+	var away := filly.global_position.distance_to(at)
+	if _want("overlap"):
+		_check("overlap", worst < 0.5 and fastest < 2.0 and away > 8.0,
+			"your car moved %.2f m (up to %.1f m/s) with theirs on the same spot, then drove %.0f m off" % [worst, fastest, away])
+		# Clear of each other, theirs is solid again.
+		await _until(func() -> bool: return filly._passing.is_empty(), 3.0)
+		_check("solid", filly._passing.is_empty() and not theirs_in(filly), "clear of it, the two bump again")
+	_main.call("unseat_player")
+	if _want("waits"):
+		# Just out of it, and across town at once: it waits on the street.
+		await _until(func() -> bool: return filly.linear_velocity.length() < 0.2, 10.0)
+		var y := filly.global_position.y
+		var spot := filly.global_position
+		_main.call("send_player_to", Transform3D(Basis(), spot + Vector3(1500.0, 5.0, 0.0)))
+		await _until(func() -> bool: return not Car.ground_below(filly), 15.0)
+		var gone := not Car.ground_below(filly)
+		for i in 60:
+			await physics_frame
+		_put(spot + Vector3(4.0, 0.5, 0.0))
+		await _world.streamer.prime(Vector2(spot.x, spot.z), 120.0)
+		await _until(func() -> bool: return _world.streamer.is_settled() and Car.ground_below(filly), 20.0)
+		filly.keep_awake(1.0)
+		for i in 90:
+			await physics_frame
+		_check("waits", gone and absf(filly.global_position.y - y) < 0.2 and filly.wheels_down == 4,
+			"left across town and come back to, your car's on the street (%.2f m lower, %d wheels down)" % [y - filly.global_position.y, filly.wheels_down])
+	if _want("parked"):
+		await _until(func() -> bool: return _remote() != null and (_remote().info.get("vehicle", {}) as Dictionary).is_empty(), 45.0)
+		await _real(1.0)
+		var c: Variant = _remote().get("parked")
+		var there: bool = c is Car and is_instance_valid(c)
+		_check("parked", there and (c as Car).global_position.distance_to(at) < 1.0 and not (c as Car).can_enter("local") and _remote().model.is_visible_in_tree(),
+			"they got out: their car %s" % ("is where they left it, locked" if there else "VANISHED"))
+
+
+func theirs_in(c: Car) -> bool:
+	return c.get_collision_exceptions().any(func(b: Variant) -> bool: return b is Car and (b as Car).net_puppet)
+
+
+## The nearest drop from its pickup, off the phone's list (no twist).
+func _offer() -> Dictionary:
+	var sd: SpudDash = _eco.get_node("Spuddash")
+	SpudDash.twist_chance = 0.0
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	sd.new_offers(here)
+	var best := {}
+	var d := INF
+	for o: Dictionary in sd.offers:
+		var l := (o["place"]["at"] as Vector2).distance_to(Vector2(o["address"]["x"], o["address"]["z"]))
+		if l < d:
+			d = l
+			best = o
+	return best
+
+
+func _filly() -> Car:
+	for c: Car in _main.get("cars"):
+		if c.model_id == "filly":
+			return c
+	return null
+
+
+## Does the run under way: to the window in the car, to the door on foot.
+func _do_run() -> void:
+	var jobs := _eco.jobs
+	var t0 := Time.get_ticks_msec()
+	_drive(_filly(), jobs.stop()["at"])
+	_filly().freeze = true # (the streets there may not be built yet)
+	await _until(func() -> bool: return jobs.index == 1 or jobs.active.is_empty(), 15.0)
+	if jobs.active.is_empty() or jobs.index != 1:
+		return
+	var a: Vector3 = jobs.active["stops"][0]["at"]
+	var b: Vector3 = jobs.stop()["at"]
+	# No quicker than a car could: the server checks, by its own clock.
+	await _real(maxf(0.5, a.distance_to(b) / OnlineJobs.TOP_SPEED - (Time.get_ticks_msec() - t0) / 1000.0 + 1.0))
+	_player.set_physics_process(false)
+	_main.call("unseat_player")
+	_player.place(Transform3D(Basis(), b + Vector3.UP * 0.2))
+	_player.set_physics_process(false)
+	_player.velocity = Vector3.ZERO # (held there: nothing else would stop it)
+	await _until(func() -> bool: return jobs.active.is_empty(), 6.0)
+	_player.set_physics_process(true)
+
+
+func _server_says(text: String) -> int:
+	return FileAccess.get_file_as_string(_log).count(text)
+
+
+func _spud() -> void:
+	var sd: SpudDash = _eco.get_node("Spuddash")
+	var phone := Phone.find(self)
+	var o := _offer()
+	phone.open("spuddash")
+	var opened := phone.is_open and phone.current_app() == "spuddash"
+	# The address button (the best paid) for that order, as it's pressed.
+	var why := sd.take(o, "address")
+	phone.close()
+	var money: int = _gs.money
+	var got := [0]
+	var fin := func(_j: Dictionary, pay: int) -> void: got[0] = pay
+	_eco.jobs.finished.connect(fin)
+	await _do_run()
+	var left := "" if _eco.jobs.active.is_empty() else " (still on stop %d, %s, %.0f m from it)" % [_eco.jobs.index + 1, _eco.jobs.stop().get("name", "?"), _player.global_position.distance_to(_eco.jobs.stop()["at"])]
+	_eco.jobs.finished.disconnect(fin)
+	await _real(1.0)
+	var should: int = got[0] + int(sd.last_rating.get("tip", 0))
+	_check("spud", opened and why == "" and got[0] > 0 and _gs.money - money == should and _server_says("not paid") == 0 and int(_gs.jobs_done_count("spuddash")) == 1,
+		"%s to %s: $%d and a $%d tip, the server paid $%d%s" % [o.get("order", "?"), Addresses.text(o["address"]) if o.has("address") else "?", got[0], int(sd.last_rating.get("tip", 0)), _gs.money - money, (" (" + why + ")" if why != "" else "") + left])
+	_eco.jobs.cancel()
+
+
+## Our game stuck for twenty seconds (a slow laptop, its window dragged).
+func _quiet() -> void:
+	OS.delay_msec(20000)
+	await _real(3.0)
+	var here: bool = _on.online() and _server_says("left: Checker") == 0
+	_check("quiet", here, "our game froze for twenty seconds: %s" % ("still in town" if here else "THROWN OUT"))
+
+
+## Runs by the dozen, to the server: each told and claimed as the game does.
+func _many() -> void:
+	# The minute's limit for unchecked money used up, so only a checked job pays.
+	_gs.add_money(1000000)
+	await _real(0.5)
+	var here := _player.global_position
+	var paid := 0
+	for i in 12:
+		var job := {"kind": "spuddash", "pay": 100, "stops": [{"at": here, "radius": 12.0}, {"at": here + Vector3(5, 0, 0), "radius": 12.0}]}
+		OnlineJobs.started(job)
+		OnlineJobs.reached(job, 0, job["stops"][0])
+		await _real(0.25)
+		OnlineJobs.reached(job, 1, job["stops"][1])
+		var was: int = _gs.money
+		_gs.add_money(100, OnlineJobs.why(job))
+		_gs.add_money(15, OnlineJobs.why(job))
+		await _real(0.25)
+		if _gs.money == was + 115:
+			paid += 1
+	_check("many", paid == 12, "%d of 12 runs in a row paid" % paid)
+
+
+func _fare() -> void:
+	# A run under way, its first stop a good way off.
+	var jobs := _eco.jobs
+	var home := _world.default_spawn().origin
+	_put(home)
+	var stop := home + Vector3(600, 0, 0)
+	jobs.start({"kind": "spuddash", "title": "A long one", "pay": 100, "stops": [{"name": "Pick up", "address": "The far window", "at": stop}]})
+	await _world.streamer.prime(Vector2(home.x, home.z), 150.0)
+	var pm: PedestrianManager = null
+	for n in _main.get_children():
+		if n is PedestrianManager:
+			pm = n
+	pm.running = true
+	await _until(func() -> bool: return pm.people.size() > 8, 15.0)
+	var fares := pm.fares
+	var car := _filly()
+	car.freeze = false
+	_drive(car, home + Vector3(0, 0.5, 0))
+	await _until(func() -> bool:
+		fares._hail_in = 0.0
+		return fares.hailer != null, 15.0)
+	var h := fares.hailer
+	if h == null:
+		_check("fare", false, "nobody hailed (%d people about)" % pm.people.size())
+		jobs.cancel()
+		return
+	var door := PassengerSeat.door_point(car) - car.global_position
+	car.freeze = true
+	car.global_position = h.global_position - door + Vector3.UP * 0.3
+	await _until(func() -> bool: return fares.rider != null, 15.0)
+	var gps := Gps.find(self)
+	var to_fare := gps.place.begins_with("Drop-off")
+	var money: int = _gs.money
+	var earned := fares.earned
+	if fares.rider != null:
+		var dest: Vector2 = fares.rider.fare["dest"]["street"]
+		car.global_position = Vector3(dest.x, _world.terrain.h2(dest) + 1.0, dest.y)
+		await _until(func() -> bool: return fares.rider == null, 10.0)
+	await _real(1.0)
+	_check("fare", to_fare and fares.rides > 0 and _gs.money - money == fares.earned - earned and gps.active and gps.target.distance_to(stop) < 5.0,
+		"paid $%d; the GPS went to theirs (%s), then %s" % [_gs.money - money, to_fare, "back to the run" if gps.active and gps.target.distance_to(stop) < 5.0 else "NOWHERE, with a run still on"])
+	jobs.cancel()
+	_main.call("unseat_player")
+	car.freeze = false
+	pm.running = false
+
+
+## Two payments in the same moment: the money only ever goes up.
+func _receipt() -> void:
+	var seen: Array = []
+	var was := [int(_gs.money)]
+	var cb := func(m: int) -> void:
+		seen.append(m - was[0])
+		was[0] = m
+	_gs.money_changed.connect(cb)
+	var before: int = _gs.money
+	_gs.spend_money(40)
+	await physics_frame
+	_gs.spend_money(5)
+	await physics_frame
+	_gs.spend_money(3)
+	await _real(1.0)
+	_gs.money_changed.disconnect(cb)
+	_check("receipt", seen == [-40, -5, -3] and _gs.money == before - 48, "$40, $5 and $3 spent: the receipt printed %s" % str(seen))
+
+
+func _choose(counter: String, item_id: String) -> void:
+	var c := _eco.counters
+	c.open_card(counter)
+	for it: Dictionary in c.menu.items:
+		if str(it.get("id", "")) == item_id:
+			c.call("_on_chosen", counter, it)
+			break
+	c.menu.close()
+
+
+func _ervins() -> void:
+	var id := ""
+	for k: String in _eco.counters.get("_counters"):
+		if k.begins_with("ervins_"):
+			id = k
+			break
+	var money: int = _gs.money
+	var plates := Stores.find(self).armour.plates()
+	_choose(id, "paint")
+	_choose(id, "plate")
+	_choose(id, "farmhand")
+	await _real(0.7)
+	_check("ervins", _gs.money == money - Stores.PAINT_PRICE - Stores.PLATE_PRICE - 1500 and _gs.owns_weapon("farmhand") and Stores.find(self).armour.plates() == plates + 1,
+		"paint, a plate and the Farmhand for $%d" % (money - _gs.money))
+
+
+func _places() -> void:
+	var money: int = _gs.money
+	_choose("property_fitzroy_parkade", "buy")
+	_choose("property_fitzroy_parkade", "home")
+	var props := Properties.find(self)
+	_put(Properties.desk_point(_world, "fitzroy_parkade"))
+	var car := _eco.owned_cars.car_for("v1")
+	var ok := car != null and props.store("v1", "fitzroy_parkade")
+	await _real(1.0)
+	_check("places", ok and _gs.owns_property("fitzroy_parkade") and _gs.home == "fitzroy_parkade" and _gs.money == money - 5500 and str(_gs.vehicle("v1").get("stored", "")) == "fitzroy_parkade",
+		"a pass for $%d, home now; your car %s" % [money - _gs.money, "stored there" if ok else "NOT STORED"])
+
+
+func _sell() -> void:
+	# The minute's limit for unchecked money used up first, as after a good fare.
+	_gs.add_money(1000000)
+	await _real(0.5)
+	var car := Car.new()
+	car.model_id = "pony_gt"
+	_main.add_child(car)
+	car.global_position = _player.global_position + Vector3(6, 1, 0)
+	(_main.get("cars") as Array).append(car)
+	var price := CarModels.price("pony_gt")
+	_gs.spend_money(price)
+	var id := _eco.owned_cars.adopt(car, price)
+	var value := UsedLot.sale_value(id)
+	await _real(0.5)
+	var money: int = _gs.money
+	UsedLot.sell(_eco, car)
+	await _real(1.0)
+	var once: int = _gs.money - money
+	# The same car again: nothing more for it.
+	_gs.add_money(value, "sold:" + id, "Sold")
+	await _real(1.0)
+	_check("sell", once == value and _gs.vehicle(id).is_empty() and _gs.money - money == value,
+		"a %s said $%d: you got $%d (and $%d for selling it twice)" % [CarModels.full_name("pony_gt"), value, once, _gs.money - money - once])
+
+
+func _climb(filly: Car) -> void:
+	if _player.vehicle != null:
+		_main.call("unseat_player")
+	var at := _world.default_spawn().origin
+	await _world.streamer.prime(Vector2(at.x, at.z), 120.0)
+	filly.freeze = false
+	filly.resting = false
+	filly.global_transform = Transform3D(Basis(Vector3.UP, 0.0), at + Vector3(4, 0.6, 0))
+	filly.linear_velocity = Vector3.ZERO
+	await _real(0.6)
+	_player.place(Transform3D(Basis(), filly.door_point() + Vector3.UP * 0.2))
+	await physics_frame
+	_player.enter_vehicle(filly)
+	for i in 4:
+		await process_frame
+	var climbing := _player.model.climbing()
+	var phone := Phone.find(self)
+	phone.open()
+	var waits := 0
+	while _player.model.climbing() and waits < 300:
+		await process_frame
+		waits += 1
+	for i in 10:
+		await process_frame
+	# The phone still up: the car's still held (the keys are the phone's).
+	Input.action_press("accelerate")
+	for i in 40:
+		await physics_frame
+	var crept := filly.speed
+	phone.close()
+	for i in 60:
+		await physics_frame
+	Input.action_release("accelerate")
+	_check("climb", climbing and absf(crept) < 0.3 and filly.speed > 1.0, "%.1f m/s with the phone up, %.1f m/s once it's away" % [crept, filly.speed])
+
+
+func _caught(filly: Car) -> void:
+	if _player.vehicle != filly:
+		_drive(filly, _world.default_spawn().origin + Vector3(4, 0, 0))
+	var wanted := root.get_node("Wanted")
+	var police := _main.get_node("Police")
+	police.set("patrols", false)
+	wanted.rng.seed = 5 # (the case doesn't fall apart)
+	wanted.call("debug_set_level", 2)
+	var phone := Phone.find(self)
+	phone.open()
+	var money: int = _gs.money
+	var res: Dictionary = wanted.call("caught")
+	for i in 20:
+		await process_frame
+	phone.close()
+	await _real(1.0)
+	for n in root.get_children():
+		if n is JailPanels:
+			n.call("_finish")
+	await _real(0.5)
+	var st: Vector3 = wanted.call("station_xform", _world).origin
+	_check("caught", not res.is_empty() and money - _gs.money == int(res["fine"]) and _player.global_position.distance_to(st) < 6.0 and _player.vehicle == null
+		and _player.input_enabled and not GamePause.held() and not filly.controls_held,
+		"fined $%d, let out %.0f m from the station, keys back %s, the car left %s" % [money - _gs.money, _player.global_position.distance_to(st), _player.input_enabled, "LOCKED" if filly.controls_held else "unlocked"])
+
+
+func _kept(port: int) -> void:
+	_gs.add_money(-7)
+	await _real(1.0)
+	var money: int = _gs.money
+	# As systemd stops it for a new build: SIGTERM.
+	OS.execute("kill", ["-TERM", str(_pids[0])])
+	await _until(func() -> bool: return not _on.online(), 20.0)
+	var a := _account()
+	var title: bool = bool(_menu.get("_open")) and not bool(_menu.get("_started"))
+	_serve(port)
+	await _real(2.0)
+	var back := await _join()
+	_check("kept", int(a.get("money", -1)) == money and title and back and _gs.money == money, "$%d when it stopped, $%d in the account, $%d back in town" % [money, int(a.get("money", -1)), _gs.money])
+
+
+func _dropped() -> void:
+	var map := WorldMap.find(self)
+	map.open()
+	await process_frame
+	var up := map.is_open
+	OS.kill(_pids[-1])
+	await _until(func() -> bool: return not _on.online(), 40.0)
+	for i in 5:
+		await process_frame
+	_check("dropped", up and not map.is_open and not root.disable_3d and bool(_menu.get("_open")) and paused and not GamePause.held() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED,
+		"the map %s, the title up %s, the town stopped %s" % ["STILL OPEN" if map.is_open else "shut", _menu.get("_open"), paused])
+
+
+func _finish() -> void:
+	for pid in _pids:
+		OS.kill(pid)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_account_path()))
+	print("PLAY %s" % ("FAILED" if _fail else "all ok"))
+	quit(1 if _fail else 0)

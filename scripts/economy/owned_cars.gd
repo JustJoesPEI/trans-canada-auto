@@ -45,7 +45,33 @@ func _ready() -> void:
 func setup(m: Node, who: Node3D) -> void:
 	main = m
 	player = who
+	_put_out()
+
+
+## The cars in town made the save's again: into town online (OnlineWorld),
+## where the account the server keeps takes the place of this machine's
+## save after the town's built. Ones that aren't in it go; ones in it that
+## aren't out are put where they were left.
+func sync() -> void:
+	for id: String in _cars.keys():
+		if not _gs().vehicle(id).is_empty():
+			continue
+		var car := car_for(id)
+		_cars.erase(id)
+		if car == null:
+			continue
+		if player != null and player.get("vehicle") == car and main != null and main.has_method("unseat_player"):
+			main.call("unseat_player")
+		if main != null and main.get("cars") is Array:
+			(main.get("cars") as Array).erase(car)
+		car.queue_free()
+	_put_out()
+
+
+func _put_out() -> void:
 	for v: Dictionary in _gs().vehicles:
+		if car_for(str(v["id"])) != null:
+			continue
 		var at: Dictionary = v.get("parked", {})
 		if str(v.get("stored", "")) != "" or at.is_empty():
 			continue

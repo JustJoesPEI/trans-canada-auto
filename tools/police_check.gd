@@ -665,7 +665,9 @@ func _out_test() -> void:
 		o.take_paint_hit(1, _player, o.global_position + Vector3.UP * 1.2)
 	await _wait(0.5)
 	var vest := o._vest != null and o._held_marker != null
-	var out_ok := o.is_out() and vest and not o.is_in_group(AimAssist.GROUP) and o.collision_layer == 0 and o.model.hands_up > 0.5
+	# (Hands up, unless they're one of those off to the car for the paperwork.)
+	var hands: bool = o.model.hands_up > 0.5 or str(o._exit.get("do", "")) == "car"
+	var out_ok := o.is_out() and vest and not o.is_in_group(AimAssist.GROUP) and o.collision_layer == 0 and hands
 	# A ball at it now passes through.
 	var shots := PaintShots.find(self)
 	var hits := [0]
