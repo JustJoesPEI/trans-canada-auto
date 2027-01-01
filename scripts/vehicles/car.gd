@@ -2481,7 +2481,10 @@ func _read_controls(delta: float) -> void:
 		# The weight in the wheel: it eases into a turn and out of it, slower
 		# the heavier the vehicle (STEER_EASE), rather than starting and
 		# stopping dead.
-		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / _steer_ease_time()))
+		var ease_t := _steer_ease_time()
+		if stick:
+			ease_t += _stick_settle()
+		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / ease_t))
 		steer_target = _steer_eased
 	else:
 		_steer_eased = steer_target
@@ -2594,13 +2597,42 @@ func _steer_ease_time() -> float:
 ## (DriveSettings.speed_scale: 1 to start).
 const STICK_RATE := 1.6
 ## At speed, how much of the stick's travel is the fine part: the first
-## half of the stick turns the wheel about a third of the way (lane changes,
-## a long bend on the highway), the rest goes to full lock. Parking and
-## tight turns it's straight across (STICK_CURVE_KMH). Times the player's
-## stick curve (DriveSettings.curve_scale: 0 straight, 1 to start, 1.6
-## lots). The stick's deadzone is the input map's (DriveSettings.deadzone).
-const STICK_CURVE := 0.5
+## half of the stick turns the wheel about two fifths of the way (lane
+## changes, a long bend on the highway), the rest goes to full lock.
+## Parking and tight turns it's straight across (STICK_CURVE_KMH). Times
+## the player's stick curve (DriveSettings.curve_scale: 0 straight, 1 to
+## start, 1.67 lots). It was 0.5 (now "lots"): the middle of the stick
+## barely turned the car at 140 and its outer part four times as hard, so
+## a highway bend that needed more than half the stick came on in a lurch
+## (Joe, 2026-12-31, on a pad: "the turning or adjusting on the roads is a
+## little jarring"; tools/pad_feel.gd --holds). The deadzone is the input
+## map's (DriveSettings.deadzone).
+const STICK_CURVE := 0.3
 const STICK_CURVE_KMH := Vector2(25.0, 90.0)
+## And at speed the wheel follows the stick a touch behind it (seconds, on
+## top of STEER_EASE, from STICK_SETTLE_KMH.x to all of it by .y). A thumb
+## puts the stick over in a tenth of a second, and a wheel snapped round
+## that fast at 140 swings a car's nose past the turn and back: the
+## Civique's yaw overshot its settled turn by 55% in an S-bend, the
+## Halfton's 75%; now 9% and 32% (tools/pad_feel.gd). Not while the tail's
+## out (STICK_SETTLE_SLIDE): catching a slide wants the wheel now. Over the
+## player's steering speed (DriveSettings.speed_scale): "quicker" trails
+## less, "slower" more.
+const STICK_SETTLE := 0.16
+const STICK_SETTLE_KMH := Vector2(50.0, 130.0)
+const STICK_SETTLE_SLIDE := Vector2(deg_to_rad(2.0), deg_to_rad(5.0))
+
+
+## How far behind the stick the wheel follows at this speed (STICK_SETTLE).
+func _stick_settle() -> float:
+	var k := smoothstep(STICK_SETTLE_KMH.x, STICK_SETTLE_KMH.y, absf(speed) * 3.6)
+	if k <= 0.0:
+		return 0.0
+	var fwd := -global_basis.z
+	var flat := Vector2(fwd.x, fwd.z)
+	if plane_velocity.length() > 3.0 and flat.length() > 0.1:
+		k *= 1.0 - smoothstep(STICK_SETTLE_SLIDE.x, STICK_SETTLE_SLIDE.y, absf(flat.angle_to(plane_velocity)))
+	return STICK_SETTLE * k / DriveSettings.speed_scale()
 
 
 ## The stick's steer (-1..1) through the response curve above.

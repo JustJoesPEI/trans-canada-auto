@@ -9,7 +9,7 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 640x400 --fixed-fps 30 \
 ##       --script res://tools/action_studio.gd -- --out=/tmp/actions [--clip=car_in_out,hose]
 ##
-## Clips: walk, car_in_out, car_over, cruiser, doors, cop_radio, cop_notepad, cop_call,
+## Clips: walk, turns, car_in_out, car_over, cruiser, doors, cop_radio, cop_notepad, cop_call,
 ## cop_arms, cop_curb, medic, hose, crew_out.
 
 const FPS := 30.0
@@ -35,7 +35,7 @@ func _run() -> void:
 				if c is CanvasLayer:
 					(c as CanvasLayer).visible = false
 	var out: String = _args.get("out", "/tmp/actions")
-	var all := "walk,car_in_out,car_over,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
+	var all := "walk,turns,car_in_out,car_over,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
 	for clip: String in str(_args.get("clip", all)).split(","):
 		_make_stage()
 		var dir := "%s/%s" % [out, clip]
@@ -236,6 +236,40 @@ func _clip_walk(dir: String) -> void:
 		var want := body.position + Vector3(back, 1.1, 0.6)
 		st["cam"] = (st["cam"] as Vector3).lerp(want, 0.12)
 		_look(st["cam"], body.position + Vector3(0.0, 0.75, 0.0)))
+
+
+## Walking and turning as the player does (the body swings round to the
+## stick in a few hundredths of a second): round a curve, then quarter
+## turns one way and the other, seen from in front and above, where legs
+## wrung round under the hips show. `gait_check.gd` measures it.
+func _clip_turns(dir: String) -> void:
+	var m := _person(str(_args.get("who", "walker")))
+	var body := Node3D.new()
+	_stage.add_child(body)
+	body.add_child(m)
+	var st := {"vel": Vector3.ZERO, "yaw": 0.0, "yaw_v": 0.0, "last": Vector3.ZERO}
+	var dt := 1.0 / FPS
+	await _film(dir, 11.0, func(t: float) -> void:
+		var head := 0.0
+		if t < 5.0:
+			head = maxf(0.0, t - 1.0) * 0.9
+		else:
+			head = 3.6 + PI * 0.5 * floorf((t - 5.0) / 1.2) * (1.0 if int((t - 5.0) / 2.4) % 2 == 0 else -1.0)
+		var goal := Vector3(-sin(head), 0.0, -cos(head)) * 1.9
+		var v: Vector3 = st["vel"]
+		v = v.move_toward(goal, 55.0 * dt)
+		st["vel"] = v
+		body.position += v * dt
+		var yr := Smooth.spring_angle(float(st["yaw"]), float(st["yaw_v"]), head, 0.045, dt)
+		var turn := angle_difference(float(st["yaw"]), yr[0]) / dt
+		st["yaw"] = yr[0]
+		st["yaw_v"] = yr[1]
+		body.rotation.y = yr[0]
+		var fwd := Vector3(-sin(yr[0]), 0.0, -cos(yr[0]))
+		m.set_motion(v.length(), (v - (st["last"] as Vector3)).dot(fwd) / dt, turn, 0.0)
+		st["last"] = v
+		# Ahead of them and above, looking back down at the legs.
+		_look(body.position + fwd * 2.6 + Vector3(0.0, 2.2, 0.0), body.position + Vector3(0.0, 0.5, 0.0)))
 
 
 ## Climbing in and out of a car: walk up to the driver's door, in, a

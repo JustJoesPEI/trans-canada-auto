@@ -195,7 +195,7 @@ func _check_stick() -> void:
 	_check(is_equal_approx(_axis_steer(-0.53), 0.5) and _axis_steer(-0.05) == 0.0, "6%%: the stick at 53%% steers half (%.3f), at 5%% nothing" % _axis_steer(-0.53))
 	var car := Car.new()
 	car.speed = 100.0 / 3.6
-	_check(is_equal_approx(car._stick_steer(0.5), 0.3125), "some curve: half the stick at 100 km/h is %.3f of the lock" % car._stick_steer(0.5))
+	_check(is_equal_approx(car._stick_steer(0.5), 0.3875), "some curve: half the stick at 100 km/h is %.3f of the lock" % car._stick_steer(0.5))
 	_axis_steer(0.0) # the stick let go
 	var normal_t: float = await _stick_wind()
 
@@ -222,7 +222,8 @@ func _check_stick() -> void:
 	var quick_t: float = await _stick_wind()
 	_check(quick_t > normal_t * 1.2, "quicker: the wheel %.0f%% of the way to full lock after 3 steps, not %.0f%%" % [quick_t * 100.0, normal_t * 100.0])
 	DriveSettings.stick_curve = 2
-	_check(is_equal_approx(car._stick_steer(0.5), 0.2) and is_equal_approx(car._stick_steer(1.0), 1.0),
+	# ("Lots" is the old "some" from before 2026-12-31: half the stick a third.)
+	_check(absf(car._stick_steer(0.5) - 0.3125) < 0.001 and is_equal_approx(car._stick_steer(1.0), 1.0),
 		"lots of curve: half the stick is %.3f of the lock at 100 km/h, all of it still full lock" % car._stick_steer(0.5))
 	car.speed = 10.0 / 3.6
 	_check(car._stick_steer(0.5) == 0.5, "lots of curve: parking, still straight across")
