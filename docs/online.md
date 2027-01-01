@@ -28,6 +28,7 @@ the server. The full online design (48 players, events, paint battles) is
   | Parkade passes, the hotel suite, your stalls, the Garage app | Delayed & Lost: tows, supply drops, freight, Surplus |
   | Ervin's (paint, throwables, markers, armour) | Off-road recoveries |
   | The phone: map, Jobs, Kinbook | Red Dirt Kustoms; Maple Tire |
+  | The town's clock: morning to suppertime and back, the server's time (Joe, 2027-01-01) | |
 
   Bringing one in: set its `"on"` to true, play it online, move it to
   "In" here. `tools/online_features_check.gd` (CI runs it) lists

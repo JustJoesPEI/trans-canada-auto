@@ -64,6 +64,11 @@ func _ready() -> void:
 	Wanted.arrested.connect(func(_r: Dictionary) -> void: player.body_paint.revive())
 	paint_shots.hit.connect(_report_paint_crime)
 	_setup_weapons()
+	# The town's clock: the sun from morning to suppertime and back, and the
+	# hour the traffic keeps (scripts/world/game_clock.gd, day_light.gd).
+	var day_light := DayLight.new()
+	add_child(day_light)
+	day_light.setup(get_node_or_null("Sun") as DirectionalLight3D, get_node_or_null("WorldEnvironment") as WorldEnvironment)
 	# The look chosen in the character creator (or the default one).
 	var look := PlayerLook.load_look()
 	player.model.set_look(look)

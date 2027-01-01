@@ -2,7 +2,8 @@ class_name GameSettingsPanel
 extends VBoxContainer
 ## The Settings page of the menu (TitleMenu): the graphics setting (Low,
 ## Medium or High, picked from three, with what each is for), the
-## brightness (Graphics.set_brightness), the volume,
+## brightness (Graphics.set_brightness), the time of day (DayLight.set_pin:
+## the town's clock, or one light kept), the volume,
 ## the frame rate counter, what gives when the computer falls behind
 ## (Graphics.prefer_sharp: a softer picture or a lower frame rate), the
 ## driver's seat (SeatSettings: how much the head moves, where the seat
@@ -30,6 +31,16 @@ const SHARP_NOTES := [
 	"Keeps the town crisp and drops to 30 frames a second when it has to. Best for sightseeing, which is most of the Island.",
 ]
 
+## "Time of day" (DayLight.PINS order): the button's words, and the note under it.
+const LIGHT_NAMES := {
+	"clock": "the town's clock",
+	"morning": "always morning",
+	"noon": "always noon",
+	"afternoon": "always late afternoon",
+	"evening": "always suppertime",
+}
+const LIGHT_NOTE := "The town's clock goes from a bright morning to the gold light at suppertime and back, forty minutes each way, the same for everyone in town. It never gets dark. We checked with the tourism board."
+
 var _levels: Array[Button] = []
 var _level_note: Label
 var _restart_note: Label
@@ -38,6 +49,7 @@ var _volume_value: Label
 var _bright: HSlider
 var _bright_value: Label
 var _fps: Button
+var _light: Button
 var _sharp: Button
 var _sharp_note: Label
 var _head: HSlider
@@ -100,6 +112,9 @@ func _ready() -> void:
 	bnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bnote.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	add_child(bnote)
+	_light = _button(_next_light)
+	add_child(_light)
+	add_child(_note(LIGHT_NOTE))
 	_sharp = _button(_toggle_sharp)
 	add_child(_sharp)
 	_sharp_note = _label("", 18)
@@ -180,6 +195,7 @@ func refresh() -> void:
 	var sharp := g != null and bool(g.get("prefer_sharp"))
 	_sharp.text = "When it falls behind: %s" % ("keep it sharp" if sharp else "keep it moving")
 	_sharp_note.text = SHARP_NOTES[1 if sharp else 0]
+	_light.text = "Time of day: %s" % LIGHT_NAMES[DayLight.current_pin()]
 	_fps.text = "Frame rate counter: %s" % ("on" if g != null and bool(g.call("stats_shown")) else "off")
 	var s := get_tree().root.get_node_or_null("Sound") if is_inside_tree() else null
 	var v := float(s.get("volume")) if s != null else 1.0
@@ -280,6 +296,12 @@ func _toggle_sharp() -> void:
 	var g := _graphics()
 	if g != null:
 		g.call("set_prefer_sharp", not bool(g.get("prefer_sharp")))
+	refresh()
+
+
+func _next_light() -> void:
+	var i := DayLight.PINS.find(DayLight.current_pin())
+	DayLight.set_pin(DayLight.PINS[(i + 1) % DayLight.PINS.size()])
 	refresh()
 
 

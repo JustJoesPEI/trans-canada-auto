@@ -16,7 +16,12 @@ shot it; full of what the brochure leaves out.
    tourism ad: a warm afternoon sun, cool blue shade, a little more colour
    than life, under the game's own blue sky. Never a synthwave sunset
    (that's the other series). The light and grade are in
-   `scenes/main.tscn` (sun, sky, environment adjustment). The air is
+   `scenes/main.tscn` (sun, sky, environment adjustment), and the town's
+   clock moves them (`DayLight.LOOKS`, Joe 2027-01-01): a bright morning,
+   midday, the approved afternoon at 16:00 exactly, and gold at
+   suppertime, and back. Only the good hours: never dark, never grey,
+   the sun never under twelve degrees, the evening gold on a blue sky.
+   Tools and the style tour draw 16:00 unless a shot says `+h19`. The air is
    clear like the brochure's shot from a hill: depth fog, nothing for
    the first 200 m, then thickening to the far plane, so the town far off
    stays crisp and only the horizon goes soft (on Low it's full where
