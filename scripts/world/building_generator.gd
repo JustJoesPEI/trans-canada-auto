@@ -3001,6 +3001,8 @@ func _entrances(walls: MeshKit, roof: MeshKit, ring: PackedVector2Array, p0: Vec
 			var s_out := Vector2(st.y, -st.x)
 			if str(e.get("shape", "")) == "tower":
 				faces.append_array(_glass_tower(walls, roof, at_spot[0], st, s_out, float(e.get("width", 12.0)), e, lm, spec, signs))
+			elif str(e.get("shape", "")) == "wave":
+				faces.append_array(_glass_wave(walls, at_spot[0], st, s_out, float(e.get("width", 30.0)), e, lm, spec, signs))
 			else:
 				faces.append_array(_glass_gable(walls, roof, at_spot[0], st, s_out, float(e.get("width", 12.0)), float(e.get("depth", overhang + 0.6)), run_in, eave, top, e, lm, spec, signs))
 			continue
@@ -3010,6 +3012,9 @@ func _entrances(walls: MeshKit, roof: MeshKit, ring: PackedVector2Array, p0: Vec
 		spans.append([seg * float(e.get("at", 0.5)), w])
 		if str(e.get("shape", "")) == "tower":
 			faces.append_array(_glass_tower(walls, roof, c, t, out, w, e, lm, spec, signs))
+			continue
+		if str(e.get("shape", "")) == "wave":
+			faces.append_array(_glass_wave(walls, c, t, out, w, e, lm, spec, signs))
 			continue
 		faces.append_array(_glass_gable(walls, roof, c, t, out, w, float(e.get("depth", overhang + 0.6)), run_in, eave, top, e, lm, spec, signs))
 	if lm.has("base_colour"):
@@ -3360,6 +3365,150 @@ func _glass_tower(walls: MeshKit, roof: MeshKit, c: Vector2, t: Vector2, out: Ve
 		board["colour"] = Color.from_string(str(e.get("sign_text", lm.get("sign_text", "#f2f2ec"))), Color(0.95, 0.95, 0.92))
 		signs.append(board)
 	return faces
+
+
+## A glass hall under a wavy eave ("shape": "wave" in an entrance, the
+## Convention Centre's): tall glass on the wall, shop doors along the
+## bottom, under a thin cream eave that arches over it (from "low" at the
+## hall's ends to "crest" in the middle) with the wall filled in cream above
+## it up to "top". The eave runs on to the right as you face it for "tail"
+## metres, sweeping down to "tail_low" and along the wall, glass-less (over
+## whatever doors are there). Keys: width, depth (the eave's reach), low,
+## crest, top, tail, tail_low, doors, glass, cap_colour, sign, sign_colour,
+## sign_text, sign_height.
+func _glass_wave(walls: MeshKit, c: Vector2, t: Vector2, out: Vector2, w: float, e: Dictionary, lm: Dictionary, spec: Dictionary, signs: Array) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	var hw := w * 0.5
+	var wall_h := float(spec["wall_h"])
+	var low := float(e.get("low", 5.8))
+	var crest := float(e.get("crest", 8.0))
+	var top := minf(float(e.get("top", wall_h - 1.4)), wall_h)
+	var reach := float(e.get("depth", 1.4))
+	var tail := float(e.get("tail", 0.0))
+	var tail_low := float(e.get("tail_low", low - 0.8))
+	var doors := float(e.get("doors", 3.4))
+	var o3 := Vector3(out.x, 0.0, out.y)
+	var save_c := walls.color
+	var save_uv := walls.uv2
+	var trim := _trim_srgb(spec["trim"])
+	var cream := Color.from_string(str(e.get("cap_colour", "#e4d9bf")), Color(0.9, 0.86, 0.76))
+	var glass := Color.from_string(str(e.get("glass", "#5b6f7a")), Color(0.36, 0.44, 0.48))
+	var face := 0.3 # the glass and the cream stand this far out of the wall
+	# s runs along the wall to the right as you face it (-t), 0 the middle.
+	var ease := minf(tail, 12.0)
+	var slope0 := -2.0 * (crest - low) / hw
+	var wave := PackedFloat32Array([hw, low, crest, ease, tail_low, slope0])
+	var steps: Array[float] = []
+	var sv := -hw
+	while sv < hw + tail - 0.01:
+		steps.append(sv)
+		sv += 1.0 if sv < hw + ease else 4.0
+	steps.append(hw + tail)
+	walls.uv2 = Vector2(Style.PAINTED, 1.0 + 0.1 * float(spec["trim"]))
+	walls.color = _vertex_color(Color(0.9, 0.9, 0.88), 1.0)
+	# Shop doors along the hall's foot (the wall shader draws them).
+	_wall(walls, _wave_at(c, t, out, hw, face), _wave_at(c, t, out, -hw, face), _base, doors, o3, w, BAY_W[Style.PAINTED])
+	walls.uv2 = Vector2(Style.PLAIN, 0.0)
+	for i in steps.size() - 1:
+		var s0: float = steps[i]
+		var s1: float = steps[i + 1]
+		var y0: float = _wave_y(s0, wave)
+		var y1: float = _wave_y(s1, wave)
+		var e0 := y0 - 0.3 # the eave's underside
+		var e1 := y1 - 0.3
+		# a -> b runs to the left as you face it, as every wall does.
+		var hall := s1 <= hw + 0.01
+		if hall:
+			# The glass up to the eave, the cream over it to the top.
+			walls.color = _vertex_color(glass, 0.0)
+			walls.quad(MeshKit.v3(_wave_at(c, t, out, s1, face), doors), MeshKit.v3(_wave_at(c, t, out, s0, face), doors), MeshKit.v3(_wave_at(c, t, out, s0, face), e0), MeshKit.v3(_wave_at(c, t, out, s1, face), e1), o3)
+			faces.append_array(_quad_faces(_wave_at(c, t, out, s1, face), _wave_at(c, t, out, s0, face), _base, maxf(y0, y1)))
+			walls.color = _vertex_color(cream, 0.0)
+			walls.quad(MeshKit.v3(_wave_at(c, t, out, s1, face), y1), MeshKit.v3(_wave_at(c, t, out, s0, face), y0), MeshKit.v3(_wave_at(c, t, out, s0, face), top), MeshKit.v3(_wave_at(c, t, out, s1, face), top), o3)
+		else:
+			# A cream fascia along the wall over the tail.
+			walls.color = _vertex_color(cream, 0.0)
+			walls.quad(MeshKit.v3(_wave_at(c, t, out, s1, 0.04), e1), MeshKit.v3(_wave_at(c, t, out, s0, 0.04), e0), MeshKit.v3(_wave_at(c, t, out, s0, 0.04), y1 + 0.6 - (y1 - y0)), MeshKit.v3(_wave_at(c, t, out, s1, 0.04), y1 + 0.6), o3)
+		# The eave: underside, front edge and top.
+		walls.color = _vertex_color(cream, 0.0)
+		var f0 := _wave_at(c, t, out, s0, face + reach)
+		var f1 := _wave_at(c, t, out, s1, face + reach)
+		var b0 := _wave_at(c, t, out, s0, 0.0)
+		var b1 := _wave_at(c, t, out, s1, 0.0)
+		walls.quad(MeshKit.v3(f1, e1), MeshKit.v3(f0, e0), MeshKit.v3(f0, y0 + 0.12), MeshKit.v3(f1, y1 + 0.12), o3)
+		walls.quad(MeshKit.v3(b0, y0 + 0.12), MeshKit.v3(b1, y1 + 0.12), MeshKit.v3(f1, y1 + 0.12), MeshKit.v3(f0, y0 + 0.12), Vector3.UP)
+		walls.quad(MeshKit.v3(f1, e1), MeshKit.v3(b1, e1), MeshKit.v3(b0, e0), MeshKit.v3(f0, e0), Vector3.DOWN)
+		if hall and not lod:
+			# Mullions up the glass, about every 1.8 m.
+			walls.color = _vertex_color(trim.lerp(cream, 0.5), 0.0)
+			var k0 := ceili((s0 + hw) / 1.8)
+			var k1 := floori((s1 + hw) / 1.8)
+			for k in range(k0, k1 + 1):
+				var sm := -hw + k * 1.8
+				if sm < s0 or sm >= s1:
+					continue
+				var ym: float = _wave_y(sm, wave) - 0.3
+				var m := _wave_at(c, t, out, sm, face + 0.04)
+				walls.quad(MeshKit.v3(m + t * 0.07, doors), MeshKit.v3(m - t * 0.07, doors), MeshKit.v3(m - t * 0.07, ym), MeshKit.v3(m + t * 0.07, ym), o3)
+	# The eave's two ends, and the glass hall's sides standing off the wall.
+	walls.color = _vertex_color(cream, 0.0)
+	for end: Array in [[-hw, 1.0], [hw + tail, -1.0]]:
+		var se: float = end[0]
+		var ye: float = _wave_y(se, wave)
+		var n3 := Vector3(t.x, 0.0, t.y) * float(end[1])
+		var pa := _wave_at(c, t, out, se, 0.0)
+		var pb := _wave_at(c, t, out, se, face + reach)
+		if float(end[1]) > 0.0:
+			var sw := pa
+			pa = pb
+			pb = sw
+		walls.quad(MeshKit.v3(pa, ye - 0.3), MeshKit.v3(pb, ye - 0.3), MeshKit.v3(pb, ye + 0.12), MeshKit.v3(pa, ye + 0.12), n3)
+	for end: Array in [[-hw, 1.0], [hw, -1.0]]:
+		var se2: float = end[0]
+		var n4 := Vector3(t.x, 0.0, t.y) * float(end[1])
+		var qa := _wave_at(c, t, out, se2, 0.0)
+		var qb := _wave_at(c, t, out, se2, face)
+		if float(end[1]) > 0.0:
+			var sw2 := qa
+			qa = qb
+			qb = sw2
+		walls.quad(MeshKit.v3(qa, _base), MeshKit.v3(qb, _base), MeshKit.v3(qb, top), MeshKit.v3(qa, top), n4)
+	walls.color = save_c
+	walls.uv2 = save_uv
+	# The name on the cream over the crest.
+	var sign_text := str(e.get("sign", lm.get("sign", "")))
+	if sign_text != "":
+		var sh := float(e.get("sign_height", 1.0))
+		var sy := lerpf(crest + 0.1, top - sh, 0.5) if top - crest > sh + 0.3 else doors + 0.6
+		var q0 := _wave_at(c, t, out, -hw * 0.5, face + 0.06)
+		var q1 := _wave_at(c, t, out, hw * 0.5, face + 0.06)
+		var board := _name_board(walls, sign_text, q1, q0, sy, sh, Color.from_string(str(e.get("sign_colour", lm.get("sign_colour", "#1a1f1f"))), Color(0.1, 0.12, 0.12)))
+		board["colour"] = Color.from_string(str(e.get("sign_text", lm.get("sign_text", "#f2f2ec"))), Color(0.95, 0.95, 0.92))
+		signs.append(board)
+	return faces
+
+
+## The wave eave's height s metres right of the hall's middle (w: hw, low,
+## crest, ease, tail_low, the arch's end slope): an arch over the hall,
+## then down to tail_low and level.
+static func _wave_y(sv: float, w: PackedFloat32Array) -> float:
+	var hw := w[0]
+	if sv <= hw:
+		var f := sv / hw
+		return w[1] + (w[2] - w[1]) * (1.0 - f * f)
+	if sv <= hw + w[3]:
+		# Hermite from the arch's end (its slope) down to tail_low, level.
+		var u := (sv - hw) / w[3]
+		var h00 := 2.0 * u * u * u - 3.0 * u * u + 1.0
+		var h10 := u * u * u - 2.0 * u * u + u
+		var h01 := -2.0 * u * u * u + 3.0 * u * u
+		return h00 * w[1] + h10 * w[3] * w[5] + h01 * w[4]
+	return w[4]
+
+
+## A point s metres right of c (as you face the wall) and o out from it.
+static func _wave_at(c: Vector2, t: Vector2, out: Vector2, sv: float, o: float) -> Vector2:
+	return c - t * sv + out * o
 
 
 ## A roof on posts. Gas station canopies (OSM amenity=fuel, or a gas
