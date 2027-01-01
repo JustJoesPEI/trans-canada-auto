@@ -19,11 +19,13 @@ static const double LOOK = 80.0;
 static const double PASS_WAIT_MOST = 14.0; // CivilDriving.PASS_WAIT_MOST
 static const double PASS_ROOM = 6.0; // CivilDriving.PASS_ROOM
 static const double PASS_SPEED = 2.5; // CivilDriving.PASS_SPEED
+static const double LANE_LOOK = 160.0; // CivilDriving.LANE_LOOK
 enum { STRAIGHT = 0, LEFT = 1, RIGHT = 2 }; // CivilDriving.Turn
 
 namespace {
 struct Names {
 	StringName lateral, holding, reason, honk, stuck_time, want_reroute, leader, leader_gap, hazard, passes, pull_overs, honks, close_behind;
+	StringName lane_lat, turn_signal, turning, lane_changes;
 	StringName nearest_on_streets, half_width, speed_mul, creep, tailed;
 	Variant edge, dist;
 	// The reasons and hazards it says.
@@ -31,7 +33,7 @@ struct Names {
 	Names() :
 			lateral("lateral"), holding("holding"), reason("reason"), honk("honk"), stuck_time("stuck_time"), want_reroute("want_reroute"),
 			leader("leader"), leader_gap("leader_gap"), hazard("hazard"), passes("passes"), pull_overs("pull_overs"), honks("honks"),
-			close_behind("close_behind"), nearest_on_streets("nearest_on_streets"), half_width("half_width"),
+			close_behind("close_behind"), lane_lat("lane_lat"), turn_signal("turn_signal"), turning("turning"), lane_changes("lane_changes"), nearest_on_streets("nearest_on_streets"), half_width("half_width"),
 			speed_mul("_speed_mul"), creep("_creep"), tailed("_tailed"),
 			edge(String("edge")), dist(String("dist")),
 			empty(""), queue("queue"), red("red"), amber("amber"), stop_sign("stop_sign"), yield("yield"), box("box"), siren("siren"),
@@ -81,6 +83,7 @@ void TcaCivil::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_settings", "settings"), &TcaCivil::set_settings);
 	ClassDB::bind_method(D_METHOD("set_scan_t", "t"), &TcaCivil::set_scan_t);
 	ClassDB::bind_method(D_METHOD("set_route", "route", "limit_end", "limit_kmh", "limit_room", "junctions", "nids"), &TcaCivil::set_route);
+	ClassDB::bind_method(D_METHOD("set_lanes", "n", "first", "w", "oneway", "must", "must_end", "lane", "lateral"), &TcaCivil::set_lanes);
 	ClassDB::bind_method(D_METHOD("step", "along", "v", "top", "delta", "clock", "scan_every", "to_curb", "curb_keep", "want_reroute", "hazard"), &TcaCivil::step);
 	ClassDB::bind_method(D_METHOD("hold_for", "seconds", "why", "aside", "aside_most"), &TcaCivil::hold_for);
 	ClassDB::bind_method(D_METHOD("hold_active"), &TcaCivil::hold_active);
@@ -141,6 +144,7 @@ void TcaCivil::set_settings(const PackedFloat64Array &p_s) {
 	pulls_over = p_s[10] != 0.0;
 	half_len = p_s[11];
 	half_wid = p_s[12];
+	keeps_right = p_s.size() > 13 && p_s[13] != 0.0;
 }
 
 void TcaCivil::set_route(const Ref<TcaRoute> &p_route, const PackedFloat32Array &p_end, const PackedFloat32Array &p_kmh, const PackedFloat32Array &p_room, const PackedFloat64Array &p_j, const PackedStringArray &p_nids) {
@@ -156,7 +160,7 @@ void TcaCivil::set_route(const Ref<TcaRoute> &p_route, const PackedFloat32Array 
 	lat_target = 0.0;
 	pass_node = 0;
 	want_reroute = false;
-	const int64_t W = 18;
+	const int64_t W = 19;
 	int64_t nj = p_nids.size();
 	for (int64_t k = 0; k < nj && (k + 1) * W <= p_j.size(); k++) {
 		const double *x = p_j.ptr() + k * W;
@@ -179,7 +183,29 @@ void TcaCivil::set_route(const Ref<TcaRoute> &p_route, const PackedFloat32Array 
 		j.np = Vector2((float)x[14], (float)x[15]);
 		j.ring = x[16] != 0.0;
 		j.on_ring = x[17] != 0.0;
+		j.off_ring = x[18] != 0.0;
 		junctions.push_back(j);
+	}
+}
+
+void TcaCivil::set_lanes(const PackedInt32Array &p_n, const PackedFloat32Array &p_first, const PackedFloat32Array &p_w, const PackedInt32Array &p_oneway, const PackedInt32Array &p_must, const PackedFloat32Array &p_must_end, int64_t p_lane, double p_lateral) {
+	lane_n.assign(p_n.ptr(), p_n.ptr() + p_n.size());
+	lane_first.assign(p_first.ptr(), p_first.ptr() + p_first.size());
+	lane_w.assign(p_w.ptr(), p_w.ptr() + p_w.size());
+	lane_oneway.assign(p_oneway.ptr(), p_oneway.ptr() + p_oneway.size());
+	lane_must.assign(p_must.ptr(), p_must.ptr() + p_must.size());
+	lane_must_end.assign(p_must_end.ptr(), p_must_end.ptr() + p_must_end.size());
+	lane = p_lane;
+	lane_pend = 0;
+	lane_cap = INFINITY;
+	give_acc = INFINITY;
+	lateral = p_lateral;
+	shadow.lateral = p_lateral;
+	if (lane >= 0) { // CivilDriving.start_in_lane
+		lane_of = lane_n[0];
+		lat_target = lateral;
+		lane_lat = lateral;
+		shadow.lane_lat = lateral;
 	}
 }
 
@@ -217,6 +243,10 @@ void TcaCivil::write_back() {
 	WB(pull_overs)
 	WB(honks)
 	WB(close_behind)
+	WB(lane_lat)
+	WB(turn_signal)
+	WB(turning)
+	WB(lane_changes)
 	WB(speed_mul)
 	WB(creep)
 	WB(tailed)
@@ -345,10 +375,11 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 	if (tourist_cap) {
 		v0 = minf(v0, 5.5);
 	}
-	v0 = minf(v0, approach_cap);
+	v0 = minf(v0, minf(approach_cap, lane_cap));
 	if (pass_first != 0 && pass_node == pass_first) {
 		v0 = minf(v0, PASS_SPEED);
 	}
+	own_v0 = v0;
 	double acc = max_accel * (1.0 - std::pow(clampf(v / maxf(v0, 0.3), 0.0, 3.0), 4.0));
 	if (v > v0 + 0.3) {
 		acc = minf(acc, maxf((v0 - v) / 0.7, -comfort_brake * 1.4));
@@ -363,7 +394,7 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 	Node3D *ln = lead_user ? node_of(lead_user->node) : nullptr;
 	if (ln != nullptr) {
 		Vector3 lp = ln->get_global_position();
-		double la = route->project(Vector2(lp.x, lp.z), lead_along, 15.0);
+		double la = route->project(Vector2(lp.x, lp.z), minf(lead_along, (double)(route->size() - 1) * TcaRoute::STEP), 15.0);
 		la += past_end(Vector2(lp.x, lp.z), la);
 		double gap = la - along - half_len - lead_user->half_len;
 		double lv = dot(lead_user->vel, route->dir_at(la));
@@ -385,6 +416,8 @@ double TcaCivil::step(double p_along, double p_v, double p_top, double p_delta, 
 			}
 		}
 	}
+	// Someone it's letting in, or the car it's moving in behind.
+	acc = minf(acc, give_acc);
 	// The line it has to stop at.
 	if (stop_at < INFINITY) {
 		double to_line = stop_at - along - half_len;
@@ -517,8 +550,11 @@ bool TcaCivil::lead_waiting() const {
 void TcaCivil::steer_lateral(double along, double delta, double v) {
 	double target = lat_target;
 	double rate = 0.9;
+	if (lane >= 0) {
+		rate = clampf(0.35 + absf(v) * 0.2, 0.35, 1.3);
+	}
 	if (pulls_over && time - siren_t < 1.5 && !siren_roll) {
-		target = -room_right(along);
+		target = lanes_here(along) < 2 ? -room_right(along) : siren_lat;
 		rate = 1.4;
 	}
 	if (to_curb >= 0.0) {
@@ -528,7 +564,7 @@ void TcaCivil::steer_lateral(double along, double delta, double v) {
 		if (hold_aside_most < 0.0) {
 			target = -maxf(0.0, curb_room_at(along) + hold_aside_most);
 		} else {
-			target = -minf(room_right(along), hold_aside_most);
+			target = minf(target, -minf(room_right(along), hold_aside_most));
 		}
 	}
 	if (time < swerve_until) {
@@ -539,6 +575,15 @@ void TcaCivil::steer_lateral(double along, double delta, double v) {
 		rate = minf(rate, 0.1 + absf(v) * 0.25);
 	}
 	lateral = move_toward(lateral, target, rate * delta);
+	if (turning != 0) {
+		turn_signal = turning;
+	} else if (lane_pend != 0) {
+		turn_signal = lane_pend;
+	} else if (absf(target - lateral) > 0.5) {
+		turn_signal = target > lateral ? -1 : 1;
+	} else {
+		turn_signal = 0;
+	}
 }
 
 double TcaCivil::room_right(double along) const {
@@ -609,6 +654,11 @@ void TcaCivil::scan(double along, double v) {
 		}
 	}
 	bool in_junction = along + half_len > next_line;
+	const bool multi = lanes_here(along) >= 2;
+	near_users.clear();
+	bool giving = false;
+	give_acc = INFINITY;
+	const double moving_to = multi && lane >= 0 && absf(lat_target - lateral) > 0.3 ? lat_target : lateral;
 	double p_at = INFINITY;
 	bool oncoming = false, tailed_now = false, behind_close = false, siren = false, siren_close_now = false;
 	double siren_behind_d = INFINITY;
@@ -653,6 +703,10 @@ void TcaCivil::scan(double along, double v) {
 				}
 			}
 		}
+		const bool going_ours = multi && !u.person && dot(u.fwd, fwd) > 0.5;
+		if (going_ours && ahead_by < -half_len - 2.0 && ahead_by > -60.0) {
+			near_users.push_back({ ahead_by, ui, lateral + (double)dot(rel, side_dir) });
+		}
 		if (ahead_by < -half_len - 2.0 && !u.person && ahead_by > -half_len - u.half_len - maxf(14.0, maxf(u.speed, 0.0) * 2.0) && absf(dot(rel, side_dir)) < half_wid + u.half_wid && dot(u.fwd, fwd) > 0.5) {
 			behind_close = true;
 		}
@@ -664,6 +718,9 @@ void TcaCivil::scan(double along, double v) {
 		}
 		double au = route->project(u.pos, along, LOOK + 10.0);
 		if (au <= along + 0.3) {
+			if (going_ours) {
+				near_users.push_back({ ahead_by, ui, lateral + (double)dot(rel, side_dir) });
+			}
 			continue;
 		}
 		Vector2 p = route->sample(au);
@@ -674,6 +731,22 @@ void TcaCivil::scan(double along, double v) {
 			continue; // coming the other way, further on than we're going
 		}
 		au += past;
+		if (going_ours) {
+			near_users.push_back({ au - along, ui, lat });
+		}
+		// Signalling to come into our lane from beside it: let them in.
+		if (!u.person && !u.siren && temper < 0.85 && absf(lat - lateral) > 1.5 && absf(lat - lateral) < 5.5 && dot(u.fwd, dir) > 0.5) {
+			const TcaCivil *uc = of(u.civil_id);
+			if (uc != nullptr && uc->turn_signal != 0 && (uc->turn_signal > 0) == (lat > lateral)) {
+				const double room = au - along - half_len - u.half_len;
+				if (room > 1.0 && room < 30.0) {
+					giving = true;
+					if (give_t < 6.0) {
+						give_acc = minf(give_acc, maxf(follow(v, own_v0, room, v - u.speed, standstill_gap), -1.3));
+					}
+				}
+			}
+		}
 		bool against = dot(u.fwd, dir) < -0.5 && u.speed > 1.0;
 		if (against && is_follower) {
 			continue;
@@ -687,7 +760,7 @@ void TcaCivil::scan(double along, double v) {
 		} else if (dot(u.fwd, dir) < -0.5) {
 			reach = u.half_wid + half_wid - 0.15;
 		}
-		if (absf(lat - lateral) > reach) {
+		if (absf(lat - lateral) > reach && (u.person || against || absf(lat - moving_to) > reach - 0.3)) {
 			// Crossing into our lane: where it'll be when we get there.
 			if (u.person || against || is_follower || !crossing_us(u, lat, au, along, v, dir, reach)) {
 				continue;
@@ -779,7 +852,185 @@ void TcaCivil::scan(double along, double v) {
 	}
 	check_pass(along, v, me, fwd);
 	check_junctions(along, v, siren);
-	turn_lanes(along);
+	give_t = giving ? minf(give_t + scan_every, 12.0) : maxf(0.0, give_t - scan_every);
+	turn_lanes(along, v);
+	say_turn(along, v);
+}
+
+// CivilDriving._say_turn
+void TcaCivil::say_turn(double along, double v) {
+	turning = 0;
+	const double front = along + half_len;
+	for (const Junction &j : junctions) {
+		if (along - half_len > j.exit) {
+			continue;
+		}
+		if (j.line - front > maxf(22.0, v * 3.5)) {
+			break;
+		}
+		if (j.off_ring) {
+			turning = 1;
+		} else if (!j.ring && !j.on_ring) {
+			turning = j.turn == LEFT ? -1 : (j.turn == RIGHT ? 1 : 0);
+		}
+		break;
+	}
+}
+
+// --- lanes (CivilDriving._lanes) ---------------------------------------------------
+
+int64_t TcaCivil::lanes_here(double along) const {
+	int64_t i = limit_index(along);
+	return i >= 0 && i < (int64_t)lane_n.size() ? lane_n[i] : 1;
+}
+
+int64_t TcaCivil::nearest_lane(int64_t i, double lat) const {
+	int64_t best = 0;
+	for (int64_t k = 0; k < lane_n[i]; k++) {
+		if (absf(lane_mid(i, k) - lat) <= absf(lane_mid(i, best) - lat) + 0.01) {
+			best = k;
+		}
+	}
+	return best;
+}
+
+void TcaCivil::lanes(int64_t i, double along, double v) {
+	const int64_t n = lane_n[i];
+	if (lane < 0 || lane_of != n) {
+		lane = nearest_lane(i, lateral);
+		lane_of = n;
+		lane_pend = 0;
+	}
+	int64_t want = keeps_right ? n - 1 : -1;
+	double urgent = 0.0;
+	double left = INFINITY;
+	if (lane_must[i] >= 0 && (double)lane_must_end[i] - along < LANE_LOOK) {
+		want = lane_must[i];
+		left = (double)lane_must_end[i] - along;
+		urgent = clampf(1.0 - left / LANE_LOOK, 0.0, 1.0);
+	}
+	const bool crossing = absf(lateral - lane_mid(i, lane)) > 0.6;
+	const bool siren = pulls_over && time - siren_t < 1.5;
+	if (siren) {
+		lane_pend = 0;
+		make_way(i, v);
+	} else if (!crossing && !at_junction(along)) {
+		if (want >= 0) {
+			if (want == lane) {
+				lane_pend = 0;
+			} else {
+				const int64_t side = want > lane ? 1 : -1;
+				if (lane_pend != side) {
+					lane_pend = side;
+					lane_pend_t = time;
+				}
+				const Gaps g = lane_gaps(i, lane + side);
+				if (time - lane_pend_t > 0.8 && lane_room(g, v, urgent)) {
+					change_lane(side);
+				} else if (urgent > 0.3) {
+					give_acc = minf(give_acc, maxf(follow(v, own_v0, maxf(g.front, 0.5), v - g.front_v, standstill_gap), -1.5));
+					lane_cap = maxf(1.0, std::sqrt(4.0 * maxf(left, 0.0)));
+				}
+			}
+		} else if (lane_pend != 0) {
+			if (lane + lane_pend < 0 || lane + lane_pend >= n || time - lane_pend_t > 4.0) {
+				lane_pend = 0;
+			} else if (time - lane_pend_t > 0.8 && lane_room(lane_gaps(i, lane + lane_pend), v, 0.0)) {
+				change_lane(lane_pend);
+			}
+		} else if (time >= lane_next) {
+			lane_next = time + 0.7;
+			think_lane(i, v);
+		}
+	}
+	lane_lat = lane_mid(i, lane);
+	lat_target = lane_lat;
+}
+
+bool TcaCivil::at_junction(double along) const {
+	const double front = along + half_len;
+	for (const Junction &j : junctions) {
+		if (along - half_len > j.exit) {
+			continue;
+		}
+		return front > j.line - 8.0;
+	}
+	return false;
+}
+
+void TcaCivil::change_lane(int64_t side) {
+	lane += side;
+	lane_pend = 0;
+	lane_next = time + 4.0 + (1.0 - temper) * 4.0;
+	lane_changes += 1;
+}
+
+void TcaCivil::think_lane(int64_t i, double v) {
+	if (v < 1.5 && lead_waiting()) {
+		return;
+	}
+	const Gaps here = lane_gaps(i, lane);
+	const double a0 = lane_acc(here, v);
+	double gain = 0.45 - 0.25 * temper;
+	int64_t best = 0;
+	for (int64_t side = 1; side >= -1; side -= 2) {
+		const int64_t k = lane + side;
+		if (k < 0 || k >= lane_n[i]) {
+			continue;
+		}
+		const Gaps g = lane_gaps(i, k);
+		const double up = lane_acc(g, v) - a0;
+		if (up > gain && lane_room(g, v, 0.0)) {
+			gain = up;
+			best = side;
+		} else if (side == 1 && best == 0 && up > -0.05 && g.front > 40.0 && UtilityFunctions::randf() < 0.06 && lane_room(g, v, 0.0)) {
+			best = 1;
+		}
+	}
+	if (best != 0) {
+		lane_pend = best;
+		lane_pend_t = time;
+	}
+}
+
+TcaCivil::Gaps TcaCivil::lane_gaps(int64_t i, int64_t k) const {
+	TcaRoadUsers *ru = TcaRoadUsers::singleton;
+	const double mid = lane_mid(i, k);
+	Gaps out = { 1000.0, own_v0, 1000.0, 0.0 };
+	for (const Near &x : near_users) {
+		const TcaRoadUsers::User &u = *ru->list[x.user];
+		if (absf(x.lat - mid) > half_wid + u.half_wid + 0.2) {
+			continue;
+		}
+		const double g = absf(x.ds) - half_len - u.half_len;
+		if (x.ds > 0.0 && g < out.front) {
+			out.front = g;
+			out.front_v = u.speed;
+		} else if (x.ds <= 0.0 && g < out.back) {
+			out.back = g;
+			out.back_v = u.speed;
+		}
+	}
+	return out;
+}
+
+bool TcaCivil::lane_room(const Gaps &g, double v, double urgent) const {
+	return g.front > 2.0 + maxf(0.0, v - g.front_v) * (1.5 - 0.7 * urgent) + v * 0.25 * (1.0 - urgent) &&
+			g.back > 2.5 + maxf(0.0, g.back_v - v) * (2.0 - 0.8 * urgent) + g.back_v * 0.35 * (1.0 - urgent);
+}
+
+void TcaCivil::make_way(int64_t i, double v) {
+	const int64_t n = lane_n[i];
+	if (lane == n - 1) {
+		siren_lat = lane_mid(i, lane) - 0.5;
+	} else if (lane == 0 && lane_oneway[i] != 0) {
+		siren_lat = lane_mid(i, 0) + 0.5;
+	} else if (lane_room(lane_gaps(i, lane + 1), v, 0.8)) {
+		lane += 1;
+		siren_lat = lane_mid(i, lane) - 0.5;
+	} else {
+		siren_lat = lane_mid(i, lane) - 0.4;
+	}
 }
 
 bool TcaCivil::crossing_us(const TcaRoadUsers::User &u, double lat, double au, double along, double v, const Vector2 &dir, double reach) const {
@@ -818,7 +1069,7 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 	}
 	TcaRoadUsers *ru = TcaRoadUsers::singleton;
 	const TcaRoadUsers::UserRef u = lead_user;
-	bool squeeze = squeeze_by();
+	bool squeeze = lanes_here(along) < 2 && squeeze_by();
 	bool first = u && pass_first != 0 && u->node == pass_first;
 	if (!u || u->speed > 0.8 || (lead_waiting() && !squeeze && !first) || v > 3.0) {
 		behind_stopped = 0.0;
@@ -850,6 +1101,9 @@ void TcaCivil::check_pass(double along, double v, const Vector2 &me, const Vecto
 		passes += 1;
 		behind_stopped = 0.0;
 		return;
+	}
+	if (lanes_here(along) >= 2 && !first) {
+		return; // round it by the next lane (lanes), or wait
 	}
 	// Out round it: past its far side by a margin.
 	Vector2 p = route->sample(lead_along);
@@ -941,11 +1195,30 @@ bool TcaCivil::squeeze_by() {
 	return false;
 }
 
-void TcaCivil::turn_lanes(double along) {
+void TcaCivil::turn_lanes(double along, double v) {
+	lane_cap = INFINITY;
 	if (node_of(pass_node) != nullptr) {
+		lane_pend = 0;
 		return;
 	}
 	lat_target = 0.0;
+	int64_t li = limit_index(along + maxf(v, 0.0) * 0.8);
+	for (const Junction &j : junctions) {
+		if (along > j.exit) {
+			continue;
+		}
+		if (along > j.line && j.turn != STRAIGHT) {
+			li = limit_index(j.exit); // (CivilDriving._turn_lanes)
+		}
+		break;
+	}
+	if (li >= 0 && li < (int64_t)lane_n.size() && lane_n[li] >= 2) {
+		lanes(li, along, v);
+		return;
+	}
+	lane = -1;
+	lane_pend = 0;
+	lane_lat = 0.0;
 	for (const Junction &j : junctions) {
 		double to_line = j.line - along;
 		if (to_line < -2.0) {
@@ -1183,6 +1456,11 @@ bool TcaCivil::gap_clear(Junction &j, bool oncoming_only, double need_scale) {
 		if (oncoming_only && dot(rel, -in_dir) < 0.6 * d) {
 			continue;
 		}
+		// Signalling off the roundabout before us, or into our street.
+		const TcaCivil *uc = of(u.civil_id);
+		if (uc != nullptr && uc->turning == 1 && (ring || (!oncoming_only && dot(rel, Vector2(-in_dir.y, in_dir.x)) > 0.6 * d))) {
+			continue;
+		}
 		double closing = -dot(u.vel, rel / (float)d);
 		if (closing < 0.8) {
 			// A driver at the line across the way about to pull off.
@@ -1291,6 +1569,20 @@ Dictionary TcaCivil::get_state() const {
 	s["pull_overs"] = pull_overs;
 	s["honks"] = honks;
 	s["close_behind"] = close_behind;
+	s["lane_lat"] = lane_lat;
+	s["turn_signal"] = turn_signal;
+	s["turning"] = turning;
+	s["lane_changes"] = lane_changes;
+	s["_lane"] = lane;
+	s["_lane_of"] = lane_of;
+	s["_lane_next"] = lane_next;
+	s["_lane_pend"] = lane_pend;
+	s["_lane_pend_t"] = lane_pend_t;
+	s["_lane_cap"] = lane_cap;
+	s["_siren_lat"] = siren_lat;
+	s["_give_acc"] = give_acc;
+	s["_give_t"] = give_t;
+	s["_v0"] = own_v0;
 	s["_curb_at"] = curb_at;
 	s["_curb_room"] = curb_room_v;
 	s["_time"] = time;

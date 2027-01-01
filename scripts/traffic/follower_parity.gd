@@ -16,7 +16,7 @@ static var first := ""
 
 
 static func _state(rf: RoadFollower) -> Array:
-	return [rf.global_transform, rf.along, rf.speed, rf.velocity, rf.moving]
+	return [rf.global_transform, rf.along, rf.speed, rf.velocity, rf.moving, rf.shift]
 
 
 static func _put(rf: RoadFollower, s: Array) -> void:
@@ -25,6 +25,7 @@ static func _put(rf: RoadFollower, s: Array) -> void:
 	rf.speed = s[2]
 	rf.velocity = s[3]
 	rf.moving = s[4]
+	rf.shift = s[5]
 
 
 ## Moves `followers` both ways from the same state, compares, and returns
@@ -39,7 +40,7 @@ static func step(tm: TrafficManager, followers: Array, delta: float) -> PackedIn
 		gd_after.append(_state(followers[i]))
 		_put(followers[i], before[i])
 	var arrived: PackedInt32Array = tm._fnat.call("step", followers, delta, tm.world.terrain)
-	const WHAT := ["transform", "along", "speed", "velocity", "moving"]
+	const WHAT := ["transform", "along", "speed", "velocity", "moving", "shift"]
 	for i in followers.size():
 		steps += 1
 		var a := _state(followers[i])

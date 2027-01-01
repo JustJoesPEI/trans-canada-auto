@@ -95,7 +95,7 @@ func build() -> Dictionary:
 		if name != "" and name != DETAIL:
 			parts[name] = _commit(name)
 	var glow := {}
-	for kind: String in [LampGlow.BRAKE, LampGlow.REVERSE]:
+	for kind: String in LampGlow.KINDS:
 		var m := LampGlow.build(lamps, kind)
 		if m != null:
 			glow[kind] = m
@@ -421,8 +421,9 @@ func _arch(s: String, z: float, cy: float, r0: float, r1: float, x0: float, x1: 
 ## A lamp: a bezel (chrome or black) with a lens on its face, facing n.
 func _lamp(c: Vector3, w: float, h: float, n: Vector3, col: Color, bezel := CHROME, round := false) -> void:
 	var bs := "metal" if bezel == CHROME else "rough"
-	if n.z > 0.5 and not _detail:
-		# A lamp facing back: brake (red) or reversing (white), to light up.
+	if (n.z > 0.5 or LampGlow.kind_of(col) == LampGlow.AMBER) and not _detail:
+		# A lamp facing back: brake (red) or reversing (white), to light up;
+		# an amber one flashes for a turn, whichever way it faces.
 		LampGlow.note(lamps, LampGlow.kind_of(col), LampGlow.disc(c + n * 0.006, w * 0.5, n) if round else LampGlow.rect(c + n * 0.009, w, h, n), n)
 	if round:
 		_ring(bs, c, w * 0.5, w * 0.5 + 0.015, n, bezel, 18)
@@ -503,6 +504,7 @@ func _handmade(path: String) -> Dictionary:
 				elif name == "glass":
 					dst.colors[i] = GLASS
 	_detail = false
+	lamps.append_array(f["amber"])
 	for l: Array in f["lamps"]:
 		var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
 		var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))

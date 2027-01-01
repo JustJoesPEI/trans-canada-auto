@@ -18,6 +18,9 @@ extends SceneTree
 ##             along it: gives way, gets on, no collision
 ##   follow    behind a car at 30 then 60 km/h: the gap holds and grows with
 ##             speed, and the pedals don't flick between throttle and brake
+##   lanes     on a street with two lanes its way: round a slow car and by
+##             stopped ones in the next lane, and over in the turn's lane
+##             before the corner, signalling before each
 ##   box       the street past a junction is blocked just beyond it: the car
 ##             waits at the line, not in the junction
 ##   siren     a police car with its siren on comes up behind: the car pulls
@@ -104,7 +107,7 @@ func _run() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	_trace = args.has("trace")
-	var only: Array = str(args.get("only", "signal,left,left_busy,merge,follow,box,siren,blocked,spun,react,witness,chase,heat,queue,patrol,truck,bus,tow,ring,town,rails")).split(",")
+	var only: Array = str(args.get("only", "signal,left,left_busy,merge,follow,lanes,box,siren,blocked,spun,react,witness,chase,heat,queue,patrol,truck,bus,tow,ring,town,rails")).split(",")
 	TrafficManager.autostart = false
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
@@ -132,7 +135,7 @@ func _run() -> void:
 	_cam.make_current()
 	physics_frame.connect(_track)
 	await _wait(0.5)
-	for test: String in ["signal", "left", "left_busy", "squeeze", "merge", "follow", "box", "siren", "blocked", "spun", "react", "witness", "chase", "heat", "queue", "patrol", "truck", "bus", "tow", "ring", "town", "rails"]:
+	for test: String in ["signal", "left", "left_busy", "squeeze", "merge", "follow", "lanes", "box", "siren", "blocked", "spun", "react", "witness", "chase", "heat", "queue", "patrol", "truck", "bus", "tow", "ring", "town", "rails"]:
 		if test in only:
 			await call("_%s_test" % test)
 			_hold_clock = -1.0
@@ -811,6 +814,129 @@ func _follow_test() -> void:
 	_result("follow", ok, "on %s: gap %s; %d of %d stretches driven; throttle-brake flips under 0.5 s: %d" % [
 		best.name, ", ".join(said), leg, legs.size(), flips])
 	await _clear_cars([lead, me])
+
+
+## On streets with more than one lane our way: round a slow car by the
+## next lane, by two stopped cars without waiting behind them, and over in
+## the turn's lane before the corner from the other one, signalling first
+## each time.
+func _lanes_test() -> void:
+	for what: String in ["slow", "stopped", "turn"]:
+		var r := _lane_route(what == "turn")
+		if r == null:
+			_result("lanes", false, "no street with two lanes for \"%s\"" % what)
+			continue
+		await _settle_at(r.sample(60.0))
+		var c0 := CivilDriving.new()
+		c0.net = _net
+		c0.rules = _rules
+		c0._prepare_gd(r)
+		var n: int = c0._lane_n[0]
+		var must: int = c0._lane_must[0]
+		var start := n - 1 if what != "turn" or must == 0 else 0
+		var at := func(along: float) -> Array:
+			var i := c0._limit_index(along)
+			var d := r.dir_at(along)
+			return [r.sample(along) + Vector2(d.y, -d.x) * c0._lane_lat(i, start), d]
+		var others: Array[Car] = []
+		for m: float in ([45.0] if what == "slow" else ([110.0, 118.0] if what == "stopped" else [])):
+			var q: Array = at.call(m)
+			others.append(_car("halfton", q[0], q[1], false))
+		var q0: Array = at.call(12.0)
+		var me := _car("civique", q0[0], q0[1])
+		_focus = me
+		await _wait(0.5)
+		_crashes.clear()
+		_ap(me).drive_route(r, 12.0, _v3(r.goal))
+		var mine := _ap(me).civil
+		mine.start_in_lane(r, (start + 0.5) / n)
+		if what == "slow":
+			var line := PackedVector2Array()
+			for k in range(22, r.points.size()):
+				var d := r.dir_at(k * StreetRoute.STEP)
+				line.append(r.points[k] + Vector2(d.y, -d.x) * c0._lane_lat(c0._limit_index(k * StreetRoute.STEP), start))
+			_ap(others[0]).cruise_speed_kmh = 18.0
+			_ap(others[0]).drive_route(StreetRoute.along(line), 1.0, _v3(line[line.size() - 1]))
+		var t0 := _t
+		var first_signal := -1.0
+		var moved := -1.0
+		var slowest := INF
+		var at_line := -1
+		var turn_line := c0._lane_must_end[0] + 8.0
+		var past := -1.0
+		while _t - t0 < 40.0 and past < 0.0:
+			await physics_frame
+			_trace_car("lanes", me)
+			if first_signal < 0.0 and mine.turn_signal != 0:
+				first_signal = _t - t0
+			if moved < 0.0 and absf(mine.lateral - c0._lane_lat(0, start)) > 0.4:
+				moved = _t - t0
+			var al := _ap(me).along
+			if al > 40.0 and what != "turn":
+				slowest = minf(slowest, me.speed * 3.6)
+			if what == "turn":
+				if al > turn_line:
+					at_line = c0._nearest_lane(0, mine.lateral)
+					past = _t - t0
+			else:
+				var o := others[others.size() - 1].global_position
+				if al > r.project(Vector2(o.x, o.z), -1.0) + 8.0:
+					past = _t - t0
+		var ok := past >= 0.0 and moved >= 0.0 and first_signal >= 0.0 and moved - first_signal > 0.5 and _crashes.is_empty()
+		if what == "turn":
+			ok = ok and at_line == must
+		_result("lanes", ok, "%s: signalled at %.1f s, moved over at %.1f s, %s at %.1f s%s, collision: %s" % [
+			{"slow": "a car at 18 km/h ahead", "stopped": "two stopped ahead", "turn": "turning %s from the other lane" % ("left" if must == 0 else "right")}[what],
+			first_signal, moved, "at the corner" if what == "turn" else "by", past,
+			" in lane %d of %d (wanted %d)" % [at_line + 1, n, must + 1] if what == "turn" else ", slowest %.0f km/h" % slowest, not _crashes.is_empty()])
+		var all: Array = others.duplicate()
+		all.append(me)
+		await _clear_cars(all)
+
+
+## A route along streets with lanes: `turning`, with a turn at the end of
+## them it has to be in a lane for; otherwise straight on for 250 m with no
+## light.
+func _lane_route(turning: bool) -> StreetRoute:
+	for e in _net.edges:
+		if e.bridge or e.roundabout or e.length < 90.0 or not _in_town(e):
+			continue
+		var forward := e.oneway != -1
+		if CivilDriving.lanes_on(e, forward)[0] < 2.0:
+			continue
+		var s0: Array = RoadNetwork.sample(e.points, 6.0 if forward else e.length - 6.0)
+		var dir: Vector2 = s0[1] if forward else -(s0[1] as Vector2)
+		var from: Vector2 = (s0[0] as Vector2) + Vector2(-dir.y, dir.x) * StreetRoute._lane_offset(e, forward)
+		for a: float in ([-90.0, 90.0] if turning else [0.0]):
+			var to := from + dir * (e.length + (0.0 if turning else 220.0)) + dir.rotated(deg_to_rad(a)) * (90.0 if turning else 1.0)
+			var hit := _net.nearest_on_streets(to, 60.0)
+			if hit.is_empty():
+				continue
+			var r := StreetRoute.plan(_net, from, hit["pos"], {"heading": dir, "lat_accel": 3.2})
+			if r.is_empty() or r.partial or r.length < 150.0 or r.length > 600.0:
+				continue
+			var c := CivilDriving.new()
+			c.net = _net
+			c.rules = _rules
+			c._prepare_gd(r)
+			if c._lane_n.is_empty() or c._lane_n[0] < 2:
+				continue
+			if turning:
+				var ends := c._lane_must_end[0]
+				if c._lane_must[0] >= 0 and ends > 110.0 and ends < 260.0 and c._junctions.size() > 0 and ends < r.length - 40.0:
+					for j: Dictionary in c._junctions:
+						if absf(float(j["line"]) - 10.0 - ends) < 1.0:
+							return r
+				continue
+			var ok := r.length > 250.0
+			for i in c._lane_n.size():
+				if (c._limit_end[i - 1] if i > 0 else 0.0) < 240.0 and (c._lane_n[i] != c._lane_n[0] or (c._lane_must[i] >= 0 and c._lane_must_end[i] < 245.0 + CivilDriving.LANE_LOOK)):
+					ok = false
+			for j: Dictionary in c._junctions:
+				ok = ok and (float(j["line"]) > 240.0 or not int(j["control"]) in [JunctionRules.Rule.SIGNAL, JunctionRules.Rule.STOP, JunctionRules.Rule.YIELD])
+			if ok:
+				return r
+	return null
 
 
 func _mean(a: Array) -> float:
@@ -2231,6 +2357,9 @@ func _town_test() -> void:
 	var seen_held := {}
 	var count_sum := 0.0
 	var count_n := 0
+	var in_lane := [0, 0] # on streets with lanes: in the right one, in another
+	var changes := 0
+	var signalling := 0
 	# 20 s for it to fill up, then the minute.
 	while _t - t0 < 80.0:
 		await physics_frame
@@ -2247,6 +2376,11 @@ func _town_test() -> void:
 			if p == Vector3.INF:
 				continue
 			worst_light = maxf(worst_light, d.light_wait)
+			if _t - t0 > 20.0:
+				if d.civil.turn_signal != 0:
+					signalling += 1
+				if d.civil.lane_lat != 0.0:
+					in_lane[0 if d.civil.lateral <= d.civil.lane_lat + 0.3 and d.civil.lane_lat < 0.0 else 1] += 1
 			if _t - t0 > 20.0 and d.state == TrafficDriver.State.DRIVE:
 				if d.stuck_for > worst_stuck:
 					worst_stuck = d.stuck_for
@@ -2266,6 +2400,8 @@ func _town_test() -> void:
 		if _trace:
 			print("  town t=%.0f drivers %d cars %d worst stuck %.1f" % [_t - t0, tm.drivers.size(), cars, worst_stuck])
 	tm.running = false
+	for d: TrafficDriver in tm.drivers:
+		changes += d.civil.lane_changes
 	var seen_spawns := 0
 	for s: Array in tm.spawn_log:
 		if bool(s[2]):
@@ -2277,9 +2413,10 @@ func _town_test() -> void:
 	var cap := TrafficDensity.CAP
 	var pcap := TrafficDensity.PHYSICS_CAP
 	var ok := worst_stuck <= STUCK_MAX and inside == 0 and seen_spawns == 0 and seen_removals == 0 and tm.most <= cap and cars_max <= pcap and tm.spawn_log.size() > 5
-	_result("town", ok, "at %s for 60 s: %.1f cars on average (most %d, cap %d), up to %d with physics (cap %d); %d placed, %d taken away, seen by the camera: %d and %d; longest stuck %.1f s%s, longest wait at a light %.1f s; inside a building: %d%s; crashes %d; %d honks (%.1f per car-minute)" % [
+	_result("town", ok, "at %s for 60 s: %.1f cars on average (most %d, cap %d), up to %d with physics (cap %d); %d placed, %d taken away, seen by the camera: %d and %d; longest stuck %.1f s%s, longest wait at a light %.1f s; inside a building: %d%s; crashes %d; %d honks (%.1f per car-minute); on streets with lanes %d%% in the right one, %d lane changes, %d%% signalling at once" % [
 		_world.street_name_at(cp), count_sum / maxi(count_n, 1), tm.most, cap, cars_max, pcap, tm.spawn_log.size(), tm.removal_log.size(), seen_spawns, seen_removals,
-		worst_stuck, (" (" + worst_who + ")") if worst_who != "" else "", worst_light, inside, (" (" + inside_who + ")") if inside_who != "" else "", _crashes.size(), CivilDriving.all_honks - maxi(honks0, 0), (CivilDriving.all_honks - maxi(honks0, 0)) / maxf(car_secs / 60.0, 0.01)])
+		worst_stuck, (" (" + worst_who + ")") if worst_who != "" else "", worst_light, inside, (" (" + inside_who + ")") if inside_who != "" else "", _crashes.size(), CivilDriving.all_honks - maxi(honks0, 0), (CivilDriving.all_honks - maxi(honks0, 0)) / maxf(car_secs / 60.0, 0.01),
+		roundi(100.0 * in_lane[0] / maxf(in_lane[0] + in_lane[1], 1.0)), changes, roundi(100.0 * signalling / maxf(count_sum, 1.0))])
 
 
 ## How a far car is doing, for debugging a stuck one.
@@ -2328,7 +2465,17 @@ func _rails_test() -> void:
 	var r := StreetRoute.along(line, TrafficManager.plan_options(Vector2.ZERO))
 	await _settle_at(r.sample(90.0))
 	_clear_traffic(tm)
-	var d := _traffic_on(tm, StreetRoute.along(line, TrafficManager.plan_options(Vector2.ZERO)), 70.0)
+	# (Clear of whatever the tests before left standing on the street:
+	# nothing's made real beside another car.)
+	var start := 70.0
+	for m in range(70, 150, 5):
+		var clear := true
+		for c: Car in Car.all:
+			clear = clear and Vector2(c.global_position.x, c.global_position.z).distance_to(r.sample(m)) > 12.0
+		if clear:
+			start = m
+			break
+	var d := _traffic_on(tm, StreetRoute.along(line, TrafficManager.plan_options(Vector2.ZERO)), start)
 	var made := tm._to_car(d)
 	var car := d.car
 	if not made or car == null or not car.rail:

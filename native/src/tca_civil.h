@@ -9,6 +9,7 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <vector>
@@ -18,7 +19,8 @@ namespace godot {
 // A computer driver's road manners, each physics step: the native twin of
 // CivilDriving.want_speed and everything it calls (_scan, _check_pass,
 // _turn_lanes, _check_junctions, _gap_clear, _clear_time, _siren_crossing, _crossing_us,
-// _room_after, _lead_waiting, _steer_lateral, curb_room, _idm, _follow) in
+// _room_after, _lead_waiting, _steer_lateral, curb_room, _idm, _follow,
+// _lanes and what it calls, _say_turn) in
 // scripts/ai/civil_driving.gd, which it must match exactly (CivilParity).
 // The CivilDriving keeps its settings and what others read of it (it
 // hands them over when they change, and gets back what changed); what it
@@ -30,6 +32,8 @@ class TcaCivil : public RefCounted {
 public:
 	// What others read (CivilDriving's own vars, kept in step with these).
 	double lateral = 0.0;
+	double lane_lat = 0.0;
+	int64_t turn_signal = 0, turning = 0, lane_changes = 0;
 	bool holding = false;
 	String reason;
 	bool honk = false;
@@ -56,13 +60,22 @@ private:
 		Vector2 in_dir, np;
 		int64_t phase, control, turn;
 		bool opposite, major;
-		bool ring = false, on_ring = false;
+		bool ring = false, on_ring = false, off_ring = false;
 		int64_t e_oneway, e_lanes;
 		double e_half_width;
 		double stopped = 0.0, wait = 0.0;
 		bool go = false;
 		bool amber_go = false;
 		bool held_left = false;
+	};
+	// Someone going our way: m ahead (- behind), who, lateral.
+	struct Near {
+		double ds;
+		int32_t user;
+		double lat;
+	};
+	struct Gaps {
+		double front, front_v, back, back_v;
 	};
 	struct Ahead {
 		double along;
@@ -82,7 +95,7 @@ private:
 	// Settings (CivilDriving's).
 	double speed_factor = 0.94, headway = 1.4, standstill_gap = 2.4, max_accel = 1.6, comfort_brake = 2.6, reaction = 0.55;
 	double patience = 14.0, temper = 0.35, gap_time = 4.5;
-	bool tourist = false, pulls_over = true;
+	bool tourist = false, pulls_over = true, keeps_right = false;
 	double half_len = 2.3, half_wid = 0.9;
 	double scan_every = 0.1, to_curb = -1.0, curb_keep = 0.0;
 
@@ -90,6 +103,16 @@ private:
 	Ref<TcaRoute> route;
 	std::vector<Junction> junctions;
 	std::vector<float> limit_end, limit_kmh, limit_room;
+
+	// The lanes along it (CivilDriving._lane_n ...).
+	std::vector<int32_t> lane_n, lane_oneway, lane_must;
+	std::vector<float> lane_first, lane_w, lane_must_end;
+	int64_t lane = -1, lane_of = 0;
+	double lane_next = 0.0;
+	int64_t lane_pend = 0;
+	double lane_pend_t = 0.0;
+	double lane_cap = INFINITY, siren_lat = 0.0, give_acc = INFINITY, give_t = 0.0, own_v0 = 10.0;
+	std::vector<Near> near_users;
 
 	// What it remembers.
 	double curb_at = -INFINITY, curb_room_v = 0.0;
@@ -130,6 +153,8 @@ private:
 	// What was last written to the CivilDriving's own vars.
 	struct Shadow {
 		double lateral = 0.0;
+		double lane_lat = 0.0;
+		int64_t turn_signal = 0, turning = 0, lane_changes = 0;
 		bool holding = false;
 		String reason;
 		bool honk = false;
@@ -164,7 +189,19 @@ private:
 	void scan(double along, double v);
 	void end_pass();
 	void check_pass(double along, double v, const Vector2 &me, const Vector2 &fwd);
-	void turn_lanes(double along);
+	void turn_lanes(double along, double v);
+	void say_turn(double along, double v);
+	int64_t lanes_here(double along) const;
+	double lane_mid(int64_t i, int64_t k) const { return (double)lane_first[i] - (double)k * (double)lane_w[i]; }
+	int64_t nearest_lane(int64_t i, double lat) const;
+	void lanes(int64_t i, double along, double v);
+	bool at_junction(double along) const;
+	void change_lane(int64_t side);
+	void think_lane(int64_t i, double v);
+	double lane_acc(const Gaps &g, double v) const { return follow(v, own_v0, g.front, v - g.front_v, standstill_gap); }
+	Gaps lane_gaps(int64_t i, int64_t k) const;
+	bool lane_room(const Gaps &g, double v, double urgent) const;
+	void make_way(int64_t i, double v);
 	void check_junctions(double along, double v, bool siren);
 	bool gap_clear(Junction &j, bool oncoming_only, double need_scale = 1.0);
 	bool siren_crossing(const Junction &j) const;
@@ -192,6 +229,7 @@ public:
 	// signal clock's offset, the way in's oneway, lanes and half width, and
 	// the node's x and z) with their nodes' ids.
 	void set_route(const Ref<TcaRoute> &p_route, const PackedFloat32Array &p_end, const PackedFloat32Array &p_kmh, const PackedFloat32Array &p_room, const PackedFloat64Array &p_j, const PackedStringArray &p_nids);
+	void set_lanes(const PackedInt32Array &p_n, const PackedFloat32Array &p_first, const PackedFloat32Array &p_w, const PackedInt32Array &p_oneway, const PackedInt32Array &p_must, const PackedFloat32Array &p_must_end, int64_t p_lane, double p_lateral);
 	double step(double p_along, double p_v, double p_top, double p_delta, double p_clock, double p_scan_every, double p_to_curb, double p_curb_keep, bool p_want_reroute, const String &p_hazard);
 
 	void hold_for(double p_seconds, const String &p_why, bool p_aside, double p_aside_most);

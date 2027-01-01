@@ -1335,6 +1335,15 @@ instead of following a track.
   make a turn, merge onto the Arterial and the ring roads by finding a
   gap, wait for a gap before turning left across traffic, and never
   stop in the middle of a junction when it's backed up past it.
+- **They use the lanes.** Where a street has more than one lane their
+  way (University, Capital, Riverside, the one-ways downtown) each picks
+  one: the right one for choice, the other to get round someone slow or
+  to the shorter queue at the light, and over in good time for a turn or
+  for where the lanes run out. They signal first, and most will let in
+  another driver who's signalling (`CivilDriving._lanes`).
+- **They signal, and read signals.** The amber lamps flash for a turn, a
+  change of lane and the way off a roundabout (`Car.signal_shown`); a
+  driver waiting to get on goes when the one coming is signalling off.
 - **They get round problems.** A blocked lane (a crash, a parked
   truck, a roadblock, a pile of paint-covered police cars) gets driven
   round when it's safe, or the driver turns off and goes another way.

@@ -537,7 +537,7 @@ func _ready() -> void:
 		plate = LicencePlate.random() if fleet == "" else (fleet if unit <= 0 else "%s %d" % [fleet, unit])
 	if meshes.get("plate") != null:
 		_body.add_child(LicencePlate.make(meshes["plate"], plate))
-	# Brake and reversing lights, lit while they're in use.
+	# Brake and reversing lights and signals, lit while they're in use.
 	var glow: Dictionary = meshes.get("lamps", {})
 	for kind: String in glow:
 		var lm := MeshInstance3D.new()
@@ -1082,7 +1082,7 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 			var b := CarBuilder.new(shape, paint)
 			var body := b.make_body()
 			var glow := {}
-			for kind: String in [LampGlow.BRAKE, LampGlow.REVERSE]:
+			for kind: String in LampGlow.KINDS:
 				var m := LampGlow.build(b.lamps, kind)
 				if m != null:
 					glow[kind] = m
@@ -2509,6 +2509,19 @@ func _update_lamps() -> void:
 		(_lamps[LampGlow.BRAKE] as Node3D).visible = braking
 	if _lamps.has(LampGlow.REVERSE):
 		(_lamps[LampGlow.REVERSE] as Node3D).visible = reversing
+	var side := signal_shown()
+	var lit := side != 0 and LampGlow.blink(Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97) * 0.13)
+	if _lamps.has(LampGlow.LEFT):
+		(_lamps[LampGlow.LEFT] as Node3D).visible = lit and side < 0
+	if _lamps.has(LampGlow.RIGHT):
+		(_lamps[LampGlow.RIGHT] as Node3D).visible = lit and side > 0
+
+
+## Which way it's signalling (-1 left, 1 right, 0 not): a computer driver's
+## turn signal.
+func signal_shown() -> int:
+	var ap := ai_controls as CarAutopilot
+	return ap.civil.turn_signal if ap != null and ap.civil != null else 0
 
 
 ## True while the brake lights are lit (for tests and the HUD).

@@ -398,7 +398,7 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 		_handmade_lock.unlock()
 		return known
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {}), "mirrors": d.get("mirrors", [])}
+	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {}), "mirrors": d.get("mirrors", []), "amber": []}
 	var v: PackedFloat32Array = PackedFloat32Array(d["verts"])
 	var n: PackedFloat32Array = PackedFloat32Array(d["normals"])
 	var c: PackedFloat32Array = PackedFloat32Array(d["colors"])
@@ -422,6 +422,9 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 			nn.append(Vector3(n[vi * 3], n[vi * 3 + 1], n[vi * 3 + 2]))
 		kit.color = Color(c[t * 4], c[t * 4 + 1], c[t * 4 + 2], c[t * 4 + 3])
 		kit.tri_full(p[0], p[1], p[2], nn[0] + nn[1] + nn[2], nn[0], nn[1], nn[2], z, z, z, z, z, z)
+		# Its amber lenses flash for a turn (not a beacon or the cab's markers).
+		if str(parts[t]) == "lens" and p[0].y < 1.5 and LampGlow.kind_of(kit.color) == LampGlow.AMBER:
+			LampGlow.note(out["amber"], LampGlow.AMBER, p, (nn[0] + nn[1] + nn[2]).normalized())
 	_handmade_files[key] = out
 	_handmade_lock.unlock()
 	return out
@@ -454,6 +457,7 @@ func _handmade() -> void:
 	if pl.size() == 2:
 		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, float(shape.get("plate_w", 0.3)), 0.15)
 	if not parked:
+		lamps.append_array(f["amber"])
 		for l: Array in f["lamps"]:
 			var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
 			var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))
@@ -1192,10 +1196,12 @@ func _front() -> void:
 			_lamp(style, lc, lx, s, lamp_w, lamp_h)
 		# Indicator at the outer end, and an amber side marker round the corner.
 		gloss.color = AMBER
+		_log_lamps = true
 		var ix := (hw_nose * 0.95 - 0.035) * s
 		_panel(gloss, Vector3(ix, ly - lamp_h * 0.5 - (0.04 if truck else 0.0) + (0.0 if truck else lamp_h * 0.5), fz + (0.0 if truck else 0.01) - 0.026), 0.06, 0.04 if truck else lamp_h * 0.9, f)
 		var mz := fz + 0.22
 		_panel_side(gloss, Vector3((_side_x(mz, ly) + 0.003) * s, ly, mz), 0.09, 0.03, Vector3(s, 0, 0))
+		_log_lamps = false
 	# Fog lamps in the bumper.
 	if not truck and not parked:
 		for s: float in [-1.0, 1.0]:

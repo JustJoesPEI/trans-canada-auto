@@ -24,6 +24,7 @@ protected:
 public:
 	static constexpr double STEP = 2.0; // StreetRoute.STEP
 	static constexpr double TURN_EASE = 2.5; // RoadFollower.TURN_EASE
+	static constexpr double SHIFT_RATE = 1.5; // RoadFollower.SHIFT_RATE
 
 	TcaFollowers();
 	// Moves each of `followers` (valid RoadFollowers) on one step of `delta`,
