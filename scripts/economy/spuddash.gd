@@ -94,7 +94,7 @@ func setup(economy: Economy) -> void:
 	start(economy.jobs, economy.addresses, economy.world, economy.player, economy.hud)
 	var phone := Phone.find(get_tree())
 	if phone != null:
-		phone.add_app("spuddash", "SpudDash", HudStyle.BARN, _build_tab)
+		phone.add_app("spuddash", "SpudDash", HudStyle.BARN, _build_tab, {"head": HEAD, "page": PhoneKit.CREAM, "font": HudStyle.stamp_font(), "line": "Island food, eventually.", "spud": true})
 
 
 ## The parts it needs, without the town (tools/spuddash_check.gd).
@@ -578,78 +578,120 @@ func _process(_delta: float) -> void:
 
 func _build_tab(box: VBoxContainer) -> void:
 	var phone := Phone.find(get_tree())
-	var tag := HudStyle.label(14, false, HudStyle.DIM, false)
-	tag.text = "Island food, eventually."
-	box.add_child(tag)
+	var dim := HudStyle.INK_DIM
+	var left := maxi(0, int(REFRESH - (Time.get_ticks_msec() / 1000.0 - _offers_time)))
 	if _say != "":
-		box.add_child(_wrapped(_say, 15, HudStyle.WARN))
+		var s := PhoneKit.sheet(phone)
+		(s["col"] as Control).add_child(PhoneKit.words(phone, _say, 14.5, HEAD))
+		box.add_child(s["panel"])
 		_say = ""
 	if not jobs.active.is_empty():
 		var j := jobs.active
+		var s := PhoneKit.sheet(phone)
+		box.add_child(s["panel"])
+		var col: VBoxContainer = s["col"]
 		if str(j.get("kind", "")) == KIND:
-			box.add_child(_wrapped("On a run: %s. Food %d%%." % [j.get("title", ""), roundi(float(j["data"]["food"]) * 100.0)], 15, Color.WHITE))
+			col.add_child(PhoneKit.words(phone, "On a run: %s. Food %d%%." % [j.get("title", ""), roundi(float(j["data"]["food"]) * 100.0)], 15, HudStyle.INK))
 		else:
-			box.add_child(_wrapped("On another job: %s." % j.get("title", ""), 15, Color.WHITE))
-		box.add_child(phone.make_button("Cancel it (no pay)", func() -> void:
+			col.add_child(PhoneKit.words(phone, "On another job: %s." % j.get("title", ""), 15, HudStyle.INK))
+		col.add_child(PhoneKit.button(phone, "Cancel it (no pay)", func() -> void:
 			jobs.cancel()
-			phone.refresh()))
+			phone.refresh(), false, true))
 	var here := Vector2.ZERO
 	if player != null and is_instance_valid(player):
 		here = Vector2(player.global_position.x, player.global_position.z)
 	var list := current_offers(here)
+	if left == 0:
+		left = int(REFRESH) # (just looked up again)
+	box.add_child(PhoneKit.words(phone, "New orders in about %d:%02d" % [left / 60, left % 60], 13, dim))
 	if list.is_empty():
-		box.add_child(_wrapped("No orders near you. Everyone's cooking at home, for once.", 15, HudStyle.DIM))
+		box.add_child(PhoneKit.words(phone, "No orders near you. Everyone's cooking at home, for once.", 15, HudStyle.INK))
 	for o in list:
-		box.add_child(_gap())
-		var place: Dictionary = o["place"]
-		box.add_child(_wrapped("%s, for %s" % [place["name"], Addresses.text(o["address"])], 18, Color.WHITE, true))
-		var est := int(o["estimate"])
-		box.add_child(_wrapped("%s  ·  %s  ·  about %d:%02d" % [o["order"], HudStyle.distance_text(float(o["distance"])), est / 60, est % 60], 14, HudStyle.DIM))
-		box.add_child(_wrapped("\"%s\" (%s)" % [o["line"], o["client"]], 14, HudStyle.TEXT))
-		var tw := str(o.get("twist", ""))
-		if tw != "":
-			var t: Array = SpudDashLines.TWISTS[tw]
-			box.add_child(_wrapped("%s: %s" % [t[0], t[1]], 14, HudStyle.GOLD))
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 6)
-		row.add_theme_constant_override("v_separation", 4)
-		box.add_child(row)
-		for mode: String in ["route", "directions", "address"]:
-			var offer: Dictionary = o
-			var m := mode
-			row.add_child(phone.make_button("%s %s" % [mode.capitalize(), CarModels.dollars(pay_for(o, mode))], func() -> void:
-				var why := take(offer, m)
-				if why == "":
-					phone.close()
-				else:
-					_say = why
-					phone.refresh()))
-	box.add_child(_gap())
+		box.add_child(_order_card(phone, o))
 	var since := _now() - _last_finish
 	if streak > 0 and since <= SHIFT_GAP:
 		var rest := int(SHIFT_GAP - since)
-		box.add_child(_wrapped(SpudDashLines.SHIFT_APP % [streak, roundi(shift_share(streak + 1) * 100.0), rest / 60, rest % 60], 14, HudStyle.GOLD))
+		box.add_child(PhoneKit.words(phone, SpudDashLines.SHIFT_APP % [streak, roundi(shift_share(streak + 1) * 100.0), rest / 60, rest % 60], 14, HEAD))
 	else:
-		box.add_child(_wrapped(SpudDashLines.SHIFT_APP_NONE, 13, HudStyle.DIM))
-	var left := maxi(0, int(REFRESH - (Time.get_ticks_msec() / 1000.0 - _offers_time)))
-	var foot := "Route draws the way, Directions calls the turns, Address is just the address: less help pays more. New orders in about %d:%02d." % [left / 60, left % 60]
-	box.add_child(_wrapped(foot, 13, HudStyle.DIM))
+		box.add_child(PhoneKit.words(phone, SpudDashLines.SHIFT_APP_NONE, 13, dim))
+	box.add_child(PhoneKit.words(phone, "Route draws the way, Directions calls the turns, Address is just the address: less help pays more.", 13, dim))
 	var done := int(get_tree().root.get_node("GameState").call("jobs_done_count", KIND))
 	var tally := "Runs done: %d" % done
 	if not last_rating.is_empty():
 		tally += ". Last: %d/5 from %s, \"%s\"" % [int(last_rating["stars"]), last_rating["client"], last_rating["line"]]
-	box.add_child(_wrapped(tally, 13, HudStyle.DIM))
+	box.add_child(PhoneKit.words(phone, tally, 13, dim))
 
 
-func _wrapped(text: String, size: int, colour: Color, heading := false) -> Label:
-	var l := HudStyle.label(size, heading, colour, false)
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 200
-	return l
+## The app's barn red.
+const HEAD := Color("#8a3a2e")
+## Each place's own colour, across the top of its orders: the chains', then
+## the town's kitchens by what they cook.
+const PLACE_COLOURS := {
+	"Sixbucks": Color("#1f5a45"), "Tim Hardly's": Color("#7d2a20"), "Wren's Donuts": Color("#a8553f"), "Eh&W Burger Bar": Color("#8a4a1c"),
+	"Burger Premier": Color("#7a3f22"), "Cluckers": Color("#a32c26"), "Dairy Duchess": Color("#2c5a7a"), "MacDougall's": Color("#b5482e"),
+	"Bangor Pizza": Color("#35603a"), "SubPar": Color("#3f6b2c"), "Windy's": Color("#9a3330"), "Wyoming's": Color("#5b3a2a"),
+	"pizza": Color("#a03a2a"), "asian": Color("#2b4a5e"), "indian": Color("#9a5a1a"), "mexican": Color("#2f6a5a"), "seafood": Color("#2a5f80"),
+	"pub": Color("#3d4a35"), "cafe": Color("#5f4636"), "ice_cream": Color("#8a4a66"), "diner": Color("#44506a")}
 
 
-func _gap() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size.y = 6
-	return c
+static func place_colour(place: Dictionary) -> Color:
+	return PLACE_COLOURS.get(str(place["name"]), PLACE_COLOURS.get(str(place.get("food", "")), HudStyle.HARBOUR))
+
+
+## An order: whose food, how far and how long, what it is, who for and what
+## they said, then the three ways of taking it.
+func _order_card(phone: Phone, o: Dictionary) -> Control:
+	var s := PhoneKit.sheet(phone, Vector2.ZERO)
+	var col: VBoxContainer = s["col"]
+	var place: Dictionary = o["place"]
+	var band := PhoneKit.box(place_colour(place), 0, Vector2(13, 4) * phone.scale_k())
+	band.corner_radius_top_left = phone.u(8)
+	band.corner_radius_top_right = phone.u(8)
+	band.content_margin_bottom = phone.u(2)
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", band)
+	var est := int(o["estimate"])
+	var font := HudStyle.heading_font()
+	top.add_child(PhoneKit.pair(PhoneKit.words(phone, str(place["name"]).to_upper(), 23, HudStyle.PAPER, font),
+		PhoneKit.words(phone, "%s · %d:%02d" % [HudStyle.distance_text(float(o["distance"])).to_upper(), est / 60, est % 60], 21, HudStyle.PAPER, font)))
+	col.add_child(top)
+	var pad := MarginContainer.new()
+	for m: Array in [["left", 13], ["right", 13], ["top", 3], ["bottom", 12]]:
+		pad.add_theme_constant_override("margin_" + str(m[0]), phone.u(m[1]))
+	col.add_child(pad)
+	col = VBoxContainer.new()
+	col.add_theme_constant_override("separation", phone.u(5))
+	pad.add_child(col)
+	col.add_child(PhoneKit.words(phone, str(o["order"]), 15, HudStyle.INK))
+	col.add_child(PhoneKit.words(phone, "To %s" % Addresses.text(o["address"]), 13, HudStyle.INK_DIM))
+	var said := PhoneKit.box(PhoneKit.CREAM, phone.u(11), Vector2(10, 7) * phone.scale_k())
+	said.corner_radius_top_left = phone.u(3)
+	var bubble := PhoneKit.card(said, 0)
+	(bubble["col"] as Control).add_child(PhoneKit.words(phone, "\"%s\"" % o["line"], 13, HudStyle.INK))
+	(bubble["col"] as Control).add_child(PhoneKit.words(phone, str(o["client"]), 12.5, HudStyle.INK_DIM))
+	col.add_child(bubble["panel"])
+	var tw := str(o.get("twist", ""))
+	if tw != "":
+		var t: Array = SpudDashLines.TWISTS[tw]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", phone.u(7))
+		var tag := PhoneKit.words(phone, str(t[0]).to_upper(), 11.5, HudStyle.PAPER)
+		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		tag.add_theme_stylebox_override("normal", PhoneKit.box(HEAD, phone.u(3), Vector2(5, 1) * phone.scale_k()))
+		row.add_child(tag)
+		row.add_child(PhoneKit.words(phone, str(t[1]), 13, HEAD))
+		col.add_child(row)
+	var ways := HBoxContainer.new()
+	ways.add_theme_constant_override("separation", phone.u(6))
+	col.add_child(ways)
+	for mode: String in ["route", "directions", "address"]:
+		ways.add_child(PhoneKit.pay_box(phone, mode.capitalize(), CarModels.dollars(pay_for(o, mode)), func() -> void:
+			var why := take(o, mode)
+			if why == "":
+				phone.close()
+			else:
+				_say = why
+				phone.refresh()))
+	return s["panel"]

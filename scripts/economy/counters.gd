@@ -165,7 +165,7 @@ func open_card(id: String) -> void:
 	if not _counters.has(id) or not OnlineFeatures.counter_on(id):
 		return
 	var s: Dictionary = _counters[id]
-	menu.open(id, str(s["title"]), _subtitle(id), _items(id), player)
+	menu.open(id, str(s["title"]), _subtitle(id), _items(id), player, str(s.get("look", "")))
 
 
 func _subtitle(id: String) -> String:

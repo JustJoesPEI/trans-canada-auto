@@ -1001,6 +1001,42 @@ func _apply_paint(mi: MeshInstance3D, which: String) -> void:
 		mi.set_surface_override_material(si, mat)
 
 
+## A car to look at and nothing more, for its picture (CarPhoto): the same
+## meshes as the real one on the ground at 0, its paint on, no physics and
+## not in Car.all. Trucks are their own stand-in, from further off.
+static func photo_model(id: String, colour: Color) -> Node3D:
+	var root := Node3D.new()
+	var look := CarModels.shape_for(id)
+	var entry: Dictionary = _mesh_cache[warm_meshes(id, colour)]
+	var meshes: Dictionary = entry["meshes"]
+	if meshes.get("distant") != null:
+		var far := MeshInstance3D.new()
+		far.mesh = meshes["distant"]
+		root.add_child(far)
+		return root
+	for which: String in ["body", "detail"]:
+		if meshes.get(which) == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[which]
+		for si: int in (entry.get("paint_surfaces", {}) as Dictionary).get(which, []):
+			mi.set_surface_override_material(si, CarBuilder.paint_material(colour))
+		root.add_child(mi)
+	var style: String = look.get("wheel_style", "alloy10")
+	var r := float(look["wheel_radius"])
+	for z: float in [float(look["front_axle"]), float(look["rear_axle"])]:
+		for side: float in [-1.0, 1.0]:
+			var w := MeshInstance3D.new()
+			w.mesh = CarBuilder.wheel_mesh(r, float(look["wheel_width"]), style, false, 0.0)
+			w.position = Vector3(float(look["track_half"]) * side, r, z)
+			if CarBuilder.HANDMADE_WHEELS.has(style):
+				w.rotation.y = PI if side < 0.0 else 0.0
+			else:
+				w.scale.x = side
+			root.add_child(w)
+	return root
+
+
 ## The cache key of a look (see _mesh_cache).
 static func _look_key(model_id: String, paint: Color, livery: String, unit: int, shape: Dictionary) -> String:
 	var tone := ""

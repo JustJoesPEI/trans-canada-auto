@@ -208,15 +208,12 @@ func _tab() -> void:
 	root.add_child(box)
 	_props.call("_build_tab", box)
 	var text := ""
-	for n in box.get_children():
+	for n in box.find_children("*", "", true, false):
 		if n is Label:
 			text += (n as Label).text + "\n"
-		elif n is HBoxContainer or n is HFlowContainer:
-			for b in n.get_children():
-				if b is Button:
-					text += "[%s] " % (b as Button).text
-			text += "\n"
-	_check(text.contains("Garage: 1 of 8 spaces") and text.contains("Stored at Queen Parkade") and text.contains("Bring it round"), "the Garage app lists your car, where it is and the valet")
+		elif n is Button:
+			text += "[%s]\n" % (n as Button).text
+	_check(_props.spaces_text() == "1 of 8 spaces" and text.contains("Stored at Queen Parkade") and text.contains("Bring it round"), "the Garage app lists your car, where it is and the valet")
 	_check(text.contains("Suite at the Gamma Prince Edward (home)"), "and your places, with home")
 	box.queue_free()
 
