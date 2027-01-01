@@ -25,11 +25,10 @@ const GLOSS_BLACK := Color(0.025, 0.025, 0.028)
 const GLASS := Color(0.1, 0.13, 0.15, 0.34)
 const CHROME := Color(0.93, 0.93, 0.94)
 const PLATE := Color(0.92, 0.92, 0.88)
-const PLATE_TEXT := Color(0.12, 0.28, 0.2) ## PEI green
 const AMBER := Color(0.95, 0.55, 0.08)
 const RED_LAMP := Color(0.62, 0.03, 0.03)
 const LENS := Color(0.92, 0.95, 1.0, 0.14)
-## A 3 x 5 pixel font for the licence plates.
+## A 3 x 5 pixel font for the words on the dials.
 const PLATE_FONT := {
 	"0": ["###", "#.#", "#.#", "#.#", "###"], "1": [".#.", "##.", ".#.", ".#.", "###"],
 	"2": ["###", "..#", "###", "#..", "###"], "3": ["###", "..#", ".##", "..#", "###"],
@@ -106,6 +105,8 @@ var _keep: Array = []
 ## The tail lamps' lenses, for lighting them (LampGlow), and while they're
 ## being drawn.
 var lamps: Array = []
+## Where the licence plates are (LicencePlate.mesh).
+var plates: Array = []
 var _log_lamps := false
 var _seat_col: Color ## seat shells and bolsters, vinyl or leather
 var _insert_col: Color ## seat and door inserts, cloth
@@ -451,7 +452,7 @@ func _handmade() -> void:
 		mirror_glass.append([v.call(mg[0]), v.call(mg[1]), v.call(mg[2])])
 	var pl: Array = f["plate"]
 	if pl.size() == 2:
-		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, 0.3, 0.15)
+		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, float(shape.get("plate_w", 0.3)), 0.15)
 	if not parked:
 		for l: Array in f["lamps"]:
 			var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
@@ -1422,7 +1423,7 @@ func _rear() -> void:
 		_tube(rough, Vector3(x * 0.6, y + 0.02, 0.2), Vector3(x, y, rz - 0.28), 0.03, 6, false)
 
 
-## A licence plate (PEI white with green characters) in a black frame.
+## A licence plate, blank, in a black frame; its lettering is LicencePlate's.
 func _plate(c: Vector3, n: Vector3, w: float, h: float) -> void:
 	var rough: MeshKit = _k["rough"]
 	var gloss: MeshKit = _k["gloss"]
@@ -1432,23 +1433,8 @@ func _plate(c: Vector3, n: Vector3, w: float, h: float) -> void:
 	_panel(gloss, c + n * 0.003, w, h, n)
 	if parked:
 		return
-	gloss.color = PLATE_TEXT
-	# The province's name in a thin line along the top, then the registration.
-	_panel(gloss, c + n * 0.005 + Vector3(0, h * 0.37, 0), w * 0.55, h * 0.045, n)
-	var text: String = shape.get("plate", "TCA 001")
-	var px := w / (float(text.length()) * 4.0 + 1.0) # one font pixel
-	var py := h * 0.55 / 5.0
-	# Seen from the back, +x is to the right; from the front it's to the left.
-	var right := Vector3.RIGHT if n.z > 0.0 else Vector3.LEFT
-	var origin := c + n * 0.005 - right * (w * 0.5 - px) + Vector3(0, h * 0.24, 0)
-	for i in text.length():
-		var glyph: Array = PLATE_FONT.get(text[i], [])
-		for row in glyph.size():
-			var bits: String = glyph[row]
-			for col in bits.length():
-				if bits[col] == "#":
-					var pc := origin + right * ((float(i) * 4.0 + float(col) + 0.5) * px) - Vector3(0, (float(row) + 0.5) * py, 0)
-					_panel(gloss, pc, px * 1.02, py * 1.02, n)
+	# The number and the province's name are the car's own (LicencePlate).
+	plates.append([c, n, w, h])
 
 
 ## A small chrome badge, an oval-ish lozenge facing n.

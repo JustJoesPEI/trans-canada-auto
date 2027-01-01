@@ -71,6 +71,9 @@ signal line_yanked(rate: float)
 @export var livery := ""
 ## The fleet's number for this car, on its plate and sides.
 @export var unit := 0
+## Its licence plate: given one of its own when it's made if left empty
+## (LicencePlate), a fleet's the fleet's letters and the unit number.
+@export var plate := ""
 
 ## Which player owns this car ("" for nobody's: anyone can get in and
 ## drive it). A car owned by another player is locked to everyone else.
@@ -529,6 +532,11 @@ func _ready() -> void:
 		_apply_paint(dmi, "detail")
 		ModelLod.near_only(dmi)
 		_body.add_child(dmi)
+	if plate == "":
+		var fleet := _unit_prefix(livery)
+		plate = LicencePlate.random() if fleet == "" else (fleet if unit <= 0 else "%s %d" % [fleet, unit])
+	if meshes.get("plate") != null:
+		_body.add_child(LicencePlate.make(meshes["plate"], plate))
 	# Brake and reversing lights, lit while they're in use.
 	var glow: Dictionary = meshes.get("lamps", {})
 	for kind: String in glow:
@@ -1054,8 +1062,7 @@ static func _look_key(model_id: String, paint: Color, livery: String, unit: int,
 static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0, shape := {}) -> String:
 	# A fleet's unit numbers are labels (PoliceGear: both sides and the
 	# roof), not part of the mesh: every unit of a livery shares one, and a
-	# new unit in a chase doesn't build a whole car mid-frame. Its plate
-	# shows the fleet's letters.
+	# new unit in a chase doesn't build a whole car mid-frame.
 	var prefix := _unit_prefix(livery)
 	if prefix != "":
 		unit = 0
@@ -1063,9 +1070,6 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 		shape = CarModels.shape_for(model_id, livery, unit)
 	var key := _look_key(model_id, paint, livery, unit, shape)
 	if not _mesh_cache.has(key):
-		if prefix != "":
-			shape = shape.duplicate()
-			shape["plate"] = prefix
 		if TrafficDensity.server:
 			# A dedicated server draws nothing: no meshes, only the builder's
 			# answers from the shape (where the steering wheel and the
@@ -1093,7 +1097,7 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 					if mesh.surface_get_material(si) == pm:
 						list.append(si)
 				surfaces[k] = list
-			_mesh_cache[key] = {"meshes": {"body": body, "detail": b.detail_mesh, "lamps": glow}, "builder": b, "paint_surfaces": surfaces}
+			_mesh_cache[key] = {"meshes": {"body": body, "detail": b.detail_mesh, "lamps": glow, "plate": LicencePlate.mesh(b.plates)}, "builder": b, "paint_surfaces": surfaces}
 	return key
 
 

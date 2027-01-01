@@ -72,7 +72,7 @@ const STORED := "impound"
 
 ## Tow a car in: it's gone from the street and on the lot's list.
 func impound(car: Car) -> void:
-	var entry := {"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id,
+	var entry := {"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id, "plate": car.plate,
 		"session": _gs().session, "parts": Array(car.parts)}
 	# One of the player's own (OwnedCars): it's here now, not where it
 	# stalled, so it isn't back on the street next session as well.
@@ -156,6 +156,7 @@ func release() -> Car:
 		car.model_id = str(e["model"]) if CarModels.has_model(str(e["model"])) else "civique"
 		car.paint = Color.html(str(e.get("paint", "#808080")))
 		car.owner_id = str(e.get("owner", ""))
+		car.plate = str(e.get("plate", ""))
 		var parts: Array[String] = []
 		for part: Variant in e.get("parts", []):
 			parts.append(str(part))

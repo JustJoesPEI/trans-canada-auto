@@ -1030,8 +1030,7 @@ func _permit() -> Dictionary:
 	if car == null or not CarModels.MODELS.has(car.model_id):
 		return {}
 	var m := CarModels.get_model(car.model_id)
-	var shape := CarModels.shape_for(car.model_id, car.livery)
-	return {"plate": str(shape.get("plate", "TCA 001")), "year": int(m.get("year", 0)), "make": str(m["brand"]),
+	return {"plate": car.plate, "year": int(m.get("year", 0)), "make": str(m["brand"]),
 		"model": str(m["model"]), "colour": colour_code(car.paint),
 		"kg": roundi(float((m.get("real", {}) as Dictionary).get("kg", 0.0)))}
 

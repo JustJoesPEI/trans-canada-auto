@@ -19,7 +19,8 @@ extends RefCounted
 ## body or black); "exhaust" (single, dual or side); "antenna" (fender, fin
 ## or mast); "chrome_trim" round the windows; "flares" on the arches;
 ## "interior" colours {seat, insert, dash, lower, carpet} and "trim" style
-## (metal, wood or black); "plate" text; and the steering
+## (metal, wood or black); "plate_w" m, the plate's width on a
+## modelled body with a wider one in it; and the steering
 ## wheel's "wheel_size", "wheel_rise" and "wheel_reach" from the hips and
 ## "column_degrees" of tilt.
 ##
@@ -127,7 +128,7 @@ const MODELS := {
 			# Polished five-spoke mags on raised-white-letter tyres, red calipers.
 			"wheel_style": "mag5", "caliper": "#a8231a",
 			"bumper": "black", "lamps": "quad", "tails": "bar", "handles": "black", "exhaust": "dual",
-			"antenna": "fender", "drive": "rwd", "plate": "PNY 347",
+			"antenna": "fender", "drive": "rwd",
 			"interior": {"seat": "#1d1d20", "insert": "#7a1c17", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"}, "wheel_size": 0.18, "wheel_rise": 0.35,
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -176,7 +177,7 @@ const MODELS := {
 			"door_z": [-0.924, 0.499],
 			"seat": [-0.389, 0.441, 0.126], "lights_y": 0.63, "tail_y": 0.766,
 			"wheel_style": "eg7", "caliper": "#8c8e92",
-			"drive": "fwd", "plate": "RCL 902",
+			"plate_w": 0.37, "drive": "fwd",
 			"interior": {"seat": "#45464a", "insert": "#7a7b80", "dash": "#232428", "lower": "#45464b", "carpet": "#2a2a2e", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -230,7 +231,7 @@ const MODELS := {
 			"door_z": [-0.76, 0.5],
 			"bed": {"z0": 0.64, "z1": 2.82, "floor": 0.8, "top": 1.25, "thick": 0.06},
 			"seat": [-0.42, 0.92, 0.02], "lights_y": 0.95, "tail_y": 0.97,
-			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "rwd", "fuel_z": 2.26, "plate": "HAY 150",
+			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "rwd", "fuel_z": 2.26,
 			"interior": {"seat": "#7d7466", "insert": "#8f8676", "dash": "#3b342b", "lower": "#4a4339", "carpet": "#3d3b33", "trim": "wood"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
@@ -280,7 +281,7 @@ const MODELS := {
 			"grille": "crosshair", "roof_rails": true, "privacy_glass": true,
 			"wheel_style": "alloy10", "caliper": "#3a3b3e",
 			"bumper": "body", "lamps": "projector", "tails": "racetrack", "handles": "body", "exhaust": "dual",
-			"antenna": "fin", "drive": "awd", "plate": "DGY 360",
+			"antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#2a2b2e", "insert": "#3e3f44", "dash": "#1d1e21", "lower": "#2e2f33", "carpet": "#1f1f22", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 24.0,
 		},
@@ -324,7 +325,7 @@ const MODELS := {
 			# black arch flares.
 			"wheel_style": "steel6", "caliper": "#1c1c1c", "flares": true,
 			"bumper": "chrome", "lamps": "square", "tails": "tall", "handles": "body", "exhaust": "side",
-			"antenna": "fin", "drive": "awd", "fuel_z": 1.45, "winch": true, "plate": "RAM 157",
+			"antenna": "fin", "drive": "awd", "fuel_z": 1.45, "winch": true,
 			"interior": {"seat": "#25262a", "insert": "#3a3b40", "dash": "#1b1c1f", "lower": "#2a2b2f", "carpet": "#1d1d20", "trim": "metal"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
@@ -368,7 +369,7 @@ const MODELS := {
 			"cabin": {"belt": 0.82, "roof": 1.29, "wb": 0.8, "wr": 0.64, "za": -0.62, "zb": 0.16, "zc": 0.98, "zd": 1.62, "doors": 2, "c_pillar": 0.14},
 			"seat": [-0.38, 0.4, 0.3], "lights_y": 0.56, "tail_y": 0.68, "grille": "slot", "wheel_style": "alloy10",
 			"caliper": "#3a3a3c", "bumper": "body", "lamps": "popup", "tails": "bar", "handles": "black",
-			"exhaust": "single", "antenna": "fender", "drive": "fwd", "plate": "PRL 088",
+			"exhaust": "single", "antenna": "fender", "drive": "fwd",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 			"wheel_size": 0.18, "wheel_rise": 0.34,
 		},
@@ -407,7 +408,7 @@ const MODELS := {
 			"seat": [-0.39, 0.72, 0.08], "lights_y": 0.86, "tail_y": 0.98, "roof_rails": true, "privacy_glass": true,
 			"cladding": true, "flares": true, "wheel_style": "alloy10", "caliper": "#5a5b5e", "chrome_trim": true,
 			"bumper": "body", "lamps": "slim", "tails": "tall", "handles": "body", "exhaust": "dual",
-			"antenna": "fin", "drive": "awd", "plate": "CRV 517",
+			"antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36,
 		},
@@ -446,7 +447,7 @@ const MODELS := {
 			"bed": {"z0": 0.43, "z1": 2.16, "floor": 0.92, "top": 1.16, "thick": 0.06}, "seat": [-0.38, 0.86, 0.02],
 			"lights_y": 0.92, "tail_y": 0.98, "wheel_style": "steel6", "caliper": "#1c1c1c", "flares": true,
 			"bumper": "chrome", "lamps": "square", "tails": "tall", "handles": "black", "exhaust": "side",
-			"antenna": "fender", "drive": "awd", "fuel_z": 0.15, "winch": true, "plate": "HLX 884",
+			"antenna": "fender", "drive": "awd", "fuel_z": 0.15, "winch": true,
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 30.0,
 		},
@@ -489,7 +490,7 @@ const MODELS := {
 			"cabin": {"belt": 0.92, "roof": 1.49, "wb": 0.82, "wr": 0.64, "za": -1.0, "zb": -0.1, "zc": 0.68, "zd": 2.08, "doors": 4, "c_pillar": 0.16},
 			"seat": [-0.38, 0.6, 0.1], "lights_y": 0.58, "tail_y": 0.86, "grille": "slot", "wheel_style": "aero",
 			"caliper": "#5a5b5e", "bumper": "body", "lamps": "projector", "tails": "wrap", "handles": "body",
-			"exhaust": "single", "antenna": "fin", "drive": "fwd", "plate": "ECO 404",
+			"exhaust": "single", "antenna": "fin", "drive": "fwd",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -526,7 +527,7 @@ const MODELS := {
 			"cabin": {"belt": 0.92, "roof": 1.46, "wb": 0.84, "wr": 0.67, "za": -0.85, "zb": -0.08, "zc": 0.8, "zd": 1.48, "doors": 4, "c_pillar": 0.24},
 			"seat": [-0.38, 0.55, 0.16], "lights_y": 0.57, "tail_y": 0.66, "grille": "slot", "wheel_style": "hubcap",
 			"caliper": "#5a5b5e", "chrome_trim": true, "bumper": "body", "lamps": "slim", "tails": "wrap",
-			"handles": "body", "exhaust": "single", "antenna": "fin", "drive": "fwd", "plate": "CRL 115",
+			"handles": "body", "exhaust": "single", "antenna": "fin", "drive": "fwd",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -564,7 +565,7 @@ const MODELS := {
 			"seat": [-0.42, 0.72, -0.4], "lights_y": 0.76, "tail_y": 0.92, "grille": "crosshair", "slider": true,
 			"roof_rails": true, "privacy_glass": true, "wheel_style": "hubcap", "caliper": "#3a3b3e",
 			"chrome_trim": true, "bumper": "body", "lamps": "projector", "tails": "tall", "handles": "body",
-			"exhaust": "single", "antenna": "fender", "drive": "fwd", "plate": "VAN 007",
+			"exhaust": "single", "antenna": "fender", "drive": "fwd",
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "wheel_rise": 0.36, "column_degrees": 26.0,
 		},
@@ -604,7 +605,6 @@ const MODELS := {
 			"seat": [-0.4, 0.54, 0.2], "lights_y": 0.67, "tail_y": 0.77, "grille": "crosshair", "hood_scoop": true,
 			"spoiler": true, "wheel_style": "black5", "caliper": "#c22a1e", "bumper": "body", "lamps": "projector",
 			"tails": "racetrack", "handles": "body", "exhaust": "dual", "antenna": "fin", "drive": "rwd",
-			"plate": "SRT 707",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -641,7 +641,7 @@ const MODELS := {
 			"cabin": {"belt": 0.96, "roof": 1.46, "wb": 0.9, "wr": 0.72, "za": -0.72, "zb": 0.02, "zc": 1.05, "zd": 1.62, "doors": 4, "c_pillar": 0.32},
 			"seat": [-0.42, 0.55, 0.15], "lights_y": 0.67, "tail_y": 0.78, "wheel_style": "hubcap",
 			"caliper": "#3a3b3e", "chrome_trim": true, "bumper": "body", "lamps": "square", "tails": "bar",
-			"handles": "chrome", "exhaust": "dual", "antenna": "fender", "drive": "rwd", "plate": "CVC 461",
+			"handles": "chrome", "exhaust": "dual", "antenna": "fender", "drive": "rwd",
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"column_degrees": 26.0,
 		},
@@ -687,7 +687,7 @@ const MODELS := {
 			"cabin": {"belt": 1.24, "roof": 1.8, "wb": 0.94, "wr": 0.86, "za": -0.73, "zb": -0.29, "zc": 2.45, "zd": 2.53, "doors": 2},
 			"door_z": [-0.76, 0.5],
 			"seat": [-0.42, 0.92, 0.02], "lights_y": 0.95, "tail_y": 0.97,
-			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "awd", "plate": "BKO 021",
+			"wheel_style": "bucko", "caliper": "#1c1c1c", "drive": "awd",
 			"interior": {"seat": "#4a4f57", "insert": "#5d636c", "dash": "#2a2d32", "lower": "#34373d", "carpet": "#2a2c30", "trim": "black"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 28.0,
 		},
@@ -730,7 +730,7 @@ const MODELS := {
 			"cabin": {"belt": 0.86, "roof": 1.34, "wb": 0.82, "wr": 0.64, "za": -0.62, "zb": 0.12, "zc": 0.88, "zd": 1.58, "doors": 2, "c_pillar": 0.2},
 			"seat": [-0.38, 0.45, 0.28], "lights_y": 0.53, "tail_y": 0.69, "grille": "slot", "spoiler": true,
 			"wheel_style": "hubcap", "caliper": "#3a3a3c", "bumper": "body", "lamps": "square", "tails": "bar",
-			"handles": "black", "exhaust": "single", "antenna": "fender", "drive": "fwd", "plate": "CAV 095",
+			"handles": "black", "exhaust": "single", "antenna": "fender", "drive": "fwd",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -769,7 +769,7 @@ const MODELS := {
 			"seat": [-0.4, 0.38, 0.45], "lights_y": 0.5, "tail_y": 0.7, "grille": "slot", "t_tops": true,
 			"spoiler": true, "side_stripe": [0.4, 0.44, "#c8c9cc"], "wheel_style": "lace", "caliper": "#3a3a3c",
 			"bumper": "body", "lamps": "quad", "tails": "bar", "handles": "black", "exhaust": "dual",
-			"antenna": "fender", "drive": "rwd", "plate": "IRQ 350",
+			"antenna": "fender", "drive": "rwd",
 			"interior": {"seat": "#5a1c1c", "insert": "#7a2a28", "dash": "#3a1414", "lower": "#4e1a1a", "carpet": "#2e1010", "trim": "black"},
 			"wheel_size": 0.18, "wheel_rise": 0.33,
 		},
@@ -807,7 +807,7 @@ const MODELS := {
 			"seat": [-0.44, 0.98, -0.15], "lights_y": 1.04, "tail_y": 1.12, "grille": "big", "roof_rails": true,
 			"privacy_glass": true, "wheel_style": "alloy10", "caliper": "#3a3b3e", "chrome_trim": true,
 			"bumper": "body", "lamps": "slim", "tails": "tall", "handles": "chrome", "exhaust": "dual",
-			"antenna": "fin", "drive": "awd", "winch": true, "plate": "YKN 530",
+			"antenna": "fin", "drive": "awd", "winch": true,
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
@@ -849,7 +849,6 @@ const MODELS := {
 			"seat": [-0.42, 0.56, 0.12], "lights_y": 0.67, "tail_y": 0.82, "woodgrain": true, "roof_rails": true,
 			"wheel_style": "lace", "caliper": "#3a3b3e", "chrome_trim": true, "bumper": "chrome", "lamps": "square",
 			"tails": "tall", "handles": "chrome", "exhaust": "single", "antenna": "fender", "drive": "rwd",
-			"plate": "EST 094",
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"column_degrees": 26.0,
 		},
@@ -888,7 +887,7 @@ const MODELS := {
 			"cabin": {"belt": 0.84, "roof": 1.29, "wb": 0.8, "wr": 0.62, "za": -0.55, "zb": 0.22, "zc": 0.88, "zd": 1.62, "doors": 2, "c_pillar": 0.18},
 			"seat": [-0.38, 0.4, 0.32], "lights_y": 0.55, "tail_y": 0.7, "grille": "slot", "spoiler": true,
 			"wheel_style": "black5", "caliper": "#3a3a3c", "bumper": "body", "lamps": "popup", "tails": "bar",
-			"handles": "black", "exhaust": "single", "antenna": "fender", "drive": "rwd", "plate": "S13 240",
+			"handles": "black", "exhaust": "single", "antenna": "fender", "drive": "rwd",
 			"interior": {"seat": "#2e3a55", "insert": "#45557a", "dash": "#232b3e", "lower": "#2e3a52", "carpet": "#1e2536", "trim": "metal"},
 			"wheel_size": 0.18, "wheel_rise": 0.34,
 		},
@@ -927,7 +926,7 @@ const MODELS := {
 			"seat": [-0.39, 0.72, 0.08], "lights_y": 0.88, "tail_y": 0.98, "grille": "big", "roof_rails": true,
 			"privacy_glass": true, "cladding": true, "flares": true, "wheel_style": "alloy10", "caliper": "#5a5b5e",
 			"bumper": "body", "lamps": "slim", "tails": "wrap", "handles": "body", "exhaust": "single",
-			"antenna": "fin", "drive": "awd", "plate": "RGE 221",
+			"antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.36,
 		},
@@ -968,7 +967,7 @@ const MODELS := {
 			"cabin": {"belt": 0.86, "roof": 1.36, "wb": 0.74, "wr": 0.64, "za": -0.62, "zb": -0.2, "zc": 1.6, "zd": 1.92, "doors": 4, "c_pillar": 0.26},
 			"seat": [-0.34, 0.5, 0.15], "lights_y": 0.6, "tail_y": 0.7, "wheel_style": "hubcap", "caliper": "#3a3a3c",
 			"chrome_trim": true, "bumper": "black", "lamps": "square", "tails": "bar", "handles": "chrome",
-			"exhaust": "single", "antenna": "fender", "drive": "rwd", "plate": "PNY 085",
+			"exhaust": "single", "antenna": "fender", "drive": "rwd",
 			"interior": {"seat": "#8a7556", "insert": "#a89070", "dash": "#4a3f31", "lower": "#7a684e", "carpet": "#463c30", "trim": "wood"},
 			"wheel_size": 0.19, "column_degrees": 28.0,
 		},
@@ -1005,7 +1004,7 @@ const MODELS := {
 			"cabin": {"belt": 1.03, "roof": 1.6, "wb": 0.87, "wr": 0.72, "za": -1.0, "zb": -0.2, "zc": 1.9, "zd": 2.25, "doors": 4, "c_pillar": 0.34},
 			"seat": [-0.4, 0.66, 0.05], "lights_y": 0.82, "tail_y": 0.92, "grille": "none", "wheel_style": "aero",
 			"caliper": "#3a3b3e", "bumper": "body", "lamps": "pixel", "tails": "pixel", "handles": "body",
-			"exhaust": "none", "antenna": "fin", "drive": "awd", "plate": "EV 0005",
+			"exhaust": "none", "antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#cfcbc2", "insert": "#a8a49b", "dash": "#3a3a3c", "lower": "#bcb8ae", "carpet": "#2e2e30", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -1041,7 +1040,7 @@ const MODELS := {
 			"cabin": {"belt": 1.0, "roof": 1.61, "wb": 0.84, "wr": 0.76, "za": -0.95, "zb": -0.32, "zc": 1.72, "zd": 1.95, "doors": 4, "c_pillar": 0.3},
 			"seat": [-0.38, 0.66, -0.05], "lights_y": 0.78, "tail_y": 0.9, "grille": "slot", "privacy_glass": true,
 			"wheel_style": "alloy10", "caliper": "#5a5b5e", "bumper": "body", "lamps": "projector", "tails": "tall",
-			"handles": "body", "exhaust": "single", "antenna": "fin", "drive": "fwd", "plate": "SOL 315",
+			"handles": "body", "exhaust": "single", "antenna": "fin", "drive": "fwd",
 			"interior": {"seat": "#1d1d20", "insert": "#2c2d31", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.19, "wheel_rise": 0.35,
 		},
@@ -1080,7 +1079,7 @@ const MODELS := {
 			"cabin": {"belt": 0.91, "roof": 1.4, "wb": 0.84, "wr": 0.64, "za": -0.78, "zb": 0.0, "zc": 0.88, "zd": 2.05, "doors": 4, "c_pillar": 0.22},
 			"seat": [-0.4, 0.48, 0.22], "lights_y": 0.57, "tail_y": 0.76, "wheel_style": "black5",
 			"caliper": "#c22a1e", "bumper": "body", "lamps": "slim", "tails": "wrap", "handles": "body",
-			"exhaust": "dual", "antenna": "fin", "drive": "awd", "plate": "GT 3300",
+			"exhaust": "dual", "antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#6a1e1e", "insert": "#1d1d20", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -1118,7 +1117,7 @@ const MODELS := {
 			"cabin": {"belt": 0.9, "roof": 1.42, "wb": 0.82, "wr": 0.64, "za": -0.76, "zb": 0.0, "zc": 0.86, "zd": 1.46, "doors": 4, "c_pillar": 0.22},
 			"seat": [-0.38, 0.5, 0.18], "lights_y": 0.55, "tail_y": 0.69, "hood_scoop": true, "spoiler": "wing",
 			"wheel_style": "gold10", "caliper": "#c9a227", "bumper": "body", "lamps": "projector", "tails": "wrap",
-			"handles": "body", "exhaust": "dual", "antenna": "fin", "drive": "awd", "plate": "WRZ 555",
+			"handles": "body", "exhaust": "dual", "antenna": "fin", "drive": "awd",
 			"interior": {"seat": "#1d1d20", "insert": "#2a3a6a", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "metal"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -1156,7 +1155,7 @@ const MODELS := {
 			"seat": [-0.39, 0.66, 0.1], "lights_y": 0.7, "tail_y": 0.9, "roof_rails": true, "cladding": true,
 			"flares": true, "wheel_style": "alloy10", "caliper": "#5a5b5e", "chrome_trim": true, "bumper": "body",
 			"lamps": "projector", "tails": "tall", "handles": "body", "exhaust": "dual", "antenna": "fin",
-			"drive": "awd", "plate": "OBK 250",
+			"drive": "awd",
 			"interior": {"seat": "#3c3d41", "insert": "#5c5d62", "dash": "#202124", "lower": "#3a3b3f", "carpet": "#232326", "trim": "black"},
 		},
 		# The real car it drives like: "drive" is worked out from this (see "real" at the top).
@@ -1196,7 +1195,7 @@ const MODELS := {
 			"seat": [-0.44, 0.96, -0.12], "lights_y": 1.02, "tail_y": 1.1, "grille": "slot", "roof_rails": false,
 			"privacy_glass": true, "wheel_style": "steel6", "caliper": "#1c1c1c", "chrome_trim": false,
 			"bumper": "black", "lamps": "square", "tails": "tall", "handles": "black", "exhaust": "dual",
-			"antenna": "mast", "drive": "awd", "plate": "FIP 001",
+			"antenna": "mast", "drive": "awd",
 			"interior": {"seat": "#1d1d20", "insert": "#2a2b2f", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.2, "wheel_rise": 0.37, "column_degrees": 26.0,
 		},
@@ -1245,7 +1244,7 @@ const MODELS := {
 			"seat": [-0.5, 1.55, -0.6], "lights_y": 1.3, "tail_y": 1.5, "grille": "slot", "roof_rails": false,
 			"privacy_glass": true, "wheel_style": "steel6", "caliper": "#1c1c1c", "chrome_trim": false, "flares": true,
 			"bumper": "black", "lamps": "square", "tails": "tall", "handles": "black", "exhaust": "side",
-			"antenna": "mast", "drive": "awd", "plate": "ISI 004", "friction": 0.5,
+			"antenna": "mast", "drive": "awd", "friction": 0.5,
 			"interior": {"seat": "#1d1d20", "insert": "#2a2b2f", "dash": "#18181b", "lower": "#232326", "carpet": "#141416", "trim": "black"},
 			"wheel_size": 0.22, "wheel_rise": 0.38, "column_degrees": 30.0,
 			"camera": {"distance": 10.0, "look_height": 2.2},
@@ -1318,7 +1317,7 @@ static func has_model(id: String) -> bool:
 
 
 ## The model's shape with a livery's changes on top ("" for none), and
-## the unit number on its plate.
+## the fleet's unit number.
 static func shape_for(id: String, livery := "", unit := 0) -> Dictionary:
 	var base: Dictionary = get_model(id)["shape"]
 	if livery == "" or not LIVERIES.has(livery):
@@ -1328,7 +1327,7 @@ static func shape_for(id: String, livery := "", unit := 0) -> Dictionary:
 	for k: String in over:
 		out[k] = over[k]
 	if over.has("unit_prefix"):
-		out["plate"] = "%s %d" % [over["unit_prefix"], unit]
+		out["unit"] = unit
 		out["unit"] = unit
 	return out
 

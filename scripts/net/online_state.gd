@@ -182,6 +182,7 @@ static func vehicle_desc(p: PlayerController) -> Dictionary:
 		"paint": car.paint,
 		"livery": car.livery,
 		"unit": car.unit,
+		"plate": car.plate,
 		"parts": Array(car.parts),
 		"seat": "ride" if p.passenger else "drive",
 	}

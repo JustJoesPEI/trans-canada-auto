@@ -90,7 +90,7 @@ func refresh_info(peer_info: Dictionary) -> void:
 ## in its seat or back on its feet.
 func refresh_vehicle() -> void:
 	var desc: Dictionary = info.get("vehicle", {})
-	var key := "" if desc.is_empty() else "%s|%s|%s|%s|%s" % [desc.get("model", ""), desc.get("paint", ""), desc.get("livery", ""), desc.get("unit", 0), desc.get("parts", [])]
+	var key := "" if desc.is_empty() else "%s|%s|%s|%s|%s|%s" % [desc.get("plate", ""), desc.get("model", ""), desc.get("paint", ""), desc.get("livery", ""), desc.get("unit", 0), desc.get("parts", [])]
 	if key == _vehicle_key:
 		return
 	_vehicle_key = key
@@ -107,6 +107,7 @@ func refresh_vehicle() -> void:
 	car.paint = paint if paint is Color else Color.WHITE
 	car.livery = str(desc.get("livery", ""))
 	car.unit = int(desc.get("unit", 0))
+	car.plate = str(desc.get("plate", "")).left(8)
 	var parts: Array[String] = []
 	for p: Variant in desc.get("parts", []):
 		parts.append(str(p))

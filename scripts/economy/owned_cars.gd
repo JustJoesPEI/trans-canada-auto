@@ -61,6 +61,7 @@ func adopt(car: Car, paid := -1) -> String:
 	if paid >= 0:
 		mods["paid"] = paid
 	var id: String = _gs().add_vehicle(car.model_id, car.paint, mods)
+	_gs().set_vehicle(id, {"plate": car.plate}, false)
 	car.garage_id = id
 	_cars[id] = car
 	_save_spot(car, true)
@@ -83,6 +84,7 @@ func spawn(id: String, xform: Transform3D) -> Car:
 		car = Car.new()
 		car.model_id = str(v["model"]) if CarModels.has_model(str(v["model"])) else "civique"
 		car.paint = Color.html(str(v.get("paint", "#808080")))
+		car.plate = str(v.get("plate", LicencePlate.for_id(id)))
 		var mods: Dictionary = v.get("mods", {})
 		var parts: Array[String] = []
 		for p: Variant in mods.get("parts", []):

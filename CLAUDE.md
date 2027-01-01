@@ -80,6 +80,10 @@ cars. After
 changing a fleet's livery or the car bodies (panels, seams, arches),
 `tools/livery_check.gd` checks every word, crest and unit number sits on
 its own panel, clear of the wheel arches and seams, on the paint.
+Every vehicle has its own licence plate (`LicencePlate`, `Car.plate`): a
+builder only notes where a plate goes, never its lettering. After changing
+that, `tools/plate_check.gd` (headless; `-- --out=DIR` with the real
+renderer for a picture).
 
 ## The town
 
