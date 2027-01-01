@@ -28,7 +28,7 @@ const SHIELD := Vector2(34, 38)
 const SHIELD_GAP := 6.0
 const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
 ## Where the HUD's titles go while the wanted level is up (under it).
-const TITLE_TOP_WANTED := 150.0
+const TITLE_TOP_WANTED := 166.0
 ## What comes at each level, under its name when it goes up (design.md's
 ## "What comes" column, in the HUD's voice).
 const RISING := [
@@ -48,6 +48,7 @@ var _pill: PanelContainer
 var _status: Label
 var _wash_note: Label
 var _calling: Label
+var _was_calling := false
 
 var _wash: PanelContainer
 var _wash_bar: Control
@@ -88,7 +89,8 @@ func _on_level(level: int, say := true) -> void:
 	if hud != null and hud.has_method("set_title_top"):
 		hud.call("set_title_top", TITLE_TOP_WANTED if level > 0 else -1.0)
 	if say and level > was:
-		_announce(_name.text, RISING[level])
+		# Only what's coming: the name's already up, under the shields.
+		_announce("", RISING[level])
 
 
 func _announce(title: String, sub: String) -> void:
@@ -105,6 +107,9 @@ func _process(delta: float) -> void:
 	if calling:
 		_calling.modulate.a = 0.65 + 0.35 * sin(_t * 6.0)
 		_calling.position.y = (_badge.position.y + _badge.size.y + 6.0) if level > 0 else 18.0
+	if level > 0 and calling != _was_calling and get_parent() is Hud:
+		(get_parent() as Hud).set_title_top(TITLE_TOP_WANTED + (26.0 if calling else 0.0)) # (under that too)
+	_was_calling = calling
 	var map: Variant = get_parent().get("minimap") if get_parent() != null else null
 	if level == 0:
 		_search_off(map)
