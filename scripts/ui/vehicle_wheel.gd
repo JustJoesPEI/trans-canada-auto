@@ -33,15 +33,9 @@ const TAPE_RX := 232.0
 const TAPE_RY := 196.0
 const MOUSE_PICK := 24.0
 const STICK_PICK := 0.45
-## The vinyl: tan in the old cars, black in the rest; the wheel's own light
-## comes from the top left.
+## The vinyl: tan in the old cars, black in the rest (lit as DrawnKit.LIGHT).
 const TAN := Color("#97764f")
 const BLACK_VINYL := Color("#2e2d2c")
-const LIGHT := Vector2(-0.6, -0.8)
-## Label-maker tape: black, red for the one pointed at.
-const TAPE := Color("#1e2024")
-const TAPE_RED := Color("#a1281f")
-const TAPE_LETTER := Color("#f5f4ee")
 ## How fast the wheel turns to the one pointed at (per real second).
 const TURN_RATE := 14.0
 
@@ -202,7 +196,7 @@ func _draw() -> void:
 	b.flush()
 	_badge_name(mid, k)
 	for t in tapes:
-		_tape_letters(t)
+		DrawnKit.tape_letters(self, _font, t)
 	draw_set_transform(Vector2.ZERO)
 	# What the one pointed at does, in pen under the wheel.
 	var note := "Point at one and let go. Let go in the middle for nothing."
@@ -219,12 +213,6 @@ func _draw() -> void:
 		draw_multiline_string(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 2, col)
 
 
-## Brightness of a surface facing `normal` (screen space) in the wheel's light.
-static func _lit(c: Color, normal: Vector2, amount := 0.35) -> Color:
-	var f := normal.normalized().dot(LIGHT.normalized())
-	return c.lightened(f * amount) if f > 0.0 else c.darkened(-f * amount)
-
-
 func _draw_wheel(b: ShapeBatch, mid: Vector2, k: float) -> void:
 	var r := RIM * k
 	var t := RIM_T * k
@@ -234,31 +222,13 @@ func _draw_wheel(b: ShapeBatch, mid: Vector2, k: float) -> void:
 		var grow := (3 - s) * 3.0 * k
 		b.draw_arc(mid + Vector2(7, 12) * k, r, 0.0, TAU, 64, Color(0, 0, 0, 0.09), t + grow * 2.0)
 	_shadow_blob(b, rot * (Vector2(0, 12) * k), Vector2(84, 62) * k)
-	# The rim: round in section, so each ring across it faces a little in or
-	# out, and the light's from the top left whichever way it's turned.
-	var segs := 72
-	var rings := 6
-	for j in rings:
-		var u0 := float(j) / rings
-		var u1 := float(j + 1) / rings
-		var r0 := r - t * 0.5 + t * u0
-		var r1 := r - t * 0.5 + t * u1
-		var tilt := lerpf(-1.0, 1.0, (u0 + u1) * 0.5) # -1 faces in, 1 out
-		var face := sqrt(maxf(0.0, 1.0 - tilt * tilt))
-		for i in segs:
-			var a0 := TAU * i / segs
-			var a1 := TAU * (i + 1) / segs
-			var am := (a0 + a1) * 0.5
-			var nrm := Vector2.from_angle(am) * tilt
-			var c := _lit(_vinyl, nrm, 0.2).darkened((1.0 - face) * 0.3)
-			# Moulded finger grips where your hands go, at ten and two and
-			# round the bottom: a ridge, then a groove.
-			var grip := fposmod(am - _turn, TAU)
-			if tilt < -0.2 and (absf(grip - deg_to_rad(210.0)) < 0.35 or absf(grip - deg_to_rad(330.0)) < 0.35) and i % 2 == 0:
-				c = c.darkened(0.22)
-			b.draw_colored_polygon(PackedVector2Array([
-				mid + Vector2.from_angle(a0) * r0, mid + Vector2.from_angle(a1) * r0,
-				mid + Vector2.from_angle(a1) * r1, mid + Vector2.from_angle(a0) * r1]), c)
+	# The rim, round in section, with moulded finger grips where your hands
+	# go (at ten and two, a groove every other piece on the inside).
+	DrawnKit.tube_ring(b, mid, r, t, _vinyl, 0.2, func(am: float, tilt: float, c: Color, i: int) -> Color:
+		var grip := fposmod(am - _turn, TAU)
+		if tilt < -0.2 and (absf(grip - deg_to_rad(210.0)) < 0.35 or absf(grip - deg_to_rad(330.0)) < 0.35) and i % 2 == 0:
+			return c.darkened(0.22)
+		return c)
 	# The mould's seam round the middle of the rim.
 	b.draw_arc(mid, r + t * 0.08, 0.0, TAU, 96, Color(_vinyl.darkened(0.35), 0.55), maxf(1.0, k), true)
 	# Two wide spokes dipping to the pad, bevelled: lit along the top edge.
@@ -268,9 +238,9 @@ func _draw_wheel(b: ShapeBatch, mid: Vector2, k: float) -> void:
 		var bot_out := Vector2(side * (RIM - 8.0), 30.0) * k
 		var bot_in := Vector2(side * 54.0, 40.0) * k
 		var poly := PackedVector2Array([rot * top_in, rot * top_out, rot * bot_out, rot * bot_in])
-		b.draw_colored_polygon(poly, _lit(_vinyl, Vector2(0, -0.3).rotated(_turn), 0.3).darkened(0.06))
-		b.draw_line(rot * top_in, rot * top_out, _lit(_vinyl, Vector2(0, -1).rotated(_turn), 0.5), 3.0 * k, true)
-		b.draw_line(rot * bot_in, rot * bot_out, _lit(_vinyl, Vector2(0, 1).rotated(_turn), 0.5), 3.0 * k, true)
+		b.draw_colored_polygon(poly, DrawnKit.lit(_vinyl, Vector2(0, -0.3).rotated(_turn), 0.3).darkened(0.06))
+		b.draw_line(rot * top_in, rot * top_out, DrawnKit.lit(_vinyl, Vector2(0, -1).rotated(_turn), 0.5), 3.0 * k, true)
+		b.draw_line(rot * bot_in, rot * bot_out, DrawnKit.lit(_vinyl, Vector2(0, 1).rotated(_turn), 0.5), 3.0 * k, true)
 	# The horn pad: raised, a shadow under it, lit on the top, a groove in.
 	_round_box(b, rot, Rect2(Vector2(-74, -44) * k + Vector2(5, 9) * k, Vector2(148, 104) * k), 26.0 * k, Color(0, 0, 0, 0.35))
 	var steps := 5
@@ -312,63 +282,21 @@ func _shadow_blob(b: ShapeBatch, at: Vector2, half: Vector2) -> void:
 		b.draw_colored_polygon(pts, Color(0, 0, 0, 0.05))
 
 
-## A rounded box in the wheel's frame (turned with it).
 func _round_box(b: ShapeBatch, xf: Transform2D, rect: Rect2, radius: float, c: Color, filled := true, width := 1.0) -> void:
-	var pts := PackedVector2Array()
-	var rr := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
-	var corners := [rect.position + Vector2(rect.size.x - rr, rr), rect.end - Vector2(rr, rr), Vector2(rect.position.x + rr, rect.end.y - rr), rect.position + Vector2(rr, rr)]
-	for ci in 4:
-		for s in 5:
-			var a := -PI * 0.5 + ci * PI * 0.5 + s * PI * 0.125
-			pts.append(xf * (corners[ci] + Vector2.from_angle(a) * rr))
-	if filled:
-		b.draw_colored_polygon(pts, c)
-	else:
-		pts.append(pts[0])
-		b.draw_polyline(pts, c, width, true)
+	DrawnKit.round_box(b, xf, rect, radius, c, filled, width)
 
 
-## A slot's strip of label-maker tape (the shapes); what its letters need.
+## A slot's strip of label-maker tape round the wheel, near end towards it.
 func _tape_shape(b: ShapeBatch, i: int, mid: Vector2, k: float) -> Dictionary:
 	var e: Dictionary = slots[i]
 	var on := bool(e.get("enabled", true))
 	var lit := i == pointed
 	var title := str(e["title"]).to_upper()
 	var fs := int((21.0 if lit else 18.0) * k)
-	var gap := 2.0 * k
-	var w := 0.0
-	for ch in title:
-		w += _font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + gap
-	w += 22.0 * k
-	var h := fs + 14.0 * k
-	var a := -PI * 0.5 + i * TAU / slots.size()
-	var dir := Vector2.from_angle(a)
-	# Sat round the wheel with its near end towards it.
+	var w := DrawnKit.tape_width(_font, title, fs, k)
+	var dir := Vector2.from_angle(-PI * 0.5 + i * TAU / slots.size())
 	var at := mid + Vector2(dir.x * TAPE_RX, dir.y * TAPE_RY) * k + Vector2(dir.x * w * 0.5 * absf(dir.x) * 0.6, 0.0)
 	var tilt := deg_to_rad(float((i * 7) % 5 - 2) * 0.9)
-	var xf := Transform2D(tilt, at)
-	var rect := Rect2(Vector2(-w * 0.5, -h * 0.5), Vector2(w, h))
-	var colour := TAPE_RED if lit else TAPE
-	_round_box(b, Transform2D(tilt, at + Vector2(2, 5) * k), rect, 5.0 * k, Color(0, 0, 0, 0.35))
-	_round_box(b, xf, rect, 5.0 * k, colour)
-	# The tape's sheen along the top, and the embossed groove under it.
-	b.draw_line(xf * Vector2(-w * 0.5 + 6 * k, -h * 0.5 + 3 * k), xf * Vector2(w * 0.5 - 6 * k, -h * 0.5 + 3 * k), colour.lightened(0.25), maxf(1.0, k), true)
-	b.draw_line(xf * Vector2(-w * 0.5 + 6 * k, h * 0.5 - 3 * k), xf * Vector2(w * 0.5 - 6 * k, h * 0.5 - 3 * k), colour.darkened(0.35), maxf(1.0, k), true)
-	var letter := TAPE_LETTER if on else TAPE_LETTER.lerp(colour, 0.55)
-	return {"xf": xf, "text": title, "fs": fs, "x": -w * 0.5 + 11.0 * k, "y": fs * 0.36, "gap": gap, "colour": letter, "seed": i, "k": k}
-
-
-## The tape's raised capitals, each pressed a little off the line.
-func _tape_letters(t: Dictionary) -> void:
-	draw_set_transform_matrix(t["xf"])
-	var x: float = t["x"]
-	var fs: int = t["fs"]
-	var k: float = t["k"]
-	var i := 0
-	for ch in str(t["text"]):
-		var dy := sin(float(int(t["seed"]) * 13 + i * 7)) * 1.1 * k
-		# The emboss: a dark edge under each letter.
-		draw_char(_font, Vector2(x, float(t["y"]) + dy + k), ch, fs, Color(0, 0, 0, 0.45))
-		draw_char(_font, Vector2(x, float(t["y"]) + dy), ch, fs, t["colour"])
-		x += _font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + float(t["gap"])
-		i += 1
+	var colour := DrawnKit.TAPE_RED if lit else DrawnKit.TAPE
+	var letter := DrawnKit.TAPE_LETTER if on else DrawnKit.TAPE_LETTER.lerp(colour, 0.55)
+	return DrawnKit.tape(b, _font, title, fs, at, tilt, colour, letter, k, i)

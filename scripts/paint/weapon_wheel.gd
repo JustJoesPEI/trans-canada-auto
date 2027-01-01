@@ -15,8 +15,15 @@ extends Control
 ## GameState.owned_weapons; the switch is PaintMarker.switch_to, which
 ## keeps each weapon's ammo.
 ##
-## Drawn like the rest of the HUD: dark translucent panels, white text,
-## Bebas Neue for the names.
+## It looks like the lid of a can of paint from Ervin's, seen from above
+## (Joe, 2027-01-01: "the same idea" as the steering wheel): a rolled tin
+## edge, pressed rings, the store stamped round it, your paint dried in the
+## groove, and a wooden stir stick laid across it that swings to the one
+## you point at, its tip dipped in your colour. The guns are on strips of
+## label-maker tape round it (DrawnKit); the one pointed at goes red, the
+## one you're holding has a dab of your paint, ones you don't own are
+## faded, and the pointed one's name, paint left and what it's for are in
+## pen underneath. Shapes in a ShapeBatch, then the letters.
 
 ## A weapon was taken out.
 signal chosen(id: String)
@@ -29,12 +36,17 @@ const INNER := 92.0
 ## px of mouse movement (or stick tilt, 0..1) before a slot is picked.
 const MOUSE_PICK := 24.0
 const STICK_PICK := 0.45
-const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
-## The palette (HudStyle): ink wedges, the one pointed at plate green with a
-## gold edge, paper letters.
-const PANEL := Color(HudStyle.INK, 0.86)
-const PANEL_LIT := Color(HudStyle.PLATE, 0.95)
-const GOLD := HudStyle.GOLD
+## px at 1600 x 900: the lid, its rolled edge, where the tapes sit.
+const LID := 118.0
+const EDGE_T := 16.0
+const TAPE_RX := 226.0
+const TAPE_RY := 190.0
+## Tin, and the stir stick's wood.
+const TIN := Color("#a7abb0")
+const WOOD := Color("#d9b27c")
+const STICK_PRINT := Color("#8a3a2e")
+## How fast the stick swings to the one pointed at (per real second).
+const TURN_RATE := 14.0
 ## What each one is for, under its name in the middle (design's "How it plays").
 const BLURBS := {
 	"islander": "Semi-auto. The one everybody starts with.",
@@ -53,6 +65,11 @@ var pointed := -1
 var _ids: Array = PaintWeapons.ALL.keys()
 var _mouse := Vector2.ZERO
 var _font: Font
+var _pen: Font
+var _head: Font
+var _batch: ShapeBatch
+## The stir stick's angle (radians clockwise from twelve).
+var _turn := 0.0
 var _time_before := 1.0
 var _camera_was := true
 
@@ -61,10 +78,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var f := FontVariation.new()
-	f.base_font = load(NAME_FONT) as Font
-	f.spacing_glyph = 1
-	_font = f
+	_font = HudStyle.body_font()
+	_pen = HudStyle.pen_font()
+	_head = HudStyle.heading_font()
+	_batch = ShapeBatch.new(self)
 	visible = false
 
 
@@ -74,7 +91,7 @@ func setup(who: Node3D) -> void:
 	player = who
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var held := InputMap.has_action("weapon_wheel") and Input.is_action_pressed("weapon_wheel") and not GamePause.is_paused(get_tree())
@@ -92,7 +109,14 @@ func _process(_delta: float) -> void:
 		pointed = slot_at(stick)
 	elif _mouse.length() > MOUSE_PICK:
 		pointed = slot_at(_mouse)
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	_turn = lerp_angle(_turn, target_turn(), 1.0 - exp(-TURN_RATE * real))
 	queue_redraw()
+
+
+## The stick's angle pointing at the one pointed at.
+func target_turn() -> float:
+	return _turn if pointed < 0 else pointed * TAU / _ids.size()
 
 
 func _input(event: InputEvent) -> void:
@@ -120,6 +144,7 @@ func open() -> void:
 	visible = true
 	_mouse = Vector2.ZERO
 	pointed = _ids.find(_current_id())
+	_turn = target_turn()
 	_time_before = Engine.time_scale
 	Engine.time_scale = SLOW_TIME
 	player.set("fire_blocked", true)
@@ -177,51 +202,153 @@ func _draw() -> void:
 	var area := size if size.x > 1.0 and size.y > 1.0 else get_viewport_rect().size
 	var k := minf(area.x / 1600.0, area.y / 900.0)
 	var mid := area * 0.5
-	var n := _ids.size()
-	var step := TAU / n
-	var marker: PaintMarker = player.get("marker")
-	# The dim behind, and each slot as a ring segment.
-	draw_circle(mid, (OUTER + 26.0) * k, Color(HudStyle.INK, 0.25))
-	for i in n:
-		var id := str(_ids[i])
-		var owned := _owns(id)
-		var lit := i == pointed
-		var a0 := -PI * 0.5 + (i - 0.5) * step + 0.03
-		var a1 := -PI * 0.5 + (i + 0.5) * step - 0.03
-		var poly := PackedVector2Array()
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a0, a1, s / 12.0)) * OUTER * k)
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a1, a0, s / 12.0)) * INNER * k)
-		draw_colored_polygon(poly, PANEL_LIT if lit else PANEL)
-		var edge := poly.duplicate()
-		edge.append(poly[0])
-		draw_polyline(edge, GOLD if lit else Color(HudStyle.PAPER, 0.18), 2.5 if lit else 1.0, true)
-		var w := PaintWeapons.get_weapon(id)
-		var at := mid + Vector2.from_angle(-PI * 0.5 + i * step) * (INNER + OUTER) * 0.5 * k
-		var name := str(w["type"]).to_upper()
-		var fs := int(24 * k)
-		var tw := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var col := HudStyle.PAPER if owned else Color(HudStyle.PAPER, 0.35)
-		draw_string(_font, at + Vector2(-tw * 0.5, 0.0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-		var sub := "LOCKED" if not owned else ("%d / %d" % [marker.ammo_for(id), int(w["hopper"])] if marker != null else "")
-		var sfs := int(15 * k)
-		var sw := ThemeDB.fallback_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		draw_string(ThemeDB.fallback_font, at + Vector2(-sw * 0.5, 20.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, GOLD if owned and lit else Color(HudStyle.PAPER, 0.55 if owned else 0.3))
-		if id == _current_id():
-			draw_circle(at + Vector2(0, -30.0 * k), 3.5 * k, GOLD)
-	# The middle: the pointed one's name and what it does.
-	draw_circle(mid, (INNER - 8.0) * k, Color(HudStyle.INK, 0.86))
+	var paint: Color = player.get("paint_colour") if player.get("paint_colour") != null else Color(0.0, 0.8, 0.72)
+	var b := _batch
+	b.begin()
+	_draw_lid(b, mid, k, paint)
+	var stick := _draw_stick(b, mid, k, paint)
+	var tapes: Array = []
+	for i in _ids.size():
+		tapes.append(_tape(b, i, mid, k, paint))
+	b.flush()
+	# What's stamped round the lid, pressed in: a light edge under dark.
+	var stamp := "ERVIN'S  ·  PAINTBALL FILL  ·  CHARLATOWN  ·  3.78 L"
+	var fs := int(12 * k)
+	var sr := (LID - EDGE_T - 12.0) * k
+	DrawnKit.arc_text(self, _font, stamp, fs, mid + Vector2(0.7, 0.7) * k, sr, -PI * 0.5, Color(1, 1, 1, 0.45))
+	DrawnKit.arc_text(self, _font, stamp, fs, mid, sr, -PI * 0.5, Color(0.25, 0.27, 0.3, 0.75))
+	# The store's name printed on the stick's dry end.
+	var sfs := int(15 * k)
+	var sw := _head.get_string_size("ERVIN'S", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+	draw_set_transform(stick, _turn - PI * 0.5)
+	draw_string(_head, Vector2(-sw * 0.5, sfs * 0.35), "ERVIN'S", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, STICK_PRINT)
+	draw_set_transform(Vector2.ZERO)
+	for t in tapes:
+		DrawnKit.tape_letters(self, _font, t)
+	# The pointed one in pen underneath: its name, paint left, what it's for.
 	if pointed >= 0:
 		var id := str(_ids[pointed])
 		var w := PaintWeapons.get_weapon(id)
-		var title := str(w["type"]).to_upper()
-		var fs := int(22 * k)
-		var tw := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, mid + Vector2(-tw * 0.5, -22.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
-		var nick := '"%s"' % str(w["name"])
-		var nfs := int(13 * k)
-		var nw := ThemeDB.fallback_font.get_string_size(nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		draw_string(ThemeDB.fallback_font, mid + Vector2(-nw * 0.5, -4.0 * k), nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, GOLD)
-		var blurb := str(BLURBS.get(id, "")) + ("" if _owns(id) else " Sold at Ervin's.")
-		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 16.0 * k), blurb, HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, int(12 * k), 3, Color(HudStyle.PAPER, 0.8))
+		var marker: PaintMarker = player.get("marker")
+		var note := '"%s". ' % str(w["name"])
+		if _owns(id) and marker != null:
+			note += "%d of %d. " % [marker.ammo_for(id), int(w["hopper"])]
+		note += str(BLURBS.get(id, "")) + ("" if _owns(id) else " Sold at Ervin's.")
+		var nw := 660.0 * k
+		var at := mid + Vector2(-nw * 0.5, (TAPE_RY + 62.0) * k)
+		var nfs := int(25 * k)
+		draw_multiline_string_outline(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, nw, nfs, 2, int(6 * k), Color(0.08, 0.08, 0.08, 0.85))
+		draw_multiline_string(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, nw, nfs, 2, HudStyle.PAPER if _owns(id) else Color(HudStyle.PAPER, 0.75))
+
+
+## The lid from above: its shadow, the rolled edge, the well it sits in,
+## the face with two pressed rings, your paint dried in the groove.
+func _draw_lid(b: ShapeBatch, mid: Vector2, k: float, paint: Color) -> void:
+	var r := LID * k
+	var t := EDGE_T * k
+	for s in 4:
+		b.draw_circle(mid + Vector2(8, 13) * k, r + t * 0.5 + (4 - s) * 3.0 * k, Color(0, 0, 0, 0.08))
+	DrawnKit.tube_ring(b, mid, r, t, TIN, 0.4)
+	# The well inside the edge, in shadow at the top left where the edge
+	# stands over it.
+	var well := r - t * 0.5 - 6.0 * k
+	b.draw_circle(mid, well + 6.0 * k, TIN.darkened(0.35))
+	b.draw_circle(mid + Vector2(2.0, 2.5) * k, well, TIN.darkened(0.1))
+	# The face, a little lighter to the top left.
+	var face := well - 3.0 * k
+	b.draw_circle(mid, face, TIN.lightened(0.06))
+	for s in 4:
+		b.draw_circle(mid + Vector2(-0.18, -0.24) * face * (s + 1) * 0.16, face * (0.9 - s * 0.18), Color(1, 1, 1, 0.035))
+	# Two pressed rings: dark on the lit side of the groove, light on the other.
+	for rf in [0.66, 0.38]:
+		var rr: float = face * rf
+		for i in 48:
+			var a0 := TAU * i / 48.0
+			var a1 := TAU * (i + 1) / 48.0
+			var nrm := Vector2.from_angle((a0 + a1) * 0.5)
+			var c := DrawnKit.lit(TIN, -nrm, 0.35)
+			b.draw_line(mid + Vector2.from_angle(a0) * rr, mid + Vector2.from_angle(a1) * rr, c, 3.0 * k)
+		b.draw_arc(mid, rr + 2.0 * k, 0.0, TAU, 48, Color(1, 1, 1, 0.18), 1.0 * k, true)
+	# Your paint, dried in the well round the bottom left, a run over the
+	# edge and a couple of spots on the face.
+	var dried := paint.darkened(0.12)
+	var a_from := deg_to_rad(60.0)
+	var a_to := deg_to_rad(135.0)
+	var pts := PackedVector2Array()
+	for i in 17:
+		var a := lerpf(a_from, a_to, i / 16.0)
+		pts.append(mid + Vector2.from_angle(a) * (well + 5.0 * k + sin(i * 1.7) * 1.5 * k))
+	for i in 17:
+		var a := lerpf(a_to, a_from, i / 16.0)
+		var thick := (3.0 + 4.0 * sin(PI * (1.0 - i / 16.0))) * k
+		pts.append(mid + Vector2.from_angle(a) * (well - thick))
+	b.draw_colored_polygon(pts, dried)
+	var run := mid + Vector2.from_angle(deg_to_rad(105.0)) * (r + t * 0.1)
+	var out := Vector2.from_angle(deg_to_rad(105.0))
+	b.draw_line(run - out * 14.0 * k, run + out * 10.0 * k, dried, 7.0 * k, true)
+	b.draw_circle(run + out * 11.0 * k, 5.0 * k, dried)
+	b.draw_circle(run + out * 11.0 * k + Vector2(-1.5, -1.5) * k, 1.6 * k, Color(1, 1, 1, 0.35))
+	b.draw_circle(mid + Vector2(-30, 52) * k, 3.0 * k, dried)
+	b.draw_circle(mid + Vector2(-44, 40) * k, 1.8 * k, dried)
+
+
+## The stir stick across the lid, from behind the middle out past the
+## edge towards the one pointed at; the outer end dipped in your paint.
+## Returns where the store's name goes on it.
+func _draw_stick(b: ShapeBatch, mid: Vector2, k: float, paint: Color) -> Vector2:
+	var dir := Vector2.from_angle(_turn - PI * 0.5)
+	var xf := Transform2D(_turn, mid) # x across the stick, -y out along it
+	var w := 26.0 * k
+	var from := 46.0 * k
+	var to := (LID + 44.0) * k
+	var body := Rect2(Vector2(-w * 0.5, -to), Vector2(w, to + from))
+	DrawnKit.round_box(b, Transform2D(_turn, mid + Vector2(6, 10) * k), body, w * 0.5, Color(0, 0, 0, 0.3))
+	DrawnKit.round_box(b, xf, body, w * 0.5, WOOD)
+	# The light along its top-left edge, whichever way it lies.
+	var side := Vector2(1, 0).rotated(_turn)
+	var lit_side := -1.0 if side.dot(DrawnKit.LIGHT) > 0.0 else 1.0
+	b.draw_line(xf * Vector2(lit_side * -w * 0.42, -to + w * 0.5), xf * Vector2(lit_side * -w * 0.42, from - w * 0.5), WOOD.lightened(0.25), 2.0 * k, true)
+	b.draw_line(xf * Vector2(lit_side * w * 0.42, -to + w * 0.5), xf * Vector2(lit_side * w * 0.42, from - w * 0.5), WOOD.darkened(0.2), 2.0 * k, true)
+	# The grain.
+	for g in [-0.22, 0.05, 0.28]:
+		var pts := PackedVector2Array()
+		for s in 9:
+			var y := lerpf(from - 8.0 * k, -to * 0.45, s / 8.0)
+			pts.append(xf * Vector2(w * (g + sin(s * 1.3 + g * 9.0) * 0.04), y))
+		b.draw_polyline(pts, WOOD.darkened(0.14), 1.0 * k, true)
+	# Dipped: the last third in your paint, a wavy line where it stops.
+	var dip := -to * 0.58
+	var pts2 := PackedVector2Array()
+	for s in 9:
+		var x := lerpf(-w * 0.5, w * 0.5, s / 8.0)
+		pts2.append(xf * Vector2(x, dip + sin(s * 1.9) * 3.0 * k))
+	pts2.append(xf * Vector2(w * 0.5, -to + w * 0.5))
+	pts2.append(xf * Vector2(-w * 0.5, -to + w * 0.5))
+	b.draw_colored_polygon(pts2, paint)
+	b.draw_circle(xf * Vector2(0, -to + w * 0.5), w * 0.5, paint)
+	b.draw_line(xf * Vector2(lit_side * -w * 0.3, dip - 6.0 * k), xf * Vector2(lit_side * -w * 0.3, -to + w * 0.6), Color(1, 1, 1, 0.3), 2.5 * k, true)
+	return mid + dir * (to * 0.32)
+
+
+## A gun's strip of label-maker tape round the lid.
+func _tape(b: ShapeBatch, i: int, mid: Vector2, k: float, paint: Color) -> Dictionary:
+	var id := str(_ids[i])
+	var owned := _owns(id)
+	var lit := i == pointed
+	var title := str(PaintWeapons.get_weapon(id)["type"]).to_upper()
+	var fs := int((21.0 if lit else 18.0) * k)
+	var w := DrawnKit.tape_width(_font, title, fs, k)
+	var dir := Vector2.from_angle(-PI * 0.5 + i * TAU / _ids.size())
+	var at := mid + Vector2(dir.x * TAPE_RX, dir.y * TAPE_RY) * k + Vector2(dir.x * w * 0.5 * absf(dir.x) * 0.6, 0.0)
+	var tilt := deg_to_rad(float((i * 7) % 5 - 2) * 0.9)
+	var colour := DrawnKit.TAPE_RED if lit else DrawnKit.TAPE
+	var letter := DrawnKit.TAPE_LETTER if owned else DrawnKit.TAPE_LETTER.lerp(colour, 0.6)
+	var t := DrawnKit.tape(b, _font, title, fs, at, tilt, colour, letter, k, i)
+	# The one in your hands: a dab of your paint on the end of its tape.
+	if id == _current_id():
+		var xf: Transform2D = t["xf"]
+		var end := xf * Vector2(float(t["w"]) * 0.5, -float(t["h"]) * 0.5)
+		b.draw_circle(end + Vector2(1, 2) * k, 7.0 * k, Color(0, 0, 0, 0.3))
+		b.draw_circle(end, 7.0 * k, paint)
+		b.draw_circle(end + Vector2(-2, -2) * k, 2.2 * k, Color(1, 1, 1, 0.4))
+	return t

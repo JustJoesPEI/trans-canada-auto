@@ -146,6 +146,18 @@ func _run() -> void:
 		wheel.queue_redraw()
 		await _shot("wheel")
 		wheel.close(false)
+		# On foot: the weapon wheel, the paint can lid.
+		var ww: WeaponWheel = _main.get("weapon_wheel")
+		if ww != null:
+			ww.process_mode = Node.PROCESS_MODE_DISABLED
+			ww.open()
+			await _shot("weapons_held")
+			ww.pointed = 2
+			ww.set("_turn", ww.target_turn())
+			ww.queue_redraw()
+			await _shot("weapons")
+			ww.close(false)
+			ww.process_mode = Node.PROCESS_MODE_INHERIT
 		wheel.process_mode = Node.PROCESS_MODE_INHERIT
 		await _frames(2)
 

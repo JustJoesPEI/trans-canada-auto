@@ -260,6 +260,13 @@ other series' look.
   it turns. The things to do are on label-maker tape round it; the wheel
   turns its centre stripe to the one you point at, that tape goes red,
   and what it does is written in pen underneath.
+- **On foot the weapon wheel is a paint can lid from Ervin's** (`WeaponWheel`,
+  2027-01-01, "the same idea"): seen from above, a rolled tin edge, the
+  store stamped round it, your paint dried in the groove, and a wooden stir
+  stick, its end dipped in your colour, swinging to the gun you point at.
+  The guns on label-maker tape, a dab of your paint on the one you're
+  holding. Both wheels draw from `DrawnKit` (the tape, the tube-shaded rim,
+  the light from the top left).
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
