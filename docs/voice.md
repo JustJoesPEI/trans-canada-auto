@@ -148,7 +148,8 @@ moves to a table above.
   piece at a time, on Prince Edward Island." Under the driver's-seat
   picture: "University Avenue, from behind the wheel of a Hanaka Civique". The roundabout print is "Belvedere and St. Peters Road roundabout"
   (Joe, 2027-01-01: it isn't the bypass); the bypass's is "The bypass,
-  Upton Road Roundabout". Under the Visitor Centre corner: "University Avenue at Belvedere.
+  Upton Road Roundabout". Under the year numbers: "Queen's Wharf. The numbers change every
+  December." Under the Visitor Centre corner: "University Avenue at Belvedere.
   Everyone starts here." The Windows steps are the
   itch page's, as approved.
 - **The phone and shop boards (2027-01-01).** Joe saw most of these in the
