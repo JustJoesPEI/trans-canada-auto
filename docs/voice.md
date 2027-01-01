@@ -144,7 +144,8 @@ moves to a table above.
   you." The loading screens' spreads as "Pages from the visitor guide",
   their captions as approved. The real town ends: "The businesses
   are made up. You'll know which ones." The footer: "Built in the open, a
-  piece at a time, on Prince Edward Island." The Windows steps are the
+  piece at a time, on Prince Edward Island." Under the driver's-seat
+  picture: "University Avenue, from behind the wheel of a Hanaka Civique". The Windows steps are the
   itch page's, as approved.
 
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in

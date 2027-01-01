@@ -25,9 +25,7 @@ mkdir -p "$out/img" "$out/fonts"
 cp site/index.html site/site.css site/CNAME "$out/"
 cp branding/logo_edition.png branding/icon.png "$out/img/"
 cp branding/loading/0[1-6].jpg "$out/img/"
-for shot in peakes queen-street victoria-park gas-station roundabout university; do
-	cp "branding/screens/$shot.jpg" "$out/img/"
-done
+cp site/img/*.jpg "$out/img/" # the website's own screenshots (docs/website.md)
 cp branding/fonts/BebasNeue-Regular.ttf branding/fonts/Anton-Regular.ttf \
 	branding/fonts/LiberationSans-Bold.ttf branding/fonts/OFL-bebasneue.txt \
 	branding/fonts/OFL-anton.txt branding/fonts/OFL-liberation.txt "$out/fonts/"

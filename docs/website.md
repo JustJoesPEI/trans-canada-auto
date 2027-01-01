@@ -18,7 +18,11 @@ the domain (its DNS records), made once where the domain was bought.
   game uses the address it pointed to when the build was made
   (`OnlineState.DEFAULT_IP`), so nobody's locked out in between.
 
-The page is `site/` (`index.html`, `site.css`); `tools/build_site.sh`
+The page is `site/` (`index.html`, `site.css`, and its own screenshots in
+`site/img/`, taken with `tools/shot.sh --size=1920x1080 --no-hud`: no
+`+cast`, as `docs/style.md`'s Fix once says; the driver's seat with
+`"mirrors": false` in `seat.json`, or the shot tool's own player stands
+in the mirror); `tools/build_site.sh`
 puts it together with the pictures and fonts from `branding/`, and
 `.github/workflows/site.yml` sends it to GitHub Pages after every build on
 `main` that passed, and whenever `site/` changes. It's free: GitHub Pages

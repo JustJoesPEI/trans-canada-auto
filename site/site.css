@@ -315,3 +315,9 @@ footer .credits { font-size: 0.8rem; opacity: 0.6; }
 .facts span { opacity: 0.8; }
 
 .foot-plate { width: 200px; height: auto; margin-bottom: 18px; transform: rotate(-4deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5)); }
+
+/* The driver's seat, wide, and the town from the air inside its section. */
+.seat { margin: 0 auto 56px; }
+.seat img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: var(--shadow); }
+.seat figcaption { margin-top: 10px; text-align: center; font: 400 1.35rem/1.1 "Bebas Neue", Impact, sans-serif; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.85; }
+.wide-print { margin: 30px 0 0; }
