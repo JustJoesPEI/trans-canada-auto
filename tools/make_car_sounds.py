@@ -75,7 +75,7 @@ ENGINES = {
                                   {1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 1, 7: 1, 8: 1}),
         "banks": [
             {"header": 0.55, "pipe": 2.9, "tail_delay": 0.0},
-            {"header": 0.63, "pipe": 2.95, "tail_delay": 0.0004, "gain": 0.86, "muffler_scale": 1.08},
+            {"header": 0.63, "pipe": 2.95, "tail_delay": 0.001, "gain": 0.75, "muffler_scale": 1.08},
         ],
         "merge": False,
         "reflect": -0.3, "pipe_damp": 0.5,
@@ -89,7 +89,7 @@ ENGINES = {
                    "var_on": 0.05, "var_off": 0.16, "lope": 0.1, "stumble": 0.1,
                    "off_blow": 0.22, "off_dull": 0.5, "rasp_hz": 4500.0, "intake_q": 1.6,
                    "throttle_hiss": 0.15, "block_hz": 1600.0, "block": 0.18,
-                   "belt": 2.5, "belt_level": 0.012, "crossover": 0.3,
+                   "belt": 2.5, "belt_level": 0.012, "crossover": 0.2, "runner": 0.3,
                    # The starter: the 1967 Corvette's (Bryan Gold, Sonniss
                    # #GameAudioGDC 2024), cranking until it catches.
                    "crank": {"file": "pony_gt_crank.ogg", "db": -6.0, "flare": 0.6}},
@@ -113,7 +113,7 @@ ENGINES = {
                    "var_on": 0.03, "var_off": 0.1, "lope": 0.03, "stumble": 0.03,
                    "off_blow": 0.18, "off_dull": 0.6, "rasp_hz": 5000.0, "intake_q": 2.0,
                    "throttle_hiss": 0.25, "block_hz": 2200.0, "block": 0.25,
-                   "belt": 2.5, "belt_level": 0.02},
+                   "belt": 2.5, "belt_level": 0.02, "runner": 0.4},
     },
     # Halfton pickup: a big lazy small-block V8 (GM-style order 1-8-4-3-6-5-7-2,
     # odd cylinders left), banks joined in a Y-pipe with unequal headers,
@@ -798,11 +798,20 @@ def cylinder_quirks(cfg):
     rng = np.random.default_rng(cfg["cycles"]["seed"])
     n = len(cfg["firings"])
     q = cfg["cycles"]
-    return {
+    out = {
         "amp": 1.0 + rng.normal(0, q["cyl_amp"], n),
         "deg": rng.normal(0, q["cyl_deg"], n),
         "decay": 1.0 + rng.normal(0, 0.08, n),
     }
+    # Each cylinder's header pipe is its own length ("runner": the spread
+    # of them, in metres), so its pulse reaches the collector a little
+    # sooner or later than the next one's: a fixed time, so more of a turn
+    # the faster it spins. That unevenness is most of what gives an engine
+    # a voice of its own rather than one smooth note, and it changes as
+    # the revs climb, the way a real engine's does.
+    spread = q.get("runner", 0.0)
+    out["runner"] = (rng.uniform(-0.5, 0.5, n) * spread / C_HOT) if spread > 0 else np.zeros(n)
+    return out
 
 
 def periodic_noise(rng, n, period, kind="white"):
@@ -936,7 +945,7 @@ def render_cycles(cfg, rpm_curve, load_curve, seed, pops=None, pulse_gain=1.0, j
             if load < 0.5 and var_burn[ci, slot] < q["stumble"] * (1 - 2 * load):
                 amp *= 0.35
             amp = max(amp, 0.1)
-            when = tf + (quirks["deg"][slot] + var_deg[ci, slot] * (0.6 + 1.2 * (1 - load))) * deg_s
+            when = tf + (quirks["deg"][slot] + var_deg[ci, slot] * (0.6 + 1.2 * (1 - load))) * deg_s + quirks["runner"][slot]
             # Pulling: a hard blowdown crack and a strong push. Coasting:
             # the cylinder's nearly empty, a soft, dull pulse.
             blow = pulse_gain * amp * (q["off_blow"] + (1 - q["off_blow"]) * load) * (0.8 + 0.4 * rfrac)
@@ -1791,23 +1800,23 @@ CYCLE_KINDS = {
     # a four: busy and even, the valves ticking (the Civique's)
     "four": {"cyl_amp": 0.04, "cyl_deg": 0.5, "off_blow": 0.18, "off_dull": 0.6, "rasp_hz": 5000.0,
              "intake_q": 2.0, "throttle_hiss": 0.25, "block_hz": 2200.0, "block": 0.25,
-             "belt": 2.5, "belt_level": 0.02},
+             "belt": 2.5, "belt_level": 0.02, "runner": 0.4},
     # a flat four: a four with its banks' pulses meeting unevenly
     "boxer": {"cyl_amp": 0.06, "cyl_deg": 0.6, "off_blow": 0.2, "off_dull": 0.55, "rasp_hz": 4800.0,
               "intake_q": 1.8, "throttle_hiss": 0.22, "block_hz": 2000.0, "block": 0.22,
-              "belt": 2.5, "belt_level": 0.018},
+              "belt": 2.5, "belt_level": 0.018, "runner": 0.5},
     # a V6: smoother than a four, not a V8's burble
     "v6": {"cyl_amp": 0.05, "cyl_deg": 0.6, "off_blow": 0.2, "off_dull": 0.55, "rasp_hz": 4600.0,
            "intake_q": 1.8, "throttle_hiss": 0.2, "block_hz": 1900.0, "block": 0.2,
-           "belt": 2.5, "belt_level": 0.015},
+           "belt": 2.5, "belt_level": 0.015, "runner": 0.35},
     # a V8 (the Pony GT's)
     "v8": {"cyl_amp": 0.08, "cyl_deg": 0.8, "off_blow": 0.22, "off_dull": 0.5, "rasp_hz": 4500.0,
            "intake_q": 1.6, "throttle_hiss": 0.15, "block_hz": 1600.0, "block": 0.18,
-           "belt": 2.5, "belt_level": 0.012},
+           "belt": 2.5, "belt_level": 0.012, "runner": 0.3},
     # a diesel: no throttle plate to hiss past, the block doing the talking
     "diesel": {"cyl_amp": 0.05, "cyl_deg": 0.6, "off_blow": 0.3, "off_dull": 0.4, "rasp_hz": 3000.0,
                "intake_q": 1.5, "throttle_hiss": 0.03, "block_hz": 1500.0, "block": 0.3,
-               "belt": 2.5, "belt_level": 0.02},
+               "belt": 2.5, "belt_level": 0.02, "runner": 0.25},
 }
 # (A belt's multiple of the crank times two must be whole, as every
 # whine's must: a loop holds a whole number of cycles of two turns, and the
@@ -1837,7 +1846,12 @@ for _i, (_car, _kind) in enumerate(sorted(CYCLE_KIND_OF.items())):
     _c["seed"] = 101 + 7 * _i
     _c["rungs"] = 13
     if len(_cfg["banks"]) == 2 and not _cfg["merge"] and _kind == "v8":
-        _c["crossover"] = 0.25  # true duals usually have an X or H between them
+        _c["crossover"] = 0.2  # true duals usually have an X or H between them
+        # The two pipes never quite alike: one a little quieter and later
+        # (the Pony GT's, Joe 2027-01-01 "not very satisfying": pulling, a
+        # V8 with its banks too alike was one smooth note, not a burble).
+        _cfg["banks"][1]["gain"] = min(_cfg["banks"][1].get("gain", 1.0), 0.8)
+        _cfg["banks"][1]["tail_delay"] = max(_cfg["banks"][1].get("tail_delay", 0.0), 0.001)
     _cfg["cycles"] = _c
 
 # Built cycle by cycle the engines' sharper firings put their peaks higher

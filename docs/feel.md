@@ -309,6 +309,23 @@ rungs in step so the blend is one engine, pulling and coasting 7 to 13 dB
 and a whole tone apart, the ladder from 0.9 of idle to past the redline.
 `tools/audit_engine_sounds.py` measures every engine folder;
 `tools/sound_drive.gd` records a drive.
+**A voice under load, and a bark (Joe, 2027-01-01: "they still sound not
+very satisfying").** Measured order by order, pulling was nearly one pure
+note: the Pony GT at 2,880 rpm had its firing note and almost nothing
+else (the burble's half-orders 20 to 35 dB under it), the Civique much
+the same; only coasting had any lump to it, so flooring it turned the
+engine into a smooth hum. Now each cylinder's header is its own length
+(`"runner"` in the cycle settings, metres of spread: a four 0.4, a flat
+four 0.5, a V6 0.35, a V8 0.3, a diesel 0.25), so its pulse lands a
+fixed time early or late, more of a turn the faster it spins: the
+half-orders come up to 10 to 15 dB under the firing note pulling and the
+sound changes as the revs climb. A V8's two pipes are less alike (the
+second 0.75 to 0.8 as loud and a millisecond later, the H-pipe 0.2, was
+0.3), so it burbles pulling as well as coasting. And the throttle answers:
+a stab of it barks up to 3.5 dB over the pulling sound and settles over
+0.3 s (`CarAudio` TIP_IN_DB; a pad squeezed in slowly barely does it).
+**Check:** `tools/audit_engine_sounds.py` (the blend stays clean),
+`tools/sound_drive.gd` (records it).
 **Open:** a real clutch pedal and an H-shifter for wheels (stalling,
 revving it in neutral, reverse as a gear), and gearbox upgrades in the
 custom shop.
@@ -562,6 +579,7 @@ can compare with other players once the game's online.
 | Change | What Joe said | Kept? |
 |---|---|---|
 | Civique and Pony GT engines rebuilt cycle by cycle (no loop joins, rungs blend in step, coasting its own sound; the Pony keeps its real starter) | waiting for his listen | |
+| Every engine's cylinders on their own header lengths (a voice pulling, not one smooth note), a V8's two pipes less alike, a bark on a stab of the throttle | "they still sound not very satisfying" (2027-01-01; waiting for his listen) | |
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |

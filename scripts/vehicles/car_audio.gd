@@ -65,6 +65,15 @@ const TOP_END_DB := 2.5
 ## loops. Without it a loop's own pattern comes round every few seconds and
 ## you hear the repeat (Joe, 2026-12-02: "every 2.4, that's the drown").
 const WANDER_DB := 1.2
+## Stabbing the throttle: the manifold fills and the first full firings
+## bark down the pipe before the revs have caught up, so the engine jumps
+## up to TIP_IN_DB louder and settles back over TIP_IN_TIME seconds. How
+## hard it barks is how quickly the pedal went down (a pad squeezed in
+## slowly barely does it; a key or a stab, all of it). Without it the
+## throttle only crossfaded from the coasting sound to the pulling one, and
+## flooring it didn't answer back.
+const TIP_IN_DB := 3.5
+const TIP_IN_TIME := 0.3
 const WANDER_PITCH := 0.004
 
 ## The road's roar under load (cornering or braking hard): from LOAD_FROM g,
@@ -112,6 +121,9 @@ var _engine_wait := 0.0 # seconds before the loops come in after key-on
 var _rpm := 0.0
 var _load := 0.0
 var _prev_throttle := 0.0
+var _pedal_fast := 0.0 # the throttle followed quickly and slowly: the gap is how fast it went down
+var _pedal_slow := 0.0
+var _tip := 0.0 # the throttle's bark, 0 to 1 (TIP_IN_DB)
 var _skid := 0.0
 var _tyre_load := 0.0
 var _squeal_gain := 0.0
@@ -341,6 +353,13 @@ func _update_engine(delta: float) -> void:
 		_rpm = lerpf(_rpm, target, 1.0 - exp(-delta / (0.04 if target > _rpm else 0.07)))
 		_load = lerpf(_load, want_load, 1.0 - exp(-delta / 0.06))
 
+	# The bark on a stab of the throttle (TIP_IN_DB), only with it running
+	# and in gear, not bouncing off the limiter.
+	_pedal_fast = lerpf(_pedal_fast, throttle, 1.0 - exp(-delta / 0.03))
+	_pedal_slow = lerpf(_pedal_slow, throttle, 1.0 - exp(-delta / 0.25))
+	var stab := clampf((_pedal_fast - _pedal_slow) * 2.0, 0.0, 1.0) if _running and not shifting and not limiting else 0.0
+	_tip = maxf(_tip * exp(-delta / TIP_IN_TIME), stab)
+
 	# Overrun pops: lifting off at high revs, the odd one on an upshift, and
 	# now and then while coasting down from high revs.
 	var pops := float(CarModels.get_model(car.model_id).get("pops", POPS.get(_engine_id(), 0.0)))
@@ -381,7 +400,7 @@ func _update_engine(delta: float) -> void:
 	var lo := mini(int(x), n - 2)
 	var f := x - lo
 	var cut := db_to_linear(LIMIT_CUT_DB * _limit_cut)
-	var g_on := sin(_load * PI * 0.5) * _engine_gain * cut * db_to_linear(TOP_END_DB * smoothstep(0.75, 1.0, _rpm / redline))
+	var g_on := sin(_load * PI * 0.5) * _engine_gain * cut * db_to_linear(TOP_END_DB * smoothstep(0.75, 1.0, _rpm / redline) + TIP_IN_DB * _tip)
 	var g_off := cos(_load * PI * 0.5) * _engine_gain * cut
 	for i in n:
 		var w := 0.0
