@@ -839,12 +839,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			var over := as_passenger and car.driver == null
 			if over:
 				as_passenger = false
+			# A parked car: nobody's in it, so at the passenger's door it's
+			# in that way and over, not a walk through it to the driver's.
+			if not parked.is_empty():
+				as_passenger = false
+				over = bool(parked.get("passenger", false))
 			if not parked.is_empty() and bool(parked["for_sale"]):
-				car = _buy_parked_car(parked)
-				as_passenger = false # bought: you drive it away
-				over = false
-			elif car == null:
-				car = _take_parked_car()
+				car = _buy_parked_car(parked) # bought: you drive it away
+			elif not parked.is_empty():
+				car = _take_parked_car(parked) # (nearer than any real car)
 			if car != null:
 				player.enter_vehicle(car, as_passenger, over)
 				camera_rig.target = car
@@ -1007,14 +1010,15 @@ func _vehicle_wheel_chosen(id: String) -> void:
 			_switch_seat()
 
 
-## The car parked along the street or on a dealer's lot whose driver's door
-## is in reach, if no drivable car is nearer (see StreetProps.nearest_parked).
+## The car parked along the street or on a dealer's lot with a front door
+## in reach, if no drivable car is nearer (see StreetProps.nearest_parked).
 func _nearest_parked() -> Dictionary:
 	var hit := StreetProps.nearest_parked(get_tree(), player.global_position, GET_IN_DISTANCE)
 	if hit.is_empty():
 		return hit
 	var car := _nearest_car()
-	if car != null and car.door_point().distance_to(player.global_position) <= (hit["door"] as Vector3).distance_to(player.global_position):
+	var p := player.global_position
+	if car != null and minf(car.door_point().distance_to(p), PassengerSeat.door_point(car).distance_to(p) if car.tool == null else INF) <= (hit["door"] as Vector3).distance_to(p):
 		return {}
 	return hit
 

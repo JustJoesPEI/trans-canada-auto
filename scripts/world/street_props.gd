@@ -2852,10 +2852,11 @@ static func _is_taken(p: Vector3) -> bool:
 	return t
 
 
-## The parked (or for-sale) car whose driver's door is nearest `pos`, within
-## `reach` metres: {"mmi", "index", "door", "model_id", "for_sale", "used",
-## "at" (where it stands)}, or {} if there's none. A car for sale is locked
-## until it's bought.
+## The parked (or for-sale) car with a front door nearest `pos`, within
+## `reach` metres: {"mmi", "index", "door" (that door), "passenger" (true
+## if it's the passenger's: in that way and over the console), "model_id",
+## "for_sale", "used", "at" (where it stands)}, or {} if there's none. A
+## car for sale is locked until it's bought.
 static func nearest_parked(tree: SceneTree, pos: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	var best_d := reach
@@ -2867,17 +2868,21 @@ static func nearest_parked(tree: SceneTree, pos: Vector3, reach: float) -> Dicti
 		if not (gx * (mmi.get_meta("bounds") as AABB)).grow(reach).has_point(pos):
 			continue
 		var shape: Dictionary = CarModels.get_model(str(mmi.get_meta("model_id")))["shape"]
+		# The driver's door and the passenger's (Car.door_point, PassengerSeat.door_point).
 		var door_local := Vector3(-(float(shape["width"]) * 0.5 + 0.15), 0.0, float(shape["seat"][2]))
+		var pass_local := Vector3(float(shape["width"]) * 0.5 + 0.3, 0.0, float(shape["seat"][2]))
 		var list: Array = mmi.get_meta("xforms")
 		for i in list.size():
 			if list[i] == null:
 				continue # already driven off
-			var door: Vector3 = gx * (list[i] as Transform3D) * door_local
-			var d := door.distance_to(pos)
-			if d < best_d:
-				best_d = d
-				best = {"mmi": mmi, "index": i, "door": door, "model_id": str(mmi.get_meta("model_id")), "for_sale": bool(mmi.get_meta("for_sale")),
-					"used": bool(mmi.get_meta("used", false)), "at": (gx * (list[i] as Transform3D)).origin}
+			var xf: Transform3D = gx * (list[i] as Transform3D)
+			for passenger: bool in [false, true]:
+				var door: Vector3 = xf * (pass_local if passenger else door_local)
+				var d := door.distance_to(pos)
+				if d < best_d:
+					best_d = d
+					best = {"mmi": mmi, "index": i, "door": door, "passenger": passenger, "model_id": str(mmi.get_meta("model_id")), "for_sale": bool(mmi.get_meta("for_sale")),
+						"used": bool(mmi.get_meta("used", false)), "at": xf.origin}
 	return best
 
 
