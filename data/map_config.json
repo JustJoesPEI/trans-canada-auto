@@ -11523,6 +11523,47 @@
   "heritage_district_m": 900.0,
   "red_crosswalks_m": 450.0,
   "_red_crosswalks_comment": "Marked crosswalks within this many metres of the origin are painted red and white, as downtown's are (Joe's photos at Great George and Grafton); further out they're plain white zebras.",
+  "sunk_water": [
+    {
+      "name": "The yacht club basin, off Queen's Wharf",
+      "_comment": "South of the low crib along the basin (the wharf_edge monument) out to the yacht club's docks: the lidar has it at 0 to 0.75 m, tidal flats and the marina's main dock, drawn as sand; CBC's 2016 photo from the docks shows open water to the crib.",
+      "ring": [
+        [
+          46.229814,
+          -63.124606
+        ],
+        [
+          46.2297322,
+          -63.1232577
+        ],
+        [
+          46.2296071,
+          -63.1231151
+        ],
+        [
+          46.2295352,
+          -63.1230503
+        ],
+        [
+          46.2291168,
+          -63.1234975
+        ],
+        [
+          46.2291168,
+          -63.1244309
+        ],
+        [
+          46.2294407,
+          -63.124768
+        ],
+        [
+          46.2297826,
+          -63.124768
+        ]
+      ],
+      "depth": -0.9
+    }
+  ],
   "monuments": [
     {
       "kind": "year_sign",
