@@ -402,6 +402,7 @@ AI) doing the pass to look for on the tour.
 | Every mark on a map means something: no decoration that looks like a mark (no coffee ring, no doodles); paper texture only where it can't be read as a place (the folds) | The minimap mockup's coffee ring: "maybe confusing for players. they may think there is something of importance there" (2026-12-31) | the person |
 | The minimap takes no more of the screen than the old disc did | The first paper-map mockup "takes to much screen space" (2026-12-31) | `minimap_check.gd` (its size) |
 | Waste carts at the end of the driveway are black (waste) or green (compost), out at most houses, never blue and no blue bags; a whole neighbourhood has the same colour out (`TownDressing._cart_week`), and a car knocks them flying without stopping (Breakaway "black_cart", "green_cart") | Joe (2026-11-30): PEI bins are black or green and always out; pickup alternates, so neighbourhoods of all-black or all-green show the weeks changing | `tools/breakaway_check.gd`; the tour |
+| A warning on the HUD says what to do with the thing in hand (▲ and the gear to change to), never a phrase to work out | "EASE UP" on the speed sign's tab "is confusing" (Joe, 2027-01-01) | `tools/rev_hud_shot.gd` |
 
 ## Tried with Joe
 
@@ -419,6 +420,8 @@ AI) doing the pass to look for on the tour.
 | The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
 | The vehicle wheel as the car's own steering wheel, tan vinyl, the maker's badge, label-maker tape (fifth mockup, 2026-12-31) | Joe: "this wheel I like", build it with depth and detail; the dark see-through pie was the last generic piece |
+| The speedometer as a white speed sign that says DOING 52, the gear on a tab under it (`SpeedSign`, mockup B, 2027-01-01) | "I like this... it does look like a PEI speed sign" |
+| Crane drop-offs marked with a blue tarp held down with bricks (`DropTarp`, mockup 3, 2027-01-01) | The most Island of the three, in place of a glowing ring; a load counts anywhere on it, corners included, since a square shouldn't be scored as a circle |
 | The quiet weapon wheel: tapes round the middle, a loonie sliding to the pick (mockup O, 2027-01-01) | Joe: "Build O" |
 | The quiet HUD: money a receipt stub, the gun a paint chip, chat small Kinbook bubbles, quick chat a cardboard sign (third mockup, 2026-12-31) | Joe: "Build it"; the dark see-through panels and "$0" looked like every AI-made city game |
 | Shops with their own boards (Ervin's letter board, Gerald's windshield) and a phone whose apps look like themselves (drawn icons, SpudDash, the Jobs corkboard, the Garage), mockups, 2027-01-01 (`docs/style_refs/ideas/`) | Joe: "Build them all"; one dark card and letters on squares were the same generic look as the old menus |

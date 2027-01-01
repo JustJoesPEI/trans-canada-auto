@@ -135,6 +135,10 @@ moves to a table above.
   key). New since: "AND 4 MORE LIKE IT" on the last empty space, "It's
   "Tourist Season"." on Ervin's note, and the tally's "Pulled out" and
   "Vern's chases".
+- **The crane's drop-offs (2027-01-01)** (`SupplyJobs._drop_hint`): "Set
+  the lumber on the tarp on the lawn", "on the tarp in the driveway",
+  "over the fence onto the tarp with the crane". Plain directions, said
+  straight.
 - **The big red year numbers at Queen's Wharf (2027-01-01)** (Monuments
   "year_sign", `tools/make_year_sign.py`). Copied straight off the real
   one, the town's name swapped: "#DiscoverCharlatown" at the left of the

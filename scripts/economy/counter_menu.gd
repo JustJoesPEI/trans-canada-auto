@@ -281,6 +281,9 @@ func _choose() -> void:
 
 
 func _hold(on: bool) -> void:
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if hud != null:
+		hud.at_counter = on
 	if _player == null or not is_instance_valid(_player):
 		return
 	var car: Variant = _player.get("vehicle")

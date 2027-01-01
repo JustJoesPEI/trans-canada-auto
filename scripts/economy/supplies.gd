@@ -10,7 +10,7 @@ extends Node
 ## At each store the order waits on the ground at its loading spot (made
 ## as you come near): park within reach, put the legs down and lift it onto
 ## the deck. The stop's done once the store's loads are all on the deck.
-## At each house a ring on the ground marks where the load goes; the
+## At each house a blue tarp (DropTarp) marks where the load goes; the
 ## stop's done once the right load sits there on the ground, upright and
 ## off the hook. The job's condition is the loads': each hard knock (a
 ## drop, a load sliding into the headboard) and each one left on its side
@@ -40,7 +40,6 @@ const ORDERS := [
 	{"kind": "pallet_boxes", "where": "driveway"},
 	{"kind": "pallet_bricks", "where": "fence"},
 ]
-const ZONE_RADIUS := 2.5 ## m: how close to the ring's middle a load must sit
 const SPAWN_RANGE := 100.0 ## m: the order is set out once you're this close (the lot's built by then)
 const CLEAR_RANGE := 220.0 ## m: loads left behind go once you're this far off
 const KNOCK := 3.5 ## m/s change in a step that counts as a knock
@@ -51,9 +50,10 @@ const CLIENTS := ["Gallant", "MacLeod", "Arsenault", "Doiron", "MacPhee", "Gaude
 var economy: Economy
 var jobs: Jobs
 var _leftovers: Array[RigidBody3D] = []
-var _markers := {} ## drop index -> its ring (MeshInstance3D)
+var _markers := {} ## drop index -> its tarp (MeshInstance3D)
+## Tarps with their load on, left where they are till you're well away.
+var _done_tarps: Array[Node3D] = []
 var _tick := 0.0
-static var _ring_mesh: ArrayMesh
 
 
 func setup(e: Economy) -> void:
@@ -219,10 +219,10 @@ static func _drop_hint(d: Dictionary) -> String:
 	var what := str(Cargo.KINDS[d["kind"]]["name"])
 	match str(d["where"]):
 		"fence":
-			return "Too narrow to back in: set the %s over the fence onto the ring with the crane" % what
+			return "Too narrow to back in: set the %s over the fence onto the tarp with the crane" % what
 		"driveway":
-			return "Set the %s in the ring in the driveway" % what
-	return "Set the %s on the lawn, in the ring" % what
+			return "Set the %s on the tarp in the driveway" % what
+	return "Set the %s on the tarp on the lawn" % what
 
 
 static func _load_hint(left: int, n: int) -> String:
@@ -285,7 +285,7 @@ func _dropped_check(stop: Dictionary, job: Dictionary) -> bool:
 	return _delivered_load(stop, job) != null
 
 
-## The load sitting in a drop's ring, if there is one.
+## The load sitting on a drop's tarp, if there is one.
 func _delivered_load(stop: Dictionary, job: Dictionary) -> RigidBody3D:
 	var d: Dictionary = job["data"]["drops"][int(stop["drop"])]
 	var zone: Vector2 = d["zone"]
@@ -296,7 +296,7 @@ func _delivered_load(stop: Dictionary, job: Dictionary) -> RigidBody3D:
 		if b == null or not is_instance_valid(b):
 			continue
 		var p := b.global_position
-		if Vector2(p.x, p.z).distance_to(zone) > ZONE_RADIUS or b.linear_velocity.length() > 0.3 or _on_hook(b) or not _on_ground(b):
+		if not DropTarp.holds(zone, _facing(d), Vector2(p.x, p.z)) or b.linear_velocity.length() > 0.3 or _on_hook(b) or not _on_ground(b):
 			continue
 		return b
 	return null
@@ -338,7 +338,7 @@ static func _truck_stowed(car: Car) -> bool:
 	return car.tool is CraneTool and (car.tool as CraneTool).stowed()
 
 
-# --- the loads and the rings -------------------------------------------------------------
+# --- the loads and the tarps -------------------------------------------------------------
 
 func _on_started(job: Dictionary) -> void:
 	if str(job.get("kind", "")) != "supplies":
@@ -430,10 +430,10 @@ func _process(delta: float) -> void:
 	for i in (data["stores"] as Array).size():
 		if here.distance_to(data["stores"][i]["at"]) < SPAWN_RANGE:
 			spawn_order(job, i)
-	# The ring at the next drop, once you're close.
+	# The tarp at the next drop, once you're close.
 	var s := jobs.stop()
 	if s.has("drop") and here.distance_to(data["drops"][int(s["drop"])]["zone"]) < SPAWN_RANGE:
-		_show_marker(s, data["drops"][int(s["drop"])]["zone"])
+		_show_marker(s, data["drops"][int(s["drop"])])
 
 
 func _physics_process(_delta: float) -> void:
@@ -456,6 +456,10 @@ func _physics_process(_delta: float) -> void:
 
 func _clear_leftovers(all: bool) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	for t in _done_tarps.duplicate():
+		if all or cam == null or cam.global_position.distance_to(t.global_position) > CLEAR_RANGE:
+			_done_tarps.erase(t)
+			t.queue_free()
 	for b in _leftovers.duplicate():
 		if not is_instance_valid(b):
 			_leftovers.erase(b)
@@ -465,46 +469,26 @@ func _clear_leftovers(all: bool) -> void:
 			b.queue_free()
 
 
-func _show_marker(stop: Dictionary, zone: Vector2) -> void:
+## Which way a drop's tarp is square to: in from the street to the door.
+static func _facing(d: Dictionary) -> Vector2:
+	var a: Dictionary = d["address"]
+	return ((a["door"] as Vector2) - (a["road"] as Vector2)).normalized()
+
+
+func _show_marker(stop: Dictionary, drop: Dictionary) -> void:
 	var key := int(stop["drop"])
 	if _markers.has(key):
 		return
-	var m := MeshInstance3D.new()
-	m.name = "DropRing"
-	m.mesh = ring_mesh()
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.visibility_range_end = 250.0
+	var m := DropTarp.make(drop["zone"], _facing(drop), _ground)
 	add_child(m)
-	m.global_position = _ground(zone, 0.06)
 	_markers[key] = m
 
 
 func _hide_marker(stop: Dictionary) -> void:
 	var key := int(stop.get("drop", -1))
 	if _markers.has(key):
-		(_markers[key] as Node).queue_free()
+		_done_tarps.append(_markers[key]) # (the load's sitting on it)
 		_markers.erase(key)
-
-
-## The drop ring: a flat glowing band on the ground ZONE_RADIUS round, with
-## four ticks pointing in. Built once.
-static func ring_mesh() -> ArrayMesh:
-	if _ring_mesh != null:
-		return _ring_mesh
-	var k := MeshKit.new()
-	var segs := 32
-	for i in segs:
-		var a0 := TAU * i / segs
-		var a1 := TAU * (i + 1) / segs
-		var d0 := Vector3(cos(a0), 0.0, sin(a0))
-		var d1 := Vector3(cos(a1), 0.0, sin(a1))
-		k.quad(d0 * (ZONE_RADIUS - 0.18), d1 * (ZONE_RADIUS - 0.18), d1 * ZONE_RADIUS, d0 * ZONE_RADIUS, Vector3.UP)
-	for i in 4:
-		var d := Vector3.RIGHT.rotated(Vector3.UP, i * PI * 0.5)
-		var side := d.cross(Vector3.UP) * 0.12
-		k.quad(d * (ZONE_RADIUS - 0.8) - side, d * (ZONE_RADIUS - 0.8) + side, d * (ZONE_RADIUS - 0.2) + side, d * (ZONE_RADIUS - 0.2) - side, Vector3.UP)
-	_ring_mesh = ModelLod.finish_kits([[k, Materials.get_shared().glow(Color(1.0, 0.62, 0.12), 1.4)]])
-	return _ring_mesh
 
 
 # --- the orders at the yard --------------------------------------------------------------

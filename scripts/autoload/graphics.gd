@@ -240,8 +240,8 @@ func _ready() -> void:
 	_stats.anchor_bottom = 1.0
 	_stats.offset_left = -440.0
 	_stats.offset_right = -16.0
-	_stats.offset_top = -300.0
-	_stats.offset_bottom = -300.0 # clear of the money, the weapon and the speedometer together
+	_stats.offset_top = -385.0
+	_stats.offset_bottom = -385.0 # clear of the money, the weapon and the speedometer together
 	_stats.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stats.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
