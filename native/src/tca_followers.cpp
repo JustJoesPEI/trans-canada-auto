@@ -16,12 +16,12 @@ using namespace tca;
 
 namespace {
 struct Names {
-	StringName route, along, speed, speed_kmh, max_speed, hold_at, accel, decel, moving, terrain, velocity, length, native_var, native_fn;
+	StringName route, along, speed, speed_kmh, max_speed, hold_at, accel, decel, moving, terrain, velocity, length, native_var, native_fn, shift, shift_to;
 	StringName cm, origin, spacing, nx, nz;
 	Names() :
 			route("route"), along("along"), speed("speed"), speed_kmh("speed_kmh"), max_speed("max_speed"), hold_at("hold_at"),
 			accel("accel"), decel("decel"), moving("moving"), terrain("terrain"), velocity("velocity"), length("length"),
-			native_var("_native"), native_fn("native"), cm("_cm"), origin("origin"), spacing("spacing"), nx("nx"), nz("nz") {}
+			native_var("_native"), native_fn("native"), shift("shift"), shift_to("shift_to"), cm("_cm"), origin("origin"), spacing("spacing"), nx("nx"), nz("nz") {}
 };
 Names *names = nullptr;
 
@@ -137,6 +137,8 @@ PackedInt32Array TcaFollowers::step(const Array &p_followers, double p_delta, Ob
 				continue;
 			}
 		}
+		const double shift = move_toward(rf->get(names->shift), rf->get(names->shift_to), SHIFT_RATE * p_delta);
+		rf->set(names->shift, shift);
 		const double speed = move_toward(speed0, want, (want > speed0 ? double(rf->get(names->accel)) : decel) * p_delta);
 		rf->set(names->speed, speed);
 		const Vector3 before = rf->get_global_position();
@@ -159,6 +161,7 @@ PackedInt32Array TcaFollowers::step(const Array &p_followers, double p_delta, Ob
 				d = tr->dir_at(a);
 			}
 			d = nrm(d);
+			p += Vector2(d.y, -d.x) * (float)shift;
 			double y;
 			Variant tv = rf->get(names->terrain);
 			Object *t = tv;

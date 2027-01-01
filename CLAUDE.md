@@ -80,6 +80,10 @@ cars. After
 changing a fleet's livery or the car bodies (panels, seams, arches),
 `tools/livery_check.gd` checks every word, crest and unit number sits on
 its own panel, clear of the wheel arches and seams, on the paint.
+Every vehicle has its own licence plate (`LicencePlate`, `Car.plate`): a
+builder only notes where a plate goes, never its lettering. After changing
+that, `tools/plate_check.gd` (headless; `-- --out=DIR` with the real
+renderer for a picture).
 
 ## The town
 
@@ -128,6 +132,12 @@ After changing the title or pause menu (`TitleMenu`: the visitor guide,
 the glovebox, the settings form), `tools/menu_check.gd` checks the guide's
 list, that the stick reaches every tag in the glovebox, the form's pages
 and the stamp; `tools/ui_shot.gd -- --only=menu` takes their pictures.
+A shop's board (`CounterBoard`), Records and To Do on the phone, and the
+news sign under the street name are photographed without the town, in
+seconds, by `tools/board_shot.gd` (`-- --only=flyer,chest,machine,
+clipboard,desk,stall,vern,tenner,slips,phone,news`). A `ShapeBatch` is begun once in a draw callback
+(flush as often as you like), and a font or texture drawn with must be
+kept somewhere: one let go before the frame is drawn comes out as blocks.
 
 After changing the town map (`scripts/ui/world_map.gd`),
 `tools/map_frames.gd` (with the real renderer, as above) times its frames
@@ -260,7 +270,9 @@ what they add to a frame). `tools/shot.sh` shots with `+seat` in the
 name are from the driver's seat (`seat.json` in the shot folder for the
 look, the dials and the mirrors), and `car_studio.gd -- --views=seat
 --dials=52,2600` is the same in the studio. A pad's steering (`Car._stick_steer`) is on a lap in
-`tools/hot_lap.gd -- --pad` (`--old-stick` compares). The body leaning,
+`tools/hot_lap.gd -- --pad` (`--old-stick` compares), and at highway speed
+in `tools/pad_feel.gd` (how far the nose swings past a turn, the jolt, and
+`--holds` the sideways g at each share of the stick). The body leaning,
 diving and squatting you see (`Car._sway_body`: drawn only, over the
 springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
 `tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
@@ -288,7 +300,9 @@ The online game is a base game of polished features
 off online until Joe says it's ready. A new job kind, counter, phone app
 or map marker is off online until it's in that list, and
 `tools/online_features_check.gd` fails until it is: add it there, off,
-unless Joe has said to bring it in.
+unless Joe has said to bring it in. What's on is played through a real
+server by `tools/online_play_check.gd` (`--only=spud,fare,...`): a feature
+switched on gets its part in there too.
 
 ## Developer mode
 
@@ -318,7 +332,10 @@ before headless tools can see it.
     tools/shot.sh name:x,z,yaw,pitch[,lift] [more...]
 
 saves `/tmp/tca-shots/name.png` (x, z game metres; yaw 0 north, 90 west;
-pitch negative looks down; lift metres above ground). It keeps the game
+pitch negative looks down; lift metres above ground). The town's clock
+(`GameClock`, `DayLight`: morning to suppertime and back, never dark) is
+held at the approved 16:00 in every tool; `+h19` in a shot's name lights
+it at that hour, and `-- --hour=8` runs a tool at one. It keeps the game
 running between calls: the first call loads the town (about two minutes
 in a cloud container, drawing in software), later shots near the last one
 take a few seconds, a spot across town about a minute. It restarts itself

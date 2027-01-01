@@ -71,6 +71,9 @@ signal line_yanked(rate: float)
 @export var livery := ""
 ## The fleet's number for this car, on its plate and sides.
 @export var unit := 0
+## Its licence plate: given one of its own when it's made if left empty
+## (LicencePlate), a fleet's the fleet's letters and the unit number.
+@export var plate := ""
 
 ## Which player owns this car ("" for nobody's: anyone can get in and
 ## drive it). A car owned by another player is locked to everyone else.
@@ -529,7 +532,12 @@ func _ready() -> void:
 		_apply_paint(dmi, "detail")
 		ModelLod.near_only(dmi)
 		_body.add_child(dmi)
-	# Brake and reversing lights, lit while they're in use.
+	if plate == "":
+		var fleet := _unit_prefix(livery)
+		plate = LicencePlate.random() if fleet == "" else (fleet if unit <= 0 else "%s %d" % [fleet, unit])
+	if meshes.get("plate") != null:
+		_body.add_child(LicencePlate.make(meshes["plate"], plate))
+	# Brake and reversing lights and signals, lit while they're in use.
 	var glow: Dictionary = meshes.get("lamps", {})
 	for kind: String in glow:
 		var lm := MeshInstance3D.new()
@@ -1001,6 +1009,42 @@ func _apply_paint(mi: MeshInstance3D, which: String) -> void:
 		mi.set_surface_override_material(si, mat)
 
 
+## A car to look at and nothing more, for its picture (CarPhoto): the same
+## meshes as the real one on the ground at 0, its paint on, no physics and
+## not in Car.all. Trucks are their own stand-in, from further off.
+static func photo_model(id: String, colour: Color) -> Node3D:
+	var root := Node3D.new()
+	var look := CarModels.shape_for(id)
+	var entry: Dictionary = _mesh_cache[warm_meshes(id, colour)]
+	var meshes: Dictionary = entry["meshes"]
+	if meshes.get("distant") != null:
+		var far := MeshInstance3D.new()
+		far.mesh = meshes["distant"]
+		root.add_child(far)
+		return root
+	for which: String in ["body", "detail"]:
+		if meshes.get(which) == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[which]
+		for si: int in (entry.get("paint_surfaces", {}) as Dictionary).get(which, []):
+			mi.set_surface_override_material(si, CarBuilder.paint_material(colour))
+		root.add_child(mi)
+	var style: String = look.get("wheel_style", "alloy10")
+	var r := float(look["wheel_radius"])
+	for z: float in [float(look["front_axle"]), float(look["rear_axle"])]:
+		for side: float in [-1.0, 1.0]:
+			var w := MeshInstance3D.new()
+			w.mesh = CarBuilder.wheel_mesh(r, float(look["wheel_width"]), style, false, 0.0)
+			w.position = Vector3(float(look["track_half"]) * side, r, z)
+			if CarBuilder.HANDMADE_WHEELS.has(style):
+				w.rotation.y = PI if side < 0.0 else 0.0
+			else:
+				w.scale.x = side
+			root.add_child(w)
+	return root
+
+
 ## The cache key of a look (see _mesh_cache).
 static func _look_key(model_id: String, paint: Color, livery: String, unit: int, shape: Dictionary) -> String:
 	var tone := ""
@@ -1018,8 +1062,7 @@ static func _look_key(model_id: String, paint: Color, livery: String, unit: int,
 static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0, shape := {}) -> String:
 	# A fleet's unit numbers are labels (PoliceGear: both sides and the
 	# roof), not part of the mesh: every unit of a livery shares one, and a
-	# new unit in a chase doesn't build a whole car mid-frame. Its plate
-	# shows the fleet's letters.
+	# new unit in a chase doesn't build a whole car mid-frame.
 	var prefix := _unit_prefix(livery)
 	if prefix != "":
 		unit = 0
@@ -1027,9 +1070,6 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 		shape = CarModels.shape_for(model_id, livery, unit)
 	var key := _look_key(model_id, paint, livery, unit, shape)
 	if not _mesh_cache.has(key):
-		if prefix != "":
-			shape = shape.duplicate()
-			shape["plate"] = prefix
 		if TrafficDensity.server:
 			# A dedicated server draws nothing: no meshes, only the builder's
 			# answers from the shape (where the steering wheel and the
@@ -1042,7 +1082,7 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 			var b := CarBuilder.new(shape, paint)
 			var body := b.make_body()
 			var glow := {}
-			for kind: String in [LampGlow.BRAKE, LampGlow.REVERSE]:
+			for kind: String in LampGlow.KINDS:
 				var m := LampGlow.build(b.lamps, kind)
 				if m != null:
 					glow[kind] = m
@@ -1057,7 +1097,7 @@ static func warm_meshes(model_id: String, paint: Color, livery := "", unit := 0,
 					if mesh.surface_get_material(si) == pm:
 						list.append(si)
 				surfaces[k] = list
-			_mesh_cache[key] = {"meshes": {"body": body, "detail": b.detail_mesh, "lamps": glow}, "builder": b, "paint_surfaces": surfaces}
+			_mesh_cache[key] = {"meshes": {"body": body, "detail": b.detail_mesh, "lamps": glow, "plate": LicencePlate.mesh(b.plates)}, "builder": b, "paint_surfaces": surfaces}
 	return key
 
 
@@ -1113,6 +1153,32 @@ func start_parked() -> void:
 	_parked_time = 2.0
 
 
+## Dropping because the street under it has been taken away (the player's
+## just been moved across town, before it was held still as parked), not off
+## something: there's nothing down there but the safety floor.
+func _street_gone() -> bool:
+	if wheels_down > 0 or linear_velocity.y > -0.3:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 60.0, Layers.GROUND)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or str((hit["collider"] as Node).name) == "SafetyFloor"
+
+
+## Let go again after that: if it had sunk before it was held, back up onto
+## the street, or its wheels would be under it and it'd sit on its belly.
+func _out_of_the_road() -> void:
+	if global_basis.y.y < 0.7:
+		return
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.5, global_position, Layers.GROUND)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["position"] as Vector3).y < global_position.y + 0.2 or str((hit["collider"] as Node).name) == "SafetyFloor":
+		return
+	global_position.y = (hit["position"] as Vector3).y + 0.1
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
 ## True if the real ground is built within a few metres below a body, so
 ## it's safe to let it fall. The coarse safety floor a metre under the
 ## ground (Terrain.build_global) doesn't count: landing on it and then
@@ -1144,7 +1210,7 @@ func steering_grips() -> Array[Vector3]:
 
 
 ## The speedometer reads what the HUD's does (main.gd's SPEEDO_SCALE).
-const SPEEDO_SCALE := 0.8
+const SPEEDO_SCALE := 1.0
 var _needles: Array = [] ## [MeshInstance3D, "speed" or "rpm", top, value shown]
 
 
@@ -1744,7 +1810,8 @@ func _drop_line() -> void:
 func coupled_rids() -> Array[RID]:
 	var a := towed_by.get_instance_id() if towed_by != null else 0
 	var b := towing.get_instance_id() if towing != null else 0
-	if a != _coupled_by or b != _coupled_to:
+	if a != _coupled_by or b != _coupled_to or _passing_changed:
+		_passing_changed = false
 		_coupled_by = a
 		_coupled_to = b
 		var out: Array[RID] = [get_rid()]
@@ -1752,8 +1819,25 @@ func coupled_rids() -> Array[RID]:
 			out.append(towed_by.get_rid())
 		if towing != null:
 			out.append(towing.get_rid())
+		out.append_array(_passing)
 		_coupled_rids = out
 	return _coupled_rids
+
+
+## Cars this one's in the same space as for now (another player's, online:
+## OnlineRemote): bodies and wheels ignore them till they're apart.
+var _passing: Array[RID] = []
+var _passing_changed := false
+
+
+func pass_through(other: Car, on: bool) -> void:
+	if on:
+		add_collision_exception_with(other)
+		_passing.append(other.get_rid())
+	else:
+		remove_collision_exception_with(other)
+		_passing.erase(other.get_rid())
+	_passing_changed = true
 
 
 ## How near to tipping over: the worst of this vehicle's and its trailer's
@@ -1866,12 +1950,13 @@ func _physics_step(delta: float) -> void:
 	else:
 		_parked_time = 0.0
 	var far := camera_position(self).distance_squared_to(global_position) > 150.0 * 150.0
-	var want_freeze := driver == null and ai_controls == null and _parked_time > 1.5 and far and (towed_by == null or towed_by.freeze)
+	var want_freeze := driver == null and ai_controls == null and far and (_parked_time > 1.5 or _street_gone()) and (towed_by == null or towed_by.freeze)
 	if want_freeze and not freeze:
 		freeze = true
 	elif freeze and not want_freeze and (driver != null or ground_below(self)):
 		# Only let go once the street under it has been built.
 		freeze = false
+		_out_of_the_road()
 	if freeze and driver == null and ai_controls == null and tool == null and tow_line == null and towing == null and towed_by == null:
 		# Held still, parked far off: nothing to move, turn or light (most of
 		# the town's real parked cars, every step).
@@ -2220,6 +2305,7 @@ func _wake_rest() -> void:
 	resting = false
 	_still_time = minf(_still_time, 0.0)
 	freeze = false
+	_out_of_the_road()
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	sleeping = false
@@ -2423,6 +2509,19 @@ func _update_lamps() -> void:
 		(_lamps[LampGlow.BRAKE] as Node3D).visible = braking
 	if _lamps.has(LampGlow.REVERSE):
 		(_lamps[LampGlow.REVERSE] as Node3D).visible = reversing
+	var side := signal_shown()
+	var lit := side != 0 and LampGlow.blink(Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97) * 0.13)
+	if _lamps.has(LampGlow.LEFT):
+		(_lamps[LampGlow.LEFT] as Node3D).visible = lit and side < 0
+	if _lamps.has(LampGlow.RIGHT):
+		(_lamps[LampGlow.RIGHT] as Node3D).visible = lit and side > 0
+
+
+## Which way it's signalling (-1 left, 1 right, 0 not): a computer driver's
+## turn signal.
+func signal_shown() -> int:
+	var ap := ai_controls as CarAutopilot
+	return ap.civil.turn_signal if ap != null and ap.civil != null else 0
 
 
 ## True while the brake lights are lit (for tests and the HUD).
@@ -2450,7 +2549,7 @@ func _read_controls(delta: float) -> void:
 		steer_target = clampf(float(ai_controls.get(&"steer")), -1.0, 1.0)
 		_handbrake = bool(ai_controls.get(&"handbrake"))
 		_parked_time = 0.0 # driven: never held still as parked
-	elif driver != null and controls_held:
+	elif driver != null and (controls_held or (GamePause.held() and not net_puppet)):
 		# A menu is up (a drive-thru, say; online, the pause menu or the
 		# chat box, where the town doesn't stop): held still once it's
 		# nearly stopped, and till then let coast, straight, off the pedals
@@ -2481,7 +2580,10 @@ func _read_controls(delta: float) -> void:
 		# The weight in the wheel: it eases into a turn and out of it, slower
 		# the heavier the vehicle (STEER_EASE), rather than starting and
 		# stopping dead.
-		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / _steer_ease_time()))
+		var ease_t := _steer_ease_time()
+		if stick:
+			ease_t += _stick_settle()
+		_steer_eased = lerpf(_steer_eased, steer_target, 1.0 - exp(-delta / ease_t))
 		steer_target = _steer_eased
 	else:
 		_steer_eased = steer_target
@@ -2594,13 +2696,42 @@ func _steer_ease_time() -> float:
 ## (DriveSettings.speed_scale: 1 to start).
 const STICK_RATE := 1.6
 ## At speed, how much of the stick's travel is the fine part: the first
-## half of the stick turns the wheel about a third of the way (lane changes,
-## a long bend on the highway), the rest goes to full lock. Parking and
-## tight turns it's straight across (STICK_CURVE_KMH). Times the player's
-## stick curve (DriveSettings.curve_scale: 0 straight, 1 to start, 1.6
-## lots). The stick's deadzone is the input map's (DriveSettings.deadzone).
-const STICK_CURVE := 0.5
+## half of the stick turns the wheel about two fifths of the way (lane
+## changes, a long bend on the highway), the rest goes to full lock.
+## Parking and tight turns it's straight across (STICK_CURVE_KMH). Times
+## the player's stick curve (DriveSettings.curve_scale: 0 straight, 1 to
+## start, 1.67 lots). It was 0.5 (now "lots"): the middle of the stick
+## barely turned the car at 140 and its outer part four times as hard, so
+## a highway bend that needed more than half the stick came on in a lurch
+## (Joe, 2026-12-31, on a pad: "the turning or adjusting on the roads is a
+## little jarring"; tools/pad_feel.gd --holds). The deadzone is the input
+## map's (DriveSettings.deadzone).
+const STICK_CURVE := 0.3
 const STICK_CURVE_KMH := Vector2(25.0, 90.0)
+## And at speed the wheel follows the stick a touch behind it (seconds, on
+## top of STEER_EASE, from STICK_SETTLE_KMH.x to all of it by .y). A thumb
+## puts the stick over in a tenth of a second, and a wheel snapped round
+## that fast at 140 swings a car's nose past the turn and back: the
+## Civique's yaw overshot its settled turn by 55% in an S-bend, the
+## Halfton's 75%; now 9% and 32% (tools/pad_feel.gd). Not while the tail's
+## out (STICK_SETTLE_SLIDE): catching a slide wants the wheel now. Over the
+## player's steering speed (DriveSettings.speed_scale): "quicker" trails
+## less, "slower" more.
+const STICK_SETTLE := 0.16
+const STICK_SETTLE_KMH := Vector2(50.0, 130.0)
+const STICK_SETTLE_SLIDE := Vector2(deg_to_rad(2.0), deg_to_rad(5.0))
+
+
+## How far behind the stick the wheel follows at this speed (STICK_SETTLE).
+func _stick_settle() -> float:
+	var k := smoothstep(STICK_SETTLE_KMH.x, STICK_SETTLE_KMH.y, absf(speed) * 3.6)
+	if k <= 0.0:
+		return 0.0
+	var fwd := -global_basis.z
+	var flat := Vector2(fwd.x, fwd.z)
+	if plane_velocity.length() > 3.0 and flat.length() > 0.1:
+		k *= 1.0 - smoothstep(STICK_SETTLE_SLIDE.x, STICK_SETTLE_SLIDE.y, absf(flat.angle_to(plane_velocity)))
+	return STICK_SETTLE * k / DriveSettings.speed_scale()
 
 
 ## The stick's steer (-1..1) through the response curve above.

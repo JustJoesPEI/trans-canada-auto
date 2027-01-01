@@ -12,6 +12,10 @@ var chat: OnlineChat
 var who: PanelContainer
 var _net: Node ## the Online autoload
 var _wanted: Node ## the Wanted autoload
+## Been into town since the game started: only the first time in do you
+## start at home; after that (the server was restarted, say) you carry on
+## from where you were.
+var _been_in := false
 
 
 func setup(main_hud: Hud) -> void:
@@ -57,6 +61,14 @@ func _ready() -> void:
 
 
 func _on_joined_session() -> void:
+	# The account's yours from the server now: your cars where you left
+	# them, and you at home (the town was built before it was known).
+	var owned := OwnedCars.find(get_tree())
+	if owned != null:
+		owned.sync()
+	if not _been_in:
+		_been_in = true
+		_start_at_home()
 	for id: int in _net.players:
 		_add(id)
 	_net.ask("wanted", {"level": _wanted.level})
@@ -64,6 +76,16 @@ func _on_joined_session() -> void:
 		var n: int = _net.players.size()
 		hud.show_title(OnlineLines.arrived_title(), OnlineLines.arrived_sub(n))
 	_net.chat.emit(0, "", "%s. %s" % [OnlineLines.arrived_title(), OnlineLines.arrived_sub(_net.players.size())])
+
+
+func _start_at_home() -> void:
+	var main := get_tree().current_scene
+	var world := main.get_node_or_null("World") as WorldBuilder if main != null else null
+	if world == null or not world.is_built or not main.has_method("send_player_to"):
+		return
+	var home := Properties.home_spawn(world)
+	if not home.is_empty():
+		main.call("send_player_to", home["xform"])
 
 
 func _on_left_session(reason: String) -> void:

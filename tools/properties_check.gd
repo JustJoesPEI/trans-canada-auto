@@ -180,6 +180,9 @@ func _storing() -> void:
 	_player.global_position = Properties.aisle_xform(_world, "gamma_suite", 1).origin
 	var items: Array = _props.call("_stall_items", "gamma_suite")
 	_check(not items.is_empty() and not bool(items[0].get("enabled", true)), "on foot, the stalls' card won't store a car (%s)" % str(items[0].get("why", "")))
+	var cars: Dictionary = items[0].get("cars", {})
+	_check(int(items[0].get("spaces", 0)) == 4 and cars.size() == Properties.stored_at("gamma_suite").size() and int(items[0].get("goes", 0)) == -1,
+		"the sign shows each stored car in its stall (%s)" % str(cars.keys()))
 
 
 func _valet() -> void:
@@ -208,15 +211,12 @@ func _tab() -> void:
 	root.add_child(box)
 	_props.call("_build_tab", box)
 	var text := ""
-	for n in box.get_children():
+	for n in box.find_children("*", "", true, false):
 		if n is Label:
 			text += (n as Label).text + "\n"
-		elif n is HBoxContainer or n is HFlowContainer:
-			for b in n.get_children():
-				if b is Button:
-					text += "[%s] " % (b as Button).text
-			text += "\n"
-	_check(text.contains("Garage: 1 of 8 spaces") and text.contains("Stored at Queen Parkade") and text.contains("Bring it round"), "the Garage app lists your car, where it is and the valet")
+		elif n is Button:
+			text += "[%s]\n" % (n as Button).text
+	_check(_props.spaces_text() == "1 of 8 spaces" and text.contains("Stored at Queen Parkade") and text.contains("Bring it round"), "the Garage app lists your car, where it is and the valet")
 	_check(text.contains("Suite at the Gamma Prince Edward (home)"), "and your places, with home")
 	box.queue_free()
 

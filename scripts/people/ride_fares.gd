@@ -311,6 +311,10 @@ func _drop(arrived: bool) -> void:
 	var gps := Gps.find(manager.get_tree())
 	if gps != null and gps.active and gps.place.begins_with("Drop-off"):
 		gps.clear()
+		# A job under way: back to where it was going.
+		var jobs := Jobs.find(manager.get_tree())
+		if jobs != null:
+			jobs.point_gps()
 	if arrived:
 		var time := 1.0
 		var r := _ride_t / maxf(_expected, 1.0)

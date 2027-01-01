@@ -26,6 +26,25 @@ extends Node3D
 ##    across "facing" (they show both ways): "height" to the top, and
 ##    "panels", top first, each {texture, width, height} (pictures in
 ##    textures/signs/, transparent where the board's corners are rounded).
+##  * "year_sign": the big red numbers on the waterfront at "at", facing
+##    "facing": the year Downtown Charlatown Inc. puts up every December,
+##    in fat serif numerals on a low steel platform with its lettering on
+##    the front edge. "year" sets the numbers; without it they're this
+##    year's on the player's clock, as the real ones are changed each
+##    year. "height" is the numerals' in metres. The first 2 has "P.E.I."
+##    up its neck and the first 0 the Island flag painted on
+##    (tools/make_year_sign.py draws both).
+##  * "wharf_edge": a timber wharf's face along "line" (the top of the
+##    drop, from the lidar), the water on whichever side the ground is
+##    lower: the crib face and its piles down into the water, a concrete
+##    deck strip over the slope the ground grid makes of the drop, the
+##    yellow-painted timber kerb along the top, black rubber fenders and
+##    iron bollards every "fender_every" metres (0 for none). Optional:
+##    "deck_colour" (the strip's top, concrete grey by default: weathered
+##    planks for a boardwalk), "deck_width" (m, 4), "kerb" (its colour, or
+##    false for none), "piles": false (a floating deck's plain skirt) and
+##    "foot" (m, how far down the face goes: a float's skirt stops just
+##    under the water).
 ##
 ## There are only a few, so they're built once at startup, on the main
 ## thread, rather than with the chunks.
@@ -66,6 +85,10 @@ func setup(data: StreetData, terrain: Terrain) -> void:
 				_pylon_sign(p, float(m.get("facing", 0.0)), m)
 			"mural_wall":
 				_mural_wall(_line(m), float(m.get("facing", 0.0)), str(m.get("texture", "")), float(m.get("height", 2.2)))
+			"year_sign":
+				_year_sign(p, float(m.get("facing", 0.0)), m)
+			"wharf_edge":
+				_wharf_edge(_line(m), m)
 	# A draw distance from size for every piece that hasn't one (W4): the
 	# memorial's soldiers, rifles and granite, the poles and flags were drawn
 	# from as far as the camera sees, 20 draw calls for the memorial alone.
@@ -655,3 +678,300 @@ func _mural_wall(line: PackedVector2Array, facing: float, texture: String, heigh
 	var ph := height - 0.6
 	_face(root, texture, Vector3(0, 0.3 + ph * 0.5 + 0.05, -0.156), inner - 0.2, ph)
 	_box_body(root, Vector3(0, -0.3, 0), Vector3(length, height + 0.7, pier), 0.0, true)
+
+
+# --- the year sign -----------------------------------------------------------------------
+
+const YEAR_SIGN_FONT := "res://branding/fonts/Bevan-Regular.ttf"
+## tools/make_year_sign.py's RED_UV: a plain red spot in the faces' picture,
+## for every face that isn't painted.
+const YEAR_SIGN_RED_UV := Vector2(0.03, 0.03)
+const YEAR_SIGN_STEEL := Color(0.15, 0.16, 0.16)
+## The platform's front edge, as tools/make_year_sign.py draws it.
+const YEAR_SIGN_PLATFORM := Vector3(13.0, 0.25, 2.4)
+
+
+## The big red year sign: fat serif numerals, 0.55 m thick, standing in a
+## row on a low black steel platform, the lettering along its front edge,
+## an interpretation panel on two posts at the right-hand end. Built facing
+## -Z (the bearing), the numerals across X. One mesh for the numerals (one
+## picture: the painted faces and plain red), one for the steel.
+func _year_sign(p: Vector2, facing: float, m: Dictionary) -> void:
+	var deck := YEAR_SIGN_PLATFORM
+	var root := Node3D.new()
+	root.name = "YearSign"
+	root.rotation.y = _yaw_for_bearing(facing)
+	# Level on the highest ground under the platform, its steel running
+	# down into the lowest: the wharf isn't flat, and a deck following the
+	# ground would bury one end.
+	var lo := INF
+	var hi := -INF
+	for cx: float in [-0.5, 0.0, 0.5]:
+		for cz: float in [-0.5, 0.5]:
+			var off := root.basis * Vector3(deck.x * cx, 0, deck.z * cz)
+			var h := _terrain.h2(p + Vector2(off.x, off.z))
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	# The deck's top just clear of the highest ground, not a step up from it.
+	root.position = MeshKit.v3(p, maxf(lo, hi - deck.y + 0.08))
+	add_child(root)
+	var sink := root.position.y - lo + 0.2
+	var year := str(m.get("year", ""))
+	if year == "":
+		year = str(Time.get_date_dict_from_system().year)
+	var height := float(m.get("height", 2.6))
+	var depth := 0.55
+	var gap := 0.14
+	# The numerals: one TextMesh each, measured, then laid out in a row,
+	# their faces stretched over the picture's cells as TextMesh lays its
+	# UVs (the front face's box at v 0 to 0.4, the back and sides below).
+	var font := load(YEAR_SIGN_FONT) as Font # style-ok: font (a sculpture's numerals, not a sign face)
+	var glyphs: Array = []
+	var scale := 1.0
+	var base := 0.0
+	var total := 0.0
+	for ch in year:
+		var tm := TextMesh.new()
+		tm.font = font
+		tm.text = ch
+		tm.font_size = 48
+		tm.pixel_size = 0.01
+		tm.depth = 1.0
+		tm.curve_step = 2.0
+		var arrays := tm.get_mesh_arrays()
+		var aabb := AABB()
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if v.is_empty():
+			continue
+		aabb.position = v[0]
+		for q in v:
+			aabb = aabb.expand(q)
+		if glyphs.is_empty():
+			# Scaled so the first numeral (a 2, which sits flat on the
+			# baseline) is `height` tall.
+			scale = height / aabb.size.y
+			base = aabb.position.y
+		glyphs.append([ch, arrays, aabb])
+		total += aabb.size.x * scale
+	total += gap * maxf(0.0, glyphs.size() - 1.0)
+	var kit := MeshKit.new()
+	var left := -total * 0.5
+	var painted := {"2": 0, "0": 1}
+	for g: Array in glyphs:
+		var ch: String = g[0]
+		var arrays: Array = g[1]
+		var aabb: AABB = g[2]
+		var cell := -1
+		if painted.has(ch):
+			cell = painted[ch]
+			painted.erase(ch)
+		var w := aabb.size.x * scale
+		var cx := left + w * 0.5
+		left += w + gap
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var mid := aabb.get_center().x
+		for i in idx.size():
+			var k := idx[i]
+			# Turned half round (TextMesh's front is +Z, ours -Z): the
+			# reader's left is +X, so a numeral's own left goes there too.
+			var q := v[k]
+			var pos := Vector3(-((q.x - mid) * scale + cx), (q.y - base) * scale + deck.y, -q.z * depth)
+			var nn := Vector3(-n[k].x, n[k].y, -n[k].z)
+			var t := YEAR_SIGN_RED_UV
+			if cell >= 0 and n[k].z > 0.9 and uv[k].y <= 0.4:
+				t = Vector2((cell + uv[k].x) * 0.5, uv[k].y / 0.4)
+			kit._v(pos, nn, t, Vector2.ZERO)
+	var numerals := MeshInstance3D.new()
+	numerals.name = "Numerals"
+	numerals.mesh = ModelLod.finish(kit.commit_indexed(null, _picture_material("year_sign_faces")))
+	root.add_child(numerals)
+	WorldLod.limit(numerals)
+	# The platform, a box of black steel sunk a little into the ground, and
+	# the panel on its posts at the reader's right, past the last numeral.
+	var steel := MeshKit.new()
+	steel.use_color = true
+	steel.color = YEAR_SIGN_STEEL
+	_block(steel, Vector3(0, -sink, 0), Vector3(deck.x, deck.y + sink, deck.z), Vector2.RIGHT)
+	var px := -(deck.x * 0.5 - 0.5)
+	for side: float in [-0.35, 0.35]:
+		_block(steel, Vector3(px + side, deck.y, 0.5), Vector3(0.08, 0.95, 0.08), Vector2.RIGHT)
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-30.0))
+	var c := Vector3(px, deck.y + 1.05, 0.55)
+	var hw := Vector3(0.5, 0, 0)
+	var hd := tilt * Vector3(0, 0, 0.32)
+	var top := tilt * Vector3(0, 0.03, 0)
+	steel.color = Color(0.2, 0.2, 0.19)
+	steel.quad(c + hw - hd + top, c - hw - hd + top, c - hw + hd + top, c + hw + hd + top, tilt * Vector3.UP)
+	steel.quad(c - hw - hd - top, c + hw - hd - top, c + hw + hd - top, c - hw + hd - top, tilt * Vector3.DOWN)
+	steel.quad(c - hw - hd - top, c - hw - hd + top, c + hw - hd + top, c + hw - hd - top, tilt * Vector3.FORWARD)
+	var sm := MeshInstance3D.new()
+	sm.name = "Platform"
+	sm.mesh = ModelLod.finish_kits([[_linear(steel), _vertex_colour_material(0.55, 0.5)]])
+	root.add_child(sm)
+	WorldLod.limit(sm)
+	_face(root, "year_sign_edge", Vector3(0, deck.y * 0.5, -deck.z * 0.5 - 0.005), deck.x, deck.y)
+	_box_body(root, Vector3(0, -sink, 0), Vector3(deck.x, deck.y + sink, deck.z), 0.0, true)
+	_box_body(root, Vector3(0, deck.y, 0), Vector3(total, height, depth), 0.0, true)
+
+
+# --- wharf edge -----------------------------------------------------------
+
+const WHARF_TIMBER := Color(0.4, 0.35, 0.29)
+const WHARF_PILE := Color(0.33, 0.29, 0.24)
+const WHARF_KERB := Color(0.86, 0.72, 0.22)
+const WHARF_DECK := Color(0.56, 0.55, 0.52)
+const WHARF_RUBBER := Color(0.07, 0.07, 0.075)
+## m: how far in from the face the deck strip runs (past the slope the 2 m
+## ground grid makes of the drop), and how deep the face goes.
+const WHARF_DECK_W := 4.0
+const WHARF_FOOT := -1.6
+
+
+## A wharf's face along the line: the lidar's drop is a metre wide, the
+## ground grid's a slope of two or three, so a deck strip at the wharf's
+## height covers the slope and the timber face stands at its outer edge.
+func _wharf_edge(line: PackedVector2Array, m: Dictionary) -> void:
+	var n := line.size()
+	if n < 2:
+		return
+	var deck_w := float(m.get("deck_width", WHARF_DECK_W))
+	var deck_c: Color = Color.html(str(m["deck_colour"])) if m.has("deck_colour") else WHARF_DECK
+	var kerb_v: Variant = m.get("kerb", true)
+	var kerb_on := not (kerb_v is bool and not bool(kerb_v))
+	var kerb_c: Color = Color.html(str(kerb_v)) if kerb_v is String else WHARF_KERB
+	var piles_on := bool(m.get("piles", true))
+	var foot := float(m.get("foot", WHARF_FOOT))
+	# Which side is the water: the lower ground, off the middle of the
+	# longest run.
+	var best := 0
+	for i in n - 1:
+		if line[i].distance_to(line[i + 1]) > line[best].distance_to(line[best + 1]):
+			best = i
+	var bt := (line[best + 1] - line[best]).normalized()
+	var mid := (line[best] + line[best + 1]) * 0.5
+	var side := 1.0 if _terrain.h2(mid + Vector2(-bt.y, bt.x) * 4.0) < _terrain.h2(mid - Vector2(-bt.y, bt.x) * 4.0) else -1.0
+	# Each corner's mitre (toward the water) and the deck's height there,
+	# off the ground a deck's width in.
+	var miter := PackedVector2Array()
+	var deck := PackedFloat32Array()
+	for i in n:
+		var t0 := (line[i] - line[maxi(i - 1, 0)]).normalized() if i > 0 else (line[1] - line[0]).normalized()
+		var t1 := (line[mini(i + 1, n - 1)] - line[i]).normalized() if i < n - 1 else t0
+		var n0 := Vector2(-t0.y, t0.x) * side
+		var n1 := Vector2(-t1.y, t1.x) * side
+		var mv := (n0 + n1).normalized()
+		var c := maxf(0.35, mv.dot(n1))
+		miter.append(mv / c)
+		var h := -INF
+		for d: float in [deck_w, deck_w + 1.0]:
+			h = maxf(h, _terrain.h2(line[i] - mv * d))
+		deck.append(h + 0.04)
+	var wood := MeshKit.new()
+	wood.use_color = true
+	var stone := MeshKit.new()
+	stone.use_color = true
+	var root := Node3D.new()
+	root.name = "WharfEdge"
+	add_child(root)
+	var every := float(m.get("fender_every", 14.0))
+	var run := 0.0
+	var next_fender := every * 0.5
+	for i in n - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var seg := a.distance_to(b)
+		if seg < 0.2:
+			continue
+		var t := (b - a) / seg
+		var out := Vector2(-t.y, t.x) * side
+		var o3 := Vector3(out.x, 0, out.y)
+		var ya := deck[i]
+		var yb := deck[i + 1]
+		var ia := a - miter[i] * deck_w
+		var ib := b - miter[i + 1] * deck_w
+		# The deck strip, and its inner edge down into the ground (the
+		# ground's slope starts under it).
+		stone.color = deck_c
+		_wharf_top(stone, MeshKit.v3(ia, ya), MeshKit.v3(ib, yb), MeshKit.v3(b, yb), MeshKit.v3(a, ya))
+		_wharf_quad(stone, ia, ib, ya - 0.7, yb - 0.7, ya, yb, -o3)
+		# The crib face: dark timber, with a waler along under the kerb.
+		wood.color = WHARF_TIMBER
+		_wharf_quad(wood, a, b, foot, foot, ya, yb, o3)
+		wood.color = WHARF_PILE
+		var wa := a + miter[i] * 0.12
+		var wb := b + miter[i + 1] * 0.12
+		_wharf_quad(wood, wa, wb, ya - 0.55, yb - 0.55, ya - 0.2, yb - 0.2, o3)
+		_wharf_top(wood, MeshKit.v3(a, ya - 0.2), MeshKit.v3(b, yb - 0.2), MeshKit.v3(wb, yb - 0.2), MeshKit.v3(wa, ya - 0.2))
+		# The kerb (yellow on a working wharf): a timber beam along the top,
+		# set in from the face.
+		if kerb_on:
+			wood.color = kerb_c
+			var k0a := a - miter[i] * 0.06
+			var k0b := b - miter[i + 1] * 0.06
+			var k1a := a - miter[i] * 0.36
+			var k1b := b - miter[i + 1] * 0.36
+			_wharf_box_run(wood, k1a, k1b, k0a, k0b, ya, yb, 0.26, o3)
+		# Piles up the face every 2.4 m.
+		wood.color = WHARF_PILE
+		var piles := maxi(1, int(round(seg / 2.4))) if piles_on else -1
+		for k in piles + 1:
+			if k == piles and i < n - 2:
+				continue
+			var f := float(k) / piles
+			var q := a.lerp(b, f) + out * 0.13
+			var y := lerpf(ya, yb, f)
+			_block(wood, MeshKit.v3(q, foot), Vector3(0.3, y - 0.12 - foot, 0.26), t)
+		# Fenders and bollards every so often along the whole line.
+		while every > 0.0 and next_fender < run + seg:
+			var f := (next_fender - run) / seg
+			var q := a.lerp(b, f)
+			var y := lerpf(ya, yb, f)
+			wood.color = WHARF_RUBBER
+			_block(wood, MeshKit.v3(q + out * 0.32, y - 1.9), Vector3(1.1, 1.5, 0.36), t)
+			_pole(wood, MeshKit.v3(q - out * 1.1, y - 0.05), y + 0.55, 0.16, 0.13, 8)
+			_knob(wood, MeshKit.v3(q - out * 1.1, y + 0.6), 0.2)
+			wood.color = WHARF_PILE
+			next_fender += every
+		run += seg
+		# Solid: the deck (to stand and drive on over the slope) and the kerb.
+		var c2 := (a + b) * 0.5 - out * deck_w * 0.5
+		var ym := (ya + yb) * 0.5
+		var yaw := atan2(-t.y, t.x)
+		_box_body(root, MeshKit.v3(c2, foot), Vector3(seg, ym - foot, deck_w), yaw)
+		if kerb_on:
+			_box_body(root, MeshKit.v3((a + b) * 0.5 - out * 0.21, ym), Vector3(seg, 0.26, 0.3), yaw)
+	var mi := MeshInstance3D.new()
+	mi.name = "Wharf"
+	mi.mesh = ModelLod.finish_kits([[_linear(wood), _vertex_colour_material(0.9, 0.0)], [_linear(stone), _vertex_colour_material(0.95, 0.0)]])
+	root.add_child(mi)
+
+
+## A wall from a to b facing o3, its bottom at ya0/yb0 and top at ya1/yb1.
+static func _wharf_quad(kit: MeshKit, a: Vector2, b: Vector2, ya0: float, yb0: float, ya1: float, yb1: float, o3: Vector3) -> void:
+	var p := [MeshKit.v3(a, ya0), MeshKit.v3(b, yb0), MeshKit.v3(b, yb1), MeshKit.v3(a, ya1)]
+	# Wound so it faces o3 whichever way the line runs.
+	var nrm: Vector3 = (p[1] - p[0]).cross(p[3] - p[0])
+	if nrm.dot(o3) < 0.0:
+		kit.quad(p[0], p[1], p[2], p[3], o3)
+	else:
+		kit.quad(p[1], p[0], p[3], p[2], o3)
+
+
+## A beam along a run, its inner edge ia-ib and outer edge oa-ob, standing
+## h on the deck: the top and both sides.
+static func _wharf_box_run(kit: MeshKit, ia: Vector2, ib: Vector2, oa: Vector2, ob: Vector2, ya: float, yb: float, h: float, o3: Vector3) -> void:
+	_wharf_quad(kit, oa, ob, ya, yb, ya + h, yb + h, o3)
+	_wharf_quad(kit, ia, ib, ya, yb, ya + h, yb + h, -o3)
+	_wharf_top(kit, MeshKit.v3(ia, ya + h), MeshKit.v3(ib, yb + h), MeshKit.v3(ob, yb + h), MeshKit.v3(oa, ya + h))
+
+
+## A face looking up, a to d round its edge either way.
+static func _wharf_top(kit: MeshKit, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	# Wound as _block winds its top: (b - a) x (d - a) pointing down.
+	if (b - a).cross(d - a).y < 0.0:
+		kit.quad(a, b, c, d, Vector3.UP)
+	else:
+		kit.quad(b, a, d, c, Vector3.UP)

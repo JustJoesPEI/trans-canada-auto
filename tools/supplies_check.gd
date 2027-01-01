@@ -11,7 +11,7 @@ extends SceneTree
 ## down upright in a zone, lets go, and folds itself away. A supply job is
 ## made and runs stop by stop: the order is set out at each store, the stop
 ## waits until it's on the deck, a drop waits until the right load sits in
-## its ring on the ground, a knock costs condition, and the job pays and
+## its tarp on the ground, a knock costs condition, and the job pays and
 ## counts as done. One "SUPPLIES" line per check; exits non-zero with
 ## "SUPPLIES FAIL" lines if any fail. The save file is put back exactly as
 ## it was.
@@ -373,7 +373,7 @@ func _job_checks(gs: Node, cam: Camera3D) -> void:
 		if wrong != null:
 			_place(wrong, zone + Vector3.UP * 0.05)
 			await _seconds(3.0)
-			_check(eco.jobs.index == 2 + n, "the wrong load in the ring doesn't count")
+			_check(eco.jobs.index == 2 + n, "the wrong load on the tarp doesn't count")
 			_place(wrong, truck.global_transform * Vector3(0.0, 1.35, 3.0), truck.global_rotation.y)
 		if n == 0:
 			# Dropped from two metres: a knock.
@@ -381,9 +381,16 @@ func _job_checks(gs: Node, cam: Camera3D) -> void:
 			await _seconds(1.5)
 			_check(sup.condition(job) < 1.0, "dropped, it takes a knock: condition %.2f" % sup.condition(job))
 		else:
-			_place(right, zone + Vector3(0.6, 0.05, -0.4))
+			# Just off an edge doesn't count; right out on a corner does.
+			var f := SupplyJobs._facing(drop)
+			var out := f * (DropTarp.HALF + 0.3)
+			_place(right, zone + Vector3(out.x, 0.05, out.y))
+			await _seconds(3.0)
+			_check(eco.jobs.index == 2 + n, "just off the tarp doesn't count")
+			var corner := (f + f.orthogonal()) * (DropTarp.HALF - 0.15)
+			_place(right, zone + Vector3(corner.x, 0.05, corner.y))
 		await _seconds(3.5)
-		_check(eco.jobs.index == 3 + n or eco.jobs.active.is_empty(), "the right load in the ring: done (%s)" % stop["address"])
+		_check(eco.jobs.index == 3 + n or eco.jobs.active.is_empty(), "the right load on the tarp: done (%s)" % stop["address"])
 
 	_check(eco.jobs.active.is_empty() and int(gs.call("jobs_done_count", "supplies")) == 1 and int(gs.get("money")) > 300, "the job's finished: paid %s and counted" % CarModels.dollars(int(gs.get("money"))))
 	eco.queue_free()

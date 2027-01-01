@@ -110,7 +110,7 @@ func _run() -> void:
 	if _want("phone") and phone != null:
 		phone.open()
 		await _shot("phone_home")
-		for app in ["jobs", "spuddash", "garage", "kinbook"]:
+		for app in ["jobs", "spuddash", "garage", "kinbook", "records", "todo"]:
 			phone.show_app(app)
 			await _shot("phone_" + app)
 		phone.close()
@@ -127,20 +127,37 @@ func _run() -> void:
 	if _want("wheel") and wheel != null:
 		wheel.entries = func() -> Array:
 			return [
-				{"id": "wipers", "title": "Wipers", "sub": "Off", "enabled": true},
-				{"id": "lights", "title": "Police lights", "sub": "", "enabled": true},
-				{"id": "hitch", "title": "Hitch the trailer", "sub": "Nothing behind", "enabled": false},
-				{"id": "seat", "title": "Switch seats", "sub": "", "enabled": true},
-				{"id": "phone", "title": "Phone", "sub": "", "enabled": true},
-				{"id": "map", "title": "Map", "sub": "", "enabled": true},
+				{"id": "phone", "title": "Phone", "sub": "Jobs, SpudDash, Kinbook, your garage", "enabled": true},
+				{"id": "wipers", "title": "Wipers", "sub": "Two sweeps clear the paint off the windscreen", "enabled": true},
+				{"id": "4wd", "title": "Into 4H", "sub": "All four, locked together. Mud, snow, the field you shouldn't be in", "enabled": true},
+				{"id": "hitch", "title": "Tow strap", "sub": "On another vehicle within reach, to pull it out", "enabled": false},
+				{"id": "seat", "title": "Switch seat", "sub": "Over to the passenger seat, to lean out and shoot", "enabled": true},
+				{"id": "map", "title": "Map", "sub": "The town map, to set a waypoint", "enabled": true},
 			]
 		# Held open (it closes itself when the key isn't held).
 		wheel.process_mode = Node.PROCESS_MODE_DISABLED
 		wheel.open()
+		wheel.set("_vinyl", VehicleWheel.TAN) # the Bucko's (nobody's in a car here)
+		wheel.set("_brand", "FJORD")
+		wheel.queue_redraw()
+		await _shot("wheel_rest")
 		wheel.pointed = 1
+		wheel.set("_turn", wheel.call("_target_turn"))
 		wheel.queue_redraw()
 		await _shot("wheel")
 		wheel.close(false)
+		# On foot: the weapon wheel, the tapes and the loonie.
+		var ww: WeaponWheel = _main.get("weapon_wheel")
+		if ww != null:
+			ww.process_mode = Node.PROCESS_MODE_DISABLED
+			ww.open()
+			await _shot("weapons_held")
+			ww.pointed = 2
+			ww.set("_coin", ww.coin_target())
+			ww.queue_redraw()
+			await _shot("weapons")
+			ww.close(false)
+			ww.process_mode = Node.PROCESS_MODE_INHERIT
 		wheel.process_mode = Node.PROCESS_MODE_INHERIT
 		await _frames(2)
 

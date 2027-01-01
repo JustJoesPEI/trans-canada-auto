@@ -1459,7 +1459,7 @@
     }
   },
   "landmarks": {
-    "_comment": "Extra detail for well-known buildings, matched by OSM way id. Footprints still come from OSM; these set what the footprint can't tell us. Colours, heights and towers are best estimates, not measurements. Entries can be small: one that only sets colours or materials keeps the building's measured lidar height and roof (set wall_height or roof to override those). Keys: style (brick, clapboard, sandstone, painted, modern, shingle, church), colour, roof_colour, spire_colour, wall_height (m), roof (flat, gabled or hipped), pitch (degrees), chimneys (how many, in pairs along the ridge of a pitched roof), trim (white, cream, green, black), shop, awning (a colour, or none), sign (a name board over the front), cornice (false for a plain top), towers (front_pair, front_center, front_corner), tower_size, tower_height, spire_height, tower_protrude (m), portico, portico_width, ribbed (ribbed sandstone with slot windows), massing (\"confederation\" for its extra blocks), and where the front is: front_toward [street, street] (faces that junction), front_toward_spot [latitude, longitude] (faces that spot, e.g. where a field note was taken) or front_street; front_line: main runs the front along the main wall the whole width of the building, past vestibules standing out of it. Big stores and plazas: roof mansard (a sloping skirt of shingles round a flat top) with eave_height, roof_top and roof_overhang (m out from the walls, a covered walk on posts when over 1 m), shopfront: front (shop glass on the front wall only), style: tank (a white storage tank with a stair up its side; roof cone or dome, dome_width, sign and logo for an oil company's name between chevrons), and entrances, a list of tall glass A-frames through the roof, each {at (0 to 1 along the front from its left end as you face it), width, depth, ridge, sign, sign_colour, sign_text}; one without a sign shows the brand's name. An entrance or wall sign with spot [latitude, longitude] and facing stands on the wall nearest that spot that looks that way, centred where the spot meets it (a mall's doors and stores on every side). facades: a list of units (as in units, with spot, facing and width instead of from and to), each standing on the wall nearest its spot: a mall's storefronts and cladding on any side. A unit's top_colour and top_height put a band of a second colour across its top (a metal fascia over stucco). An entrance with shape: tower is a flat-topped glass tower instead (Princess Auto's): height, cap, cap_colour, doors (height of the shop doors), band {colour, text, text_colour, reach} a canopy over the doors with text on its edge, accent {colour, width, side} a strip of colour on the wall beside it. wall_signs: a list of names or logos on walls other than the front, each {facing (compass degrees the wall looks toward), at (0 to 1 along it from its left end as you face it), sign, sign_colour (\"wall\" for letters straight on the wall), sign_text, sign_height, sign_y}. base_colour and base_height put a base course along the front of a store with entrances; windows: false leaves the walls blank. Quick oil changes built the Pro Oil way: barrel {height, radius} (a round tower like an oil drum, the way in, with the name on it; it stands on the footprint's round part, or the front's right-hand corner) and bay_doors (drive-through bays, a door at each end down both long sides). Strip plazas: units, the shops along the front left to right, each {from, to (0 to 1 along the front from its left end as you face it), colour (its facade over the shop glass), height (a raised parapet over the roof, m), glass (false for a blank wall), band (a dark canopy fascia over the glass), sign, sign_colour (the board, else the facade's colour), sign_text, sign_height}; each stands on the footprint's own front wall where it is; front_depth (m, default 6) is how far back from the front line walls still get shop glass. Any building: base_colour and base_height (a brick base course round the walls), cap_colour and cap_height (a band of colour along the top edge). doors: a list of overhead doors on a wall, each {facing (compass degrees the wall looks toward), count, from, to (0 to 1 along the wall from its left end as you face it), width, height, sill (m: 1.2 makes them loading docks with rubber bumpers), colour, frame, windows (a row of glass across each)}. A building drawn in the map editor (data/edits.json) takes a landmark entry by its id, like \"edit:dl_office\". Quick oil changes built the Pro Oil way: barrel {height, radius} (a round tower like an oil drum, the way in, with the name on it; it stands on the footprint's round part, or the front's right-hand corner) and bay_doors (drive-through bays, a door at each end down both long sides).",
+    "_comment": "Extra detail for well-known buildings, matched by OSM way id. Footprints still come from OSM; these set what the footprint can't tell us. Colours, heights and towers are best estimates, not measurements. Entries can be small: one that only sets colours or materials keeps the building's measured lidar height and roof (set wall_height or roof to override those). Keys: style (brick, clapboard, sandstone, painted, modern, shingle, church), colour, roof_colour, spire_colour, wall_height (m), roof (flat, gabled or hipped), pitch (degrees), chimneys (how many, in pairs along the ridge of a pitched roof), trim (white, cream, green, black), shop, awning (a colour, or none), sign (a name board over the front), cornice (false for a plain top), towers (front_pair, front_center, front_corner), tower_size, tower_height, spire_height, tower_protrude (m), portico, portico_width, ribbed (ribbed sandstone with slot windows), massing (\"confederation\" for its extra blocks), and where the front is: front_toward [street, street] (faces that junction), front_toward_spot [latitude, longitude] (faces that spot, e.g. where a field note was taken) or front_street; front_line: main runs the front along the main wall the whole width of the building, past vestibules standing out of it. Big stores and plazas: roof mansard (a sloping skirt of shingles round a flat top) with eave_height, roof_top and roof_overhang (m out from the walls, a covered walk on posts when over 1 m), shopfront: front (shop glass on the front wall only), style: tank (a white storage tank with a stair up its side; roof cone or dome, dome_width, sign and logo for an oil company's name between chevrons), and entrances, a list of tall glass A-frames through the roof, each {at (0 to 1 along the front from its left end as you face it), width, depth, ridge, sign, sign_colour, sign_text}; one without a sign shows the brand's name. An entrance or wall sign with spot [latitude, longitude] and facing stands on the wall nearest that spot that looks that way, centred where the spot meets it (a mall's doors and stores on every side). facades: a list of units (as in units, with spot, facing and width instead of from and to), each standing on the wall nearest its spot: a mall's storefronts and cladding on any side. A unit's top_colour and top_height put a band of a second colour across its top (a metal fascia over stucco). An entrance with shape: tower is a flat-topped glass tower instead (Princess Auto's): height, cap, cap_colour, doors (height of the shop doors), band {colour, text, text_colour, reach} a canopy over the doors with text on its edge, accent {colour, width, side} a strip of colour on the wall beside it. An entrance with shape: wave is a glass hall under a thin wavy eave (the Convention Centre's): width, low and crest (the eave's height at the hall's ends and middle), top (the cream over it), depth (the eave's reach), tail and tail_low (the eave running on to the right, down along the wall), doors. wall_signs: a list of names or logos on walls other than the front, each {facing (compass degrees the wall looks toward), at (0 to 1 along it from its left end as you face it), sign, sign_colour (\"wall\" for letters straight on the wall), sign_text, sign_height, sign_y}. base_colour and base_height put a base course along the front of a store with entrances; windows: false leaves the walls blank. Quick oil changes built the Pro Oil way: barrel {height, radius} (a round tower like an oil drum, the way in, with the name on it; it stands on the footprint's round part, or the front's right-hand corner) and bay_doors (drive-through bays, a door at each end down both long sides). Strip plazas: units, the shops along the front left to right, each {from, to (0 to 1 along the front from its left end as you face it), colour (its facade over the shop glass), height (a raised parapet over the roof, m), glass (false for a blank wall), band (a dark canopy fascia over the glass), sign, sign_colour (the board, else the facade's colour), sign_text, sign_height}; each stands on the footprint's own front wall where it is; front_depth (m, default 6) is how far back from the front line walls still get shop glass. Any building: base_colour and base_height (a brick base course round the walls), cap_colour and cap_height (a band of colour along the top edge). doors: a list of overhead doors on a wall, each {facing (compass degrees the wall looks toward), count, from, to (0 to 1 along the wall from its left end as you face it), width, height, sill (m: 1.2 makes them loading docks with rubber bumpers), colour, frame, windows (a row of glass across each)}. A building drawn in the map editor (data/edits.json) takes a landmark entry by its id, like \"edit:dl_office\". Quick oil changes built the Pro Oil way: barrel {height, radius} (a round tower like an oil drum, the way in, with the name on it; it stands on the footprint's round part, or the front's right-hand corner) and bay_doors (drive-through bays, a door at each end down both long sides).",
     "28326012": {
       "name": "Queen Parkade, 222 Queen Street",
       "_comment": "A parkade you can drive up through (scripts/world/parkade.gd): style parkade, levels (decks, ground floor and open roof included), entrance_street (the end facing it is the way in at grade), roof_jump (a timber and plywood stunt ramp in a corner of the roof at the entrance end, angled to throw you off the corner and down the street: true, or {corner: 1 or -1, angle: degrees off the length of the roof, default 60}), at (a spot on it, for the spawn and the cars parked in it). Ground floor, two covered decks and the roof; the lidar's 12.2 m top is the stair tower.",
@@ -1478,19 +1478,148 @@
     },
     "28326186": {
       "name": "Gamma Prince Edward, 18 Queen Street",
-      "_comment": "The Delta at the bottom of Queen Street, by the water, as the Gamma Prince Edward: the hotel where you can take a suite (scripts/economy/properties.gd). Pale stone-coloured walls, its name over the Queen Street front. garage: parking under the building (scripts/world/underground_garage.gd): entrance (a spot by the wall the way in goes through, here the Queen Street side), depth (m from the street to the garage floor), stalls (in the long row along the far wall; a short row either side of the ramp too), apron (m of driveway from the wall out to the sidewalk).",
-      "style": "painted",
-      "colour": "#cbbfa8",
-      "trim": "white",
+      "_comment": "The Delta at the bottom of Queen Street, by the water, as the Gamma Prince Edward: the hotel where you can take a suite (scripts/economy/properties.gd). This is the podium, the hotel's lower floors and the Convention Centre joined on to it, as the Island Conventional Centre: CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it. Its towers and the two low ends are edit:gamma_* (data/edits.json). garage: parking under the building (scripts/world/underground_garage.gd): entrance (a spot by the wall the way in goes through, here the Queen Street side), depth (m from the street to the garage floor), stalls (in the long row along the far wall; a short row either side of the ramp too), apron (m of driveway from the wall out to the sidewalk).",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "wall_height": 11.0,
       "shop": false,
       "cornice": false,
       "awning": "none",
+      "cap_colour": "#e4d9bf",
+      "cap_height": 1.0,
+      "front_street": "Queen Street",
+      "entrances": [
+        {
+          "spot": [
+            46.2311177,
+            -63.1234925
+          ],
+          "facing": 227,
+          "shape": "wave",
+          "width": 30.0,
+          "depth": 1.4,
+          "low": 5.8,
+          "crest": 8.0,
+          "top": 9.6,
+          "tail": 26.0,
+          "tail_low": 5.2,
+          "cap_colour": "#e4d9bf",
+          "glass": "#5b6f7a",
+          "doors": 3.6,
+          "sign": "Island Conventional Centre",
+          "sign_colour": "#e4d9bf",
+          "sign_text": "#5a2e24",
+          "sign_height": 1.1
+        }
+      ],
+      "garage": {
+        "entrance": [
+          46.230927,
+          -63.123199
+        ],
+        "depth": 3.2,
+        "stalls": 8,
+        "apron": 3.5
+      }
+    },
+    "edit:gamma_entrance": {
+      "name": "Gamma Prince Edward's Water Street block",
+      "_comment": "The low block on the Water Street corner, 6 m by the lidar, with the hotel's name over it. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 6.0,
+      "front_toward_spot": [
+        46.2322094,
+        -63.124541
+      ],
       "sign": "Gamma Prince Edward",
       "sign_colour": "#1d2b3a",
       "sign_text": "#f2e6c8",
-      "sign_height": 2.0,
-      "front_street": "Queen Street",
-      "garage": {"entrance": [46.230927, -63.123199], "depth": 3.2, "stalls": 8, "apron": 3.5}
+      "sign_height": 1.2,
+      "cap_colour": "#e4d9bf",
+      "cap_height": 0.6
+    },
+    "edit:gamma_wing": {
+      "name": "Gamma Prince Edward, the Queen Street wing",
+      "_comment": "The hotel's eight-storey wing along Queen Street, 26 m by the lidar. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 26.0,
+      "roof_units": false
+    },
+    "edit:gamma_tower": {
+      "name": "Gamma Prince Edward, the tower",
+      "_comment": "The hotel's tower across the wing, 34 m by the lidar (its south-west half is taller, edit:gamma_tower_top). CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 34.0
+    },
+    "edit:gamma_tower_top": {
+      "name": "Gamma Prince Edward, the tower's tall half",
+      "_comment": "The Queen Street half of the tower, 39 m by the lidar, with the hotel's name across the top toward the harbour. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 39.0,
+      "wall_signs": [
+        {
+          "facing": 227,
+          "at": 0.5,
+          "sign": "Gamma",
+          "sign_colour": "wall",
+          "sign_text": "#f2ebda",
+          "sign_height": 2.6,
+          "sign_y": 34.5
+        },
+        {
+          "facing": 137,
+          "at": 0.5,
+          "sign": "Gamma",
+          "sign_colour": "wall",
+          "sign_text": "#f2ebda",
+          "sign_height": 2.6,
+          "sign_y": 34.5
+        }
+      ]
+    },
+    "edit:conventional_centre_end": {
+      "name": "Island Conventional Centre, the wharf end",
+      "_comment": "The Convention Centre's end by the wharf and the year numbers, 7 m by the lidar. CBC's photo from the yacht club marina (2016, the waterfront flooding study): the hotel's tower in red-brown brick with dark window bands, and the Convention Centre (2013) low and brick with a cream band along the top and a glass hall in the middle under a thin cream eave that arches over it and sweeps down along the wall to the wharf side (the wave in the 2010 drawing in CBC's article), facing the marina across its lot. Heights and the split from the lidar (NRCan HRDEM 2020): one OSM way for both. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8d4b3b",
+      "trim": "cream",
+      "roof": "flat",
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "wall_height": 7.0,
+      "cap_colour": "#e4d9bf",
+      "cap_height": 1.0,
+      "front_toward_spot": [
+        46.2305581,
+        -63.1223405
+      ]
     },
     "28331937": {
       "name": "Fitzroy Parkade, 130 Fitzroy Street",
@@ -4949,7 +5078,7 @@
     },
     "34954441": {
       "name": "Staples, 655 University Avenue (Plaza REIT) -> Staplers",
-      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): the front is white split-face block with a tall stepped parapet of red horizontal ribbed metal over the middle and the name in big white letters; glass in red frames either side of the red doors, red bollards. Faces its lot toward University Avenue; the drive-through Starbucks and the Staples / Starbucks pylon by the street.",
+      "_comment": "Plaza REIT's property sheet for 655 University Avenue (2026, from Joe): the front is white split-face block with a tall stepped parapet of red horizontal ribbed metal over the middle and the name in big white letters; glass in red frames either side of the red doors, red bollards. Faces its lot toward University Avenue (the east wall; Joe: the entrance was on the wrong side, on the north wall facing the back of Buchanan Drive Plaza); the drive-through Starbucks and the Staples / Starbucks pylon by the street.",
       "style": "plain",
       "colour": "#e8e7e3",
       "roof": "flat",
@@ -4963,16 +5092,16 @@
       "base_height": 0.8,
       "windows": false,
       "front_toward_spot": [
-        46.263339,
-        -63.1478055
+        46.2632,
+        -63.1466
       ],
       "entrances": [
         {
           "spot": [
-            46.2631369,
-            -63.1478916
+            46.2630676,
+            -63.1474389
           ],
-          "facing": 336,
+          "facing": 65,
           "shape": "tower",
           "width": 22.0,
           "depth": 1.2,
@@ -6579,13 +6708,25 @@
     },
     "251166174": {
       "name": "Brakish (restaurant), waterfront",
-      "_comment": "Best guess (no photo or article): One-storey, shingle siding, patio, flat or low gable. Seafood restaurant/bar near Peake's Wharf. Briny Joe's photo should correct it.",
-      "wall_height": 3.4,
-      "style": "shingle",
-      "colour": "#bfae8f",
+      "_comment": "OSM: two storeys, wood, white, black gabled roof. Seafood restaurant/bar near Peake's Wharf. Briny. Joe's photo should correct it.",
+      "wall_height": 4.2,
+      "style": "clapboard",
+      "colour": "#eeece4",
       "roof": "gabled",
       "shop": true,
-      "sign": "Briny"
+      "sign": "Briny",
+      "roof_colour": "#2e3033",
+      "trim": "white"
+    },
+    "251166161": {
+      "name": "Peake's Wharf shop, the yellow one",
+      "_comment": "OSM: two storeys, wood, yellow, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
+      "style": "clapboard",
+      "colour": "#e9cf6f",
+      "roof": "gabled",
+      "roof_colour": "#34373a",
+      "trim": "white",
+      "shop": true
     },
     "256320302": {
       "name": "Moonsnail Soapworks, Water Street",
@@ -6644,28 +6785,45 @@
     },
     "251166159": {
       "name": "Charlottetown Yacht Club, 2 Pownal Street",
-      "_comment": "Best guess (no photo or article): One-and-a-half-storey clubhouse with grey or white shingle siding, gabled roof, deck facing the marina, flagpole with burgee. Run by the Dolan family since 1994 (with Peake's Quay). Marina with removable floating docks. Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/pei-liam-kim-dolan-tourism-entrepreneurs-1.5927898",
+      "_comment": "From CBC's photos (the new seawall, July 2025; race week, 2018): a pale yellow clapboard clubhouse, a storey and a half under grey-green shingle gables (dark green metal in 2018) with white trim and corner boards, a second gabled block behind, a deck on posts with stairs up to it on the marina side; raised about a metre on the new concrete seawall with its timber cap. Run by the Dolan family since 1994 (with Peake's Quay). Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-yacht-club-seawall-project-1.7576540, https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-race-week-yacht-club-boats-1.4742927",
       "wall_height": 4.3,
-      "style": "shingle",
-      "colour": "#d8d4c8",
+      "style": "clapboard",
+      "colour": "#e6cd7c",
       "roof": "gabled",
-      "roof_colour": "#3c3f43",
+      "roof_colour": "#4c5a50",
       "trim": "white",
       "shop": false,
       "sign": "Charlatown Yacht Club",
       "sign_colour": "#1d2b3a",
-      "sign_text": "#ffffff"
+      "sign_text": "#ffffff",
+      "pitch": 34
     },
     "251161699": {
-      "name": "Big low gabled building on the waterfront east of Harbourside (unnamed, 1523 m²)",
-      "_comment": "Best guess (no photo or article): One-and-a-half-storey long building, shingle siding, grey gabled roof; probably marina/commercial. Lidar 7.2 m, gabled; between Harbourside and the Delta/Gamma hotel. Joe's photo should correct it.",
-      "pitch": 19.8,
-      "wall_height": 4.4,
-      "style": "shingle",
-      "colour": "#cdbb9c",
-      "roof": "gabled",
-      "roof_colour": "#55595d",
-      "shop": false
+      "name": "The old Coast Guard building, Queen's Wharf",
+      "_comment": "From CBC's photo from the yacht club marina (2016): the old Canadian Coast Guard base's building between Harbourside and the Convention Centre, flat-roofed, black with a cream-panelled upper floor and big grey overhead doors; the province keeps it for storage (CBC). Lidar 7.2 m. Joe's photo should correct it.",
+      "style": "modern",
+      "windows": false,
+      "colour": "#2b2c2f",
+      "trim": "cream",
+      "roof": "flat",
+      "wall_height": 7.0,
+      "shop": false,
+      "cornice": false,
+      "awning": "none",
+      "cap_colour": "#ddd0ad",
+      "cap_height": 1.6,
+      "doors": [
+        {
+          "facing": 227,
+          "count": 3,
+          "from": 0.15,
+          "to": 0.75,
+          "width": 4.2,
+          "height": 4.6,
+          "colour": "#7b7f82",
+          "frame": "#2b2c2f"
+        }
+      ]
     },
     "251166173": {
       "name": "Peake House, Harbourside",
@@ -6778,11 +6936,59 @@
       "shop": true
     },
     "1559181736": {
-      "name": "Shelter at Peake's Wharf (new, no lidar)",
-      "_comment": "Best guess (no photo or article): Open timber shelter, shingle roof. Small shelter added after 2020. Joe's photo should correct it.",
+      "name": "The gazebo on Peake's Wharf",
+      "_comment": "From CBC's photo of the Christmas village at Peake's Wharf (2021): a white gazebo with lattice rails and a red shingle hipped roof under a little lantern, on the plaza's grey pavers among stone-block planters. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "style": "plain",
+      "roof": "hipped",
+      "windows": false,
+      "colour": "#f4f2ec",
+      "roof_colour": "#a3342c",
+      "wall_height": 2.6,
+      "trim": "white"
+    },
+    "1559181766": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#9cc0d4",
+      "roof": "hipped",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "1559181767": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#b8312b",
       "roof": "gabled",
-      "windows": false
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "1559181768": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#efe4c8",
+      "roof": "hipped",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
+    },
+    "703957245": {
+      "name": "Floating Food Court kiosk, Peake's Quay Marina",
+      "_comment": "From CBC's photos of the floating food court (2019): small clapboard cabins with white trim and dark shingle roofs (one light blue, one red with the fries hatch) on the marina's white floating deck among picnic tables. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-floating-food-court-1.5137475",
+      "style": "clapboard",
+      "colour": "#3f7f7a",
+      "roof": "gabled",
+      "roof_colour": "#3a3d40",
+      "trim": "white",
+      "wall_height": 2.6,
+      "shop": true
     },
     "285024024": {
       "name": "Landscapers' shed, Confederation Landing",
@@ -6810,30 +7016,36 @@
     },
     "251213727": {
       "name": "Mrs. Peake's Fancy Goods, Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Tiny painted-board cabin (pastel), gabled, sign over door. Seasonal gift shop. Joe's photo should correct it.",
+      "_comment": "OSM: two storeys, wood, pink, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Seasonal gift shop. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 4.8,
       "style": "clapboard",
-      "colour": "#9fc2c7",
+      "colour": "#e3a7b2",
       "roof": "gabled",
       "shop": true,
-      "sign": "Fancy Goods on the Quay"
+      "sign": "Fancy Goods on the Quay",
+      "trim": "white",
+      "roof_colour": "#34373a"
     },
     "251166163": {
       "name": "Sea House (souvenirs), Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Tiny cedar-shingle cabin, painted trim, gabled. Seasonal souvenir shop. Joe's photo should correct it.",
+      "_comment": "From CBC's photo of the Christmas village at Peake's Wharf (2021): a navy-teal clapboard cabin with white trim and corner boards, its gable to the plaza with a loft window, white barn doors and a cream name board over them, a dark shingle roof. Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 3.6,
-      "style": "shingle",
-      "colour": "#cdb994",
+      "style": "clapboard",
+      "colour": "#2f5b6c",
       "roof": "gabled",
       "shop": true,
-      "sign": "Sea Shed"
+      "sign": "Sea Shed",
+      "trim": "white",
+      "roof_colour": "#34373a",
+      "sign_colour": "#efe6cf",
+      "sign_text": "#2f5b6c"
     },
     "251166162": {
       "name": "COWS ice cream, Peake's Wharf",
-      "_comment": "Best guess (no photo or article): Small one-storey cedar-shingle shop, white trim, a big black-and-white cow-spotted sign. Island ice cream chain's waterfront shop. HEIFERS ice cream (proposed; check no real shop by that name) Joe's photo should correct it.",
+      "_comment": "OSM: two storeys, wood, light blue, black gabled roof. The wharf's cabins are painted clapboard with white trim (CBC's Christmas village photo, 2021). Island ice cream chain's waterfront shop. HEIFERS ice cream (proposed; check no real shop by that name). Joe's photo should correct it. Source: https://www.cbc.ca/news/canada/prince-edward-island/pei-christmas-holiday-craft-fairs-2021-1.6262467",
       "wall_height": 3.7,
-      "style": "shingle",
-      "colour": "#cdb994",
+      "style": "clapboard",
+      "colour": "#a9c9dc",
       "roof": "gabled",
       "roof_colour": "#3c3f43",
       "trim": "white",
@@ -7074,7 +7286,7 @@
     },
     "28331947": {
       "name": "Founders' Hall (Founders' Food Hall & Market), 6 Prince Street",
-      "_comment": "From CBC's photos: Two parts. Main hall: red-orange common brick (#8e4a36), two tall storeys (lidar top 9.8 m, eave 7.1), long side with five bays of very tall round-arched green-framed windows (dark green #2f5e4a frames, small panes) in two tiers, a weathered wood panel between tiers; raised tan stone sill/coping, a stepped/pointed gable parapet with cream stone coping over the centre bay carrying a blue-and-white square logo and 'FOUNDERS HALL / SALLE DES FONDATEURS' in cream letters; brick 'X' tie-plate ornaments between windows; short grey roof behind the parapet. Entrance block at the left end: a square flat-roofed tower clad in pink-salmon stucco/panel with a scored grid (#e5b39e), red coping band at top (#a8433a), brick arch panel on its face with a big arched window and 'FOUNDERS HALL / SALLE DES FONDATEURS' letters, green copper-coloured curved canopy (#5d8b7a) over glass double doors; newer signage on it reads 'Founders' Food Hall & Market' in script. A glass curtain-wall link (dark frames) joins tower to hall. Inside: exposed timber trusses, polished concrete, stalls clad in white shiplap and corrugated metal. Built 1908 by E.A. Wallberg as the railway car shop (repaired rail cars). Became Founders' Hall, a Confederation exhibit run by CADC, which closed and sold it in 2017 to the port authority (Port Charlottetown). Port reopened the main floor as Founders' Food Hall & Market in Aug 2019 after delays (20+ vendors: Big Burger, Receiver Coffee, Stir It Up...). Closed March 2020 for COVID, reopened; open 7 days from July 2021. Vax-pass spot-check spat with two vendors, autumn 2021. Since summer 2024 the Downtown Charlottetown Farmers Market (Sundays) sets up nearby at Confederation Landing; its hot-food vendors were told no because the hall already has food businesses. City New Year's Eve party held there. entrance tower at the west end in pink stucco #e5b39e, ~10.5 m, flat with red cap; check which side faces Water Street vs the lawn Joe's photo should correct it. Sources: https://www.cbc.ca/news/canada/prince-edward-island/founders-food-hall-opening-1.5247049, https://www.cbc.ca/news/canada/prince-edward-island/pei-founders-hall-1.6091365, https://www.cbc.ca/news/canada/prince-edward-island/pei-charlottetown-vintage-photos-165-years-old-1.5673844",
+      "_comment": "From CBC's photos: Two parts. Main hall: red-orange common brick (#8e4a36), two tall storeys (lidar top 9.8 m, eave 7.1), long side with five bays of very tall round-arched green-framed windows (dark green #2f5e4a frames, small panes) in two tiers, a weathered wood panel between tiers; raised tan stone sill/coping, a stepped/pointed gable parapet with cream stone coping over the centre bay carrying a blue-and-white square logo and 'FOUNDERS HALL / SALLE DES FONDATEURS' in cream letters; brick 'X' tie-plate ornaments between windows; short grey roof behind the parapet. Entrance block at the left end: a square flat-roofed tower clad in pink-salmon stucco/panel with a scored grid (#e5b39e), red coping band at top (#a8433a), brick arch panel on its face with a big arched window and 'FOUNDERS HALL / SALLE DES FONDATEURS' letters, green copper-coloured curved canopy (#5d8b7a) over glass double doors; newer signage on it reads 'Founders' Food Hall & Market' in script. A glass curtain-wall link (dark frames) joins tower to hall. CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). The arched bays, gables and X plates are drawn on plain brick (windows false): the hall's long sides have their bays of tall round-headed windows over a wood panel and a lower window, nine down the lot side and five past the tower on Water Street, the stepped gables over the middle of each. Joe's photo should correct it.",
       "style": "brick",
       "colour": "#8e4a36",
       "roof": "flat",
@@ -7086,10 +7298,104 @@
       "cap_height": 0.4,
       "base_colour": "#a89a86",
       "base_height": 0.6,
-      "sign": "Founders' Hall Food Hall & Market",
-      "sign_colour": "#8e4a36",
-      "sign_text": "#f2e6c8",
-      "front_street": "Water Street"
+      "front_street": "Water Street",
+      "windows": false,
+      "arched_bays": [
+        {
+          "facing": 137,
+          "bays": 9,
+          "width": 3.0
+        },
+        {
+          "facing": 317,
+          "from": 0.0,
+          "to": 0.53,
+          "bays": 5,
+          "width": 3.0
+        },
+        {
+          "facing": 317,
+          "from": 0.87,
+          "to": 1.0,
+          "bays": 1,
+          "width": 3.0
+        },
+        {
+          "facing": 47,
+          "bays": 2,
+          "width": 2.6
+        },
+        {
+          "facing": 227,
+          "bays": 2,
+          "width": 2.6
+        }
+      ],
+      "gable_parapets": [
+        {
+          "facing": 137,
+          "at": 0.5,
+          "width": 17.0,
+          "height": 3.2,
+          "sign": "FOUNDERS HALL"
+        },
+        {
+          "facing": 317,
+          "at": 0.265,
+          "width": 16.0,
+          "height": 3.2,
+          "sign": "FOUNDERS HALL"
+        }
+      ]
+    },
+    "edit:founders_tower": {
+      "name": "Founders' Hall's entrance tower, Lower Prince Street",
+      "_comment": "Founders' Hall's entrance tower (the 2001 addition) standing out of the hall's Water Street side, square with the hall: a flat-topped box clad in salmon panels scored in a grid under a red coping band, a brick panel up its face to a shallow arch with the big arched window, iron X plates either side, green glass doors and a green curved canopy with the visitor centre's teal band. CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). Joe's photo should correct it.",
+      "style": "painted",
+      "colour": "#e5b39e",
+      "roof": "flat",
+      "wall_height": 10.5,
+      "cornice": false,
+      "cap_colour": "#a8433a",
+      "cap_height": 0.6,
+      "windows": false,
+      "arch_panels": [
+        {
+          "facing": 317,
+          "width": 6.6,
+          "sign": "Food Hall & Market",
+          "band_sign": "Visitor Information"
+        }
+      ]
+    },
+    "edit:founders_link": {
+      "name": "Founders' Hall's glass link",
+      "_comment": "The glass curtain wall between the entrance tower and the brick hall (dark frames, a red band along its top). CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049). Joe's photo should correct it.",
+      "style": "modern",
+      "colour": "#3c4a50",
+      "roof": "flat",
+      "wall_height": 7.6,
+      "cornice": false,
+      "cap_colour": "#a8433a",
+      "cap_height": 0.35
+    },
+    "edit:founders_pavilion": {
+      "name": "The visitor centre's pavilion, Founders' Hall",
+      "_comment": "The little brick pavilion beside the tower on the lawn side, with its red round roof and the blue question-mark sign (built with the food hall, 2019; CBC 2024, pei-downtown-market-moving-founders-hall-1.7169999), drawn with a low red gable. Joe's photo should correct it.",
+      "style": "brick",
+      "colour": "#8e4a36",
+      "roof": "gabled",
+      "pitch": 28,
+      "roof_colour": "#b3342c",
+      "wall_height": 4.4,
+      "trim": "green",
+      "sign": "?",
+      "sign_colour": "#1f5fa8",
+      "sign_text": "#ffffff",
+      "front_toward_spot": [
+        46.233748486110755,
+        -63.1210363028926
+      ]
     },
     "405709203": {
       "name": "about -263,365 (Water St / waterfront)",
@@ -11378,7 +11684,178 @@
   "heritage_district_m": 900.0,
   "red_crosswalks_m": 450.0,
   "_red_crosswalks_comment": "Marked crosswalks within this many metres of the origin are painted red and white, as downtown's are (Joe's photos at Great George and Grafton); further out they're plain white zebras.",
+  "raised_ground": [
+    {
+      "name": "The floating food court, Peake's Quay",
+      "_comment": "Its outline (OSM 703957241), 2 m in from its two sides on the water so the ground's slope down stays under its deck's edge, and out to the wharf on its land side (the wharf_edge monument of the same name). The float's deck stands 0.4 m over the water.",
+      "ring": [
+        [
+          46.2318118,
+          -63.1223028
+        ],
+        [
+          46.2318153,
+          -63.122297
+        ],
+        [
+          46.2318328,
+          -63.1223195
+        ],
+        [
+          46.2319484,
+          -63.1221328
+        ],
+        [
+          46.2321077,
+          -63.1223409
+        ],
+        [
+          46.2321234,
+          -63.1223159
+        ],
+        [
+          46.2321338,
+          -63.1223287
+        ],
+        [
+          46.2320339,
+          -63.1224881
+        ],
+        [
+          46.2320204,
+          -63.1224713
+        ],
+        [
+          46.2319844,
+          -63.1225298
+        ]
+      ],
+      "height": 0.55
+    }
+  ],
+  "sunk_water": [
+    {"name": "The mound in Peake's Quay's marina", "_comment": "A bank off the shops' wharf the survey has at up to 1.1 m, just over the marina's cut-off in tools/find_tidal_flats.py; the aerials (CBC 2021) have open water and floating docks there.", "ring": [[46.2318247, -63.1222659], [46.2318337, -63.1220455], [46.2317078, -63.1219937], [46.2316358, -63.1221233], [46.2316898, -63.1222789]], "depth": -0.6, "top": 1.4},
+    {"name": "In front of peake's Wharf's edge, the north side", "_comment": "The water deep right up to the timber face: the ground grid's slope down from the wharf would show as mud in front of it, or as sand through shallow water; only ground under 0.6 m, so the wharf's lawn is left.", "ring": [[46.2318553, -63.1216449], [46.2319273, -63.1217227], [46.231975, -63.1218005], [46.2321522, -63.1220339], [46.2321801, -63.1220857], [46.2321846, -63.1221116], [46.2321657, -63.1221894], [46.2321612, -63.1222672], [46.2322152, -63.1223307], [46.2322512, -63.122332], [46.2322755, -63.1223709], [46.2322692, -63.1223969], [46.2322512, -63.1224085], [46.2322053, -63.1223709], [46.2321612, -63.1223061], [46.2321432, -63.1223074], [46.2321325, -63.1222638], [46.2321373, -63.1221825], [46.2321536, -63.1221042], [46.232131, -63.1220621], [46.2319556, -63.1218311], [46.2319077, -63.1217533], [46.231838, -63.1216781]], "depth": -1.2, "top": 0.6},
+    {"name": "Under the deck of peake's Wharf's edge, the north side", "_comment": "A metre in behind the face, under the wharf's deck strip where it doesn't show, taken down too, so the ground grid's slope meets the water at the face's foot and not in front of it.", "ring": [[46.2321432, -63.1223074], [46.2321612, -63.1223061], [46.2322053, -63.1223709], [46.2322512, -63.1224085], [46.2322692, -63.1223969], [46.2322755, -63.1223709], [46.2322512, -63.122332], [46.2322152, -63.1223307], [46.2321612, -63.1222672], [46.2321657, -63.1221894], [46.2321846, -63.1221116], [46.2321801, -63.1220857], [46.2321522, -63.1220339], [46.231975, -63.1218005], [46.2319273, -63.1217227], [46.2318553, -63.1216449], [46.2318612, -63.1216335], [46.231934, -63.1217122], [46.2319821, -63.1217905], [46.23216, -63.1220252], [46.2321885, -63.1220782], [46.2321945, -63.1221109], [46.2321755, -63.1221924], [46.2321715, -63.1222609], [46.2322188, -63.1223166], [46.2322578, -63.1223214], [46.2322848, -63.1223661], [46.2322782, -63.1224029], [46.2322552, -63.1224215], [46.2322471, -63.1224215], [46.2321989, -63.1223818], [46.2321573, -63.1223207], [46.2321437, -63.1223216]], "depth": -1.2},
+    {"name": "In front of peake's Wharf's edge, the shops' side", "_comment": "The water deep right up to the timber face: the ground grid's slope down from the wharf would show as mud in front of it, or as sand through shallow water; only ground under 0.6 m, so the wharf's lawn is left.", "ring": [[46.2318373, -63.122332], [46.2318193, -63.1223398], [46.2316322, -63.1226302], [46.2316295, -63.1226561], [46.2317321, -63.1227858], [46.2317402, -63.1228117], [46.231751, -63.1229673], [46.2317474, -63.1229932], [46.2317192, -63.1229851], [46.2317219, -63.1229652], [46.2317084, -63.1228111], [46.2316066, -63.1226812], [46.2316007, -63.1226582], [46.2316043, -63.12262], [46.2316111, -63.122602], [46.2318004, -63.1223085], [46.231829, -63.1222923]], "depth": -1.2, "top": 0.6},
+    {"name": "Under the deck of peake's Wharf's edge, the shops' side", "_comment": "A metre in behind the face, under the wharf's deck strip where it doesn't show, taken down too, so the ground grid's slope meets the water at the face's foot and not in front of it.", "ring": [[46.2317474, -63.1229932], [46.231751, -63.1229673], [46.2317402, -63.1228117], [46.2317321, -63.1227858], [46.2316295, -63.1226561], [46.2316322, -63.1226302], [46.2318193, -63.1223398], [46.2318373, -63.122332], [46.2318401, -63.1223457], [46.2318247, -63.1223523], [46.2316415, -63.1226367], [46.2316401, -63.1226505], [46.2317394, -63.1227761], [46.2317492, -63.1228058], [46.2317609, -63.1229673], [46.2317571, -63.122996]], "depth": -1.2},
+    {
+      "name": "The yacht club basin, off Queen's Wharf",
+      "_comment": "South of the low crib along the basin (the wharf_edge monument) out to the yacht club's docks: the lidar has it at 0 to 0.75 m, tidal flats and the marina's main dock, drawn as sand; CBC's 2016 photo from the docks shows open water to the crib.",
+      "ring": [
+        [
+          46.229814,
+          -63.124606
+        ],
+        [
+          46.2297322,
+          -63.1232577
+        ],
+        [
+          46.2296071,
+          -63.1231151
+        ],
+        [
+          46.2295352,
+          -63.1230503
+        ],
+        [
+          46.2291168,
+          -63.1234975
+        ],
+        [
+          46.2291168,
+          -63.1244309
+        ],
+        [
+          46.2294407,
+          -63.124768
+        ],
+        [
+          46.2297826,
+          -63.124768
+        ]
+      ],
+      "depth": -0.9
+    }
+  ],
   "monuments": [
+    {
+      "kind": "year_sign",
+      "name": "The big red year numbers, Queen's Wharf",
+      "_comment": "From Joe's photo of 2027 (2027-01-01): Downtown Charlottetown Inc.'s big red numbers, changed every December, 'P.E.I.' up the first 2 and the Island flag on the 0, on a black platform, sandstone boulders and pavers in front, the harbour behind. Where: on Queen's Wharf since 2015 (CBC, 2020-01-03), and placed from the Charlottetown Area Development Corporation's 2017 plan for the wharf (CBC, 2017-06-26, 'Existing Numbers'): along the north-west edge of the teardrop grass berm (OSM's path loop, ways 742705630 and 742705631), stamped pavers and the photo spot in front, facing the Delta. A best fit of that sketch to OSM, good to several metres: Joe's photo from the spot should correct it.",
+      "at": [46.230316, -63.1226224],
+      "facing": 330.0,
+      "height": 2.6
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Queen's Wharf's edge",
+      "_comment": "The old Coast Guard wharf's timber crib face round Queen's Wharf, from the tip south of the year numbers north-east toward Peake's: traced from the lidar (NRCan HRDEM 2020 1 m DTM, where the wharf's 2.3 m deck drops to the water inside a metre), set 2 m out where the game's 2 m ground grid meets the water. The look from CBC's 2016 photos of the waterfront study (a dark timber crib with piles, the yellow-painted timber kerb along the top, black rubber fenders where the ships tied up). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2306682,
+          -63.1213334
+        ],
+        [
+          46.2306596,
+          -63.1213901
+        ],
+        [
+          46.230454,
+          -63.1216582
+        ],
+        [
+          46.2305008,
+          -63.1217705
+        ],
+        [
+          46.2304872,
+          -63.1218391
+        ],
+        [
+          46.2301767,
+          -63.1220501
+        ],
+        [
+          46.2295633,
+          -63.122972
+        ],
+        [
+          46.229551,
+          -63.1230306
+        ],
+        [
+          46.2295901,
+          -63.1230949
+        ],
+        [
+          46.2297386,
+          -63.1232711
+        ],
+        [
+          46.2297431,
+          -63.1233256
+        ]
+      ],
+      "fender_every": 14.0
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Queen's Wharf's edge on the yacht club basin",
+      "_comment": "The low timber crib along the basin between the yacht club's docks and Queen's Wharf, the one CBC's 2016 photo (the waterfront flooding study) looks across: grass on top, kayaks on racks, the old Coast Guard building and the Convention Centre behind. From the lidar (NRCan HRDEM 2020 1 m DTM): the ground there stands under a metre over the water. Joe's photo should correct it.",
+      "line": [
+        [
+          46.229832,
+          -63.1246086
+        ],
+        [
+          46.2297529,
+          -63.1232577
+        ]
+      ],
+      "fender_every": 0.0
+    },
     {
       "kind": "war_memorial",
       "name": "Prince Edward Island War Memorial",
@@ -11581,6 +12058,155 @@
       "_comment": "From Joe's photos driving on south down University Avenue to Euston Street (2026-11-24): the black iron fence along the old burying ground on the left, at the back of the sidewalk.",
       "line": [[46.2396323, -63.1307438], [46.2398764, -63.1309096], [46.2401205, -63.1310753], [46.2403565, -63.1312355]],
       "height": 1.3
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Peake's Wharf's edge, the north side",
+      "_comment": "Peake's Wharf's timber edge round Peake's Quay's marina, from Confederation Landing's armour stone along the north side (a slip by the food court) and, past the floating food court, down the shops' side toward Peake's Quay's lawn: traced from the lidar (NRCan HRDEM 2020 1 m DTM), where the wharf's 1.8 m deck drops straight to the water, at 0.1 m so the ground grid's slope is all behind the face. The look from CBC's photos (2020, the Chip Shack's turnstile: a weathered plank boardwalk with a plain timber kerb; the aerials of the marina, 2021: straight timber wharves all round). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2318553,
+          -63.1216449
+        ],
+        [
+          46.2319273,
+          -63.1217227
+        ],
+        [
+          46.231975,
+          -63.1218005
+        ],
+        [
+          46.2321522,
+          -63.1220339
+        ],
+        [
+          46.2321801,
+          -63.1220857
+        ],
+        [
+          46.2321846,
+          -63.1221116
+        ],
+        [
+          46.2321657,
+          -63.1221894
+        ],
+        [
+          46.2321612,
+          -63.1222672
+        ],
+        [
+          46.2322152,
+          -63.1223307
+        ],
+        [
+          46.2322512,
+          -63.122332
+        ],
+        [
+          46.2322755,
+          -63.1223709
+        ],
+        [
+          46.2322692,
+          -63.1223969
+        ],
+        [
+          46.2322512,
+          -63.1224085
+        ],
+        [
+          46.2322053,
+          -63.1223709
+        ],
+        [
+          46.2321612,
+          -63.1223061
+        ],
+        [
+          46.2321432,
+          -63.1223074
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#9e9a8f",
+      "kerb": "#7d766a"
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "Peake's Wharf's edge, the shops' side",
+      "_comment": "Peake's Wharf's timber edge round Peake's Quay's marina, from Confederation Landing's armour stone along the north side (a slip by the food court) and, past the floating food court, down the shops' side toward Peake's Quay's lawn: traced from the lidar (NRCan HRDEM 2020 1 m DTM), where the wharf's 1.8 m deck drops straight to the water, at 0.1 m so the ground grid's slope is all behind the face. The look from CBC's photos (2020, the Chip Shack's turnstile: a weathered plank boardwalk with a plain timber kerb; the aerials of the marina, 2021: straight timber wharves all round). Joe's photo should correct it.",
+      "line": [
+        [
+          46.2318373,
+          -63.122332
+        ],
+        [
+          46.2318193,
+          -63.1223398
+        ],
+        [
+          46.2316322,
+          -63.1226302
+        ],
+        [
+          46.2316295,
+          -63.1226561
+        ],
+        [
+          46.2317321,
+          -63.1227858
+        ],
+        [
+          46.2317402,
+          -63.1228117
+        ],
+        [
+          46.231751,
+          -63.1229673
+        ],
+        [
+          46.2317474,
+          -63.1229932
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#9e9a8f",
+      "kerb": "#7d766a"
+    },
+    {
+      "kind": "wharf_edge",
+      "name": "The floating food court's deck, Peake's Quay",
+      "_comment": "The floating food court's deck off Peake's Wharf (OSM's outline, a wooden footway area), its two sides on the water: a float's pale deck with a plain skirt just under the water, no kerb or piles (CBC's photos, 2019: white decking, picnic tables, clapboard kiosks). The ground under it is raised to the deck (map_config raised_ground), which the survey saw straight through to the water, so the kiosks stand on it. Joe's photo should correct it.",
+      "line": [
+        [
+          46.2321432,
+          -63.1223074
+        ],
+        [
+          46.2321198,
+          -63.1223217
+        ],
+        [
+          46.2319471,
+          -63.1220961
+        ],
+        [
+          46.2318193,
+          -63.1223022
+        ],
+        [
+          46.2318373,
+          -63.122332
+        ]
+      ],
+      "fender_every": 0.0,
+      "deck_colour": "#d9d5ca",
+      "kerb": false,
+      "piles": false,
+      "foot": -0.35,
+      "deck_width": 4.0
     }
   ],
   "_heritage_comment": "heritage_district_m: buildings and streets within this many metres of the origin get the downtown look (Victorian brick blocks and shopfronts, black cast-iron lamp posts). Elsewhere: houses, plain modern boxes for big buildings, and street lights on wooden poles.",

@@ -8,8 +8,15 @@ extends Control
 ## they're here too). Point with the mouse or the right stick (the left
 ## one still steers) and let go to do it; let go in the middle to do
 ## nothing. Time runs at SLOW_TIME while it's up and the view holds still,
-## like the weapon wheel (scripts/paint/weapon_wheel.gd), whose look it
-## shares.
+## like the weapon wheel (scripts/paint/weapon_wheel.gd).
+##
+## It looks like the car's own steering wheel (Joe, 2026-12-31, the fifth
+## mockup): an '80s two-spoke in moulded vinyl (tan in the old ones, black
+## after), the maker's badge on the horn pad, lit from the top left as the
+## brochure's sun, and the things to do on strips of label-maker tape
+## round it. The wheel turns to point its centre stripe at the one you
+## point at; that tape goes red, and what it does is written in pen
+## underneath. Shapes in a ShapeBatch, then the letters.
 ##
 ## What's on it comes from `entries` (main.gd): an Array of {id, title,
 ## sub, enabled}, asked for each time it opens. Picking one emits chosen.
@@ -17,17 +24,20 @@ extends Control
 signal chosen(id: String)
 
 const SLOW_TIME := 0.4
-## px at 1600 x 900: the wheel's outer and inner radius.
+## px at 1600 x 900: how far the mouse goes (the wheel's reach), the rim's
+## middle and its thickness, and where the tapes sit (an ellipse round it).
 const OUTER := 210.0
-const INNER := 92.0
+const RIM := 128.0
+const RIM_T := 21.0
+const TAPE_RX := 232.0
+const TAPE_RY := 196.0
 const MOUSE_PICK := 24.0
 const STICK_PICK := 0.45
-const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
-## The palette (HudStyle): ink wedges, the one pointed at plate green with a
-## gold edge, paper letters.
-const PANEL := Color(HudStyle.INK, 0.86)
-const PANEL_LIT := Color(HudStyle.PLATE, 0.95)
-const GOLD := HudStyle.GOLD
+## The vinyl: tan in the old cars, black in the rest (lit as DrawnKit.LIGHT).
+const TAN := Color("#97764f")
+const BLACK_VINYL := Color("#2e2d2c")
+## How fast the wheel turns to the one pointed at (per real second).
+const TURN_RATE := 14.0
 
 var player: Node3D
 ## Asked for the slots each time it opens: () -> Array of {id, title, sub, enabled}.
@@ -39,6 +49,13 @@ var slots: Array = []
 
 var _mouse := Vector2.ZERO
 var _font: Font
+var _pen: Font
+var _badge: Font
+var _batch: ShapeBatch
+## The wheel's turn (radians, clockwise from straight) and its vinyl, badge.
+var _turn := 0.0
+var _vinyl := TAN
+var _brand := ""
 var _time_before := 1.0
 var _camera_was := true
 
@@ -47,10 +64,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var f := FontVariation.new()
-	f.base_font = load(NAME_FONT) as Font
-	f.spacing_glyph = 1
-	_font = f
+	_font = HudStyle.body_font()
+	_pen = HudStyle.pen_font()
+	_badge = HudStyle.heading_font()
+	_batch = ShapeBatch.new(self)
 	visible = false
 
 
@@ -59,7 +76,7 @@ func setup(who: Node3D, list: Callable) -> void:
 	entries = list
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var held := InputMap.has_action("weapon_wheel") and Input.is_action_pressed("weapon_wheel") and not GamePause.is_paused(get_tree())
@@ -74,7 +91,18 @@ func _process(_delta: float) -> void:
 		pointed = slot_at(stick)
 	elif _mouse.length() > MOUSE_PICK:
 		pointed = slot_at(_mouse)
+	# Turned towards it on real time (the game's is slowed).
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	_turn = lerp_angle(_turn, _target_turn(), 1.0 - exp(-TURN_RATE * real))
 	queue_redraw()
+
+
+## The wheel's turn that points its stripe at the one pointed at (a real
+## wheel turns no more than half round either way).
+func _target_turn() -> float:
+	if pointed < 0 or slots.is_empty():
+		return 0.0
+	return wrapf(pointed * TAU / slots.size(), -PI, PI)
 
 
 func _input(event: InputEvent) -> void:
@@ -105,6 +133,8 @@ func open() -> void:
 	visible = true
 	_mouse = Vector2.ZERO
 	pointed = -1
+	_turn = 0.0
+	_dress_for(player.get("vehicle"))
 	_time_before = Engine.time_scale
 	Engine.time_scale = SLOW_TIME
 	var rig: Node = player.get("camera_rig")
@@ -112,6 +142,21 @@ func open() -> void:
 		_camera_was = rig.is_processing()
 		rig.set_process(false)
 	queue_redraw()
+
+
+## The car's own wheel: its maker on the badge, tan vinyl before '93.
+func _dress_for(car: Variant) -> void:
+	_brand = ""
+	_vinyl = BLACK_VINYL
+	if car == null or not is_instance_valid(car) or not (car is Car):
+		return
+	var id := str((car as Car).model_id)
+	if not CarModels.MODELS.has(id):
+		return
+	var m := CarModels.get_model(id)
+	_brand = str(m.get("brand", "")).to_upper()
+	if int(m.get("year", 2000)) < 1993 and (car as Car).police == null:
+		_vinyl = TAN
 
 
 ## Put it away; `take` does the one pointed at (if it can be done now).
@@ -142,38 +187,116 @@ func _draw() -> void:
 	var k := minf(area.x / 1600.0, area.y / 900.0)
 	var mid := area * 0.5
 	var n := slots.size()
-	var step := TAU / n
-	draw_circle(mid, (OUTER + 26.0) * k, Color(HudStyle.INK, 0.25))
+	var b := _batch
+	b.begin()
+	_draw_wheel(b, mid, k)
+	var tapes: Array = []
 	for i in n:
-		var e: Dictionary = slots[i]
-		var on := bool(e.get("enabled", true))
-		var lit := i == pointed
-		var a0 := -PI * 0.5 + (i - 0.5) * step + 0.03
-		var a1 := -PI * 0.5 + (i + 0.5) * step - 0.03
-		var poly := PackedVector2Array()
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a0, a1, s / 12.0)) * OUTER * k)
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a1, a0, s / 12.0)) * INNER * k)
-		draw_colored_polygon(poly, PANEL_LIT if lit else PANEL)
-		var edge := poly.duplicate()
-		edge.append(poly[0])
-		draw_polyline(edge, GOLD if lit else Color(HudStyle.PAPER, 0.18), 2.5 if lit else 1.0, true)
-		var at := mid + Vector2.from_angle(-PI * 0.5 + i * step) * (INNER + OUTER) * 0.5 * k
-		var title := str(e["title"]).to_upper()
-		var fs := int((24 if n <= 6 else 21) * k)
-		var tw := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, at + Vector2(-tw * 0.5, 0.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER if on else Color(HudStyle.PAPER, 0.35))
-	# The middle: the pointed one's name and what it does now.
-	draw_circle(mid, (INNER - 8.0) * k, Color(HudStyle.INK, 0.86))
+		tapes.append(_tape_shape(b, i, mid, k))
+	b.flush()
+	_badge_name(mid, k)
+	for t in tapes:
+		DrawnKit.tape_letters(self, _font, t)
+	draw_set_transform(Vector2.ZERO)
+	# What the one pointed at does, in pen under the wheel.
+	var note := "Point at one and let go. Let go in the middle for nothing."
+	var col := Color(HudStyle.PAPER, 0.85)
 	if pointed >= 0 and pointed < n:
 		var e: Dictionary = slots[pointed]
-		var title := str(e["title"]).to_upper()
-		var fs := int(22 * k)
-		var tw := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, mid + Vector2(-tw * 0.5, -14.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD if bool(e.get("enabled", true)) else Color(HudStyle.PAPER, 0.5))
-		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 8.0 * k), str(e.get("sub", "")), HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, int(12 * k), 3, Color(HudStyle.PAPER, 0.8))
-	else:
-		var hint := "Let go here for nothing"
-		var hfs := int(12 * k)
-		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 0.0), hint, HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, hfs, 2, Color(HudStyle.PAPER, 0.55))
+		note = str(e.get("sub", ""))
+		col = HudStyle.PAPER if bool(e.get("enabled", true)) else Color(HudStyle.PAPER, 0.7)
+	if note != "":
+		var w := 640.0 * k
+		var at := mid + Vector2(-w * 0.5, (TAPE_RY + 62.0) * k)
+		var fs := int(25 * k)
+		draw_multiline_string_outline(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 2, int(6 * k), Color(0.08, 0.08, 0.08, 0.85))
+		draw_multiline_string(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 2, col)
+
+
+func _draw_wheel(b: ShapeBatch, mid: Vector2, k: float) -> void:
+	var r := RIM * k
+	var t := RIM_T * k
+	var rot := Transform2D(_turn, mid)
+	# The shadow it casts on the world, down and right, soft.
+	for s in 3:
+		var grow := (3 - s) * 3.0 * k
+		b.draw_arc(mid + Vector2(7, 12) * k, r, 0.0, TAU, 64, Color(0, 0, 0, 0.09), t + grow * 2.0)
+	_shadow_blob(b, rot * (Vector2(0, 12) * k), Vector2(84, 62) * k)
+	# The rim, round in section, with moulded finger grips where your hands
+	# go (at ten and two, a groove every other piece on the inside).
+	DrawnKit.tube_ring(b, mid, r, t, _vinyl, 0.2, func(am: float, tilt: float, c: Color, i: int) -> Color:
+		var grip := fposmod(am - _turn, TAU)
+		if tilt < -0.2 and (absf(grip - deg_to_rad(210.0)) < 0.35 or absf(grip - deg_to_rad(330.0)) < 0.35) and i % 2 == 0:
+			return c.darkened(0.22)
+		return c)
+	# The mould's seam round the middle of the rim.
+	b.draw_arc(mid, r + t * 0.08, 0.0, TAU, 96, Color(_vinyl.darkened(0.35), 0.55), maxf(1.0, k), true)
+	# Two wide spokes dipping to the pad, bevelled: lit along the top edge.
+	for side in [-1.0, 1.0]:
+		var top_in := Vector2(side * 54.0, -12.0) * k
+		var top_out := Vector2(side * (RIM - 6.0), -2.0) * k
+		var bot_out := Vector2(side * (RIM - 8.0), 30.0) * k
+		var bot_in := Vector2(side * 54.0, 40.0) * k
+		var poly := PackedVector2Array([rot * top_in, rot * top_out, rot * bot_out, rot * bot_in])
+		b.draw_colored_polygon(poly, DrawnKit.lit(_vinyl, Vector2(0, -0.3).rotated(_turn), 0.3).darkened(0.06))
+		b.draw_line(rot * top_in, rot * top_out, DrawnKit.lit(_vinyl, Vector2(0, -1).rotated(_turn), 0.5), 3.0 * k, true)
+		b.draw_line(rot * bot_in, rot * bot_out, DrawnKit.lit(_vinyl, Vector2(0, 1).rotated(_turn), 0.5), 3.0 * k, true)
+	# The horn pad: raised, a shadow under it, lit on the top, a groove in.
+	_round_box(b, rot, Rect2(Vector2(-74, -44) * k + Vector2(5, 9) * k, Vector2(148, 104) * k), 26.0 * k, Color(0, 0, 0, 0.35))
+	var steps := 5
+	for s in steps:
+		var f := float(s) / steps
+		var inset := f * 10.0 * k
+		var c := _vinyl.darkened(0.12).lerp(_vinyl.lightened(0.14), f)
+		_round_box(b, rot, Rect2(Vector2(-72, -46) * k + Vector2.ONE * inset + Vector2(0, -f * 2.0) * k, Vector2(144, 102) * k - Vector2.ONE * inset * 2.0), maxf(4.0, 24.0 * k - inset), c)
+	_round_box(b, rot, Rect2(Vector2(-58, -32) * k, Vector2(116, 74) * k), 16.0 * k, _vinyl.darkened(0.2), false, 2.0 * k)
+	# The badge: a chrome oval.
+	var badge := Rect2(Vector2(-42, -4) * k, Vector2(84, 30) * k)
+	_round_box(b, rot, badge.grow(2.0 * k), 15.0 * k, Color("#4a4c4f"))
+	_round_box(b, rot, badge, 13.0 * k, Color("#b9bcc1"))
+	_round_box(b, rot, Rect2(badge.position + Vector2(4, 2) * k, Vector2(badge.size.x - 8.0 * k, badge.size.y * 0.42)), 10.0 * k, Color("#d9dce0"))
+	# The straight-ahead stripe on the rim's top, cloth tape.
+	for d in range(-3, 4):
+		var a := -PI * 0.5 + _turn + d * 0.016
+		b.draw_line(mid + Vector2.from_angle(a) * (r - t * 0.55), mid + Vector2.from_angle(a) * (r + t * 0.55), Color("#efe9d8"), 2.0 * k, true)
+
+
+
+## The maker's name on the badge, turned with the wheel (after the shapes).
+func _badge_name(mid: Vector2, k: float) -> void:
+	if _brand != "":
+		var fs := int(24 * k)
+		var w := _badge.get_string_size(_brand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_set_transform(mid, _turn)
+		draw_string(_badge, Vector2(-w * 0.5, 20.0 * k), _brand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#2a2c30"))
+		draw_set_transform(Vector2.ZERO)
+
+
+func _shadow_blob(b: ShapeBatch, at: Vector2, half: Vector2) -> void:
+	for s in 4:
+		var g := 1.0 + s * 0.12
+		var pts := PackedVector2Array()
+		for i in 24:
+			var a := TAU * i / 24.0
+			pts.append(at + Vector2(cos(a) * half.x * g, sin(a) * half.y * g))
+		b.draw_colored_polygon(pts, Color(0, 0, 0, 0.05))
+
+
+func _round_box(b: ShapeBatch, xf: Transform2D, rect: Rect2, radius: float, c: Color, filled := true, width := 1.0) -> void:
+	DrawnKit.round_box(b, xf, rect, radius, c, filled, width)
+
+
+## A slot's strip of label-maker tape round the wheel, near end towards it.
+func _tape_shape(b: ShapeBatch, i: int, mid: Vector2, k: float) -> Dictionary:
+	var e: Dictionary = slots[i]
+	var on := bool(e.get("enabled", true))
+	var lit := i == pointed
+	var title := str(e["title"]).to_upper()
+	var fs := int((21.0 if lit else 18.0) * k)
+	var w := DrawnKit.tape_width(_font, title, fs, k)
+	var dir := Vector2.from_angle(-PI * 0.5 + i * TAU / slots.size())
+	var at := mid + Vector2(dir.x * TAPE_RX, dir.y * TAPE_RY) * k + Vector2(dir.x * w * 0.5 * absf(dir.x) * 0.6, 0.0)
+	var tilt := deg_to_rad(float((i * 7) % 5 - 2) * 0.9)
+	var colour := DrawnKit.TAPE_RED if lit else DrawnKit.TAPE
+	var letter := DrawnKit.TAPE_LETTER if on else DrawnKit.TAPE_LETTER.lerp(colour, 0.55)
+	return DrawnKit.tape(b, _font, title, fs, at, tilt, colour, letter, k, i)

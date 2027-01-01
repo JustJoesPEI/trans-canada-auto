@@ -72,7 +72,7 @@ const STORED := "impound"
 
 ## Tow a car in: it's gone from the street and on the lot's list.
 func impound(car: Car) -> void:
-	var entry := {"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id,
+	var entry := {"model": car.model_id, "paint": car.paint.to_html(), "owner": car.owner_id, "plate": car.plate,
 		"session": _gs().session, "parts": Array(car.parts)}
 	# One of the player's own (OwnedCars): it's here now, not where it
 	# stalled, so it isn't back on the street next session as well.
@@ -140,7 +140,7 @@ func release() -> Car:
 		return null
 	var fee := fee_now()
 	if fee > 0 and not _gs().spend_money(fee):
-		_title("Not enough money", "The machine wants %s. It does not take IOUs." % CarModels.dollars(fee))
+		_title("Not enough money", "The machine wants %s. It does not take IOUs." % CarModels.dollars(fee), true)
 		return null
 	var e: Dictionary = _gs().impounded.pop_front()
 	_gs().save_game()
@@ -156,6 +156,7 @@ func release() -> Car:
 		car.model_id = str(e["model"]) if CarModels.has_model(str(e["model"])) else "civique"
 		car.paint = Color.html(str(e.get("paint", "#808080")))
 		car.owner_id = str(e.get("owner", ""))
+		car.plate = str(e.get("plate", ""))
 		var parts: Array[String] = []
 		for part: Variant in e.get("parts", []):
 			parts.append(str(part))
@@ -188,6 +189,6 @@ func _release_spot() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), Vector3(q.x, y + 0.4, q.y))
 
 
-func _title(t: String, sub: String) -> void:
+func _title(t: String, sub: String, act := false) -> void:
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", t, sub)
+		hud.call("show_title", t, sub, act)

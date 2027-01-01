@@ -37,6 +37,14 @@ const SQUEAL_DB := -13.0
 const SQUEAL_FROM := 0.1
 const SQUEAL_HINT := 0.22
 const SQUEAL_FULL := 0.65
+## Coming up to the limit you hear the rubber scrub (its own clip, a rough
+## hiss with the tread ringing in it), all of it by the tyre's peak and kept
+## under the squeal; the squeal itself (tread blocks stick-slipping, one or
+## two tones locking in and handing over) only comes in as the grip goes.
+## They used to be one clip, four steady tones at once, played quietly for
+## the hint: a whistle at every level (Joe, 2027-01-01: "make the tyre
+## squeal sound better").
+const SCRUB_DB := -14.0
 const OFFROAD_DB := -8.0
 const MUD_DB := -6.0
 const KNOCK_DB := -1.0
@@ -65,6 +73,15 @@ const TOP_END_DB := 2.5
 ## loops. Without it a loop's own pattern comes round every few seconds and
 ## you hear the repeat (Joe, 2026-12-02: "every 2.4, that's the drown").
 const WANDER_DB := 1.2
+## Stabbing the throttle: the manifold fills and the first full firings
+## bark down the pipe before the revs have caught up, so the engine jumps
+## up to TIP_IN_DB louder and settles back over TIP_IN_TIME seconds. How
+## hard it barks is how quickly the pedal went down (a pad squeezed in
+## slowly barely does it; a key or a stab, all of it). Without it the
+## throttle only crossfaded from the coasting sound to the pulling one, and
+## flooring it didn't answer back.
+const TIP_IN_DB := 3.5
+const TIP_IN_TIME := 0.3
 const WANDER_PITCH := 0.004
 
 ## The road's roar under load (cornering or braking hard): from LOAD_FROM g,
@@ -101,6 +118,7 @@ var _oneshots: Array[AudioStreamPlayer3D] = [] # pops, knocks and bumps share th
 var _road: AudioStreamPlayer3D
 var _wind: AudioStreamPlayer3D
 var _squeal: AudioStreamPlayer3D
+var _scrub: AudioStreamPlayer3D
 var _offroad: AudioStreamPlayer3D # tyres on grass and dirt
 var _mud: AudioStreamPlayer3D # churning through mud
 var _soft := 0.0 # how much of the tyres' sound is off the pavement, eased
@@ -112,6 +130,9 @@ var _engine_wait := 0.0 # seconds before the loops come in after key-on
 var _rpm := 0.0
 var _load := 0.0
 var _prev_throttle := 0.0
+var _pedal_fast := 0.0 # the throttle followed quickly and slowly: the gap is how fast it went down
+var _pedal_slow := 0.0
+var _tip := 0.0 # the throttle's bark, 0 to 1 (TIP_IN_DB)
 var _skid := 0.0
 var _tyre_load := 0.0
 var _squeal_gain := 0.0
@@ -150,6 +171,7 @@ func _ready() -> void:
 	_road = _player(_load_stream(DIR + "shared/road.ogg", true))
 	_wind = _player(_load_stream(DIR + "shared/wind.ogg", true))
 	_squeal = _player(_load_stream(DIR + "shared/tyre_squeal.ogg", true))
+	_scrub = _player(_load_stream(DIR + "shared/tyre_scrub.ogg", true))
 	_offroad = _player(_load_stream(DIR + "shared/offroad.ogg", true))
 	_mud = _player(_load_stream(DIR + "shared/mud.ogg", true))
 	for i in 3:
@@ -341,6 +363,13 @@ func _update_engine(delta: float) -> void:
 		_rpm = lerpf(_rpm, target, 1.0 - exp(-delta / (0.04 if target > _rpm else 0.07)))
 		_load = lerpf(_load, want_load, 1.0 - exp(-delta / 0.06))
 
+	# The bark on a stab of the throttle (TIP_IN_DB), only with it running
+	# and in gear, not bouncing off the limiter.
+	_pedal_fast = lerpf(_pedal_fast, throttle, 1.0 - exp(-delta / 0.03))
+	_pedal_slow = lerpf(_pedal_slow, throttle, 1.0 - exp(-delta / 0.25))
+	var stab := clampf((_pedal_fast - _pedal_slow) * 2.0, 0.0, 1.0) if _running and not shifting and not limiting else 0.0
+	_tip = maxf(_tip * exp(-delta / TIP_IN_TIME), stab)
+
 	# Overrun pops: lifting off at high revs, the odd one on an upshift, and
 	# now and then while coasting down from high revs.
 	var pops := float(CarModels.get_model(car.model_id).get("pops", POPS.get(_engine_id(), 0.0)))
@@ -381,7 +410,7 @@ func _update_engine(delta: float) -> void:
 	var lo := mini(int(x), n - 2)
 	var f := x - lo
 	var cut := db_to_linear(LIMIT_CUT_DB * _limit_cut)
-	var g_on := sin(_load * PI * 0.5) * _engine_gain * cut * db_to_linear(TOP_END_DB * smoothstep(0.75, 1.0, _rpm / redline))
+	var g_on := sin(_load * PI * 0.5) * _engine_gain * cut * db_to_linear(TOP_END_DB * smoothstep(0.75, 1.0, _rpm / redline) + TIP_IN_DB * _tip)
 	var g_off := cos(_load * PI * 0.5) * _engine_gain * cut
 	for i in n:
 		var w := 0.0
@@ -476,8 +505,8 @@ func _update_motion(delta: float) -> void:
 	# where the grip falls away, the real squeal, loud for a proper slide: a
 	# locked wheel, a spin, a drift. It builds over a moment and fades
 	# quicker, so a twitch of slip on a bump or a lane change doesn't chirp.
-	# Pitched a little low (the clip's whistle is piercing at its own pitch),
-	# and up a touch past the peak.
+	# The hint is the scrub clip (SCRUB_DB), the squeal clip coming in as
+	# the grip goes; both up a touch with speed, the squeal past the peak.
 	#
 	# Slow, it's a scrub, not a squeal (a car crawling round a corner on
 	# full lock); a wheel spinning on the spot still screams.
@@ -486,7 +515,11 @@ func _update_motion(delta: float) -> void:
 	sk *= maxf(smoothstep(3.0, 14.0, v), clampf(spin / 10.0, 0.0, 1.0))
 	_squeal_gain = move_toward(_squeal_gain, sk, delta / (0.25 if sk > _squeal_gain else 0.12))
 	var past := smoothstep(peak, SQUEAL_FULL, _skid)
-	_drive_loop(_squeal, _squeal_gain, 0.78 + 0.08 * past + 0.06 * _squeal_gain + 0.04 * clampf(v / 30.0, 0.0, 1.0), SQUEAL_DB)
+	var fast := clampf(v / 30.0, 0.0, 1.0)
+	var scrub := minf(_squeal_gain / SQUEAL_HINT, 1.0)
+	_drive_loop(_scrub, scrub * (1.0 - 0.3 * past), 0.9 + 0.2 * fast, SCRUB_DB)
+	var squeal := smoothstep(SQUEAL_HINT * 0.5, 1.0, _squeal_gain)
+	_drive_loop(_squeal, squeal, 0.93 + 0.05 * past + 0.03 * fast, SQUEAL_DB)
 
 
 ## The horn sounds while it's held: in quickly, out with a short tail (an

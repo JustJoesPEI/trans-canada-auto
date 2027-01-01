@@ -157,13 +157,41 @@ touch the keyboard or the computer drivers): the **deadzone** (6%, 3%,
 0%, 10%, 20%; the steer actions' own in the input map, so what's past it
 still reaches full lock, and 0 is really 0; 6% to start (Joe, 2026-12-03),
 past most worn sticks' drift and near the 0 to 3% sim players run; it was
-the input map's 20%, the first fifth of the stick doing nothing), the **curve** (straight, some, lots: `Car.STICK_CURVE` times 0, 1
-or 1.6, half the stick at 100 km/h a half, 0.31 or 0.2 of the lock;
+the input map's 20%, the first fifth of the stick doing nothing), the **curve** (straight, some, lots: `Car.STICK_CURVE`, 0.3, times 0, 1
+or 1.67, half the stick at 100 km/h a half, 0.39 or 0.31 of the lock;
 straight across at parking speeds either way) and the **steering speed**
-(slower, normal, quicker: `Car.STICK_RATE` times 0.7, 1 or 1.4). None
+(slower, normal, quicker: `Car.STICK_RATE` times 0.7, 1 or 1.4, and
+`STICK_SETTLE` over it). None
 limits countersteer: the help's lock (`_assisted_lock`) still leaves that
-free. The defaults are exactly the steering before them.
-**Check:** `tools/steer_feel.gd` (each car with the help off, some and
+free.
+**Highway speed on a pad (2026-12-31).** Joe: "a little hard to control at
+high speeds. the turning or adjusting on the roads is a little jarring
+too. I am playing on game pad". `tools/pad_feel.gd` drives a thumb's moves
+(a nudge, a lane change, a bend, an S-bend, a long sweeper) at 100 and
+140 and found two things:
+- **The car's nose swung past the turn.** A thumb puts the stick over in
+  a tenth of a second and the wheel followed it as fast, which at 140
+  swings the nose past where it settles and back: the Civique's yaw went
+  55% over its settled turn in an S-bend, the Pony GT's 44%, the
+  Halfton's 75%. Now the wheel trails the stick a touch at speed
+  (`Car.STICK_SETTLE`, 0.16 s more by 130 km/h, none below 50, none while
+  the tail's out so a slide's still caught at once): 9%, 16% and 32%,
+  the bends about as quick as before and the jolt (how fast the sideways
+  g changes) down a fifth.
+- **The stick's middle barely turned the car and its outer part four
+  times as hard.** Held at 140, a quarter of the stick gave 0.08 g, half
+  0.20, three quarters 0.37 and all of it 0.61: a fast bend that needed
+  more than half the stick came on in a lurch. The curve's "some" (the
+  start) is now 0.3, was 0.5: 0.09, 0.20, 0.33, 0.50 g, the outer part
+  twice the middle, not four times. The old one is "lots".
+Not changed: what full stick gets at speed with the help full (about 0.5
+g at 140 once it's settled; the tyres can give 0.8). More lock there was
+tried (an understeer allowance in `_assisted_lock`): the cars didn't
+corner harder, the nose just swung further (76% over, the Halfton's tail
+11 degrees out at 140).
+**Check:** `tools/pad_feel.gd` (a pad at highway speed: overshoot, jolt,
+`--holds` the sideways g at each share of the stick),
+`tools/steer_feel.gd` (each car with the help off, some and
 full), `tools/hot_lap.gd -- --pad` (`--stick-deadzone=10
 --stick-curve=straight --stick-speed=quicker` for a lap on other stick
 settings, the thumb read through the deadzone), `tools/controls_check.gd`
@@ -232,14 +260,17 @@ as they were.
 50, 70 and 90 km/h on a light foot, `--foot=0.25,0.5`, and the shifts;
 COAST: the slowing lifting off in gear).
 **Knowing when to shift** (Joe, 2026-12-02: "it's hard to tell when to
-shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer has a rev strip over it (`Hud.set_revs`):
-paper segments to the revs, the shift window outlined in sticker gold
-(from `Car.shift_rpm`: the first revs where the next gear pulls as hard,
-from the car's own torque curve, never later than nine tenths of the
-redline; with these engines it's nearly always that cap, as in the real
-cars), filling gold with a ▲ on the gear as you reach it, red clay past the
-redline, and the whole strip and the gear pulsing red clay on the limiter.
-The automatic gets the strip without the gold. You hear it too
+shift"; a shift chime was tried and taken out: "the ding is bad"). The HUD's speedometer is
+a speed sign (`SpeedSign`, `Hud.set_revs`) with the revs along its foot:
+ink to the revs, the shift window in sticker gold (from `Car.shift_rpm`: the
+first revs where the next gear pulls as hard, from the car's own torque
+curve, never later than nine tenths of the redline; with these engines it's
+nearly always that cap, as in the real cars), red clay past the redline. The
+tab hung under it says the gear; as you reach the window it turns gold with
+a ▲ and the gear to change to, and on the limiter the revs and the tab pulse
+red clay, still saying the gear to change to ("EASE UP" there was
+"confusing", Joe, 2027-01-01). The automatic gets the revs without the gold.
+You hear it too
 (`CarAudio`): the limiter stutters (17 bounces a second, the revs dipping 380 and the engine
 10 dB quieter while the fuel's cut; it used to hold one steady note, which
 sounded like cruising), and the on-throttle sound hardens by 2.5 dB over
@@ -278,6 +309,23 @@ rungs in step so the blend is one engine, pulling and coasting 7 to 13 dB
 and a whole tone apart, the ladder from 0.9 of idle to past the redline.
 `tools/audit_engine_sounds.py` measures every engine folder;
 `tools/sound_drive.gd` records a drive.
+**A voice under load, and a bark (Joe, 2027-01-01: "they still sound not
+very satisfying").** Measured order by order, pulling was nearly one pure
+note: the Pony GT at 2,880 rpm had its firing note and almost nothing
+else (the burble's half-orders 20 to 35 dB under it), the Civique much
+the same; only coasting had any lump to it, so flooring it turned the
+engine into a smooth hum. Now each cylinder's header is its own length
+(`"runner"` in the cycle settings, metres of spread: a four 0.4, a flat
+four 0.5, a V6 0.35, a V8 0.3, a diesel 0.25), so its pulse lands a
+fixed time early or late, more of a turn the faster it spins: the
+half-orders come up to 10 to 15 dB under the firing note pulling and the
+sound changes as the revs climb. A V8's two pipes are less alike (the
+second 0.75 to 0.8 as loud and a millisecond later, the H-pipe 0.2, was
+0.3), so it burbles pulling as well as coasting. And the throttle answers:
+a stab of it barks up to 3.5 dB over the pulling sound and settles over
+0.3 s (`CarAudio` TIP_IN_DB; a pad squeezed in slowly barely does it).
+**Check:** `tools/audit_engine_sounds.py` (the blend stays clean),
+`tools/sound_drive.gd` (records it).
 **Open:** a real clutch pedal and an H-shifter for wheels (stalling,
 revving it in neutral, reverse as a gear), and gearbox upgrades in the
 custom shop.
@@ -328,7 +376,17 @@ once the tyres are past it and the grip falls away. "Nearly", then
 squeal (`CarAudio`) comes in from about nine tenths of the grip, up to a
 fifth of its loudness by the peak, and the rest past it, each tyre
 counted by the weight on it (an inside wheel the body's lifted slides
-early in a hard corner and isn't the one you hear). The rumble
+early in a hard corner and isn't the one you hear). Two sounds (Joe,
+2027-01-01: "make the tyre squeal sound better"; it was one 4 s clip of
+four steady tones at once, a whistle at every level): coming up to the
+limit the rubber scrubs (`tyre_scrub`, a rough hiss with the tread ringing
+in it, all of it by the peak and kept under the squeal), and the squeal
+comes in as the grip goes. The squeal is built from seven tread blocks
+stick-slipping (`make_car_sounds.py` `tread_block`: each on its own
+pitch, dragged over the road, rubber gripping harder the slower it
+slides), pressed by a load that heaves and chatters: one or two lock in
+at a time and hand over, the pitch jumping, pulled flat the harder
+they're pressed; 8 s before it repeats. The rumble
 (`DriveRumble`): the small motor a hint growing to a third by the peak,
 the big motor only past it. Also tyre smoke and marks (`TyreFx`), the
 driver's head (`DriverHead`), the chase camera (`CameraRig`).
@@ -531,10 +589,13 @@ can compare with other players once the game's online.
 | Change | What Joe said | Kept? |
 |---|---|---|
 | Civique and Pony GT engines rebuilt cycle by cycle (no loop joins, rungs blend in step, coasting its own sound; the Pony keeps its real starter) | waiting for his listen | |
+| The tyre squeal built from tread blocks stick-slipping, a scrub before it at the limit | "make the tyre squeal sound better" (2027-01-01); after listening to before and after: "better, merge it" | yes |
+| Every engine's cylinders on their own header lengths (a voice pulling, not one smooth note), a V8's two pipes less alike, a bark on a stab of the throttle | "they still sound not very satisfying" (2027-01-01); after listening to before and after: "after is better, merge" | yes |
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
 | Driving help in three levels (full, some, off) | waiting for his drive | |
 | Pad stick settings: deadzone (6% to start, was 20%; down to 0), curve (straight, some, lots), steering speed (slower, normal, quicker) | waiting for his drive | |
+| A pad at highway speed (2026-12-31): the wheel trails the stick 0.16 s at speed (`STICK_SETTLE`), the curve's "some" 0.3, was 0.5 (now "lots") | "a little hard to control at high speeds ... the turning or adjusting on the roads is a little jarring" (waiting for his drive) | |
 | Laps of Maple Avenue, the practice loop | waiting for his drive | |
 | Squeal and rumble: a hint coming up to the limit, the lot past it | waiting for his drive | |
 | Hauling pass (2026-12-02): a loaded truck's help keeps its wheels down, tipping warned through the pad, the tractor leaning more, loose loads sliding, the jackknife stop, working truck mirrors, the snatch strap, freight docks with a quick bonus | "push and merge this"; the trailer through the cab's back corner to fix later (waiting for his drive) | yes |

@@ -119,11 +119,41 @@ func host(port := PORT, max_players := MAX_PLAYERS) -> int:
 	server.name = "Server"
 	server.max_players = max_players
 	add_child(server)
-	print("ONLINE server listening on UDP %d for %d players (protocol %d, build %s)" % [port, max_players, PROTOCOL, BuildInfo.VERSION])
+	print("ONLINE server listening on UDP %d for %d players (protocol %d, build %s), town clock %s" % [port, max_players, PROTOCOL, BuildInfo.VERSION, GameClock.clock_text(GameClock.hour())])
 	return OK
 
 
+## Left alone, ENet can drop a connection after five seconds without an
+## answer, and a game can go quiet longer than that and be fine (a slow
+## laptop building the town, its window being dragged). At least this long
+## (ms), at both ends; the same as OnlineServer.SILENT_DROP.
+const QUIET_MS := 30000
+
+
+## The other way round, a server that's stopped is told from a game that was
+## stuck: how long it's said nothing (it sends where everyone is twenty
+## times a second, and the pings) while this game was running, a stuck frame counting for little.
+const SERVER_QUIET_MS := 8000
+var _server_quiet := 0
+var _frame_at := 0
+
+
+func _listen_for_server() -> void:
+	var now := Time.get_ticks_msec()
+	_server_quiet += mini(now - _frame_at, 250)
+	_frame_at = now
+	if _peer != null and _welcomed and not is_server and _server_quiet > SERVER_QUIET_MS:
+		_on_server_gone()
+
+
+func _be_patient(id: int) -> void:
+	var p := _peer.get_peer(id) if _peer != null else null
+	if p != null:
+		p.set_timeout(0, QUIET_MS, QUIET_MS + 5000)
+
+
 func _on_peer_connected(id: int) -> void:
+	_be_patient(id)
 	if is_server:
 		server.peer_connected(id)
 
@@ -228,6 +258,7 @@ func _failed(reason: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	_listen_for_server()
 	if _resolving >= 0:
 		_poll_resolve()
 	if _peeking and Time.get_ticks_msec() > _peek_until:
@@ -378,6 +409,7 @@ func _ask(what: String, args: Dictionary) -> void:
 ## Welcome: who you are, and everyone already here.
 @rpc("authority", "call_remote", "reliable")
 func _welcome(id: int, everyone: Dictionary, account: Dictionary) -> void:
+	_server_quiet = 0
 	my_id = id
 	_welcomed = true
 	players.clear()
@@ -434,6 +466,7 @@ func _info_of(id: int, key: String, value: Variant) -> void:
 ## Everyone's latest place, bundled: [id, state, id, state...].
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func _states(bundle: Array) -> void:
+	_server_quiet = 0
 	var now := Time.get_ticks_msec()
 	for i in range(0, bundle.size() - 1, 2):
 		var id := int(bundle[i])
@@ -472,6 +505,7 @@ func _chat_of(id: int, text: String) -> void:
 ## Everyone's ping (ms).
 @rpc("authority", "call_remote", "unreliable")
 func _pings(all: Dictionary) -> void:
+	_server_quiet = 0
 	pings = all
 	pings_heard.emit()
 

@@ -830,7 +830,7 @@ func _follow_route(delta: float, top: float, ignore: Array) -> void:
 	if along > _progress_best + 3.0:
 		_progress_best = along
 		_progress_time = 0.0
-	elif civil != null and (civil.holding or civil.lateral != 0.0):
+	elif civil != null and (civil.holding or absf(civil.lateral - civil.lane_lat) > 0.05):
 		_progress_time = 0.0 # waiting its turn, or getting round something
 	elif _progress_time > 7.0 and route.length - along > 5.0:
 		stalls += 1

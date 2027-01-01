@@ -37,6 +37,7 @@ const FEATURES := {
 		"counters": ["property_*", "stalls_*"], "apps": ["garage"]},
 	"ervins": {"on": true, "what": "Ervin's: paint, throwables, markers, armour",
 		"counters": ["ervins_*"]},
+	"town_clock": {"on": true, "what": "The town's clock: morning to suppertime and back, the server's time (GameClock, DayLight)"},
 	"police": {"on": true, "what": "The police, and getting away: the station and the car washes on the map",
 		"markers": ["police_station", "car_wash_*"]},
 	# --- Not yet -----------------------------------------------------------------------------

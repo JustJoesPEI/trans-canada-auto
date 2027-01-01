@@ -9,7 +9,14 @@ extends Node3D
 ## Their car is a real Car of the same model, paint and parts, held on rails
 ## (Car.net_puppet): placed each step, its wheels, steering, lamps, engine
 ## and horn as they say. It's solid: your car hits it like it hits traffic,
-## and traffic sees it and gives way. Nobody else can get into it.
+## and traffic sees it and gives way. Nobody else can get into it. When
+## they get out it stays where they left it, locked, until they're back in
+## it (or leave another one somewhere).
+##
+## Each player's own town has their own things in it, so their car can turn
+## up in the same place as one of yours (everyone's first car waits at the
+## same spot outside the Visitor Centre): those pass through each other till
+## they're clear (_ghost_from), instead of throwing yours across the lot.
 
 ## How far past the latest state they're carried on along their speed,
 ## when nothing new comes (s), before they're held where they are: a car
@@ -26,6 +33,12 @@ var id := 0
 var info: Dictionary = {}
 var model: HumanoidModel
 var car: Car = null
+## The car they last got out of, where they left it.
+var parked: Car = null
+var _parked_key := ""
+## Cars of this town's theirs turned up inside: let through till clear.
+var _through: Array[Car] = []
+var _car_steps := 0 ## steps since their car was made or put somewhere new
 var tag: Label3D
 
 ## The police chasing them, as their game sends it (OnlinePolice).
@@ -73,8 +86,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if car != null and is_instance_valid(car):
+		_let_go(car)
 		car.queue_free()
 	car = null
+	_forget_parked()
 	if police != null:
 		police.clear()
 
@@ -90,15 +105,19 @@ func refresh_info(peer_info: Dictionary) -> void:
 ## in its seat or back on its feet.
 func refresh_vehicle() -> void:
 	var desc: Dictionary = info.get("vehicle", {})
-	var key := "" if desc.is_empty() else "%s|%s|%s|%s|%s" % [desc.get("model", ""), desc.get("paint", ""), desc.get("livery", ""), desc.get("unit", 0), desc.get("parts", [])]
+	var key := "" if desc.is_empty() else "%s|%s|%s|%s|%s|%s" % [desc.get("plate", ""), desc.get("model", ""), desc.get("paint", ""), desc.get("livery", ""), desc.get("unit", 0), desc.get("parts", [])]
 	if key == _vehicle_key:
 		return
 	_vehicle_key = key
 	if car != null:
 		_unseat()
-		car.queue_free()
-		car = null
+		_leave_parked()
 	if desc.is_empty():
+		return
+	if parked != null and is_instance_valid(parked) and key == _parked_key:
+		car = parked # back into the one they left
+		parked = null
+		_get_in(desc)
 		return
 	car = Car.new()
 	var m := str(desc.get("model", "civique"))
@@ -107,6 +126,7 @@ func refresh_vehicle() -> void:
 	car.paint = paint if paint is Color else Color.WHITE
 	car.livery = str(desc.get("livery", ""))
 	car.unit = int(desc.get("unit", 0))
+	car.plate = str(desc.get("plate", "")).left(8)
 	var parts: Array[String] = []
 	for p: Variant in desc.get("parts", []):
 		parts.append(str(p))
@@ -120,11 +140,90 @@ func refresh_vehicle() -> void:
 		car.global_transform = Transform3D(Basis(s.rot), s.pos)
 	car.reset_physics_interpolation()
 	car.set_rail(true)
+	_get_in(desc)
+
+
+func _get_in(desc: Dictionary) -> void:
+	_car_steps = 0
+	_parked_key = _vehicle_key
 	car.driver = self
 	if str(desc.get("seat", "drive")) == "drive":
 		_seat_in(car)
 	else:
 		model.visible = false # (a passenger: kept out of sight for now)
+
+
+## Out of their car: it stays there, off, on its handbrake, locked.
+func _leave_parked() -> void:
+	_forget_parked()
+	parked = car
+	car = null
+	parked.driver = null
+	parked.net_velocity = Vector3.ZERO
+	parked.rail_speed = 0.0
+	parked.rail_decel = 0.0
+	parked.net_horn = false
+	parked.handbrake_on = true
+	parked.net_show(0.0, 1, 0.0, 0.0, 0.0, 0.0, false)
+
+
+func _forget_parked() -> void:
+	if parked != null and is_instance_valid(parked):
+		_let_go(parked)
+		parked.queue_free()
+	parked = null
+
+
+## Their car made, or put somewhere new, on top of cars of this town's:
+## those and it let through each other, until they're apart. Looked for in
+## the first steps only: driving into you is still driving into you.
+func _ghost_from() -> void:
+	var theirs := car if car != null else parked
+	if theirs == null or not is_instance_valid(theirs):
+		_through.clear()
+		return
+	if car != null and _car_steps < 10 and not _shown.is_empty():
+		_car_steps += 1
+		for c: Car in Car.all:
+			if c != theirs and not c.net_puppet and not _through.has(c) and c.is_inside_tree() and _touching(theirs, c):
+				_through.append(c)
+				c.pass_through(theirs, true)
+	for i in range(_through.size() - 1, -1, -1):
+		var c := _through[i]
+		if not is_instance_valid(c):
+			_through.remove_at(i)
+		elif not _touching(theirs, c):
+			c.pass_through(theirs, false)
+			_through.remove_at(i)
+
+
+## Their car's going: nothing's let through it any more.
+func _let_go(theirs: Car) -> void:
+	for c in _through:
+		if is_instance_valid(c):
+			c.pass_through(theirs, false)
+	_through.clear()
+
+
+## Two cars in the same space, near enough (their plans, a hand's width over).
+static func _touching(a: Car, b: Car) -> bool:
+	if absf(a.global_position.y - b.global_position.y) > 3.0:
+		return false
+	var la := float(a.shape.get("length", 4.6))
+	var lb := float(b.shape.get("length", 4.6))
+	if a.global_position.distance_squared_to(b.global_position) > (la + lb) * (la + lb):
+		return false
+	return not Geometry2D.intersect_polygons(_plan(a), _plan(b)).is_empty()
+
+
+static func _plan(c: Car) -> PackedVector2Array:
+	var hl := float(c.shape.get("length", 4.6)) * 0.5 + 0.1
+	var hw := float(c.shape.get("width", 1.8)) * 0.5 + 0.1
+	var out := PackedVector2Array()
+	for k: Vector2 in [Vector2(-hw, -hl), Vector2(hw, -hl), Vector2(hw, hl), Vector2(-hw, hl)]:
+		var p := c.global_transform * Vector3(k.x, 0.0, k.y)
+		out.append(Vector2(p.x, p.z))
+	return out
 
 
 func _seat_in(c: Car) -> void:
@@ -182,6 +281,7 @@ func _physics_process(delta: float) -> void:
 	elif car != null:
 		_show_car(s)
 	_shown = s
+	_ghost_from()
 
 
 ## How long a state of theirs is carried on: a person stops sooner than a car.
@@ -218,6 +318,7 @@ func _show_car(s: Dictionary) -> void:
 	if car.global_position.distance_to(xf.origin) > SNAP:
 		car.global_transform = xf
 		car.reset_physics_interpolation()
+		_car_steps = 0
 	else:
 		car.global_transform = xf
 	car.net_velocity = s.vel

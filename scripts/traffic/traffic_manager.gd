@@ -771,6 +771,7 @@ func _advance_follower(rf: RoadFollower, delta: float) -> bool:
 			rf.speed = 0.0
 			rf.velocity = Vector3.ZERO
 			return false
+	rf.shift = move_toward(rf.shift, rf.shift_to, RoadFollower.SHIFT_RATE * delta)
 	var speed := move_toward(rf.speed, want, (rf.accel if want > rf.speed else rf.decel) * delta)
 	rf.speed = speed
 	var before := rf.global_position
@@ -807,6 +808,7 @@ static func place_follower(rf: RoadFollower) -> Vector3:
 	if d.length_squared() < 0.25:
 		d = rf.route.dir_at(a)
 	d = d.normalized()
+	p += Vector2(d.y, -d.x) * rf.shift
 	var y := rf.terrain.h2(p) if rf.terrain != null else rf.global_position.y
 	var at := Vector3(p.x, y, p.y)
 	rf.global_transform = Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.y)), at)
@@ -833,6 +835,12 @@ func _streets_in(c: Vector2i) -> Array:
 	var out := [edges, cum, sum]
 	_cell_edges[c] = out
 	return out
+
+
+## The tightest corner (m radius) a truck's sent round: in anything less it
+## jams against the pole, and the street behind it with it.
+const TRUCK_CORNER := 8.4
+var _truck_owed := false
 
 
 ## One more car somewhere on the streets of area square c, out of
@@ -876,11 +884,20 @@ func _try_spawn(c: Vector2i) -> bool:
 	# The odd truck: only ever a real vehicle near the player (it has no
 	# far version), so only placed within the physics radius.
 	var truck := ""
-	if dist < TrafficDensity.PHYSICS_RADIUS - 15.0 and rng.randf() < TrafficPersonality.TRUCK_ODDS and _truck_count() < TrafficPersonality.TRUCKS_MAX:
-		truck = TrafficPersonality.pick_truck(rng)
+	if dist < TrafficDensity.PHYSICS_RADIUS - 15.0 and (rng.randf() < TrafficPersonality.TRUCK_ODDS or _truck_owed) and _truck_count() < TrafficPersonality.TRUCKS_MAX:
+		# (Only on a route with no corner it can't get round: if this one has,
+		# a car goes, and the truck on the next that hasn't.)
+		_truck_owed = r.tightest() < TRUCK_CORNER
+		if not _truck_owed:
+			truck = TrafficPersonality.pick_truck(rng)
 	var d := _new_driver(dest, truck)
 	var rf := _make_follower(d, Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), p3))
 	rf.set_route(r)
+	# In a lane, where there's more than one: the right one more often.
+	d.civil.start_in_lane(r, sqrt(d.rng.randf()))
+	rf.shift = d.civil.lateral
+	rf.shift_to = rf.shift
+	rf._place()
 	rf.speed = minf(JunctionRules.limit_kmh(e) / 3.6 * 0.8, r.limit_at(0.0))
 	d.near_dist = dist
 	if d.truck and not _to_car(d):
@@ -913,6 +930,7 @@ func spawn_bus(p3: Vector3, dir: Vector2, ri: int, leg: int, goal: Vector2) -> T
 	c.temper = 0.15
 	c.gap_time = 5.5
 	c.tourist = false
+	c.keeps_right = true
 	var rf := _make_follower(d, Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), p3))
 	rf.set_route(r)
 	rf.speed = minf(8.0, r.limit_at(0.0))
@@ -1257,6 +1275,8 @@ func _to_follower(d: TrafficDriver) -> bool:
 	rf.set_route(ap.route)
 	rf.along = ap.along
 	rf.speed = maxf(car.speed, 0.0)
+	rf.shift = d.civil.lateral
+	rf.shift_to = rf.shift
 	rf._place()
 	_drop_car(car)
 	car.queue_free()
@@ -1582,7 +1602,7 @@ func _taken(d: TrafficDriver) -> void:
 	if bool(wanted.call("player_crime", "take_car", at)) or d.abandoned:
 		return
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", "\"Hey! That's my car!\"", "they're calling it in")
+		hud.call("show_title", "\"Hey! That's my car!\"", "they're calling it in", true)
 	wanted.call("phone_call", d, true)
 	await get_tree().create_timer(randf_range(OWNER_CALL.x, OWNER_CALL.y)).timeout
 	if is_instance_valid(wanted):

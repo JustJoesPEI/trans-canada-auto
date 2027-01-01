@@ -259,6 +259,18 @@ func project(p: Vector2, hint := -1.0, ahead := 60.0) -> float:
 	return best_d
 
 
+## The radius (m) of the tightest corner on it, over any 10 m of the line.
+func tightest() -> float:
+	var worst := 1000.0
+	for i in range(0, points.size() - 7):
+		var a := points[i + 1] - points[i]
+		var b := points[i + 6] - points[i + 5]
+		var turn := absf(a.angle_to(b))
+		if turn > 0.05:
+			worst = minf(worst, 5.0 * STEP / turn)
+	return worst
+
+
 ## How far p is from the line near distance d.
 func off_line(p: Vector2, d: float) -> float:
 	return p.distance_to(sample(d))

@@ -25,11 +25,10 @@ const GLOSS_BLACK := Color(0.025, 0.025, 0.028)
 const GLASS := Color(0.1, 0.13, 0.15, 0.34)
 const CHROME := Color(0.93, 0.93, 0.94)
 const PLATE := Color(0.92, 0.92, 0.88)
-const PLATE_TEXT := Color(0.12, 0.28, 0.2) ## PEI green
 const AMBER := Color(0.95, 0.55, 0.08)
 const RED_LAMP := Color(0.62, 0.03, 0.03)
 const LENS := Color(0.92, 0.95, 1.0, 0.14)
-## A 3 x 5 pixel font for the licence plates.
+## A 3 x 5 pixel font for the words on the dials.
 const PLATE_FONT := {
 	"0": ["###", "#.#", "#.#", "#.#", "###"], "1": [".#.", "##.", ".#.", ".#.", "###"],
 	"2": ["###", "..#", "###", "#..", "###"], "3": ["###", "..#", ".##", "..#", "###"],
@@ -106,6 +105,8 @@ var _keep: Array = []
 ## The tail lamps' lenses, for lighting them (LampGlow), and while they're
 ## being drawn.
 var lamps: Array = []
+## Where the licence plates are (LicencePlate.mesh).
+var plates: Array = []
 var _log_lamps := false
 var _seat_col: Color ## seat shells and bolsters, vinyl or leather
 var _insert_col: Color ## seat and door inserts, cloth
@@ -397,7 +398,7 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 		_handmade_lock.unlock()
 		return known
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {}), "mirrors": d.get("mirrors", [])}
+	var out := {"main": {}, "near": {}, "plate": d.get("plate", []), "lamps": d.get("lamps", []), "cab": d.get("cab", {}), "mirrors": d.get("mirrors", []), "amber": []}
 	var v: PackedFloat32Array = PackedFloat32Array(d["verts"])
 	var n: PackedFloat32Array = PackedFloat32Array(d["normals"])
 	var c: PackedFloat32Array = PackedFloat32Array(d["colors"])
@@ -421,6 +422,9 @@ static func handmade_file(path: String, raw := false) -> Dictionary:
 			nn.append(Vector3(n[vi * 3], n[vi * 3 + 1], n[vi * 3 + 2]))
 		kit.color = Color(c[t * 4], c[t * 4 + 1], c[t * 4 + 2], c[t * 4 + 3])
 		kit.tri_full(p[0], p[1], p[2], nn[0] + nn[1] + nn[2], nn[0], nn[1], nn[2], z, z, z, z, z, z)
+		# Its amber lenses flash for a turn (not a beacon or the cab's markers).
+		if str(parts[t]) == "lens" and p[0].y < 1.5 and LampGlow.kind_of(kit.color) == LampGlow.AMBER:
+			LampGlow.note(out["amber"], LampGlow.AMBER, p, (nn[0] + nn[1] + nn[2]).normalized())
 	_handmade_files[key] = out
 	_handmade_lock.unlock()
 	return out
@@ -451,8 +455,9 @@ func _handmade() -> void:
 		mirror_glass.append([v.call(mg[0]), v.call(mg[1]), v.call(mg[2])])
 	var pl: Array = f["plate"]
 	if pl.size() == 2:
-		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, 0.3, 0.15)
+		_plate(Vector3(0.0, float(pl[0]), float(pl[1]) + 0.004), Vector3.BACK, float(shape.get("plate_w", 0.3)), 0.15)
 	if not parked:
+		lamps.append_array(f["amber"])
 		for l: Array in f["lamps"]:
 			var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
 			var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))
@@ -1191,10 +1196,12 @@ func _front() -> void:
 			_lamp(style, lc, lx, s, lamp_w, lamp_h)
 		# Indicator at the outer end, and an amber side marker round the corner.
 		gloss.color = AMBER
+		_log_lamps = true
 		var ix := (hw_nose * 0.95 - 0.035) * s
 		_panel(gloss, Vector3(ix, ly - lamp_h * 0.5 - (0.04 if truck else 0.0) + (0.0 if truck else lamp_h * 0.5), fz + (0.0 if truck else 0.01) - 0.026), 0.06, 0.04 if truck else lamp_h * 0.9, f)
 		var mz := fz + 0.22
 		_panel_side(gloss, Vector3((_side_x(mz, ly) + 0.003) * s, ly, mz), 0.09, 0.03, Vector3(s, 0, 0))
+		_log_lamps = false
 	# Fog lamps in the bumper.
 	if not truck and not parked:
 		for s: float in [-1.0, 1.0]:
@@ -1422,7 +1429,7 @@ func _rear() -> void:
 		_tube(rough, Vector3(x * 0.6, y + 0.02, 0.2), Vector3(x, y, rz - 0.28), 0.03, 6, false)
 
 
-## A licence plate (PEI white with green characters) in a black frame.
+## A licence plate, blank, in a black frame; its lettering is LicencePlate's.
 func _plate(c: Vector3, n: Vector3, w: float, h: float) -> void:
 	var rough: MeshKit = _k["rough"]
 	var gloss: MeshKit = _k["gloss"]
@@ -1432,23 +1439,8 @@ func _plate(c: Vector3, n: Vector3, w: float, h: float) -> void:
 	_panel(gloss, c + n * 0.003, w, h, n)
 	if parked:
 		return
-	gloss.color = PLATE_TEXT
-	# The province's name in a thin line along the top, then the registration.
-	_panel(gloss, c + n * 0.005 + Vector3(0, h * 0.37, 0), w * 0.55, h * 0.045, n)
-	var text: String = shape.get("plate", "TCA 001")
-	var px := w / (float(text.length()) * 4.0 + 1.0) # one font pixel
-	var py := h * 0.55 / 5.0
-	# Seen from the back, +x is to the right; from the front it's to the left.
-	var right := Vector3.RIGHT if n.z > 0.0 else Vector3.LEFT
-	var origin := c + n * 0.005 - right * (w * 0.5 - px) + Vector3(0, h * 0.24, 0)
-	for i in text.length():
-		var glyph: Array = PLATE_FONT.get(text[i], [])
-		for row in glyph.size():
-			var bits: String = glyph[row]
-			for col in bits.length():
-				if bits[col] == "#":
-					var pc := origin + right * ((float(i) * 4.0 + float(col) + 0.5) * px) - Vector3(0, (float(row) + 0.5) * py, 0)
-					_panel(gloss, pc, px * 1.02, py * 1.02, n)
+	# The number and the province's name are the car's own (LicencePlate).
+	plates.append([c, n, w, h])
 
 
 ## A small chrome badge, an oval-ish lozenge facing n.

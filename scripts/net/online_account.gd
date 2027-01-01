@@ -35,5 +35,7 @@ static func told(what: String, args: Dictionary) -> void:
 				gs.call("set_money_from_server", int(args.get("money", 0)))
 		"chat_slow":
 			OnlineState.net().chat.emit(0, "", OnlineLines.CHAT_SLOW)
+		"clock":
+			GameClock.set_server_time(float(args.get("unix", Time.get_unix_time_from_system())))
 		_:
 			OnlineJobs.told(what, args)

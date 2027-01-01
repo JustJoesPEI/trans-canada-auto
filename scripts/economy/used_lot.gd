@@ -117,6 +117,7 @@ static func sell_item(eco: Economy, by: String) -> Dictionary:
 	var value := sale_value(car.garage_id)
 	return {"id": "sell", "name": "Sell the %s for %s" % [car.display_name(), CarModels.dollars(value)],
 		"note": "%s will take it as it stands. You get out here." % by, "price": -1,
+		"offer": value, "short": "Sell the %s" % str(CarModels.get_model(car.model_id)["model"]), # (Gerald's windshield)
 		"action": func(_i: Dictionary) -> String: return sell(eco, car)}
 
 
@@ -133,9 +134,11 @@ static func sell(eco: Economy, car: Car) -> String:
 			cm.close()
 		if eco.main != null and eco.main.has_method("unseat_player"):
 			eco.main.call("unseat_player")
-	eco.owned_cars.release(car.garage_id)
+	var vid := car.garage_id
+	eco.owned_cars.release(vid)
 	car.owner_id = "dealer"
-	_gs().call("add_money", value, "", "Sold")
+	# (Online, the server checks it's yours: OnlineServer._car_money.)
+	_gs().call("add_money", value, "sold:" + vid, "Sold")
 	_gs().call("save_game")
 	var msg := "Sold the %s for %s." % [name, CarModels.dollars(value)]
 	if eco != null and eco.hud != null and eco.hud.has_method("show_title"):
@@ -152,7 +155,7 @@ func setup(e: Economy) -> void:
 
 func _add_counter() -> void:
 	economy.counters.add({"id": COUNTER_ID, "title": TITLE, "subtitle": "Every car certified (by Gerald). Drive in to sell yours; the ones for sale are on the lot.",
-		"at": at, "reach": REACH, "on_foot": false, "in_car": true, "kind": "dealer", "prompt": "Sell your car at " + TITLE,
+		"at": at, "reach": REACH, "on_foot": false, "in_car": true, "kind": "dealer", "look": "windshield", "prompt": "Sell your car at " + TITLE,
 		"items": func() -> Array: return [sell_item(economy, "Gerald")]})
 
 

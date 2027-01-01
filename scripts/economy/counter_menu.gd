@@ -5,12 +5,17 @@ extends CanvasLayer
 ## arrows, D-pad, stick) pick, the interact key, Enter, Space or A buys,
 ## Esc, Tab, LB or B closes (the map and the phone stay shut while it's up); the mouse works too. While it's up the player
 ## can't walk, and a car's controls are held (a drive-thru).
+##
+## A counter with a "look" shows it on that shop's own board instead of the
+## plain card (CounterBoard: Ervin's letters, Maple Tire's flyer); the
+## choosing and the keys are the same.
 
 signal chosen(counter_id: String, item: Dictionary)
 signal closed
 
 const LAYER := 65
 const WIDTH := 460.0
+const EDGE := 24.0 ## px kept clear above and below the card
 
 var counter_id := ""
 var items: Array = []
@@ -20,12 +25,16 @@ var _held_car: Object
 var _panel: PanelContainer
 var _title: Label
 var _subtitle: Label
+var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _money: Label
 var _message: Label
 var _hint: Label
 var _rows: Array[PanelContainer] = []
 var _opened_frame := 0
+var _placing := false
+var _board: CounterBoard ## the shop's own board, null for the plain card
+var _look := ""
 
 
 func _ready() -> void:
@@ -58,17 +67,27 @@ func _ready() -> void:
 	col.add_child(_subtitle)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
-	col.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Scrolls when there's more for sale than the screen has room for.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_list)
+	col.add_child(_scroll)
 	_message = HudStyle.label(16, false, HudStyle.ACCENT, false)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_message)
 	_hint = HudStyle.label(13, false, HudStyle.DIM, false)
 	col.add_child(_hint)
 	get_viewport().size_changed.connect(_place)
+	# The notes wrap a frame or two after they're filled in, and the card's
+	# height isn't right until they have: fitted again each time it changes.
+	_panel.minimum_size_changed.connect(_place_soon)
+	_list.minimum_size_changed.connect(_place_soon)
 
 
-func open(id: String, title: String, subtitle: String, list: Array, who: Node3D) -> void:
+func open(id: String, title: String, subtitle: String, list: Array, who: Node3D, look := "") -> void:
 	counter_id = id
+	_set_look(look)
 	_player = who
 	_title.text = title
 	_subtitle.text = subtitle
@@ -93,6 +112,46 @@ func close() -> void:
 	closed.emit()
 
 
+## The board this counter's card is on (kept while it's the same kind).
+func _set_look(look: String) -> void:
+	if look != _look:
+		_look = look
+		if _board != null:
+			_board.queue_free()
+		_board = CounterBoard.make(look)
+		if _board != null:
+			add_child(_board)
+			_board.hovered.connect(_pick)
+			_board.picked.connect(func(i: int) -> void:
+				_pick(i)
+				_choose())
+	_panel.visible = _board == null
+
+
+## On to another row: what was said about the last one goes.
+func _pick(i: int) -> void:
+	if i != selected:
+		selected = i
+		_message.text = ""
+	_restyle()
+	_show_selected()
+
+
+func _step(way: Vector2i) -> int:
+	return _board.step(way) if _board != null else posmod(selected + way.y, maxi(1, items.size()))
+
+
+## What's on the card, for the shop's board.
+func _update_board() -> void:
+	if _board == null:
+		return
+	var gs := get_tree().root.get_node_or_null("GameState")
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	_board.show_state({"title": _title.text, "subtitle": _subtitle.text, "items": items, "selected": selected,
+		"money": int(gs.get("money")) if gs != null else 0, "message": _message.text,
+		"keys": {"choose": _key("interact"), "close": "B" if hud != null and hud.pad else "Esc"}})
+
+
 ## Changes the line under the title (a balance that a purchase changed).
 func set_subtitle(text: String) -> void:
 	_subtitle.text = text
@@ -102,12 +161,14 @@ func set_subtitle(text: String) -> void:
 ## Shows a line under the list ("Bought a tow strap.").
 func say(text: String) -> void:
 	_message.text = text
+	_update_board()
 
 
 func set_items(list: Array) -> void:
 	items = list
 	selected = clampi(selected, 0, maxi(0, items.size() - 1))
 	for r in _rows:
+		_list.remove_child(r) # (now, or its height still counts in _place)
 		r.queue_free()
 	_rows.clear()
 	for i in items.size():
@@ -174,6 +235,7 @@ func _restyle() -> void:
 		_rows[i].add_theme_stylebox_override("panel", sb)
 	var gs := get_tree().root.get_node_or_null("GameState")
 	_money.text = CarModels.dollars(int(gs.get("money"))) if gs != null else ""
+	_update_board()
 	_hint.text = "%s choose  ·  %s close" % [_key("interact"), "Esc"]
 
 
@@ -184,13 +246,35 @@ func _key(action: String) -> String:
 	return "E"
 
 
+func _place_soon() -> void:
+	if not _placing:
+		_placing = true
+		_place.call_deferred()
+
+
+## Fits the card to what's on it, on the right, centred up and down, never
+## taller than the screen (the list scrolls).
 func _place() -> void:
+	_placing = false
 	if not is_inside_tree():
 		return
 	var vp := get_viewport().get_visible_rect().size
-	_panel.size = Vector2.ZERO
+	if _board != null:
+		_board.fit(vp)
+		return
+	var list_h := _list.get_combined_minimum_size().y
+	var rest := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	_scroll.custom_minimum_size.y = minf(list_h, maxf(120.0, vp.y - EDGE * 2.0 - rest))
+	_panel.size = Vector2.ZERO # (as small as it goes)
 	var s := _panel.get_combined_minimum_size()
-	_panel.position = Vector2(vp.x - s.x - 60.0, (vp.y - s.y) * 0.5)
+	_panel.position = Vector2(vp.x - s.x - 60.0, maxf(EDGE, (vp.y - s.y) * 0.5))
+	_show_selected.call_deferred()
+
+
+## The row picked, scrolled into view.
+func _show_selected() -> void:
+	if visible and _board == null and selected < _rows.size() and is_instance_valid(_rows[selected]):
+		_scroll.ensure_control_visible(_rows[selected])
 
 
 func _choose() -> void:
@@ -201,6 +285,9 @@ func _choose() -> void:
 
 
 func _hold(on: bool) -> void:
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if hud != null:
+		hud.at_counter = on
 	if _player == null or not is_instance_valid(_player):
 		return
 	var car: Variant = _player.get("vehicle")
@@ -228,11 +315,13 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("weapon_wheel") or (event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
 		close()
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_forward"):
-		selected = posmod(selected - 1, maxi(1, items.size()))
-		_restyle()
+		_pick(_step(Vector2i(0, -1)))
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("move_back"):
-		selected = posmod(selected + 1, maxi(1, items.size()))
-		_restyle()
+		_pick(_step(Vector2i(0, 1)))
+	elif _board != null and _board.columns() > 1 and (event.is_action_pressed("ui_left") or event.is_action_pressed("move_left")):
+		_pick(_step(Vector2i(-1, 0)))
+	elif _board != null and _board.columns() > 1 and (event.is_action_pressed("ui_right") or event.is_action_pressed("move_right")):
+		_pick(_step(Vector2i(1, 0)))
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		_choose()
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:

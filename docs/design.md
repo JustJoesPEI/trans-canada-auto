@@ -1335,6 +1335,15 @@ instead of following a track.
   make a turn, merge onto the Arterial and the ring roads by finding a
   gap, wait for a gap before turning left across traffic, and never
   stop in the middle of a junction when it's backed up past it.
+- **They use the lanes.** Where a street has more than one lane their
+  way (University, Capital, Riverside, the one-ways downtown) each picks
+  one: the right one for choice, the other to get round someone slow or
+  to the shorter queue at the light, and over in good time for a turn or
+  for where the lanes run out. They signal first, and most will let in
+  another driver who's signalling (`CivilDriving._lanes`).
+- **They signal, and read signals.** The amber lamps flash for a turn, a
+  change of lane and the way off a roundabout (`Car.signal_shown`); a
+  driver waiting to get on goes when the one coming is signalling off.
 - **They get round problems.** A blocked lane (a crash, a parked
   truck, a roadblock, a pile of paint-covered police cars) gets driven
   round when it's safe, or the driver turns off and goes another way.
@@ -1388,10 +1397,17 @@ The road manners are `CivilDriving` (`scripts/ai/`), switched on in
 `scripts/traffic/` (`TrafficManager`). Where it had to differ from the
 above, or fill a gap:
 
-- **Time of day.** The game has no clock yet, so traffic reads the hour
-  from a node in group `game_clock` (its `hour`, and `month`) when there
-  is one, and otherwise `TrafficDensity.hour`, early afternoon by default.
-  The month for the July tourists is the real one.
+- **Time of day.** The town's clock (`GameClock`, Joe 2027-01-01) keeps
+  only the good hours: 7:30 to 19:00 over forty minutes and back again,
+  easing at each end, worked out from the time itself so it runs whether
+  anyone's playing or not. Online the server's time is the town's (sent on
+  joining and every minute). `DayLight` lights the town by it and is the
+  node in group `game_clock` that traffic and people on foot read the hour
+  from; with none (the server tools, tools run with the town unless they
+  pass `--hour=`) it's `TrafficDensity.hour`, early afternoon. A player can
+  keep one light in Settings ("Time of day"); the traffic keeps the town's
+  time either way. The phone's clock is the player's real one. The month
+  for the July tourists is the real one.
 - **Right on red.** After a full stop, when it's clear, as the Island
   allows. A whole red is 20.5 s (`TrafficSignal`), so waiting at a light
   doesn't count as being stuck.

@@ -16,7 +16,12 @@ shot it; full of what the brochure leaves out.
    tourism ad: a warm afternoon sun, cool blue shade, a little more colour
    than life, under the game's own blue sky. Never a synthwave sunset
    (that's the other series). The light and grade are in
-   `scenes/main.tscn` (sun, sky, environment adjustment). The air is
+   `scenes/main.tscn` (sun, sky, environment adjustment), and the town's
+   clock moves them (`DayLight.LOOKS`, Joe 2027-01-01): a bright morning,
+   midday, the approved afternoon at 16:00 exactly, and gold at
+   suppertime, and back. Only the good hours: never dark, never grey,
+   the sun never under twelve degrees, the evening gold on a blue sky.
+   Tools and the style tour draw 16:00 unless a shot says `+h19`. The air is
    clear like the brochure's shot from a hill: depth fog, nothing for
    the first 200 m, then thickening to the far plane, so the town far off
    stays crisp and only the horizon goes soft (on Low it's full where
@@ -253,6 +258,51 @@ other series' look.
   chat small Kinbook bubbles under its blue tab, players in their paint
   colour, fading (`OnlineChat`); quick chat a cardboard sign in marker
   with a D-pad drawn by each line. Full size only when something happens.
+- **The vehicle wheel is the car's own steering wheel** (`VehicleWheel`,
+  Joe's pick of five mockups, 2026-12-31): an '80s two-spoke in moulded
+  vinyl (tan before '93, black after and in the police cars), the maker
+  on a chrome badge on the horn pad, lit from the top left whichever way
+  it turns. The things to do are on label-maker tape round it; the wheel
+  turns its centre stripe to the one you point at, that tape goes red,
+  and what it does is written in pen underneath.
+- **On foot the weapon wheel is quiet** (`WeaponWheel`, Joe, 2027-01-01:
+  "it should be subtle, people will be looking at it a lot"): nothing
+  behind it, the guns on label-maker tape round the middle, the one
+  pointed at red, ones you don't own faded, a loonie sliding towards it,
+  one line in pen underneath. Both wheels draw from `DrawnKit` (the tape,
+  the tube-shaded rim, the light from the top left).
+- **A shop's counter is that shop's own board** (`CounterBoard`, chosen by
+  a counter's "look"; `CounterMenu` keeps the choosing, paying and keys).
+  Ervin's is a gas station's letter board (`LetterBoard`): names and red
+  prices slid in by hand, none quite straight, what you can't have faded,
+  and only the thing you're on described, in pen on a note taped under it.
+  Gerald's is a windshield with what he'll give you in yellow marker
+  (`WindshieldBoard`).
+  Maple Tire is the weekly flyer with your pick circled, Red Dirt Kustoms
+  the shop's red tool chest, the parkades their pay machine, Delayed &
+  Lost (dispatch, orders and Surplus) the clipboard out of the window.
+  The Gamma is the guest registration card on the front desk, your stalls
+  the parking sign with your cars on it from above, Vern a torn Tim
+  Hardly's bag, Tenner his business card, and everyone with a story
+  mission hands you something of their own (`SlipBoard`; which, and its
+  words, are in `story_lines.gd`). No counter in the game is on the plain
+  card now: a new one gets a board.
+- **News is a sign under the street's** (`Hud.show_title`, mockup A,
+  2027-01-01): it slides out from under the street name and back, white
+  for news, gold when there's something to do about it (`act`). Nothing
+  goes in the middle of the screen.
+- **Records is the rink's honour board, To Do the fridge door**
+  (`PhoneKit`): the town's best painted in gold and yours on masking tape
+  until you beat it, then the other way round; what's next in pen under a
+  potato magnet, what's done crossed out.
+- **The phone's apps look like themselves, not like the phone** (`Phone`
+  `look`, drawn with `PhoneKit`): the waterfront for wallpaper, each icon a
+  picture of the thing (never a letter on a square); SpudDash white order
+  cards on cream, each headed in the restaurant's colour; Jobs a corkboard
+  with pinned slips and a poster with tear-off tabs; the Garage your real
+  cars photographed from the side (`CarPhoto`, in their own paint) and the
+  empty spaces painted on the floor. Sizes go through `Phone.u()`, so it's
+  the same phone at every resolution.
 - **Plain first, one dry line at most** (`docs/voice.md`, menus).
 - **Readable at a glance** on a sunny street and on a phone-sized screen:
   outlines or a panel behind any text over the world.
@@ -365,6 +415,7 @@ AI) doing the pass to look for on the tour.
 | Cars at real size against each other (compare them side-on, one camera, before calling a car done) | "The Civic maybe too small" beside the Bucko and the Halfton: scaled up 5% | the studios (the three side by side) |
 | Cars of one maker and era share one script and one front (the Bucko is the Halfton with a hardtop, `halfton_body.py --bucko`), sized from the real specs (Bronco 104.7 in wheelbase, F-150 short bed 116.8 in) | "The Ford truck we built is far better than the Bucko"; the Bucko "is basically the Ford half-ton with a cab" | the studios (the trucks side by side) |
 | Hands have four fingers you can count and a thumb: relaxed and curled a little at the side, closed round only what that hand holds (a cup, a phone, a bag's handles), the other hand left relaxed; slim, the palm about as thick as the wrist, the knuckles rounding off in an arc; never two prongs, never a mitt, never swollen | The two-pronged hands holding a coffee "look scary"; then one rounded shape: "now everyone looks like they have mitts on"; then the fuller hand "look[s] swollen" (Joe, 2026-11-30) | `tools/people_studio.gd -- --who=tee --views=hand,hand2` |
+| Hands on a steering wheel hold it: the rim through the fist, the back of the hand out and toward the driver, the knuckles over the front of the rim, the index finger up it; the whole hand turned to the rim (`HumanoidModel._reach_arm`), never only pointed at it and hovering beside it palm up, fingers splayed | The hands on the wheel "look strange and they grab your eye" (Joe, 2027-01-01) | `tools/car_studio.gd -- --views=seat,cabin [--steer=0.7] [--occupant=3]` |
 | People walk like people, not a strut: at walking pace the hips stay up (a 3 cm drop bends a straight leg 30° at the knee), the legs nearly straight under them, short steps landing near under the body (`HumanoidModel.WALK_SPAN`), the feet barely lifting, the arms hanging with a small swing; the big dip, lift and swing are for running | The walk with planted feet "looks a bit exaggerated they have a big strut" (Joe, 2026-12-31) | `tools/action_studio.gd -- --clip=walk`, then `tools/gait_check.gd` |
 | Never buy stock characters or cars as they are | Not ours, not brandable, too heavy | — |
 | Graphics memory and draw calls never go up for a look; trade detail where it doesn't show (two exceptions Joe made: SMAA on Low, about 14 MB at 1080p, "fair" for every edge calmed, Nov 2026; drivers in the traffic cars, about 4 MB on Low, so the cars going by aren't empty, approved 2026-11-30) | 512 MB laptops crash | `memory_budget.gd`, `view_budget.gd` |
@@ -374,6 +425,8 @@ AI) doing the pass to look for on the tour.
 | The minimap takes no more of the screen than the old disc did | The first paper-map mockup "takes to much screen space" (2026-12-31) | `minimap_check.gd` (its size) |
 | Pictures for players (the website, the store pages, loading screens): no staged group of people. At most the player, the town's own pedestrians where they'd be, and maybe one other player; the style tour's "+cast" line-up is for checking, never for showing | The website's first "+cast" shots: "more than that will look like ai faked it" (2027-01-01) | the person |
 | Waste carts at the end of the driveway are black (waste) or green (compost), out at most houses, never blue and no blue bags; a whole neighbourhood has the same colour out (`TownDressing._cart_week`), and a car knocks them flying without stopping (Breakaway "black_cart", "green_cart") | Joe (2026-11-30): PEI bins are black or green and always out; pickup alternates, so neighbourhoods of all-black or all-green show the weeks changing | `tools/breakaway_check.gd`; the tour |
+| A warning on the HUD says what to do with the thing in hand (▲ and the gear to change to), never a phrase to work out | "EASE UP" on the speed sign's tab "is confusing" (Joe, 2027-01-01) | `tools/rev_hud_shot.gd` |
+| Every vehicle has its own licence plate, Prince Eddie Island's, kept for good on a car you own; never one per model | Joe (2027-01-01): every car of a model had the same plate, so the traffic looked copied and pasted | `tools/plate_check.gd` |
 
 ## Tried with Joe
 
@@ -390,7 +443,15 @@ AI) doing the pass to look for on the tour.
 | The Fjord Halfton 150 (1987-91 regular-cab short-bed 4x4, sharing the Bucko's front), approved 2026-11-29 as in 0.1.161 | The third reference car: measured off Joe's photos, his drawn lines followed |
 | The title as the Sand Bar Visitor Guide, the pause menu as the glovebox, Settings as the province's form (mockups, 2026-12-31) | Joe: "Build both"; the stack of green buttons on a dimmed screen looked like every AI-made game |
 | The minimap as a folded piece of the road map, highlighter route, ticket clipped on while wanted (mockup, 2026-12-31) | Joe: "i really like it"; the round disc made it look like every other city game |
+| The vehicle wheel as the car's own steering wheel, tan vinyl, the maker's badge, label-maker tape (fifth mockup, 2026-12-31) | Joe: "this wheel I like", build it with depth and detail; the dark see-through pie was the last generic piece |
+| The speedometer as a white speed sign that says DOING 52, the gear on a tab under it (`SpeedSign`, mockup B, 2027-01-01) | "I like this... it does look like a PEI speed sign" |
+| Crane drop-offs marked with a blue tarp held down with bricks (`DropTarp`, mockup 3, 2027-01-01) | The most Island of the three, in place of a glowing ring; a load counts anywhere on it, corners included, since a square shouldn't be scored as a circle |
+| The quiet weapon wheel: tapes round the middle, a loonie sliding to the pick (mockup O, 2027-01-01) | Joe: "Build O" |
 | The quiet HUD: money a receipt stub, the gun a paint chip, chat small Kinbook bubbles, quick chat a cardboard sign (third mockup, 2026-12-31) | Joe: "Build it"; the dark see-through panels and "$0" looked like every AI-made city game |
+| Shops with their own boards (Ervin's letter board, Gerald's windshield) and a phone whose apps look like themselves (drawn icons, SpudDash, the Jobs corkboard, the Garage), mockups, 2027-01-01 (`docs/style_refs/ideas/`) | Joe: "Build them all"; one dark card and letters on squares were the same generic look as the old menus |
+| The last four counters (flyer, tool chest, pay machine, clipboard), Records as the honour board and To Do as the fridge door, licence plates of their own (mockups, 2027-01-01) | Joe: "build them all" |
+| News on a second sign under the street name (mockup A of three, 2027-01-01) | Joe: "street name sign for titles"; over a roadwork message board (louder) and masking tape (slower to read) |
+| The Gamma's registration card, the parking sign for your stalls, Vern's Tim Hardly's bag, Tenner's business card, and a slip of their own from each of the story's people (mockups, 2027-01-01) | Joe: "build them all" |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |
@@ -403,4 +464,7 @@ AI) doing the pass to look for on the tour.
 | A sculpted face on the Blender pair (a nose, eye sockets, lips as shapes) | Trying to be real: paint the features on instead |
 | Using a bought low-poly character pack | Stock isn't ours or brandable, men only, another engine's skeleton: we build the look ourselves |
 | The HUD mockup at full size: a Kinbook card for chat, a whole receipt, a big paint chip (2026-12-31) | "Almost too distracting, takes up too much screen and attention": the HUD is small at rest, full only when something happens |
+| The weapon wheel as a paint can lid from Ervin's with a stir stick (built, 2027-01-01) | "Cool but doesn't make sense": Ervin's is a gas station that happens to sell weapons. The object has to belong where it's from |
+| An energy drink can, then a craft beer tallboy, for the weapon wheel | Joe saved the beer (Tide's Out IPA, `docs/style_refs/ideas/`) for something else: right can, wrong place |
+| A Spin 'N' Win scratch ticket for the weapon wheel | "Too much now, it should be subtle": what's opened a hundred times an hour is a few tapes and one small thing, not a whole object |
 | Chat as plain lines with no card (the second, quiet mockup) | "Looks too generic now": keep it Kinbook, just small |

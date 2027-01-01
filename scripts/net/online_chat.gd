@@ -42,6 +42,7 @@ var _quick_time := 0.0
 const QUICK_STAY := 5.0
 
 static var _quick_up := false
+const TOP := 170.0 ## px down the screen, lower when something over it needs the room
 static var _quick_closed_frame := -1
 
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	position = Vector2(24, 170) # (under the street sign, its heading and the key hints)
+	position = Vector2(24, TOP) # (under the street sign, its heading and the key hints)
 	size = Vector2(WIDTH, 300)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -257,6 +258,10 @@ func _process(delta: float) -> void:
 		_quick_time -= delta
 		if _quick_time <= 0.0 or not OnlineState.online() or GamePause.is_paused(get_tree()):
 			_quick_close()
+	# Under the police radio while it's talking, and a long set of key hints.
+	var hud := get_parent() as Hud
+	if hud != null:
+		position.y = maxf(TOP, maxf(hud.radio_bottom + 8.0, hud.left_below()))
 	if not visible or _lines.is_empty():
 		return
 	# Lines fade out together after the newest has been up a while.

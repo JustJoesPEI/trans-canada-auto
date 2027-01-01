@@ -191,7 +191,7 @@ static func ambulance(b: TruckBuilder) -> void:
 	b._bev("rough", Vector3(0, 0.5, nose + 0.04), Vector3(hw - 0.01, 0.12, 0.12), 0.06, Color(0.14, 0.14, 0.15))
 	for s: float in [-1.0, 1.0]:
 		b._bev("rough", Vector3((hw - 0.08) * s, 0.5, nose + 0.24), Vector3(0.08, 0.12, 0.16), 0.05, Color(0.14, 0.14, 0.15))
-	b._plate("gloss", Vector3(0.0, 0.48, nose - 0.042), 0.3, 0.15, Vector3.FORWARD, Color(0.92, 0.92, 0.88))
+	b._licence(Vector3(0.0, 0.48, nose - 0.042), Vector3.FORWARD)
 	# The back: two doors with windows, checks on the lower half, tall
 	# lamps up the corners, the step and the plate.
 	var bz := back + 0.003
@@ -226,7 +226,7 @@ static func ambulance(b: TruckBuilder) -> void:
 	b._detail = false
 	b._box("steel", Vector3(0, 0.45, back + 0.16), Vector3(1.5, 0.08, 0.3), TruckBuilder.DARK)
 	b._diamonds(Vector3(0, 0.491, back + 0.16), Vector3.RIGHT * 1.46, Vector3.BACK * 0.28, Vector3.UP, TruckBuilder.GALV)
-	b._plate("gloss", Vector3(0.0, 0.58, bz + 0.002), 0.3, 0.15, Vector3.BACK, Color(0.92, 0.92, 0.88))
+	b._licence(Vector3(0.0, 0.58, bz + 0.002), Vector3.BACK)
 	# The roof: the air conditioner, and the light housings at the corners
 	# (the lenses are EmergencyGear's).
 	b._bev("paint", Vector3(0.0, roof + 0.09, 1.2), Vector3(0.4, 0.09, 0.5), 0.04, WHITE.darkened(0.05))
@@ -884,8 +884,7 @@ static func fire_engine(b: TruckBuilder) -> void:
 		b._lamp(Vector3(tx, 1.95, tz + 0.012), 0.14, 0.14, Vector3.BACK, TruckBuilder.RED, TruckBuilder.RUBBER, true)
 		b._lamp(Vector3(tx, 1.75, tz + 0.012), 0.14, 0.14, Vector3.BACK, TruckBuilder.AMBER, TruckBuilder.RUBBER, true)
 		b._lamp(Vector3(tx, 1.56, tz + 0.012), 0.11, 0.11, Vector3.BACK, TruckBuilder.LAMP, TruckBuilder.RUBBER, true)
-	b._plate("gloss", Vector3(0.0, 0.75, tz + 0.002), 0.3, 0.15, Vector3.BACK, Color(0.92, 0.92, 0.88))
-	b._plate("gloss", Vector3(0.0, 0.75, tz + 0.004), 0.26, 0.03, Vector3.BACK, Color(0.12, 0.28, 0.2))
+	b._licence(Vector3(0.0, 0.75, tz + 0.002), Vector3.BACK)
 	# The cab roof: a black light bar housing (the lenses are the gear's),
 	# an air horn either side, and a light housing at each top corner of
 	# the body.

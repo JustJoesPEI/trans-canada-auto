@@ -13,10 +13,19 @@ extends SceneTree
 ##   float   at a stand, how far the lowest sole is above it (cm)
 ##   steps/s and stride (m), against what people do at that speed.
 ## It fails if a planted foot skates more than SLIDE_MAX.
+##
+## Then turning, as the player does (the body swings round to the stick in
+## a few hundredths of a second): a walk round a curve, and sharp turns.
+##   twist   how far each foot points from the way the hips face, on
+##           average and at worst (degrees): a leg wrung round under hips
+##           that have turned without it reads as "a jello man" (Joe).
+## It fails over TWIST_MEAN or TWIST_MAX, or a planted foot skating.
 
 const SLIDE_MAX := 4.0 # cm per step
 const SINK_MAX := 2.5 # cm
 const FLOAT_MAX := 2.0 # cm
+const TWIST_MEAN := 14.0 # degrees
+const TWIST_MAX := 50.0 # degrees (only for a moment, in a quarter-turn snap)
 
 ## name: [speed m/s, seconds, start from a stand]
 const PACES := {
@@ -45,6 +54,9 @@ func _run() -> void:
 			await _pace(name, float(PACES[name][0]), float(PACES[name][1]))
 	if only.is_empty() or only.has("stop"):
 		await _stop()
+	for turn: String in ["curve", "sharp", "runturn"]:
+		if only.is_empty() or only.has(turn):
+			await _turning(turn)
 	print("GAIT ", "FAIL" if _fail else "ok")
 	quit(1 if _fail else 0)
 
@@ -56,6 +68,10 @@ func _model() -> HumanoidModel:
 	var look := HumanoidModel.random_appearance(rng)
 	look["height"] = 1.75
 	m.set_appearance(look)
+	# Moved here each frame, not in physics steps: drawn where it is (with
+	# physics interpolation the legs would be placed against a body a
+	# frame behind this one, which a quick turn reads as skating).
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(m)
 	return m
 
@@ -143,4 +159,75 @@ func _stop() -> void:
 	_fail = _fail or bad
 	print("GAIT stop   feet %.0f cm apart front to back, higher foot %.1f cm up, %.1f cm of shuffling after a second%s" % [
 		gap * 100.0, settle * 100.0, moved * 100.0, "  <- FAIL" if bad else ""])
+	m.free()
+
+
+## Walking and turning as the player does: the stick's heading changes
+## (slowly round a curve, or a quarter turn at a time; runturn is the curve
+## at a run), the velocity cuts
+## across to it, the body springs round to face it.
+func _turning(name: String) -> void:
+	var m := _model()
+	var dt := 1.0 / 60.0
+	var speed := 5.8 if name == "runturn" else 1.9
+	var vel := Vector3.ZERO
+	var yaw := 0.0
+	var yaw_v := 0.0
+	var last_v := Vector3.ZERO
+	var twist_sum := 0.0
+	var twist_max := 0.0
+	var n := 0
+	var slide := 0.0
+	var plants := 0
+	var up := [true, true]
+	var last := soles(m)
+	for i in 540:
+		var t := i * dt
+		var head := 0.0
+		if name == "curve" or name == "runturn":
+			head = maxf(0.0, t - 1.5) * 0.8
+		else:
+			head = PI * 0.5 * floorf(maxf(0.0, t - 1.5) / 1.5) * (1.0 if int(t / 3.0) % 2 == 0 else -1.0)
+		var goal := Vector3(-sin(head), 0.0, -cos(head)) * speed
+		vel = vel.move_toward(goal, 55.0 * dt)
+		m.position += vel * dt
+		var yr := Smooth.spring_angle(yaw, yaw_v, head, 0.045, dt)
+		var turn := angle_difference(yaw, yr[0]) / dt
+		yaw = yr[0]
+		yaw_v = yr[1]
+		m.rotation.y = yaw
+		var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		m.set_motion(vel.length(), (vel - last_v).dot(fwd) / dt, turn, 0.0)
+		last_v = vel
+		await process_frame
+		if t < 1.5:
+			last = soles(m)
+			continue
+		var sk := m.skeleton
+		var hips := sk.global_transform.basis * sk.get_bone_global_pose(BodyBuilder.HIPS).basis
+		var hips_yaw := atan2(hips.z.x, hips.z.z)
+		for f in 2:
+			var foot := sk.global_transform.basis * sk.get_bone_global_pose(BodyBuilder.FOOT_L if f == 0 else BodyBuilder.FOOT_R).basis
+			var tw := absf(rad_to_deg(angle_difference(hips_yaw, atan2(foot.z.x, foot.z.z))))
+			twist_sum += tw
+			twist_max = maxf(twist_max, tw)
+			n += 1
+		var now := soles(m)
+		for f in 2:
+			var low := minf(now[f * 2].y, now[f * 2 + 1].y)
+			for pt in [f * 2, f * 2 + 1]:
+				if now[pt].y < 0.005 and last[pt].y < 0.005:
+					slide += Vector2(now[pt].x - last[pt].x, now[pt].z - last[pt].z).length()
+			if up[f] and low < 0.005:
+				plants += 1
+				up[f] = false
+			elif low > 0.02:
+				up[f] = true
+		last = now
+	var mean := twist_sum / maxf(1.0, float(n))
+	var per_step := slide * 100.0 / maxf(1.0, float(plants))
+	var bad := mean > TWIST_MEAN or twist_max > TWIST_MAX or per_step > SLIDE_MAX
+	_fail = _fail or bad
+	print("GAIT %-6s %.1f m/s  twist %4.1f deg on average, %4.1f at worst  slide %4.1f cm/step%s" % [
+		name, speed, mean, twist_max, per_step, "  <- FAIL" if bad else ""])
 	m.free()

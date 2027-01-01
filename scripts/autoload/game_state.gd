@@ -86,6 +86,7 @@ func add_money(amount: int, why := "", note := "") -> void:
 	if online:
 		# The server's word is what counts: it answers with what's really
 		# there (set_money_from_server), this is shown till it does.
+		_asked += 1
 		Online.ask("money", {"amount": amount, "why": why})
 	save_game()
 
@@ -94,15 +95,25 @@ func add_money(amount: int, why := "", note := "") -> void:
 ## account, not the save on this machine (left as it was, for playing
 ## alone); saves go to the server.
 var online := false
+## Money changes the server hasn't answered yet: its answers to the earlier
+## ones are already out of date (two things bought in a moment, or pay and
+## a tip, had the receipt print money coming and going).
+var _asked := 0
+## True while one account's being swapped for another (into town, or back):
+## the money that changes wasn't paid or spent (the HUD's receipt).
+var swapping := false
 
 
 ## Welcomed online: the server's copy of the account in place of the save.
 func go_online(account: Dictionary) -> void:
 	flush_save()
 	online = true
+	_asked = 0
+	swapping = true
 	_apply(account)
 	money = int(account.get("money", 0))
 	_changed_all()
+	swapping = false
 
 
 ## Left the server: back to this machine's own save.
@@ -111,9 +122,11 @@ func go_offline() -> void:
 		return
 	online = false
 	_dirty = false
+	swapping = true
 	_apply({}) # (nothing of the server's left, if there's no save here)
 	load_game()
 	_changed_all()
+	swapping = false
 
 
 func _changed_all() -> void:
@@ -124,9 +137,11 @@ func _changed_all() -> void:
 	items_changed.emit()
 
 
-## What the server says this player has.
+## What the server says this player has: its answer to each add_money. Only
+## the last one counts, once everything asked for has been answered.
 func set_money_from_server(amount: int) -> void:
-	if amount != money:
+	_asked = maxi(0, _asked - 1)
+	if _asked == 0 and amount != money:
 		money = amount
 		money_changed.emit(money)
 

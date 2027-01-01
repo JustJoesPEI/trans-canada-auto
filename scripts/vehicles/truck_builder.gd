@@ -62,6 +62,8 @@ var _wt := 2.5
 var _zb := 0.0
 ## The rear lamps' lenses, for lighting them (LampGlow).
 var lamps: Array = []
+## Where the licence plates are (LicencePlate.mesh).
+var plates: Array = []
 
 
 func _init(truck_shape: Dictionary, body_colour: Color) -> void:
@@ -93,11 +95,11 @@ func build() -> Dictionary:
 		if name != "" and name != DETAIL:
 			parts[name] = _commit(name)
 	var glow := {}
-	for kind: String in [LampGlow.BRAKE, LampGlow.REVERSE]:
+	for kind: String in LampGlow.KINDS:
 		var m := LampGlow.build(lamps, kind)
 		if m != null:
 			glow[kind] = m
-	return {"body": _commit(""), "detail": _commit(DETAIL), "parts": parts, "lamps": glow, "distant": _distant()}
+	return {"body": _commit(""), "detail": _commit(DETAIL), "parts": parts, "lamps": glow, "distant": _distant(), "plate": LicencePlate.mesh(plates)}
 
 
 ## The stand-in drawn past Car.DISTANT_FROM, as a car's parked mesh is:
@@ -387,6 +389,12 @@ func _plate(s: String, c: Vector3, w: float, h: float, n: Vector3, col: Color) -
 	_quad(s, c - u * w * 0.5 - v * h * 0.5, c + u * w * 0.5 - v * h * 0.5, c + u * w * 0.5 + v * h * 0.5, c - u * w * 0.5 + v * h * 0.5, n, col)
 
 
+## A licence plate, blank; its lettering is LicencePlate's.
+func _licence(c: Vector3, n: Vector3) -> void:
+	_plate("gloss", c, 0.3, 0.15, n, Color(0.92, 0.92, 0.88))
+	plates.append([c, n, 0.3, 0.15])
+
+
 ## A curved band over a wheel (a fender): from angle a0 to a1 round the
 ## axle at (z, cy), where 0 is level in front, PI/2 straight up and PI level
 ## behind; r0 is the underside, r1 the top; between x0 and x1.
@@ -413,8 +421,9 @@ func _arch(s: String, z: float, cy: float, r0: float, r1: float, x0: float, x1: 
 ## A lamp: a bezel (chrome or black) with a lens on its face, facing n.
 func _lamp(c: Vector3, w: float, h: float, n: Vector3, col: Color, bezel := CHROME, round := false) -> void:
 	var bs := "metal" if bezel == CHROME else "rough"
-	if n.z > 0.5 and not _detail:
-		# A lamp facing back: brake (red) or reversing (white), to light up.
+	if (n.z > 0.5 or LampGlow.kind_of(col) == LampGlow.AMBER) and not _detail:
+		# A lamp facing back: brake (red) or reversing (white), to light up;
+		# an amber one flashes for a turn, whichever way it faces.
 		LampGlow.note(lamps, LampGlow.kind_of(col), LampGlow.disc(c + n * 0.006, w * 0.5, n) if round else LampGlow.rect(c + n * 0.009, w, h, n), n)
 	if round:
 		_ring(bs, c, w * 0.5, w * 0.5 + 0.015, n, bezel, 18)
@@ -495,6 +504,7 @@ func _handmade(path: String) -> Dictionary:
 				elif name == "glass":
 					dst.colors[i] = GLASS
 	_detail = false
+	lamps.append_array(f["amber"])
 	for l: Array in f["lamps"]:
 		var c := Vector3(float(l[1][0]), float(l[1][1]), float(l[1][2]))
 		var ln := Vector3(float(l[4][0]), float(l[4][1]), float(l[4][2]))
@@ -1147,8 +1157,7 @@ func _tail(z: float, y: float, half_w: float) -> void:
 		_lamp(Vector3((half_w - 0.1) * s, y, z + 0.005), 0.1, 0.1, Vector3.BACK, RED, RUBBER, true)
 		_lamp(Vector3((half_w - 0.25) * s, y, z + 0.005), 0.1, 0.1, Vector3.BACK, AMBER, RUBBER, true)
 		_lamp(Vector3((half_w - 0.4) * s, y, z + 0.005), 0.07, 0.07, Vector3.BACK, LAMP, RUBBER, true)
-	_plate("gloss", Vector3(0.25, y - 0.2, z + 0.004), 0.3, 0.15, Vector3.BACK, Color(0.92, 0.92, 0.88))
-	_plate("gloss", Vector3(0.25, y - 0.2, z + 0.006), 0.26, 0.03, Vector3.BACK, Color(0.12, 0.28, 0.2))
+	_licence(Vector3(0.25, y - 0.2, z + 0.004), Vector3.BACK)
 	_box("steel", Vector3(0.25, y - 0.12, z), Vector3(0.05, 0.08, 0.04), DARK)
 
 
@@ -1392,8 +1401,7 @@ func _flat_trailer() -> void:
 			_lamp(Vector3((hw - 0.15 - i * 0.16) * s, 1.37, zr + 0.002), 0.1, 0.1, Vector3.BACK, RED if i < 2 else AMBER, RUBBER, true)
 	for i in 3:
 		_lamp(Vector3((float(i) - 1.0) * 0.12, 1.37, zr + 0.002), 0.05, 0.03, Vector3.BACK, RED, RUBBER)
-	_plate("gloss", Vector3(0.0, 1.2, zr - 0.02), 0.3, 0.15, Vector3.BACK, Color(0.92, 0.92, 0.88))
-	_plate("gloss", Vector3(0.0, 1.2, zr - 0.018), 0.26, 0.03, Vector3.BACK, Color(0.12, 0.28, 0.2))
+	_licence(Vector3(0.0, 1.2, zr - 0.02), Vector3.BACK)
 	# The moving part of the landing gear: inner legs, sand shoes.
 	_part = "legs"
 	for s: float in [-1.0, 1.0]:
@@ -1924,6 +1932,7 @@ func _bus() -> void:
 	for i in 6:
 		_plate("steel", Vector3(0, 0.8 + i * 0.08, zr + 0.006), hw * 1.3, 0.025, Vector3(0, 0, 1), STEEL)
 	_plate("glass", Vector3(0, 2.2, zr + 0.003), hw * 1.4, 0.6, Vector3(0, 0, 1), GLASS)
+	_licence(Vector3(0, 0.6, zr + 0.006), Vector3.BACK)
 	_plate("paint", Vector3(0, belt - 0.07 + 0.3, zr + 0.003), hw * 2.0 - 0.05, 0.14, Vector3(0, 0, 1), BUS_BAND)
 	for sd: float in [-1.0, 1.0]:
 		_lamp(Vector3(sd * (hw - 0.2), 1.55, zr + 0.006), 0.22, 0.32, Vector3(0, 0, 1), RED)

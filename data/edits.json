@@ -799,6 +799,86 @@
       "tags": {
         "type": null
       }
+    },
+    "building:28326186": {
+      "ring": [
+        [
+          -63.1245101,
+          46.2319286
+        ],
+        [
+          -63.12407,
+          46.2315941
+        ],
+        [
+          -63.1236743,
+          46.2312878
+        ],
+        [
+          -63.1228675,
+          46.230661
+        ],
+        [
+          -63.1224105,
+          46.2309543
+        ],
+        [
+          -63.1232392,
+          46.2315695
+        ],
+        [
+          -63.1238507,
+          46.232036
+        ],
+        [
+          -63.1237883,
+          46.2320753
+        ],
+        [
+          -63.1240146,
+          46.2322469
+        ]
+      ],
+      "note": "The Delta's and the Convention Centre's footprint is one OSM way; the lidar (NRCan HRDEM 2020) has the hotel's towers at the Water Street end, a 6 m block on the corner and the centre stepping down to 7 m at the wharf. This is the 11 m podium between (the hotel's garage is under it); the rest are edit:gamma_*."
+    },
+    "building:28331947": {
+      "ring": [
+        [
+          -63.1208126,
+          46.2334009
+        ],
+        [
+          -63.1200866,
+          46.2338724
+        ],
+        [
+          -63.1202363,
+          46.2339834
+        ],
+        [
+          -63.1209623,
+          46.2335119
+        ],
+        [
+          -63.1208126,
+          46.2334009
+        ]
+      ],
+      "note": "Founders' Hall's brick railway shop alone, 76.7 by 16.9 m square with its own walls (OSM's outline also takes in the entrance tower, the glass link and the visitor centre on the Water Street side, which are buildings of their own here: edit:founders_tower, edit:founders_link, edit:founders_pavilion). CBC's photos: the hall from Water Street (pei-founders-hall-1.6091365), the tower from its walk when it reopened (Tony Davis, 2020, pei-founders-hall-reopens-phase-4-2020-1.5630131) and across the lawn (2024, pei-downtown-market-moving-founders-hall-1.7169999), inside at the opening (2019, founders-food-hall-opening-1.5247049)."
+    },
+    "area:1559181772": {
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "note": "Peake's Wharf's grass went to grey concrete pavers in 2021 (CBC, 'Peakes Quay upgraded to handle increased foot traffic')."
+    },
+    "area:256364960": {
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "note": "Peake's Wharf's grass went to grey concrete pavers in 2021 (CBC, 'Peakes Quay upgraded to handle increased foot traffic')."
     }
   },
   "new_features": [
@@ -20887,6 +20967,1159 @@
         "width": "3.0",
         "height": "1.4"
       }
+    },
+    {
+      "id": "edit:year_sign_boulder1",
+      "kind": "point",
+      "pos": [
+        -63.1226971,
+        46.2303194
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "330",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder2",
+      "kind": "point",
+      "pos": [
+        -63.1226592,
+        46.2303387
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "17",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder3",
+      "kind": "point",
+      "pos": [
+        -63.1226133,
+        46.2303519
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "64",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder4",
+      "kind": "point",
+      "pos": [
+        -63.1225822,
+        46.2303685
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "111",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_pavers",
+      "kind": "area",
+      "ring": [
+        [
+          -63.1225309,
+          46.230359
+        ],
+        [
+          -63.1227218,
+          46.2302825
+        ],
+        [
+          -63.1227373,
+          46.2303012
+        ],
+        [
+          -63.1227421,
+          46.2303122
+        ],
+        [
+          -63.1227401,
+          46.230325
+        ],
+        [
+          -63.1227314,
+          46.2303388
+        ],
+        [
+          -63.1227165,
+          46.2303527
+        ],
+        [
+          -63.1226966,
+          46.2303656
+        ],
+        [
+          -63.122673,
+          46.2303768
+        ],
+        [
+          -63.1226472,
+          46.2303854
+        ],
+        [
+          -63.1226211,
+          46.2303909
+        ],
+        [
+          -63.1225964,
+          46.2303929
+        ],
+        [
+          -63.1225748,
+          46.2303912
+        ],
+        [
+          -63.1225578,
+          46.230386
+        ],
+        [
+          -63.1225464,
+          46.2303776
+        ],
+        [
+          -63.1225309,
+          46.230359
+        ]
+      ],
+      "tags": {
+        "type": "highway=pedestrian",
+        "area": "yes",
+        "surface": "paving_stones",
+        "note": "The stamped pavers in front of the big red year numbers, where everyone stands for the picture: a half round on the plan, brick under foot in the photos. From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26); outline from the plan, Joe's photo should correct it."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_lawn",
+      "kind": "area",
+      "ring": [
+        [
+          -63.1231734,
+          46.2306192
+        ],
+        [
+          -63.1230049,
+          46.2306642
+        ],
+        [
+          -63.122603,
+          46.2304483
+        ],
+        [
+          -63.1221622,
+          46.2307452
+        ],
+        [
+          -63.121864,
+          46.2307182
+        ],
+        [
+          -63.1217344,
+          46.2305023
+        ],
+        [
+          -63.1218122,
+          46.2300345
+        ],
+        [
+          -63.1223307,
+          46.2296026
+        ],
+        [
+          -63.1233679,
+          46.2296026
+        ],
+        [
+          -63.1236272,
+          46.2299625
+        ],
+        [
+          -63.123342,
+          46.2300974
+        ],
+        [
+          -63.1232901,
+          46.2304123
+        ],
+        [
+          -63.1231734,
+          46.2306192
+        ]
+      ],
+      "tags": {
+        "type": "landuse=grass",
+        "note": "Queen's Wharf's mown lawn, the berms and the grass out to the water (green since 2017, CBC). Outline a guess, run under the parking lot's edge (the lot draws over it); from Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_spruce",
+      "kind": "point",
+      "pos": [
+        -63.1226285,
+        46.2302783
+      ],
+      "tags": {
+        "type": "natural=tree",
+        "leaf_type": "needleleaved",
+        "note": "The spruce standing behind the 2 and the 0 in Joe's photo, on the berm. From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26).",
+        "height": "5.5"
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub1",
+      "kind": "point",
+      "pos": [
+        -63.1225438,
+        46.2303205
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "0",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub2",
+      "kind": "point",
+      "pos": [
+        -63.1225918,
+        46.2302972
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "83",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub3",
+      "kind": "point",
+      "pos": [
+        -63.1226812,
+        46.2302697
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "166",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_shrub4",
+      "kind": "point",
+      "pos": [
+        -63.1226465,
+        46.2302586
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "249",
+        "note": "Shrubs planted on the berm behind the numbers, with the sandstone boulders (the 2017 plan). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:year_sign_light",
+      "kind": "point",
+      "pos": [
+        -63.1225499,
+        46.2302828
+      ],
+      "tags": {
+        "type": "prop=lot_light",
+        "direction": "330.0",
+        "note": "The tall light behind the numbers on the right as you face them, lighting the wharf at night ('it's lit down there in the evening', DCI to CBC, 2020). From Joe's photo of the 2027 numbers (2027-01-01), CBC's of 2017 and 2020, and the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf (CBC, 2017-06-26)."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair1",
+      "kind": "point",
+      "pos": [
+        -63.1222789,
+        46.2301829
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "127.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair2",
+      "kind": "point",
+      "pos": [
+        -63.1222504,
+        46.230209
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "135.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
+    },
+    {
+      "id": "edit:queens_wharf_chair3",
+      "kind": "point",
+      "pos": [
+        -63.1222218,
+        46.2302351
+      ],
+      "tags": {
+        "type": "prop=lawn_chair",
+        "direction": "143.0",
+        "note": "Red Adirondack chairs along the edge of Queen's Wharf, looking out at the harbour, behind the numbers in CBC's 2020 photo and Joe's. Spacing a guess."
+      }
+    },
+    {
+      "id": "edit:gamma_entrance",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward's Water Street block"
+      },
+      "ring": [
+        [
+          -63.1245104,
+          46.2319288
+        ],
+        [
+          -63.1240146,
+          46.2322469
+        ],
+        [
+          -63.1241615,
+          46.2323583
+        ],
+        [
+          -63.1246607,
+          46.2320433
+        ]
+      ]
+    },
+    {
+      "id": "edit:conventional_centre_end",
+      "kind": "building",
+      "tags": {
+        "building": "commercial",
+        "name": "Island Conventional Centre, the wharf end"
+      },
+      "ring": [
+        [
+          -63.1228675,
+          46.230661
+        ],
+        [
+          -63.1227653,
+          46.2305818
+        ],
+        [
+          -63.1226439,
+          46.2304913
+        ],
+        [
+          -63.1225962,
+          46.2304569
+        ],
+        [
+          -63.1221432,
+          46.2307571
+        ],
+        [
+          -63.1221908,
+          46.2307915
+        ],
+        [
+          -63.1224105,
+          46.2309543
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_wing",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the Queen Street wing"
+      },
+      "ring": [
+        [
+          -63.1239458,
+          46.2317826
+        ],
+        [
+          -63.1241552,
+          46.2316482
+        ],
+        [
+          -63.1245161,
+          46.231919
+        ],
+        [
+          -63.1243067,
+          46.2320534
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_tower",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the tower"
+      },
+      "ring": [
+        [
+          -63.1235274,
+          46.2317999
+        ],
+        [
+          -63.1237749,
+          46.2316411
+        ],
+        [
+          -63.1239509,
+          46.2317732
+        ],
+        [
+          -63.1237034,
+          46.231932
+        ]
+      ]
+    },
+    {
+      "id": "edit:gamma_tower_top",
+      "kind": "building",
+      "tags": {
+        "building": "hotel",
+        "name": "Gamma Prince Edward, the tower's tall half"
+      },
+      "ring": [
+        [
+          -63.1237749,
+          46.2316411
+        ],
+        [
+          -63.1239129,
+          46.2315525
+        ],
+        [
+          -63.1240889,
+          46.2316846
+        ],
+        [
+          -63.1239509,
+          46.2317732
+        ]
+      ]
+    },
+    {
+      "id": "edit:queens_wharf_basin_lawn",
+      "kind": "area",
+      "tags": {
+        "type": "landuse=grass",
+        "note": "Queen's Wharf's grass on the yacht club basin side, mown to the low timber crib, as in CBC's 2016 photo from the yacht club's docks (kayaks on racks on it). Outline a guess; Joe's photo should correct it."
+      },
+      "ring": [
+        [
+          -63.124768,
+          46.2304123
+        ],
+        [
+          -63.1243272,
+          46.2305203
+        ],
+        [
+          -63.124042,
+          46.2305742
+        ],
+        [
+          -63.1236272,
+          46.2303403
+        ],
+        [
+          -63.1232901,
+          46.2301424
+        ],
+        [
+          -63.1232253,
+          46.2297376
+        ],
+        [
+          -63.1246124,
+          46.2298095
+        ],
+        [
+          -63.124768,
+          46.2298725
+        ]
+      ]
+    },
+    {
+      "id": "edit:founders_tower",
+      "kind": "building",
+      "tags": {
+        "building": "yes"
+      },
+      "ring": [
+        [
+          -63.1207919,
+          46.2336226
+        ],
+        [
+          -63.1206783,
+          46.2336963
+        ],
+        [
+          -63.120805,
+          46.2337903
+        ],
+        [
+          -63.1209186,
+          46.2337165
+        ],
+        [
+          -63.1207919,
+          46.2336226
+        ]
+      ]
+    },
+    {
+      "id": "edit:cl_picnic0",
+      "kind": "point",
+      "pos": [
+        -63.1215816,
+        46.2324133
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "140.6"
+      }
+    },
+    {
+      "id": "edit:cl_picnic1",
+      "kind": "point",
+      "pos": [
+        -63.1215077,
+        46.2323731
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "133.8"
+      }
+    },
+    {
+      "id": "edit:cl_picnic2",
+      "kind": "point",
+      "pos": [
+        -63.1214301,
+        46.2323374
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "125.9"
+      }
+    },
+    {
+      "id": "edit:cl_picnic3",
+      "kind": "point",
+      "pos": [
+        -63.1216058,
+        46.2323242
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "127.2"
+      }
+    },
+    {
+      "id": "edit:cl_picnic4",
+      "kind": "point",
+      "pos": [
+        -63.1215281,
+        46.23228
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "128.0"
+      }
+    },
+    {
+      "id": "edit:cl_picnic5",
+      "kind": "point",
+      "pos": [
+        -63.1214535,
+        46.2322462
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "147.7"
+      }
+    },
+    {
+      "id": "edit:cl_picnic6",
+      "kind": "point",
+      "pos": [
+        -63.1213702,
+        46.2322847
+      ],
+      "tags": {
+        "type": "prop=picnic_table",
+        "direction": "148.4"
+      }
+    },
+    {
+      "id": "edit:cl_bin0",
+      "kind": "point",
+      "pos": [
+        -63.1215399,
+        46.232342
+      ],
+      "tags": {
+        "type": "prop=waste_basket",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:cl_bin1",
+      "kind": "point",
+      "pos": [
+        -63.1214103,
+        46.2323015
+      ],
+      "tags": {
+        "type": "prop=waste_basket",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:peakes_wharf_plaza",
+      "kind": "area",
+      "tags": {
+        "type": "highway=pedestrian",
+        "surface": "paving_stones"
+      },
+      "ring": [
+        [
+          -63.1229012,
+          46.2319777
+        ],
+        [
+          -63.1226937,
+          46.2321126
+        ],
+        [
+          -63.1225265,
+          46.2319993
+        ],
+        [
+          -63.122332,
+          46.2318373
+        ],
+        [
+          -63.1223398,
+          46.2318193
+        ],
+        [
+          -63.1226302,
+          46.2316322
+        ],
+        [
+          -63.1226561,
+          46.2316295
+        ],
+        [
+          -63.1227858,
+          46.2317321
+        ],
+        [
+          -63.1229141,
+          46.2318427
+        ]
+      ]
+    },
+    {
+      "id": "edit:pw_table0",
+      "kind": "point",
+      "pos": [
+        -63.1227489,
+        46.2318797
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "56.3"
+      }
+    },
+    {
+      "id": "edit:pw_table1",
+      "kind": "point",
+      "pos": [
+        -63.1226719,
+        46.2318564
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "5.9"
+      }
+    },
+    {
+      "id": "edit:pw_table2",
+      "kind": "point",
+      "pos": [
+        -63.1225948,
+        46.231833
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "1.2"
+      }
+    },
+    {
+      "id": "edit:pw_table3",
+      "kind": "point",
+      "pos": [
+        -63.1225226,
+        46.2317728
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "75.4"
+      }
+    },
+    {
+      "id": "edit:pw_table4",
+      "kind": "point",
+      "pos": [
+        -63.1225467,
+        46.2317929
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "23.3"
+      }
+    },
+    {
+      "id": "edit:pw_table5",
+      "kind": "point",
+      "pos": [
+        -63.1225708,
+        46.2318129
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "21.1"
+      }
+    },
+    {
+      "id": "edit:pw_table6",
+      "kind": "point",
+      "pos": [
+        -63.1227248,
+        46.2318597
+      ],
+      "tags": {
+        "type": "prop=plaza_table",
+        "direction": "89.6"
+      }
+    },
+    {
+      "id": "edit:pw_planter0",
+      "kind": "point",
+      "pos": [
+        -63.122791,
+        46.2319012
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter1",
+      "kind": "point",
+      "pos": [
+        -63.1226315,
+        46.2318229
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter2",
+      "kind": "point",
+      "pos": [
+        -63.1224837,
+        46.2317501
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:pw_planter3",
+      "kind": "point",
+      "pos": [
+        -63.1226937,
+        46.2319237
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "50.2"
+      }
+    },
+    {
+      "id": "edit:founders_link",
+      "kind": "building",
+      "tags": {
+        "building": "yes"
+      },
+      "ring": [
+        [
+          -63.1206783,
+          46.2336963
+        ],
+        [
+          -63.1206206,
+          46.2337338
+        ],
+        [
+          -63.1207145,
+          46.2338034
+        ],
+        [
+          -63.1207722,
+          46.233766
+        ],
+        [
+          -63.1206783,
+          46.2336963
+        ]
+      ]
+    },
+    {
+      "id": "edit:founders_pavilion",
+      "kind": "building",
+      "tags": {
+        "building": "yes"
+      },
+      "ring": [
+        [
+          -63.1208677,
+          46.2335734
+        ],
+        [
+          -63.1207957,
+          46.2336201
+        ],
+        [
+          -63.1208542,
+          46.2336635
+        ],
+        [
+          -63.1209261,
+          46.2336167
+        ],
+        [
+          -63.1208677,
+          46.2335734
+        ]
+      ]
+    },
+    {
+      "id": "edit:fh_shrub0",
+      "kind": "point",
+      "pos": [
+        -63.1206219,
+        46.2337465
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub1",
+      "kind": "point",
+      "pos": [
+        -63.1205619,
+        46.2337855
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub2",
+      "kind": "point",
+      "pos": [
+        -63.120545,
+        46.2337964
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub3",
+      "kind": "point",
+      "pos": [
+        -63.1204851,
+        46.2338354
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub4",
+      "kind": "point",
+      "pos": [
+        -63.1204681,
+        46.2338464
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub5",
+      "kind": "point",
+      "pos": [
+        -63.1204082,
+        46.2338853
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub6",
+      "kind": "point",
+      "pos": [
+        -63.1203913,
+        46.2338963
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub7",
+      "kind": "point",
+      "pos": [
+        -63.1203313,
+        46.2339352
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub8",
+      "kind": "point",
+      "pos": [
+        -63.1203144,
+        46.2339462
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub9",
+      "kind": "point",
+      "pos": [
+        -63.1202545,
+        46.2339851
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_shrub10",
+      "kind": "point",
+      "pos": [
+        -63.1207222,
+        46.2334461
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub11",
+      "kind": "point",
+      "pos": [
+        -63.1206415,
+        46.2334984
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub12",
+      "kind": "point",
+      "pos": [
+        -63.1205609,
+        46.2335508
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub13",
+      "kind": "point",
+      "pos": [
+        -63.1204802,
+        46.2336032
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub14",
+      "kind": "point",
+      "pos": [
+        -63.1203995,
+        46.2336556
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub15",
+      "kind": "point",
+      "pos": [
+        -63.1203188,
+        46.233708
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub16",
+      "kind": "point",
+      "pos": [
+        -63.1202382,
+        46.2337604
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_shrub17",
+      "kind": "point",
+      "pos": [
+        -63.1201575,
+        46.2338127
+      ],
+      "tags": {
+        "type": "prop=shrub",
+        "direction": "137"
+      }
+    },
+    {
+      "id": "edit:fh_planter18",
+      "kind": "point",
+      "pos": [
+        -63.1208989,
+        46.233744
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_planter19",
+      "kind": "point",
+      "pos": [
+        -63.1208459,
+        46.2337785
+      ],
+      "tags": {
+        "type": "prop=planter",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bench20",
+      "kind": "point",
+      "pos": [
+        -63.1206655,
+        46.2337527
+      ],
+      "tags": {
+        "type": "prop=bench",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bench21",
+      "kind": "point",
+      "pos": [
+        -63.1205975,
+        46.2337747
+      ],
+      "tags": {
+        "type": "prop=bench",
+        "direction": "317"
+      }
+    },
+    {
+      "id": "edit:fh_bike_rack22",
+      "kind": "point",
+      "pos": [
+        -63.120906,
+        46.2336545
+      ],
+      "tags": {
+        "type": "prop=bike_rack",
+        "direction": "227"
+      }
+    },
+    {
+      "id": "edit:fh_waste_basket23",
+      "kind": "point",
+      "pos": [
+        -63.1208269,
+        46.2337933
+      ],
+      "tags": {
+        "type": "prop=waste_basket",
+        "direction": "317"
+      }
     }
   ],
   "removed_trees": [
@@ -22522,6 +23755,227 @@
           46.2635444
         ]
       ]
+    },
+    {
+      "id": "edit:conf_landing_riprap",
+      "kind": "sandstone_riprap",
+      "pts": [
+        [
+          -63.120116,
+          46.23235
+        ],
+        [
+          -63.120064,
+          46.232339
+        ],
+        [
+          -63.120047,
+          46.232323
+        ],
+        [
+          -63.12006,
+          46.232251
+        ],
+        [
+          -63.120116,
+          46.232179
+        ],
+        [
+          -63.120194,
+          46.23212
+        ],
+        [
+          -63.120427,
+          46.232004
+        ],
+        [
+          -63.120525,
+          46.231927
+        ],
+        [
+          -63.120541,
+          46.231891
+        ],
+        [
+          -63.120525,
+          46.231837
+        ],
+        [
+          -63.120442,
+          46.231747
+        ],
+        [
+          -63.120211,
+          46.231567
+        ],
+        [
+          -63.120079,
+          46.231441
+        ],
+        [
+          -63.120052,
+          46.231405
+        ],
+        [
+          -63.120057,
+          46.231351
+        ],
+        [
+          -63.12009,
+          46.231317
+        ],
+        [
+          -63.120479,
+          46.231127
+        ],
+        [
+          -63.120582,
+          46.231099
+        ],
+        [
+          -63.12066,
+          46.231129
+        ],
+        [
+          -63.120686,
+          46.231167
+        ],
+        [
+          -63.120894,
+          46.231301
+        ],
+        [
+          -63.121049,
+          46.231439
+        ],
+        [
+          -63.121646,
+          46.231876
+        ]
+      ],
+      "height": 1.1
+    },
+    {
+      "id": "edit:conf_landing_riprap_low",
+      "kind": "sandstone_riprap",
+      "pts": [
+        [
+          -63.120027,
+          46.232323
+        ],
+        [
+          -63.120047,
+          46.232251
+        ],
+        [
+          -63.120116,
+          46.232155
+        ],
+        [
+          -63.120194,
+          46.232103
+        ],
+        [
+          -63.120375,
+          46.232015
+        ],
+        [
+          -63.120497,
+          46.231927
+        ],
+        [
+          -63.120521,
+          46.231891
+        ],
+        [
+          -63.120506,
+          46.231837
+        ],
+        [
+          -63.120421,
+          46.231747
+        ],
+        [
+          -63.120054,
+          46.231441
+        ],
+        [
+          -63.120032,
+          46.231405
+        ],
+        [
+          -63.12004,
+          46.231351
+        ],
+        [
+          -63.12009,
+          46.2313
+        ],
+        [
+          -63.120479,
+          46.231109
+        ],
+        [
+          -63.120582,
+          46.231089
+        ],
+        [
+          -63.12066,
+          46.231115
+        ],
+        [
+          -63.120693,
+          46.231153
+        ],
+        [
+          -63.120912,
+          46.231297
+        ],
+        [
+          -63.121049,
+          46.231423
+        ],
+        [
+          -63.12162,
+          46.231843
+        ]
+      ],
+      "height": 0.9
+    },
+    {
+      "id": "edit:pw_lights",
+      "kind": "string_lights",
+      "pts": [
+        [
+          -63.1227755,
+          46.2318794
+        ],
+        [
+          -63.1226892,
+          46.2318919
+        ],
+        [
+          -63.1227224,
+          46.2318352
+        ],
+        [
+          -63.122636,
+          46.2318476
+        ],
+        [
+          -63.1226692,
+          46.231791
+        ],
+        [
+          -63.1225829,
+          46.2318034
+        ],
+        [
+          -63.1226161,
+          46.2317467
+        ]
+      ],
+      "height": 4.6
     }
   ],
   "erased_props": [

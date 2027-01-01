@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of the speedometer's rev strip (Hud.set_revs) without loading
+## Pictures of the speed sign (SpeedSign) without loading
 ## the town, over an approved street picture: cruising, coming into the
 ## shift window, changing up now, and on the limiter (its lit beat). Saves
 ## to /tmp/tca-shots/revs_*.png (TCA_SHOT_DIR to change).
@@ -17,6 +17,9 @@ const STATES := [
 	["revs_auto", 54.0, "3", 2600.0, 0.0, false],
 	["revs_shift", 86.0, "3", 5950.0, 5850.0, false],
 	["revs_limiter", 98.0, "3", 6520.0, 5850.0, true],
+	["revs_fast", 134.0, "5", 5200.0, 0.0, false],
+	["revs_truck", 12.0, "1 4L", 4700.0, 4600.0, false],
+	["revs_reverse", 8.0, "R", 1900.0, 0.0, false],
 ]
 
 

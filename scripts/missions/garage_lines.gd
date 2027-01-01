@@ -26,8 +26,13 @@ const WAITING: Array[String] = [
 ## The counter's card.
 const CARD_TITLE := "Tenner"
 const CARD_SUB := "Getaway driver, semi-retired. Hiring. Says it like he's said it before."
+## Printed on his business card, the "was" crossed out and "now" written in.
+const CARD_JOB := "Getaway driver,"
+const CARD_WAS := "retired"
+const CARD_NOW := "semi-retired"
+const CARD_ALSO := "Weddings. Airport runs. The other thing."
 const TAKE := "Take the test"
-const TAKE_NOTE := "Sixty seconds on the meter. He's paying the meter."
+const TAKE_NOTE := "Sixty seconds on the meter. I'm paying the meter."
 const TAKE_AGAIN := "Take it again"
 const NEED_CAR := "Bring a car. I'm not lending you mine."
 

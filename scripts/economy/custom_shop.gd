@@ -39,7 +39,7 @@ const UPGRADES: Array[Dictionary] = [
 	{"slot": "engine", "id": "stage2", "name": "Stage 2: engine tune", "price": 7500, "parts": ["intake_exhaust", "engine_tune"], "after": "stage1"},
 	{"slot": "engine", "id": "stage3", "name": "Stage 3: forced induction", "price": 18000, "parts": ["intake_exhaust", "engine_tune", "forced_induction"], "after": "stage2"},
 	{"slot": "tyres", "id": "performance", "name": "Performance tyres", "price": 1800, "parts": ["performance_tyres"], "cars_only": true},
-	{"slot": "tyres", "id": "all_terrain", "name": "All-terrain tyres", "price": 2400, "parts": ["all_terrain_tyres"], "kit": "all_terrain_tyres", "labour": 250},
+	{"slot": "tyres", "id": "all_terrain", "name": "All-terrain tyres", "price": 2400, "parts": ["all_terrain_tyres"], "kit": "all_terrain_tires", "labour": 250},
 	{"slot": "tyres", "id": "mud", "name": "Mud-terrain tyres", "price": 4200, "parts": ["mud_tyres"]},
 	{"slot": "suspension", "id": "sport", "name": "Sport suspension", "price": 3500, "parts": ["sport_springs", "anti_roll_bars"], "cars_only": true},
 	{"slot": "suspension", "id": "lift", "name": "Lift kit", "price": 4800, "parts": ["lift_kit"], "kit": "lift_kit", "labour": 600, "cars_only": true},
@@ -98,7 +98,7 @@ func setup(e: Economy) -> void:
 		at = e.world.edit_xform({"pos": BAY_POS}, 0.0).origin
 	e.counters.add({"id": COUNTER_ID, "title": TITLE, "subtitle": "If it's worth doing, it's worth overdoing. Your own vehicles only: we don't do the company's trucks.",
 		"at": at, "reach": BAY_REACH, "on_foot": false, "in_car": true, "kind": "custom_shop", "prompt": "Drive into " + TITLE,
-		"items": items})
+		"items": items, "look": "chest"})
 	e.counters.menu.closed.connect(func() -> void: page = "main")
 	e.owned_cars.spawned.connect(apply_mods)
 	# The ones already out (OwnedCars set them up before this module).
@@ -288,13 +288,13 @@ func items() -> Array:
 
 
 func _back() -> Dictionary:
-	return {"id": "back", "name": "‹ Back", "price": -1, "action": func(_i: Dictionary) -> String:
+	return {"id": "back", "name": "Shut the drawer", "price": -1, "action": func(_i: Dictionary) -> String:
 		page = "main"
 		return ""}
 
 
 func _go(to: String, name: String, note: String) -> Dictionary:
-	return {"id": "page_" + to, "name": name + "  ›", "note": note, "price": -1, "action": func(_i: Dictionary) -> String:
+	return {"id": "page_" + to, "name": name, "note": note, "price": -1, "action": func(_i: Dictionary) -> String:
 		page = to
 		return ""}
 
@@ -425,7 +425,7 @@ func _paint_items(car: Car) -> Array:
 	var out: Array = [_back()]
 	for col: Dictionary in COLOURS:
 		var c := Color.html(str(col["hex"]))
-		var item := {"id": "paint_" + str(col["name"]).to_snake_case(), "name": str(col["name"]), "price": price}
+		var item := {"id": "paint_" + str(col["name"]).to_snake_case(), "name": str(col["name"]), "price": price, "hex": str(col["hex"])}
 		if c.is_equal_approx(car.paint):
 			item["enabled"] = false
 			item["why"] = "It's that colour now."

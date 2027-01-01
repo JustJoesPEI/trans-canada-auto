@@ -7,9 +7,12 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/net_bot.gd -- [--host=127.0.0.1:24680]
 ##       [--name=Bot] [--x=0 --y=0 --z=0] [--radius=30] [--speed=14] [--foot] [--secs=60]
 ##       [--report=user://net_bot_report.json] [--police] [--say=text]
+##       [--model=civique] [--park --yaw=1.57 --out_at=14]
 ##
 ## --police: two city police cars on its tail, sirens going (as a wanted
 ## player's game sends its chase, OnlinePolice).
+## --park: stopped at x, y, z facing --yaw, not driving round; --out_at: gets
+## out after this long (s) and stands beside the car.
 ##
 ## Writes what it heard from the others to --report when it leaves.
 
@@ -21,6 +24,10 @@ var _speed := 14.0
 var _foot := false
 var _police := false
 var _say := ""
+var _model := "civique"
+var _park := false
+var _yaw := 0.0
+var _out_at := INF
 var _said := false
 var _chat_heard := [] ## [who, text] of each line of chat heard
 var _police_turn := false
@@ -55,6 +62,14 @@ func _initialize() -> void:
 			_speed = float(v)
 		elif a.begins_with("--say="):
 			_say = a.trim_prefix("--say=")
+		elif a.begins_with("--model="):
+			_model = v
+		elif a.begins_with("--yaw="):
+			_yaw = float(v)
+		elif a.begins_with("--out_at="):
+			_out_at = float(v)
+		elif a == "--park":
+			_park = true
 		elif a == "--police":
 			_police = true
 		elif a == "--foot":
@@ -74,7 +89,7 @@ func _start() -> void:
 		_joined = true
 		print("BOT %s joined as %d with %d others" % [_name, online.my_id, online.players.size()])
 		if not _foot:
-			online.say_vehicle({"model": "civique", "paint": Color(0.75, 0.2, 0.15), "livery": "", "unit": 0, "parts": [], "seat": "drive"}))
+			online.say_vehicle({"model": _model, "paint": Color(0.75, 0.2, 0.15), "livery": "", "unit": 0, "parts": [], "seat": "drive"}))
 	online.chat.connect(func(_id: int, who: String, text: String) -> void: _chat_heard.append([who, text]))
 	online.join_failed.connect(func(r: String) -> void:
 		print("BOT %s couldn't join: %s" % [_name, r])
@@ -117,9 +132,17 @@ func _physics_process(delta: float) -> bool:
 	var pos := _centre + Vector3(cos(a), 0.0, sin(a)) * _radius
 	var vel := Vector3(-sin(a), 0.0, cos(a)) * _speed
 	var xf := Transform3D(Basis.looking_at(vel.normalized(), Vector3.UP), pos)
+	if _park:
+		vel = Vector3.ZERO
+		xf = Transform3D(Basis(Vector3.UP, _yaw), _centre)
+		if not _foot and _t > _out_at:
+			_foot = true
+			online.say_vehicle({})
+		if _foot:
+			xf.origin += xf.basis.x * -1.6
 	var mode := OnlineState.FOOT if _foot else OnlineState.DRIVE
 	var steer := atan(2.6 / _radius) * -1.0
-	online._state.rpc_id(1, OnlineState.pack_values(mode, xf, vel, {"rpm": 2600.0, "gear": 3, "throttle": 0.35, "steer": steer}))
+	online._state.rpc_id(1, OnlineState.pack_values(mode, xf, vel, {"rpm": 2600.0, "gear": 3, "throttle": 0.35, "steer": steer} if not _park else {"rpm": 800.0, "gear": 1, "throttle": 0.0}))
 	_police_turn = not _police_turn
 	if _police and _police_turn:
 		var chase: Array = [Time.get_ticks_usec() / 1000000.0]

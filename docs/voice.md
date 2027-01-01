@@ -97,6 +97,7 @@ Baron, Gulf and Budget Lodge all were).
 | Kinbook's comment threads: "Halibut was 2019 for me" | The comments are the joke, and it's true of the Island |
 | Eh&W Burger Bar for A&W | A&W Canada is its own Canadian company; the "eh" is the true local detail. Replaced A-OK Root Beer, which was too plain |
 | The second pass's stand-ins and signs: Runners-Up (Winners), Two-Week Cash, Discountry, Fair Enough Inn, The Guilt, Noodles, Eventually; the school boards ("CONGRATULATIONS GRADS / THE PORTABLES ARE STAYING"), the sandwich boards ("NOW HIRING / ALL POSITIONS / STAFF HOUSING NOT INCLUDED") | Joe liked them all. Close sound-alikes with a small honest line, every one searched first; the boards aim at the province, the landlord and the price of a scoop |
+| **Tide's Out IPA** from Sand Bar Brewing Co. (2027-01-01): a tallboy printed as a 2000s tourism ad (sunset, red cliff, lighthouse, gold swoosh), "You're on Island time. Drink this piss, would ya." (Joe's line) and "It could change your life. It won't." (after the 2000s campaign's "it could change your life") | Joe: save it and use it for something; not right for the weapon wheel. The mockup is `docs/style_refs/ideas/tides_out_tallboy.jpg`. Neither name is a real brewery (searched). PEI has plenty of real ones: every one in the game gets a made-up name like this |
 | Every name on a sign made up, even ones copied off Joe's own photos | Joe's call (2026-11-27): a real tenant read off a pylon still gets a stand-in |
 | The Island Boo-Boo Bus (IBBB) and the Island Wee-Woo Brigade (IWWB) | Joe's names. Silly on purpose, so everything about them is played dead straight: real-looking vans and engines, proper lettering, calm paramedics. The joke lands on the wait, the system and the two services ribbing each other |
 | The menus for sharing the game (2026-11-27): the welcome ("Nobody locks their car. Jobs are on your phone. The police will notice you eventually; your aunt already has."), Quit ("The bridge only charges on the way off."), the graphics settings ("Your fan will let you know", "Still the Island"), "Rent's due either way", the credits' "they know what they did" | Joe approved all of it. Plain first, one dry line each, the true local detail (the bridge toll is only paid leaving) |
@@ -150,6 +151,54 @@ moves to a table above.
   Upton Road Roundabout". Under the Visitor Centre corner: "University Avenue at Belvedere.
   Everyone starts here." The Windows steps are the
   itch page's, as approved.
+- **The phone and shop boards (2027-01-01).** Joe saw most of these in the
+  mockups he said to build: "RIDES GIVEN / People wave, you stop, they
+  pay." (Jobs' poster), "EMPTY SPACE" (Garage), "Keep it" (Gerald's other
+  key). New since: "AND 4 MORE LIKE IT" on the last empty space, "It's
+  "Tourist Season"." on Ervin's note, and the tally's "Pulled out" and
+  "Vern's chases".
+- **The last shop boards, Records and To Do (2027-01-01).** In the mockups
+  Joe said to build: "THIS WEEK'S FLYER / SAME AS LAST WEEK'S", "WE FIT
+  NOTHING / Red Dirt Kustoms does. Bring the box.", "No cash, no change,
+  no refunds.", "Card: chip, tap or argue", "Machine on level 1 works.
+  This one also works.", "ON DISPLAY AT ALL TIMES", "NOT YET", "POWER BILL
+  / Estimated reading. Actual amount." New since: "Shut the drawer", and
+  "The town's best is somebody's whole personality." (cut down to fit).
+- **The Gamma, your stalls and the mission people's cards (2027-01-01).**
+  In the mockups Joe said to build: "PLEASE PRINT. WE WILL STILL SPELL IT
+  WRONG.", "WELCOME BACK. THE ELEVATOR IS AWARE.", "indefinite. have you
+  seen the rents", "you, apparently", "bell works. we don't.", "Suite key.
+  Try it twice, then flip it.", "It takes cards. It takes its time.", "EAT
+  THIS WHEN YOU'RE DONE", "Weddings. Airport runs. The other thing.",
+  "DRIVER COPY. YOU ARE A PARTNER.", "TIP / LOL", "truck back by 5. which
+  5, nobody said", "I'll be filming.", "exam 9:00. bus 9:40.", "NOT AN
+  OFFICIAL TRACK. NOT A TRACK." New since: "Ask at the front desk. Ring
+  the bell. Keep ringing." (the Gamma's stalls, no suite), and Vern's two
+  missions on his bag ("Do one of these for me. Nobody behind you at the
+  drop.", "Get the FIP after you, three shields up. Then lose them.").
+- **The crane's drop-offs (2027-01-01)** (`SupplyJobs._drop_hint`): "Set
+  the lumber on the tarp on the lawn", "on the tarp in the driveway",
+  "over the fence onto the tarp with the crane". Plain directions, said
+  straight.
+- **The big red year numbers at Queen's Wharf (2027-01-01)** (Monuments
+  "year_sign", `tools/make_year_sign.py`). Copied straight off the real
+  one, the town's name swapped: "#DiscoverCharlatown" at the left of the
+  platform's edge, "Presented by - Downtown Charlatown Inc." at the right,
+  "P.E.I." up the first 2. Played straight, nothing added. The real one is
+  changed every December; the game's shows the year on the player's
+  clock.
+
+- **The Convention Centre and the hotel's tower (2027-01-01)**
+  (`map_config.json` landmarks 28326186 and edit:gamma_*). The PEI
+  Convention Centre as the Island Conventional Centre, over its glass
+  front: the honest line in the name, like Medium Tiger. The Delta's
+  tower carries "Gamma" across its top toward the harbour, as the real
+  one carries its brand; the hotel is already the Gamma Prince Edward.
+  The old Coast Guard building on the wharf has no sign, as it has none.
+
+- **The Jobs app online, with no job (2027-01-01)** (`Economy`). There are
+  no job boards online yet, so it points at the one that's open: "SpudDash
+  is on your phone. It's always hiring; that should tell you something."
 
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody

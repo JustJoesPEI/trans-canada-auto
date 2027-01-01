@@ -245,6 +245,10 @@ func _run() -> void:
 		tq += 0.25
 	_check("quick", quick_up and not OnlineChat.quick_is_open() and not phone_open and chat_seen.any(func(c: Array) -> bool: return str(c[2]) == quick_line),
 		"D-pad left showed quick chat, up said \"%s\", and the phone stayed shut" % quick_line)
+	# (Sent every two seconds, unreliably: on a busy machine some go missing.)
+	var until := Time.get_ticks_msec() + 8000
+	while _on.pings.size() != 3 and Time.get_ticks_msec() < until:
+		await process_frame
 	_check("pings", _on.pings.size() == 3 and int(_on.pings.get(_on.my_id, -1)) >= 0, "pings %s" % str(_on.pings))
 	_check("names", OnlineFilter.name_ok("Dickson") and OnlineFilter.name_ok("Grapefruit") and not OnlineFilter.name_ok("xXfuckXx") and not OnlineFilter.name_ok("n1gger") and not OnlineFilter.name_ok("big dick"),
 		"Dickson and Grapefruit fine; xXfuckXx, n1gger and big dick not")

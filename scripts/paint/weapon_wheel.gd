@@ -15,8 +15,14 @@ extends Control
 ## GameState.owned_weapons; the switch is PaintMarker.switch_to, which
 ## keeps each weapon's ammo.
 ##
-## Drawn like the rest of the HUD: dark translucent panels, white text,
-## Bebas Neue for the names.
+## Quiet, because it's looked at a lot (Joe, 2027-01-01: the paint can lid
+## "doesn't make sense", a scratch ticket "too much, it should be subtle"):
+## nothing behind it, the street shows through. The guns are on strips of
+## label-maker tape round the middle (DrawnKit, as on the steering wheel):
+## the one pointed at red and a little bigger, ones you don't own faded. A
+## loonie slides from the middle towards the one you point at, and its
+## name, paint left and what it's for are one line in pen underneath.
+## Shapes in a ShapeBatch, then the letters.
 
 ## A weapon was taken out.
 signal chosen(id: String)
@@ -29,12 +35,18 @@ const INNER := 92.0
 ## px of mouse movement (or stick tilt, 0..1) before a slot is picked.
 const MOUSE_PICK := 24.0
 const STICK_PICK := 0.45
-const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
-## The palette (HudStyle): ink wedges, the one pointed at plate green with a
-## gold edge, paper letters.
-const PANEL := Color(HudStyle.INK, 0.86)
-const PANEL_LIT := Color(HudStyle.PLATE, 0.95)
-const GOLD := HudStyle.GOLD
+## px at 1600 x 900: where the tapes sit (an ellipse round the middle),
+## how far out the loonie slides, and its size.
+const TAPE_RX := 171.0
+const TAPE_RY := 125.0
+const COIN_OUT := Vector2(58.0, 43.0)
+const COIN_R := 18.0
+## The loonie: its gold, the rim a shade darker, the loon in relief.
+const COIN := Color("#deb84a")
+const COIN_RIM := Color("#c49c34")
+const COIN_LOON := Color("#b08a28")
+## How fast it slides to the one pointed at (per real second).
+const SLIDE_RATE := 16.0
 ## What each one is for, under its name in the middle (design's "How it plays").
 const BLURBS := {
 	"islander": "Semi-auto. The one everybody starts with.",
@@ -53,6 +65,10 @@ var pointed := -1
 var _ids: Array = PaintWeapons.ALL.keys()
 var _mouse := Vector2.ZERO
 var _font: Font
+var _pen: Font
+var _batch: ShapeBatch
+## Where the loonie is, from the middle (0..1 of COIN_OUT on each axis).
+var _coin := Vector2.ZERO
 var _time_before := 1.0
 var _camera_was := true
 
@@ -61,10 +77,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var f := FontVariation.new()
-	f.base_font = load(NAME_FONT) as Font
-	f.spacing_glyph = 1
-	_font = f
+	_font = HudStyle.body_font()
+	_pen = HudStyle.pen_font()
+	_batch = ShapeBatch.new(self)
 	visible = false
 
 
@@ -74,7 +89,7 @@ func setup(who: Node3D) -> void:
 	player = who
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var held := InputMap.has_action("weapon_wheel") and Input.is_action_pressed("weapon_wheel") and not GamePause.is_paused(get_tree())
@@ -92,7 +107,16 @@ func _process(_delta: float) -> void:
 		pointed = slot_at(stick)
 	elif _mouse.length() > MOUSE_PICK:
 		pointed = slot_at(_mouse)
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	_coin = _coin.lerp(coin_target(), 1.0 - exp(-SLIDE_RATE * real))
 	queue_redraw()
+
+
+## Where the loonie goes: out towards the one pointed at, or the middle.
+func coin_target() -> Vector2:
+	if pointed < 0:
+		return Vector2.ZERO
+	return Vector2.from_angle(-PI * 0.5 + pointed * TAU / _ids.size())
 
 
 func _input(event: InputEvent) -> void:
@@ -120,6 +144,7 @@ func open() -> void:
 	visible = true
 	_mouse = Vector2.ZERO
 	pointed = _ids.find(_current_id())
+	_coin = coin_target()
 	_time_before = Engine.time_scale
 	Engine.time_scale = SLOW_TIME
 	player.set("fire_blocked", true)
@@ -177,51 +202,70 @@ func _draw() -> void:
 	var area := size if size.x > 1.0 and size.y > 1.0 else get_viewport_rect().size
 	var k := minf(area.x / 1600.0, area.y / 900.0)
 	var mid := area * 0.5
-	var n := _ids.size()
-	var step := TAU / n
-	var marker: PaintMarker = player.get("marker")
-	# The dim behind, and each slot as a ring segment.
-	draw_circle(mid, (OUTER + 26.0) * k, Color(HudStyle.INK, 0.25))
-	for i in n:
-		var id := str(_ids[i])
-		var owned := _owns(id)
-		var lit := i == pointed
-		var a0 := -PI * 0.5 + (i - 0.5) * step + 0.03
-		var a1 := -PI * 0.5 + (i + 0.5) * step - 0.03
-		var poly := PackedVector2Array()
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a0, a1, s / 12.0)) * OUTER * k)
-		for s in 13:
-			poly.append(mid + Vector2.from_angle(lerpf(a1, a0, s / 12.0)) * INNER * k)
-		draw_colored_polygon(poly, PANEL_LIT if lit else PANEL)
-		var edge := poly.duplicate()
-		edge.append(poly[0])
-		draw_polyline(edge, GOLD if lit else Color(HudStyle.PAPER, 0.18), 2.5 if lit else 1.0, true)
-		var w := PaintWeapons.get_weapon(id)
-		var at := mid + Vector2.from_angle(-PI * 0.5 + i * step) * (INNER + OUTER) * 0.5 * k
-		var name := str(w["type"]).to_upper()
-		var fs := int(24 * k)
-		var tw := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var col := HudStyle.PAPER if owned else Color(HudStyle.PAPER, 0.35)
-		draw_string(_font, at + Vector2(-tw * 0.5, 0.0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-		var sub := "LOCKED" if not owned else ("%d / %d" % [marker.ammo_for(id), int(w["hopper"])] if marker != null else "")
-		var sfs := int(15 * k)
-		var sw := ThemeDB.fallback_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		draw_string(ThemeDB.fallback_font, at + Vector2(-sw * 0.5, 20.0 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, GOLD if owned and lit else Color(HudStyle.PAPER, 0.55 if owned else 0.3))
-		if id == _current_id():
-			draw_circle(at + Vector2(0, -30.0 * k), 3.5 * k, GOLD)
-	# The middle: the pointed one's name and what it does.
-	draw_circle(mid, (INNER - 8.0) * k, Color(HudStyle.INK, 0.86))
+	var b := _batch
+	b.begin()
+	var tapes: Array = []
+	for i in _ids.size():
+		tapes.append(_tape(b, i, mid, k))
+	b.draw_circle(mid, 3.0 * k, Color(HudStyle.INK, 0.6))
+	b.draw_circle(mid, 2.0 * k, HudStyle.PAPER)
+	_loonie(b, mid + _coin * COIN_OUT * k, k)
+	b.flush()
+	for t in tapes:
+		DrawnKit.tape_letters(self, _font, t)
+	# The one pointed at, in pen underneath: its name, paint left, what for.
 	if pointed >= 0:
 		var id := str(_ids[pointed])
 		var w := PaintWeapons.get_weapon(id)
-		var title := str(w["type"]).to_upper()
-		var fs := int(22 * k)
-		var tw := _font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, mid + Vector2(-tw * 0.5, -22.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudStyle.PAPER)
-		var nick := '"%s"' % str(w["name"])
-		var nfs := int(13 * k)
-		var nw := ThemeDB.fallback_font.get_string_size(nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		draw_string(ThemeDB.fallback_font, mid + Vector2(-nw * 0.5, -4.0 * k), nick, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, GOLD)
-		var blurb := str(BLURBS.get(id, "")) + ("" if _owns(id) else " Sold at Ervin's.")
-		draw_multiline_string(ThemeDB.fallback_font, mid + Vector2(-(INNER - 20.0) * k, 16.0 * k), blurb, HORIZONTAL_ALIGNMENT_CENTER, (INNER - 20.0) * 2.0 * k, int(12 * k), 3, Color(HudStyle.PAPER, 0.8))
+		var marker: PaintMarker = player.get("marker")
+		var note := '"%s". ' % str(w["name"])
+		if _owns(id) and marker != null:
+			note += "%d of %d. " % [marker.ammo_for(id), int(w["hopper"])]
+		note += str(BLURBS.get(id, "")) + ("" if _owns(id) else " Sold at Ervin's.")
+		var nw := 620.0 * k
+		var at := mid + Vector2(-nw * 0.5, (TAPE_RY + 52.0) * k)
+		var nfs := int(22 * k)
+		draw_multiline_string_outline(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, nw, nfs, 2, int(5 * k), Color(0.08, 0.08, 0.08, 0.85))
+		draw_multiline_string(_pen, at, note, HORIZONTAL_ALIGNMENT_CENTER, nw, nfs, 2, HudStyle.PAPER if _owns(id) else Color(HudStyle.PAPER, 0.75))
+
+
+## The loonie: eleven sides, a darker rim, a loon on the water, the light
+## catching its top left edge, and its shadow.
+func _loonie(b: ShapeBatch, at: Vector2, k: float) -> void:
+	var r := COIN_R * k
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	var shadow := PackedVector2Array()
+	for i in 11:
+		var d := Vector2.from_angle(TAU * i / 11.0 - PI * 0.5)
+		outer.append(at + d * r)
+		inner.append(at + d * r * 0.82)
+		shadow.append(at + Vector2(3, 5) * k + d * r)
+	b.draw_colored_polygon(shadow, Color(0, 0, 0, 0.35))
+	b.draw_colored_polygon(outer, COIN_RIM)
+	b.draw_colored_polygon(inner, COIN)
+	b.draw_arc(at, r * 0.86, deg_to_rad(200.0), deg_to_rad(280.0), 8, Color("#faeaa8"), 1.6 * k, true)
+	# The loon: a body on the water and its head.
+	var body := PackedVector2Array()
+	for i in 12:
+		var a := TAU * i / 12.0
+		body.append(at + Vector2(-1.5 + cos(a) * 7.5, 2.0 + sin(a) * 3.0) * k)
+	b.draw_colored_polygon(body, COIN_LOON)
+	b.draw_circle(at + Vector2(5.0, -3.0) * k, 3.0 * k, COIN_LOON)
+	b.draw_line(at + Vector2(-11, 7) * k, at + Vector2(11, 7) * k, COIN_LOON, 1.2 * k, true)
+
+
+## A gun's strip of label-maker tape round the middle.
+func _tape(b: ShapeBatch, i: int, mid: Vector2, k: float) -> Dictionary:
+	var id := str(_ids[i])
+	var owned := _owns(id)
+	var lit := i == pointed
+	var title := str(PaintWeapons.get_weapon(id)["type"]).to_upper()
+	var fs := int((16.0 if lit else 14.0) * k)
+	var w := DrawnKit.tape_width(_font, title, fs, k)
+	var dir := Vector2.from_angle(-PI * 0.5 + i * TAU / _ids.size())
+	var at := mid + Vector2(dir.x * TAPE_RX, dir.y * TAPE_RY) * k + Vector2(dir.x * w * 0.5 * absf(dir.x) * 0.6, 0.0)
+	var tilt := deg_to_rad(float((i * 7) % 5 - 2) * 0.9)
+	var colour := DrawnKit.TAPE_RED if lit else DrawnKit.TAPE
+	var letter := DrawnKit.TAPE_LETTER if owned else DrawnKit.TAPE_LETTER.lerp(colour, 0.6)
+	return DrawnKit.tape(b, _font, title, fs, at, tilt, colour, letter, k, i)

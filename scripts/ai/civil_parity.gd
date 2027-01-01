@@ -34,12 +34,13 @@ static var first := ""
 ## What others read, put back before the native step runs (the native twin
 ## reads some and hands back what it changes).
 const SHARED := ["lateral", "holding", "reason", "honk", "stuck_time", "want_reroute", "leader", "leader_gap", "hazard",
-		"passes", "pull_overs", "honks", "close_behind", "_speed_mul", "_creep", "_tailed"]
+		"passes", "pull_overs", "honks", "close_behind", "lane_lat", "turn_signal", "turning", "lane_changes", "_speed_mul", "_creep", "_tailed"]
 ## And what the driver remembers, compared too.
 const OWN := ["_curb_at", "_curb_room", "_time", "_scan_t", "_lead_along", "_stop_at", "_stop_reason", "_creep", "_launch",
 		"_siren_t", "_siren_close", "_tailed", "_startle_next", "_hazard_t", "_hazard_seen", "_swerve_until", "_person_at",
 		"_hold_until", "_hold_reason", "_hold_aside", "_hold_aside_most", "_honk_until", "_honk_next", "_lat_target",
-		"_pass_lat", "_behind_stopped", "_tourist_cap", "_speed_mul", "_speed_mul_until", "_approach_cap", "_siren_roll"]
+		"_pass_lat", "_behind_stopped", "_tourist_cap", "_speed_mul", "_speed_mul_until", "_approach_cap", "_siren_roll",
+		"_lane", "_lane_of", "_lane_next", "_lane_pend", "_lane_pend_t", "_lane_cap", "_siren_lat", "_give_acc", "_give_t", "_v0"]
 
 
 static func step(c: CivilDriving, route: StreetRoute, along: float, v: float, top: float, delta: float) -> float:

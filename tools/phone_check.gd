@@ -62,6 +62,14 @@ func _shot(name: String) -> void:
 	print("PHONE shot %s" % path)
 
 
+func _press(text: String) -> void:
+	for b in _phone.find_children("*", "Button", true, false):
+		if (b as Button).text == text:
+			(b as Button).pressed.emit()
+			return
+	_check(false, "a button that says %s" % text)
+
+
 func _text(node: Node) -> String:
 	var out: Array[String] = []
 	for c in node.find_children("*", "", true, false):
@@ -134,19 +142,48 @@ func _run() -> void:
 		await process_frame
 		_check(_text(_phone).contains("Cancel the job"), "the Jobs app shows it, with Cancel")
 		await _shot("jobs")
-		for b in _phone.find_children("*", "Button", true, false):
-			if (b as Button).text == "Cancel the job":
-				(b as Button).pressed.emit()
-				break
+		_phone.pad = true
+		_phone.refresh()
+		for i in 6:
+			await process_frame
+		var on := root.gui_get_focus_owner() as Button
+		_check(on != null and on.text == "‹ Home", "on a controller it doesn't open on Cancel (%s)" % (on.text if on != null else "nothing"))
+		_press("Cancel the job")
+		for i in 2:
+			await process_frame
+		on = root.gui_get_focus_owner() as Button
+		_check(not eco.jobs.active.is_empty() and on != null and on.text == "Keep at it", "Cancel asks first, on Keep at it")
+		_press("Cancel it, no pay")
 		await process_frame
 		_check(eco.jobs.active.is_empty() and _text(_phone).contains("No job under way"), "Cancel ends it and the app shows that")
 
 	_phone.show_app("garage")
 	await process_frame
-	_check(_text(_phone).contains("Garage:"), "the Garage app lists your spaces")
+	_check(_text(_phone).contains("of 1 spaces"), "the Garage app lists your spaces")
 	await _shot("garage")
 	await _pad(JOY_BUTTON_B)
 	_check(_phone.is_open and _phone.current_app() == "", "B in an app goes back to the home screen")
+	# Records: a line picked opens "Show me where" under it, which sets the GPS.
+	_phone.show_app("records")
+	await process_frame
+	var lines := _phone.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.contains("not tried") or (b as Button).text.contains(" km/h"))
+	_check(lines.size() >= 6, "Records lists the spots (%d lines)" % lines.size())
+	if not lines.is_empty():
+		(lines[0] as Button).pressed.emit()
+		var shown := _phone.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text == "Show me where" and (b as Button).is_visible_in_tree())
+		_check(shown.size() == 1, "picking one opens its Show me where")
+		if shown.size() == 1:
+			(shown[0] as Button).pressed.emit()
+			var gps := Gps.find(self)
+			_check(gps != null and gps.active, "and that sets the GPS")
+			if gps != null:
+				gps.clear()
+	await _shot("records")
+	_phone.show_app("todo")
+	await process_frame
+	_check(_phone.current_app() == "todo", "To Do opens")
+	await _shot("todo")
+	_phone.show_app("")
 	await _pad(JOY_BUTTON_B)
 	_check(not _phone.is_open and not paused, "B on the home screen puts it away")
 

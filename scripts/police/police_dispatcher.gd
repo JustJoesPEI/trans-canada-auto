@@ -1697,7 +1697,7 @@ func _on_witness_called(_at: Vector3, look: Dictionary, who: String) -> void:
 		var sub := "They told the police: %s." % str(d["text"])
 		if bool(look.get("in_car", false)):
 			sub += " They've got your car." if right else " They got your car wrong."
-		hud.call("show_title", "Someone called it in", sub)
+		hud.call("show_title", "Someone called it in", sub, true)
 
 
 ## An officer watched the player commit a crime (main.gd): on the radio.

@@ -255,6 +255,14 @@ func _hold_player(on: bool) -> void:
 		p.set("input_enabled", true)
 
 
+## Gone at once, nothing said (the server went: TitleMenu).
+func put_away() -> void:
+	if not _done:
+		_hold_player(false)
+	_done = true
+	queue_free()
+
+
 func _finish() -> void:
 	if _done:
 		return

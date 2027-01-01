@@ -64,6 +64,11 @@ func _ready() -> void:
 	Wanted.arrested.connect(func(_r: Dictionary) -> void: player.body_paint.revive())
 	paint_shots.hit.connect(_report_paint_crime)
 	_setup_weapons()
+	# The town's clock: the sun from morning to suppertime and back, and the
+	# hour the traffic keeps (scripts/world/game_clock.gd, day_light.gd).
+	var day_light := DayLight.new()
+	add_child(day_light)
+	day_light.setup(get_node_or_null("Sun") as DirectionalLight3D, get_node_or_null("WorldEnvironment") as WorldEnvironment)
 	# The look chosen in the character creator (or the default one).
 	var look := PlayerLook.load_look()
 	player.model.set_look(look)
@@ -267,7 +272,7 @@ func _spawn_cars() -> void:
 func _watch_straps(car: Car) -> void:
 	car.tie_downs.strap_broke.connect(func(b: RigidBody3D) -> void:
 		var what := (b as Cargo).display_name() if b is Cargo else ((b as Car).display_name() if b is Car else "load")
-		hud.show_title("A strap snapped", "the %s is loose" % what))
+		hud.show_title("A strap snapped", "the %s is loose" % what, true))
 	# Coupling by backing under (or with the key): say so, and pull the
 	# camera back to fit the trailer in (or in again once it's dropped).
 	car.hitched.connect(func(on: bool) -> void:
@@ -281,7 +286,7 @@ func _watch_straps(car: Car) -> void:
 ## Painted out: by the police while wanted, that's being caught.
 func _on_player_out(_by: Node) -> void:
 	if Wanted.level > 0:
-		hud.show_title("You're out", "hands up: the police have you")
+		hud.show_title("You're out", "hands up: the police have you", true)
 		# (Not over the phone or the map: the wait stops with the game.)
 		await get_tree().create_timer(1.2, false).timeout
 		if Wanted.level > 0:
@@ -289,7 +294,7 @@ func _on_player_out(_by: Node) -> void:
 		elif player.body_paint.out:
 			player.body_paint.revive() # they gave up on you in the meantime
 	else:
-		hud.show_title("You're out", "painted: hands up")
+		hud.show_title("You're out", "painted: hands up", true)
 
 
 ## The player's paint landing on someone else is a crime (section 7 of
@@ -482,7 +487,7 @@ func _count_loads(car: Car) -> void:
 
 
 func _on_line_snapped() -> void:
-	hud.show_title("The strap let go", "a run that hard was going to end one way or the other")
+	hud.show_title("The strap let go", "a run that hard was going to end one way or the other", true)
 
 
 ## The prompt, the controls card and the warnings while driving.
@@ -505,14 +510,14 @@ func _vehicle_hud(car: Car, delta: float) -> void:
 	_tip_said = maxf(0.0, _tip_said - delta)
 	if car.tipping > 0.97 and kmh > 8.0 and _tip_said <= 0.0:
 		_tip_said = 6.0
-		hud.show_title("Wheels up", "ease off the wheel: it's the load that decides now")
+		hud.show_title("Wheels up", "ease off the wheel: it's the load that decides now", true)
 
 	# Driving off with the load loose: say so, once.
 	if kmh < 2.0:
 		_warned_loose = false
 	elif kmh > 12.0 and _loose > 0 and not _warned_loose:
 		_warned_loose = true
-		hud.show_title("The load isn't strapped down", "stop and press %s, or take the corners gently" % hud.key_for("strap"))
+		hud.show_title("The load isn't strapped down", "stop and press %s, or take the corners gently" % hud.key_for("strap"), true)
 
 	# The controls card, for anything that isn't an ordinary car: made
 	# again ten times a second, or at once when what it's about changes
@@ -795,7 +800,7 @@ func _toggle_straps(vehicles: Array[Car]) -> void:
 	if n > 0:
 		hud.show_title("Strapped down", "%d load%s" % [n, "" if n == 1 else "s"])
 	else:
-		hud.show_title("Nothing to strap down", "put a load on the deck first")
+		hud.show_title("Nothing to strap down", "put a load on the deck first", true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -839,12 +844,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			var over := as_passenger and car.driver == null
 			if over:
 				as_passenger = false
+			# A parked car: nobody's in it, so at the passenger's door it's
+			# in that way and over, not a walk through it to the driver's.
+			if not parked.is_empty():
+				as_passenger = false
+				over = bool(parked.get("passenger", false))
 			if not parked.is_empty() and bool(parked["for_sale"]):
-				car = _buy_parked_car(parked)
-				as_passenger = false # bought: you drive it away
-				over = false
-			elif car == null:
-				car = _take_parked_car()
+				car = _buy_parked_car(parked) # bought: you drive it away
+			elif not parked.is_empty():
+				car = _take_parked_car(parked) # (nearer than any real car)
 			if car != null:
 				player.enter_vehicle(car, as_passenger, over)
 				camera_rig.target = car
@@ -903,7 +911,7 @@ func _strap() -> void:
 	var car := player.vehicle
 	if car != null:
 		if absf(car.speed) * 3.6 > 3.0:
-			hud.show_title("Stop first", "then strap the load")
+			hud.show_title("Stop first", "then strap the load", true)
 			return
 		var both: Array[Car] = [car]
 		if car.towing != null:
@@ -1007,14 +1015,15 @@ func _vehicle_wheel_chosen(id: String) -> void:
 			_switch_seat()
 
 
-## The car parked along the street or on a dealer's lot whose driver's door
-## is in reach, if no drivable car is nearer (see StreetProps.nearest_parked).
+## The car parked along the street or on a dealer's lot with a front door
+## in reach, if no drivable car is nearer (see StreetProps.nearest_parked).
 func _nearest_parked() -> Dictionary:
 	var hit := StreetProps.nearest_parked(get_tree(), player.global_position, GET_IN_DISTANCE)
 	if hit.is_empty():
 		return hit
 	var car := _nearest_car()
-	if car != null and car.door_point().distance_to(player.global_position) <= (hit["door"] as Vector3).distance_to(player.global_position):
+	var p := player.global_position
+	if car != null and minf(car.door_point().distance_to(p), PassengerSeat.door_point(car).distance_to(p) if car.tool == null else INF) <= (hit["door"] as Vector3).distance_to(p):
 		return {}
 	return hit
 
@@ -1026,10 +1035,10 @@ func _buy_parked_car(hit: Dictionary) -> Car:
 	# A used lot's beaters are priced by UsedLot; new cars by the model.
 	var price := UsedLot.sale_price(hit)
 	if not GameState.has_space():
-		hud.show_title("No room for another", "You can keep %d vehicle%s. Sell one, or rent a parkade spot." % [GameState.storage_spaces(), "" if GameState.storage_spaces() == 1 else "s"])
+		hud.show_title("No room for another", "You can keep %d vehicle%s. Sell one, or rent a parkade spot." % [GameState.storage_spaces(), "" if GameState.storage_spaces() == 1 else "s"], true)
 		return null
 	if not GameState.spend_money(price):
-		hud.show_title("Not enough money", "%s is %s; you have %s" % [CarModels.full_name(id), CarModels.dollars(price), CarModels.dollars(GameState.money)])
+		hud.show_title("Not enough money", "%s is %s; you have %s" % [CarModels.full_name(id), CarModels.dollars(price), CarModels.dollars(GameState.money)], true)
 		return null
 	var car := _take_parked_car(hit)
 	car.owner_id = LOCAL_PLAYER_ID
@@ -1140,7 +1149,7 @@ func _switch_seat() -> void:
 	if car.tool != null or not car.drivable:
 		return
 	if absf(car.speed) * 3.6 > GET_OUT_SPEED_KMH:
-		hud.show_title("Stop first", "then switch seats")
+		hud.show_title("Stop first", "then switch seats", true)
 		return
 	if not player.passenger and _seat_taken(car):
 		hud.show_title("Seat's taken", "the fare's sitting in it")

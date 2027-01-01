@@ -200,6 +200,7 @@ the bob). Walking, a foot is down for over half of each stride. Running,
 it's down for about a quarter, and the swing goes with the body, the heel
 kicking up behind. Standing, a foot shuffles back under them if the body
 turns or moves off it. Walking stays calm (Joe: the first version was "a big strut"): the hips stay up, the steps land near under the body (`WALK_SPAN`, shorter than running's `FOOT_SPAN`), and the arms hang with a small swing.
+Turning (Joe: walking and turning looked like "a jello man"): the player's body swings round to the stick in a few hundredths of a second, and a planted foot used to keep pointing the old way, so the legs wrung round under the hips, the knees swinging 30 to 40 degrees out and back each step on a curve. Now the shoulders lead and the hips follow the planted feet part of the way (`_plant_lag`), a foot in the air turns with the leg, a planted one pivots on its ball past `PIVOT`, and on a curve a step lands on the arc, pointing the way the body will face over it (only while it's still turning, or a quick turn puts the foot down past it). `gait_check.gd` walks a curve, quarter turns and a curve at a run, and fails if the feet point too far from the hips; `action_studio.gd -- --clip=turns` films it from in front and above.
 
 **Getting in and out of a car** goes leg first, as people do (Joe: sitting
 on the sill and pivoting in "is not how a real person gets into a car").

@@ -27,8 +27,6 @@ const RED := HudStyle.WARN
 const SHIELD := Vector2(34, 38)
 const SHIELD_GAP := 6.0
 const NAME_FONT := "res://branding/fonts/BebasNeue-Regular.ttf"
-## Where the HUD's titles go while the wanted level is up (under it).
-const TITLE_TOP_WANTED := 150.0
 ## What comes at each level, under its name when it goes up (design.md's
 ## "What comes" column, in the HUD's voice).
 const RISING := [
@@ -84,17 +82,15 @@ func _on_level(level: int, say := true) -> void:
 	_badge.visible = level > 0
 	_name.text = str(_wanted.call("level_name", level)) if _wanted != null and level > 0 else ""
 	_pips.queue_redraw()
-	var hud := get_parent()
-	if hud != null and hud.has_method("set_title_top"):
-		hud.call("set_title_top", TITLE_TOP_WANTED if level > 0 else -1.0)
 	if say and level > was:
-		_announce(_name.text, RISING[level])
+		# Only what's coming: the name's already up, under the shields.
+		_announce("", RISING[level], true)
 
 
-func _announce(title: String, sub: String) -> void:
+func _announce(title: String, sub: String, act := false) -> void:
 	var hud := get_parent()
 	if hud != null and hud.has_method("show_title"):
-		hud.call("show_title", title, sub)
+		hud.call("show_title", title, sub, act or title.ends_with("called it in"))
 
 
 func _process(delta: float) -> void:

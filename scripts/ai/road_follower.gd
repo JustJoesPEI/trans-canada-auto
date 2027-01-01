@@ -43,6 +43,11 @@ var civil: CivilDriving = null
 ## Its size, for the drivers round it (a car's, by default).
 var half_length := 2.3
 var half_width := 0.9
+## How far left of the route's line it drives (its lane, CivilDriving
+## .lateral; its owner sets `shift_to` and it eases over).
+var shift := 0.0
+var shift_to := 0.0
+const SHIFT_RATE := 1.5
 
 ## How far either side of where it is (m) the heading is averaged over.
 const TURN_EASE := 2.5
@@ -94,6 +99,7 @@ func _physics_process(delta: float) -> void:
 			speed = 0.0
 			velocity = Vector3.ZERO
 			return
+	shift = move_toward(shift, shift_to, SHIFT_RATE * delta)
 	speed = move_toward(speed, want, (accel if want > speed else decel) * delta)
 	var before := global_position
 	along += maxf(speed, 0.3 if along < route.length - 0.5 and max_speed > 0.3 else 0.0) * delta
@@ -119,6 +125,7 @@ func _place() -> void:
 	if d.length_squared() < 0.25:
 		d = route.dir_at(along)
 	d = d.normalized()
+	p += Vector2(d.y, -d.x) * shift
 	var y := global_position.y
 	if terrain != null:
 		y = terrain.h2(p)

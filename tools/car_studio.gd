@@ -19,6 +19,7 @@ extends SceneTree
 ##       degrees, + right side up and nose up; -3 is a hard left corner)
 ##       [--doors=1]  (both front doors open, 0 to 1, Car.set_door;
 ##       --lod=4 as Low's mesh LOD threshold, 2 Medium, 1 High)
+##       [--signal=left]  (a turn signal lit, left or right)
 ##       [--occupant=look[,face]]  (a traffic driver, TrafficOccupants:
 ##       one of Pedestrian.LOOKS, the next for each car, and a face)
 ##       [--crane=slew,boom,reach,rope]  (a crane truck's crane out: degrees,
@@ -178,6 +179,8 @@ func _run() -> void:
 			driver.visible = false
 		car.set_physics_process(false)
 		car._animate(0.0)
+		if _args.has("signal") and car._lamps.has(str(_args["signal"])):
+			(car._lamps[str(_args["signal"])] as Node3D).visible = true
 		if _args.has("sway"):
 			# The body leaning (degrees, + the right side up) and dipping (+ the
 			# nose up) on its sway (Car._sway_body), as in a corner or braking.

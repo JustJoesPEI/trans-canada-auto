@@ -145,6 +145,7 @@ func tick(delta: float) -> void:
 			# last metres in at a walking pace.)
 			var top := maxf(minf(follower.speed_kmh / 3.6, follower.route.limit_at(follower.along + follower.speed * 0.3)), 1.2)
 			follower.max_speed = civil.want_speed(follower.route, follower.along, follower.speed, top, delta)
+			follower.shift_to = civil.lateral
 		civil.want_reroute = false
 		return
 	if car == null:
