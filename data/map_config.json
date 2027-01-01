@@ -11380,6 +11380,14 @@
   "_red_crosswalks_comment": "Marked crosswalks within this many metres of the origin are painted red and white, as downtown's are (Joe's photos at Great George and Grafton); further out they're plain white zebras.",
   "monuments": [
     {
+      "kind": "year_sign",
+      "name": "The big red year numbers, Queen's Wharf",
+      "_comment": "From Joe's photo of 2027 (2027-01-01): Downtown Charlottetown Inc.'s big red numbers, changed every December, 'P.E.I.' up the first 2 and the Island flag on the 0, on a black platform, sandstone boulders and pavers in front, the harbour behind. Where: on Queen's Wharf since 2015 (CBC, 2020-01-03), and placed from the Charlottetown Area Development Corporation's 2017 plan for the wharf (CBC, 2017-06-26, 'Existing Numbers'): along the north-west edge of the teardrop grass berm (OSM's path loop, ways 742705630 and 742705631), stamped pavers and the photo spot in front, facing the Delta. A best fit of that sketch to OSM, good to several metres: Joe's photo from the spot should correct it.",
+      "at": [46.230316, -63.1226224],
+      "facing": 330.0,
+      "height": 2.6
+    },
+    {
       "kind": "war_memorial",
       "name": "Prince Edward Island War Memorial",
       "_comment": "In front of Province House's portico, on the green by Grafton Street: three bronze soldiers advancing, on a granite pedestal (Joe's photo, 2026-11-23). Facing is a compass bearing, as in field notes.",

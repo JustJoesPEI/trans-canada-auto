@@ -129,6 +129,14 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The big red year numbers at Queen's Wharf (2027-01-01)** (Monuments
+  "year_sign", `tools/make_year_sign.py`). Copied straight off the real
+  one, the town's name swapped: "#DiscoverCharlatown" at the left of the
+  platform's edge, "Presented by - Downtown Charlatown Inc." at the right,
+  "P.E.I." up the first 2. Played straight, nothing added. The real one is
+  changed every December; the game's shows the year on the player's
+  clock.
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've

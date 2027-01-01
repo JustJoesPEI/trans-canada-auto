@@ -20887,6 +20887,58 @@
         "width": "3.0",
         "height": "1.4"
       }
+    },
+    {
+      "id": "edit:year_sign_boulder1",
+      "kind": "point",
+      "pos": [
+        -63.1226971,
+        46.2303194
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "330",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder2",
+      "kind": "point",
+      "pos": [
+        -63.1226592,
+        46.2303387
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "17",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder3",
+      "kind": "point",
+      "pos": [
+        -63.1226133,
+        46.2303519
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "64",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
+    },
+    {
+      "id": "edit:year_sign_boulder4",
+      "kind": "point",
+      "pos": [
+        -63.1225822,
+        46.2303685
+      ],
+      "tags": {
+        "type": "prop=boulder",
+        "direction": "111",
+        "note": "Island sandstone boulders in front of the big red year numbers, as in Joe's photo of 2027 (2027-01-01) and CBC's of 2017 and 2020, and on the Charlottetown Area Development Corporation's 2017 plan for Queen's Wharf. Spacing a guess; Joe's photo from the spot should correct it."
+      }
     }
   ],
   "removed_trees": [

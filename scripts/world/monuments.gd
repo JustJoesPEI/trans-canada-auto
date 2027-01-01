@@ -26,6 +26,14 @@ extends Node3D
 ##    across "facing" (they show both ways): "height" to the top, and
 ##    "panels", top first, each {texture, width, height} (pictures in
 ##    textures/signs/, transparent where the board's corners are rounded).
+##  * "year_sign": the big red numbers on the waterfront at "at", facing
+##    "facing": the year Downtown Charlatown Inc. puts up every December,
+##    in fat serif numerals on a low steel platform with its lettering on
+##    the front edge. "year" sets the numbers; without it they're this
+##    year's on the player's clock, as the real ones are changed each
+##    year. "height" is the numerals' in metres. The first 2 has "P.E.I."
+##    up its neck and the first 0 the Island flag painted on
+##    (tools/make_year_sign.py draws both).
 ##
 ## There are only a few, so they're built once at startup, on the main
 ## thread, rather than with the chunks.
@@ -66,6 +74,8 @@ func setup(data: StreetData, terrain: Terrain) -> void:
 				_pylon_sign(p, float(m.get("facing", 0.0)), m)
 			"mural_wall":
 				_mural_wall(_line(m), float(m.get("facing", 0.0)), str(m.get("texture", "")), float(m.get("height", 2.2)))
+			"year_sign":
+				_year_sign(p, float(m.get("facing", 0.0)), m)
 	# A draw distance from size for every piece that hasn't one (W4): the
 	# memorial's soldiers, rifles and granite, the poles and flags were drawn
 	# from as far as the camera sees, 20 draw calls for the memorial alone.
@@ -655,3 +665,140 @@ func _mural_wall(line: PackedVector2Array, facing: float, texture: String, heigh
 	var ph := height - 0.6
 	_face(root, texture, Vector3(0, 0.3 + ph * 0.5 + 0.05, -0.156), inner - 0.2, ph)
 	_box_body(root, Vector3(0, -0.3, 0), Vector3(length, height + 0.7, pier), 0.0, true)
+
+
+# --- the year sign -----------------------------------------------------------------------
+
+const YEAR_SIGN_FONT := "res://branding/fonts/Bevan-Regular.ttf"
+## tools/make_year_sign.py's RED_UV: a plain red spot in the faces' picture,
+## for every face that isn't painted.
+const YEAR_SIGN_RED_UV := Vector2(0.03, 0.03)
+const YEAR_SIGN_STEEL := Color(0.15, 0.16, 0.16)
+## The platform's front edge, as tools/make_year_sign.py draws it.
+const YEAR_SIGN_PLATFORM := Vector3(13.0, 0.25, 2.4)
+
+
+## The big red year sign: fat serif numerals, 0.55 m thick, standing in a
+## row on a low black steel platform, the lettering along its front edge,
+## an interpretation panel on two posts at the right-hand end. Built facing
+## -Z (the bearing), the numerals across X. One mesh for the numerals (one
+## picture: the painted faces and plain red), one for the steel.
+func _year_sign(p: Vector2, facing: float, m: Dictionary) -> void:
+	var deck := YEAR_SIGN_PLATFORM
+	var root := Node3D.new()
+	root.name = "YearSign"
+	root.rotation.y = _yaw_for_bearing(facing)
+	# Level on the highest ground under the platform, its steel running
+	# down into the lowest: the wharf isn't flat, and a deck following the
+	# ground would bury one end.
+	var lo := INF
+	var hi := -INF
+	for cx: float in [-0.5, 0.0, 0.5]:
+		for cz: float in [-0.5, 0.5]:
+			var off := root.basis * Vector3(deck.x * cx, 0, deck.z * cz)
+			var h := _terrain.h2(p + Vector2(off.x, off.z))
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	# The deck's top just clear of the highest ground, not a step up from it.
+	root.position = MeshKit.v3(p, maxf(lo, hi - deck.y + 0.08))
+	add_child(root)
+	var sink := root.position.y - lo + 0.2
+	var year := str(m.get("year", ""))
+	if year == "":
+		year = str(Time.get_date_dict_from_system().year)
+	var height := float(m.get("height", 2.6))
+	var depth := 0.55
+	var gap := 0.14
+	# The numerals: one TextMesh each, measured, then laid out in a row,
+	# their faces stretched over the picture's cells as TextMesh lays its
+	# UVs (the front face's box at v 0 to 0.4, the back and sides below).
+	var font := load(YEAR_SIGN_FONT) as Font # style-ok: font (a sculpture's numerals, not a sign face)
+	var glyphs: Array = []
+	var scale := 1.0
+	var base := 0.0
+	var total := 0.0
+	for ch in year:
+		var tm := TextMesh.new()
+		tm.font = font
+		tm.text = ch
+		tm.font_size = 48
+		tm.pixel_size = 0.01
+		tm.depth = 1.0
+		tm.curve_step = 2.0
+		var arrays := tm.get_mesh_arrays()
+		var aabb := AABB()
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if v.is_empty():
+			continue
+		aabb.position = v[0]
+		for q in v:
+			aabb = aabb.expand(q)
+		if glyphs.is_empty():
+			# Scaled so the first numeral (a 2, which sits flat on the
+			# baseline) is `height` tall.
+			scale = height / aabb.size.y
+			base = aabb.position.y
+		glyphs.append([ch, arrays, aabb])
+		total += aabb.size.x * scale
+	total += gap * maxf(0.0, glyphs.size() - 1.0)
+	var kit := MeshKit.new()
+	var left := -total * 0.5
+	var painted := {"2": 0, "0": 1}
+	for g: Array in glyphs:
+		var ch: String = g[0]
+		var arrays: Array = g[1]
+		var aabb: AABB = g[2]
+		var cell := -1
+		if painted.has(ch):
+			cell = painted[ch]
+			painted.erase(ch)
+		var w := aabb.size.x * scale
+		var cx := left + w * 0.5
+		left += w + gap
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var mid := aabb.get_center().x
+		for i in idx.size():
+			var k := idx[i]
+			# Turned half round (TextMesh's front is +Z, ours -Z): the
+			# reader's left is +X, so a numeral's own left goes there too.
+			var q := v[k]
+			var pos := Vector3(-((q.x - mid) * scale + cx), (q.y - base) * scale + deck.y, -q.z * depth)
+			var nn := Vector3(-n[k].x, n[k].y, -n[k].z)
+			var t := YEAR_SIGN_RED_UV
+			if cell >= 0 and n[k].z > 0.9 and uv[k].y <= 0.4:
+				t = Vector2((cell + uv[k].x) * 0.5, uv[k].y / 0.4)
+			kit._v(pos, nn, t, Vector2.ZERO)
+	var numerals := MeshInstance3D.new()
+	numerals.name = "Numerals"
+	numerals.mesh = ModelLod.finish(kit.commit_indexed(null, _picture_material("year_sign_faces")))
+	root.add_child(numerals)
+	WorldLod.limit(numerals)
+	# The platform, a box of black steel sunk a little into the ground, and
+	# the panel on its posts at the reader's right, past the last numeral.
+	var steel := MeshKit.new()
+	steel.use_color = true
+	steel.color = YEAR_SIGN_STEEL
+	_block(steel, Vector3(0, -sink, 0), Vector3(deck.x, deck.y + sink, deck.z), Vector2.RIGHT)
+	var px := -(deck.x * 0.5 - 0.5)
+	for side: float in [-0.35, 0.35]:
+		_block(steel, Vector3(px + side, deck.y, 0.5), Vector3(0.08, 0.95, 0.08), Vector2.RIGHT)
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-30.0))
+	var c := Vector3(px, deck.y + 1.05, 0.55)
+	var hw := Vector3(0.5, 0, 0)
+	var hd := tilt * Vector3(0, 0, 0.32)
+	var top := tilt * Vector3(0, 0.03, 0)
+	steel.color = Color(0.2, 0.2, 0.19)
+	steel.quad(c + hw - hd + top, c - hw - hd + top, c - hw + hd + top, c + hw + hd + top, tilt * Vector3.UP)
+	steel.quad(c - hw - hd - top, c + hw - hd - top, c + hw + hd - top, c - hw + hd - top, tilt * Vector3.DOWN)
+	steel.quad(c - hw - hd - top, c - hw - hd + top, c + hw - hd + top, c + hw - hd - top, tilt * Vector3.FORWARD)
+	var sm := MeshInstance3D.new()
+	sm.name = "Platform"
+	sm.mesh = ModelLod.finish_kits([[_linear(steel), _vertex_colour_material(0.55, 0.5)]])
+	root.add_child(sm)
+	WorldLod.limit(sm)
+	_face(root, "year_sign_edge", Vector3(0, deck.y * 0.5, -deck.z * 0.5 - 0.005), deck.x, deck.y)
+	_box_body(root, Vector3(0, -sink, 0), Vector3(deck.x, deck.y + sink, deck.z), 0.0, true)
+	_box_body(root, Vector3(0, deck.y, 0), Vector3(total, height, depth), 0.0, true)
