@@ -594,9 +594,9 @@ func _build_tab(box: VBoxContainer) -> void:
 			col.add_child(PhoneKit.words(phone, "On a run: %s. Food %d%%." % [j.get("title", ""), roundi(float(j["data"]["food"]) * 100.0)], 15, HudStyle.INK))
 		else:
 			col.add_child(PhoneKit.words(phone, "On another job: %s." % j.get("title", ""), 15, HudStyle.INK))
-		col.add_child(PhoneKit.button(phone, "Cancel it (no pay)", func() -> void:
+		col.add_child(PhoneKit.asking(phone, "Cancel it (no pay)", "Keep at it", "Cancel it, no pay", func() -> void:
 			jobs.cancel()
-			phone.refresh(), false, true))
+			phone.refresh()))
 	var here := Vector2.ZERO
 	if player != null and is_instance_valid(player):
 		here = Vector2(player.global_position.x, player.global_position.z)

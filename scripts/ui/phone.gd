@@ -160,7 +160,9 @@ func _to_top() -> void:
 func _focus_first(in_node: Node) -> void:
 	for c in in_node.find_children("*", "Button", true, false):
 		if (c as Button).visible:
-			(c as Button).grab_focus.call_deferred()
+			# Never open on a button that costs you something: a second press
+			# of A would do it. On the way home instead.
+			((_back if c.has_meta(&"careful") else c) as Button).grab_focus.call_deferred()
 			return
 
 

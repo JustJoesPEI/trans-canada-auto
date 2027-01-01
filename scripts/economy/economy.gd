@@ -119,9 +119,9 @@ func _build_jobs(box: VBoxContainer, phone: Phone) -> void:
 		var stop := jobs.stop()
 		col.add_child(PhoneKit.words(phone, ("Next: %s, %s" % [str(stop.get("name", "")), str(stop.get("address", ""))]).trim_suffix(", "), 14, HudStyle.INK_DIM))
 		col.add_child(PhoneKit.words(phone, "Pays %s if you finish now" % CarModels.dollars(int(jobs.pay_now().get("pay", 0))), 24, PhoneKit.PEN, HudStyle.pen_font()))
-		col.add_child(PhoneKit.button(phone, "Cancel the job", func() -> void:
+		col.add_child(PhoneKit.asking(phone, "Cancel the job", "Keep at it", "Cancel it, no pay", func() -> void:
 			jobs.cancel()
-			phone.refresh(), false, true))
+			phone.refresh()))
 	# People waving for a ride while you drive: on or off.
 	var on := RideFares.is_enabled()
 	s = PhoneKit.slip(phone, HudStyle.BUTTER, HudStyle.HARBOUR, 0.022, "RIDE", [2, 5])

@@ -637,9 +637,11 @@ func _car_card(phone: Phone, v: Dictionary, at_place: String) -> Control:
 	var pos := vehicle_position(vid)
 	if pos != Vector3.INF:
 		row.add_child(PhoneKit.button(phone, "Waypoint", _waypoint.bind(phone, pos, _model_name(vid))))
-	row.add_child(PhoneKit.button(phone, "Bring it round %s" % CarModels.dollars(VALET_FEE), func() -> void:
+	var valet := PhoneKit.button(phone, "Bring it round %s" % CarModels.dollars(VALET_FEE), func() -> void:
 		bring_round(vid)
-		phone.refresh(), true))
+		phone.refresh(), true)
+	valet.set_meta(&"careful", true) # (it costs money)
+	row.add_child(valet)
 	if at_place != "" and str(v.get("stored", "")) != at_place and _why_not_store(at_place, car) == "" \
 			and car != null and is_at(at_place, car.global_position):
 		row.add_child(PhoneKit.button(phone, "Store it", func() -> void:

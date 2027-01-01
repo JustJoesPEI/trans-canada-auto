@@ -100,8 +100,26 @@ static func button(phone: Phone, text: String, action: Callable, quiet := false,
 	if stop:
 		for s in ["font_pressed_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(s, HudStyle.PAPER)
-	b.pressed.connect(action)
+	if action.is_valid():
+		b.pressed.connect(action)
 	return b
+
+
+## A red button that asks first, where it stands: pressed, it turns into
+## the one that leaves things alone (picked) and the one that does it.
+static func asking(phone: Phone, text: String, keep: String, sure: String, action: Callable) -> Control:
+	var row := flow(phone)
+	var first := button(phone, text, Callable(), false, true)
+	first.set_meta(&"careful", true) # (never what an app opens on: Phone._focus_first)
+	row.add_child(first)
+	first.pressed.connect(func() -> void:
+		row.remove_child(first)
+		first.queue_free()
+		var stay := button(phone, keep, phone.refresh, true)
+		row.add_child(stay)
+		row.add_child(button(phone, sure, action, false, true))
+		stay.grab_focus())
+	return row
 
 
 ## One way of taking an order: what help you get, and what it pays.

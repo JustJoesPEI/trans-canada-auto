@@ -1180,7 +1180,7 @@ func steering_grips() -> Array[Vector3]:
 
 
 ## The speedometer reads what the HUD's does (main.gd's SPEEDO_SCALE).
-const SPEEDO_SCALE := 0.8
+const SPEEDO_SCALE := 1.0
 var _needles: Array = [] ## [MeshInstance3D, "speed" or "rpm", top, value shown]
 
 
