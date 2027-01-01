@@ -277,10 +277,16 @@ other series' look.
   prices slid in by hand, none quite straight, what you can't have faded,
   and only the thing you're on described, in pen on a note taped under it.
   Gerald's is a windshield with what he'll give you in yellow marker
-  (`WindshieldBoard`). A counter with no look yet keeps the plain card.
+  (`WindshieldBoard`).
   Maple Tire is the weekly flyer with your pick circled, Red Dirt Kustoms
   the shop's red tool chest, the parkades their pay machine, Delayed &
   Lost (dispatch, orders and Surplus) the clipboard out of the window.
+  The Gamma is the guest registration card on the front desk, your stalls
+  the parking sign with your cars on it from above, Vern a torn Tim
+  Hardly's bag, Tenner his business card, and everyone with a story
+  mission hands you something of their own (`SlipBoard`; which, and its
+  words, are in `story_lines.gd`). No counter in the game is on the plain
+  card now: a new one gets a board.
 - **News is a sign under the street's** (`Hud.show_title`, mockup A,
   2027-01-01): it slides out from under the street name and back, white
   for news, gold when there's something to do about it (`act`). Nothing
@@ -444,6 +450,7 @@ AI) doing the pass to look for on the tour.
 | Shops with their own boards (Ervin's letter board, Gerald's windshield) and a phone whose apps look like themselves (drawn icons, SpudDash, the Jobs corkboard, the Garage), mockups, 2027-01-01 (`docs/style_refs/ideas/`) | Joe: "Build them all"; one dark card and letters on squares were the same generic look as the old menus |
 | The last four counters (flyer, tool chest, pay machine, clipboard), Records as the honour board and To Do as the fridge door, licence plates of their own (mockups, 2027-01-01) | Joe: "build them all" |
 | News on a second sign under the street name (mockup A of three, 2027-01-01) | Joe: "street name sign for titles"; over a roadwork message board (louder) and masking tape (slower to read) |
+| The Gamma's registration card, the parking sign for your stalls, Vern's Tim Hardly's bag, Tenner's business card, and a slip of their own from each of the story's people (mockups, 2027-01-01) | Joe: "build them all" |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |

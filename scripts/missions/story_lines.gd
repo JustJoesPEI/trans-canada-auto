@@ -32,6 +32,10 @@ extends RefCounted
 ##                {type: "escape", level}: get to that wanted level, then
 ##                  lose them (not caught)
 ##   todo       the goal in a line (the beat card, the phone's To Do)
+##   slip       what they hand you with it on (SlipBoard): "receipt",
+##              "message", "photo", "looseleaf", "timeslip"; Vern's go on
+##              his bag
+##   card       what's written on it; aside, a second thought under it
 ##   done_line  said when it's done (the beat card), before you go back
 ##   outro      [who, line] said when you go back to them
 ##   pay        $ on going back
@@ -47,6 +51,7 @@ const STORY := [
 		"intro": [["Pam", "PLACEHOLDER. Tenner says you can drive. SpudDash says anyone can drive."],
 			["Pam", "PLACEHOLDER. Three runs back to back. Don't let the app catch you sitting."]],
 		"goal": {"type": "shift", "count": 3},
+		"slip": "receipt", "card": "Do three SpudDash runs in a row. The app's on your phone.",
 		"todo": "Do three SpudDash runs in a row (the SpudDash app, P)",
 		"done_line": "PLACEHOLDER. Three in a row. Pam wants a word.",
 		"outro": [["Pam", "PLACEHOLDER. Not bad. The app gave you a badge. It's worth nothing."]],
@@ -62,6 +67,7 @@ const STORY := [
 		"intro": [["Dispatch Doreen", "PLACEHOLDER. You're the SpudDash kid? We need someone who can reverse."],
 			["Dispatch Doreen", "PLACEHOLDER. One tow. Strap it, deck up, bring it in. Window's by the gate."]],
 		"goal": {"type": "job", "kind": "tow", "count": 1},
+		"slip": "message", "card": "Finish a tow for us. The window's at the yard.", "aside": "truck back by 5. which 5, nobody said",
 		"todo": "Finish a tow for Delayed & Lost (the dispatch window at the yard)",
 		"done_line": "PLACEHOLDER. One tow in. Doreen's at the window.",
 		"outro": [["Dispatch Doreen", "PLACEHOLDER. The car's mostly where it was. That's a pass."]],
@@ -77,6 +83,7 @@ const STORY := [
 		"intro": [["Kayleigh J.", "PLACEHOLDER. Everyone's talking about you. Nobody's talking about my jump. Fix that."],
 			["Kayleigh J.", "PLACEHOLDER. Off the Queen Parkade roof. Thirty metres, wheels down."]],
 		"goal": {"type": "record", "spot": "jump_queen_parkade", "value": 30.0},
+		"slip": "photo", "card": "Jump 30 m off the Queen Parkade roof and land it. I'll be filming.",
 		"todo": "Jump 30 m off the Queen Parkade roof and land it",
 		"done_line": "PLACEHOLDER. Thirty metres. Kayleigh saw. She's typing.",
 		"outro": [["Kayleigh J.", "PLACEHOLDER. Fine. You can be on the board. Under me."]],
@@ -91,6 +98,7 @@ const STORY := [
 		"board": ["My exam's in ten minutes. The bus is in forty."],
 		"intro": [["Priya", "PLACEHOLDER. Downtown to the university, under a minute forty. My rent depends on it. Everything does."]],
 		"goal": {"type": "record", "spot": "run_late_for_class", "value": 100.0},
+		"slip": "looseleaf", "card": "University Avenue to campus, in under 1:40. Start line's on the avenue.", "aside": "exam 9:00. bus 9:40.",
 		"todo": "Run Late for Class (the start line on University Avenue) in under 1:40",
 		"done_line": "PLACEHOLDER. Made it. Priya's texting you something.",
 		"outro": [["Priya", "PLACEHOLDER. I passed. Well. I was there."]],
@@ -103,6 +111,7 @@ const STORY := [
 		"intro": [["Vern", "PLACEHOLDER. Tenner says you're honest. I don't need honest. I need quick."],
 			["Vern", "PLACEHOLDER. One of my loads, there and back, nobody behind you at the drop."]],
 		"goal": {"type": "job", "kind": "chase", "count": 1},
+		"card": "Do one of these for me. Nobody behind you at the drop.",
 		"todo": "Do one of Vern's odd jobs (Vern, on Water Street)",
 		"done_line": "PLACEHOLDER. Delivered. Vern's never met you.",
 		"outro": [["Vern", "PLACEHOLDER. Never met you. Here's your money."]],
@@ -114,6 +123,7 @@ const STORY := [
 		"board": ["The FIP has a new truck. It'd be a shame if it got used."],
 		"intro": [["Vern", "PLACEHOLDER. They bought a tank. Make them use it, then lose them."]],
 		"goal": {"type": "escape", "level": 3},
+		"card": "Get the FIP after you, three shields up. Then lose them.",
 		"todo": "Get the FIP after you (wanted level 3), then lose them",
 		"done_line": "PLACEHOLDER. Lost them. The FIP is filing a report about the report.",
 		"outro": [["Vern", "PLACEHOLDER. Four point two million, I heard. You're welcome, taxpayers."]],
@@ -129,6 +139,7 @@ const STORY := [
 		"intro": [["Darren's boy", "PLACEHOLDER. You're the one taking my records. I've been in Alberta."],
 			["Darren's boy", "PLACEHOLDER. The Mt Edwards Run. My time's on the board. Beat it."]],
 		"goal": {"type": "record", "spot": "race_mt_edwards", "value": "top"},
+		"slip": "timeslip", "card": "Beat it. I'm back from Alberta. Don't tell anyone.",
 		"todo": "Beat Darren's boy's time on the Mt Edwards Run",
 		"done_line": "PLACEHOLDER. Top of the board. Kinbook is losing its mind.",
 		"outro": [["Darren's boy", "PLACEHOLDER. Fine. I'm going back to Alberta."], ["Darren's boy", "PLACEHOLDER. I'm not, actually. Rent's cheaper here. It isn't."]],

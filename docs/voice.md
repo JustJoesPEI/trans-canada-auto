@@ -142,6 +142,18 @@ moves to a table above.
   This one also works.", "ON DISPLAY AT ALL TIMES", "NOT YET", "POWER BILL
   / Estimated reading. Actual amount." New since: "Shut the drawer", and
   "The town's best is somebody's whole personality." (cut down to fit).
+- **The Gamma, your stalls and the mission people's cards (2027-01-01).**
+  In the mockups Joe said to build: "PLEASE PRINT. WE WILL STILL SPELL IT
+  WRONG.", "WELCOME BACK. THE ELEVATOR IS AWARE.", "indefinite. have you
+  seen the rents", "you, apparently", "bell works. we don't.", "Suite key.
+  Try it twice, then flip it.", "It takes cards. It takes its time.", "EAT
+  THIS WHEN YOU'RE DONE", "Weddings. Airport runs. The other thing.",
+  "DRIVER COPY. YOU ARE A PARTNER.", "TIP / LOL", "truck back by 5. which
+  5, nobody said", "I'll be filming.", "exam 9:00. bus 9:40.", "NOT AN
+  OFFICIAL TRACK. NOT A TRACK." New since: "Ask at the front desk. Ring
+  the bell. Keep ringing." (the Gamma's stalls, no suite), and Vern's two
+  missions on his bag ("Do one of these for me. Nobody behind you at the
+  drop.", "Get the FIP after you, three shields up. Then lose them.").
 - **The crane's drop-offs (2027-01-01)** (`SupplyJobs._drop_hint`): "Set
   the lumber on the tarp on the lawn", "on the tarp in the driveway",
   "over the fence onto the tarp with the crane". Plain directions, said

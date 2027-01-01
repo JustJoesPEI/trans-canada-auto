@@ -153,7 +153,7 @@ func _place_giver() -> void:
 	_giver_at = at
 	economy.counters.add({"id": COUNTER_ID, "title": str(g.get("name", "")), "subtitle": str(m.get("title", "")),
 		"at": at, "reach": 7.0, "on_foot": true, "in_car": true, "kind": "mission",
-		"map_name": str(m.get("title", "Mission")), "prompt": "Talk to %s" % g.get("name", ""), "items": func() -> Array: return items_for("")})
+		"map_name": str(m.get("title", "Mission")), "prompt": "Talk to %s" % g.get("name", ""), "items": func() -> Array: return items_for(""), "look": "slip"})
 	if mm != null:
 		mm.set_marker(COUNTER_ID, "mission", at)
 
@@ -168,21 +168,43 @@ func items_for(who: String) -> Array:
 		return []
 	var st := saved()
 	var stage := str(st["stage"])
-	var item := {"id": "story", "price": 0}
+	var item := {"id": "story", "price": 0, "slip": str(m.get("slip", "looseleaf")), "short": str(m["title"]), "pay": int(m.get("pay", 0)),
+		"written": str(m.get("card", m.get("todo", ""))), "aside": str(m.get("aside", "")), "from": str(g.get("name", "")), "done": stage == "back"}
+	_times(m, item)
 	match stage:
 		"offered":
 			item["name"] = "Listen (%s)" % m["title"]
-			item["note"] = str(m.get("todo", ""))
+			item["note"] = item["written"]
+			item["verb"] = "Listen"
 		"on":
 			item["name"] = "What was it again?"
-			item["note"] = str(m.get("todo", ""))
+			item["note"] = item["written"]
+			item["verb"] = "Say it again"
 		_:
 			item["name"] = "It's done"
 			item["note"] = "%s pays %s." % [g.get("name", ""), CarModels.dollars(int(m.get("pay", 0)))]
+			item["verb"] = "Get paid"
 	item["action"] = func(_i: Dictionary) -> String:
 		_talk.call_deferred()
 		return ""
 	return [item]
+
+
+## For a mission that's a time or a distance: what there is to beat, and
+## your best (the time slip).
+func _times(m: Dictionary, item: Dictionary) -> void:
+	var goal: Dictionary = m["goal"]
+	var acts := Activities.find(get_tree())
+	if str(goal["type"]) != "record" or acts == null:
+		return
+	for s: Dictionary in acts.spots:
+		if str(s.get("id", "")) != str(goal["spot"]):
+			continue
+		var kind := str(s["kind"])
+		item["beat"] = Activities.value_text(kind, float(Activities.board(s)[0][1]) if str(goal["value"]) == "top" else float(goal["value"]))
+		var mine := Activities.record(str(s["id"]))
+		if not mine.is_empty():
+			item["yours"] = Activities.value_text(kind, float(mine["best"]))
 
 
 func _talk() -> void:

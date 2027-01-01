@@ -4,7 +4,9 @@ extends Control
 ## (docs/style.md, the interface), in place of CounterMenu's plain card:
 ## LetterBoard (Ervin's), WindshieldBoard (Gerald's used lot), FlyerBoard
 ## (Maple Tire), ChestBoard (Red Dirt Kustoms), MachineBoard (the parkades),
-## ClipboardBoard (Delayed & Lost). CounterMenu
+## ClipboardBoard (Delayed & Lost), RegistrationBoard (the Gamma),
+## StallBoard (your parking), BagBoard (Vern), BusinessCardBoard (Tenner),
+## SlipBoard (everyone with a story mission). CounterMenu
 ## still does the choosing, the paying and the keys; a board is given what
 ## to show (`show_state`) and only draws it, and says what the mouse is on.
 ##
@@ -49,6 +51,16 @@ static func make(look: String) -> CounterBoard:
 			return MachineBoard.new()
 		"clipboard":
 			return ClipboardBoard.new()
+		"registration":
+			return RegistrationBoard.new()
+		"stall":
+			return StallBoard.new()
+		"bag":
+			return BagBoard.new()
+		"business_card":
+			return BusinessCardBoard.new()
+		"slip":
+			return SlipBoard.new()
 	return null
 
 
@@ -168,16 +180,18 @@ func para(font: Font, text: String, at: Vector2, wide: float, tall: float, px: f
 	return h
 
 
-## The paper strip under a board: your money, and the two keys.
-func money_bar(x: float, y: float, w: float, choose: String, close: String) -> void:
+## The paper strip under a board: your money (or `left` instead), and the
+## two keys (no `choose`, only the one that closes it).
+func money_bar(x: float, y: float, w: float, choose: String, close: String, left := "") -> void:
 	var xf := Transform2D(0.0, Vector2.ZERO)
 	DrawnKit.round_box(_batch, xf, Rect2(r(x, y, w, MONEY_BAR_H).position + Vector2(0, 2) * k, Vector2(w, MONEY_BAR_H) * k), 4.0 * k, Color(0, 0, 0, 0.28))
 	DrawnKit.round_box(_batch, xf, r(x, y, w, MONEY_BAR_H), 4.0 * k, HudStyle.PAPER)
 	_batch.flush()
-	words(HudStyle.heading_font(), CarModels.dollars(money), x + 13, y + 31, 27, HudStyle.INK)
 	var f := HudStyle.body_font()
 	var right := x + w - 13.0
 	for pair: Array in [[str(keys["close"]), close], [str(keys["choose"]), choose]]:
+		if str(pair[1]) == "":
+			continue
 		var tw := f.get_string_size(str(pair[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs(14)).x / k
 		words(f, str(pair[1]), right - tw, y + 26, 14, HudStyle.INK)
 		var kw := maxf(24.0, f.get_string_size(str(pair[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs(14)).x / k + 14.0)
@@ -185,3 +199,4 @@ func money_bar(x: float, y: float, w: float, choose: String, close: String) -> v
 		HudStyle.keycap().draw(get_canvas_item(), cap)
 		words(f, str(pair[0]), right - tw - 7.0 - kw * 0.5, y + 26, 14, HudStyle.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		right -= tw + kw + 7.0 + 16.0
+	words(HudStyle.heading_font(), left if left != "" else CarModels.dollars(money), x + 13, y + 31, 27, HudStyle.INK, HORIZONTAL_ALIGNMENT_LEFT, right - x - 13.0)
