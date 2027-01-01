@@ -376,7 +376,17 @@ once the tyres are past it and the grip falls away. "Nearly", then
 squeal (`CarAudio`) comes in from about nine tenths of the grip, up to a
 fifth of its loudness by the peak, and the rest past it, each tyre
 counted by the weight on it (an inside wheel the body's lifted slides
-early in a hard corner and isn't the one you hear). The rumble
+early in a hard corner and isn't the one you hear). Two sounds (Joe,
+2027-01-01: "make the tyre squeal sound better"; it was one 4 s clip of
+four steady tones at once, a whistle at every level): coming up to the
+limit the rubber scrubs (`tyre_scrub`, a rough hiss with the tread ringing
+in it, all of it by the peak and kept under the squeal), and the squeal
+comes in as the grip goes. The squeal is built from seven tread blocks
+stick-slipping (`make_car_sounds.py` `tread_block`: each on its own
+pitch, dragged over the road, rubber gripping harder the slower it
+slides), pressed by a load that heaves and chatters: one or two lock in
+at a time and hand over, the pitch jumping, pulled flat the harder
+they're pressed; 8 s before it repeats. The rumble
 (`DriveRumble`): the small motor a hint growing to a third by the peak,
 the big motor only past it. Also tyre smoke and marks (`TyreFx`), the
 driver's head (`DriverHead`), the chase camera (`CameraRig`).
@@ -579,6 +589,7 @@ can compare with other players once the game's online.
 | Change | What Joe said | Kept? |
 |---|---|---|
 | Civique and Pony GT engines rebuilt cycle by cycle (no loop joins, rungs blend in step, coasting its own sound; the Pony keeps its real starter) | waiting for his listen | |
+| The tyre squeal built from tread blocks stick-slipping, a scrub before it at the limit | "make the tyre squeal sound better" (2027-01-01); after listening to before and after: "better, merge it" | yes |
 | Every engine's cylinders on their own header lengths (a voice pulling, not one smooth note), a V8's two pipes less alike, a bark on a stab of the throttle | "they still sound not very satisfying" (2027-01-01); after listening to before and after: "after is better, merge" | yes |
 | Tyres let go past their peak (15% by 20 degrees of slip, from 10 to 30 km/h up) | waiting for his drive | |
 | Manual gearbox, clutch done for you | waiting for his drive | |
