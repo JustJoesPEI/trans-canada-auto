@@ -7,10 +7,13 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/net_bot.gd -- [--host=127.0.0.1:24680]
 ##       [--name=Bot] [--x=0 --y=0 --z=0] [--radius=30] [--speed=14] [--foot] [--secs=60]
 ##       [--report=user://net_bot_report.json] [--police] [--say=text]
-##       [--model=civique] [--park --yaw=1.57 --out_at=14]
+##       [--model=civique] [--park --yaw=1.57 --out_at=14] [--wanted=2] [--doing=spuddash]
 ##
 ## --police: two city police cars on its tail, sirens going (as a wanted
 ## player's game sends its chase, OnlinePolice).
+## --wanted: tells the server it's wanted at that level (its name tag's
+## shields); --doing: what it says it's at ("spuddash", "fare"), as a
+## player's game does (OnlineWorld.tell_doing).
 ## --park: stopped at x, y, z facing --yaw, not driving round; --out_at: gets
 ## out after this long (s) and stands beside the car.
 ##
@@ -23,6 +26,8 @@ var _radius := 30.0
 var _speed := 14.0
 var _foot := false
 var _police := false
+var _wanted := 0
+var _doing := ""
 var _say := ""
 var _model := "civique"
 var _park := false
@@ -72,6 +77,10 @@ func _initialize() -> void:
 			_park = true
 		elif a == "--police":
 			_police = true
+		elif a.begins_with("--wanted="):
+			_wanted = int(v)
+		elif a.begins_with("--doing="):
+			_doing = v
 		elif a == "--foot":
 			_foot = true
 			_speed = minf(_speed, 3.0)
@@ -89,7 +98,11 @@ func _start() -> void:
 		_joined = true
 		print("BOT %s joined as %d with %d others" % [_name, online.my_id, online.players.size()])
 		if not _foot:
-			online.say_vehicle({"model": _model, "paint": Color(0.75, 0.2, 0.15), "livery": "", "unit": 0, "parts": [], "seat": "drive"}))
+			online.say_vehicle({"model": _model, "paint": Color(0.75, 0.2, 0.15), "livery": "", "unit": 0, "parts": [], "seat": "drive"})
+		if _wanted > 0:
+			online.ask("wanted", {"level": _wanted})
+		if _doing != "":
+			online.ask("doing", {"what": _doing}))
 	online.chat.connect(func(_id: int, who: String, text: String) -> void: _chat_heard.append([who, text]))
 	online.join_failed.connect(func(r: String) -> void:
 		print("BOT %s couldn't join: %s" % [_name, r])

@@ -240,6 +240,11 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 				_unsaved[id] = true
 		"wanted":
 			set_info(id, "wanted", clampi(int(args.get("level", 0)), 0, 4))
+		"doing":
+			# What they're at, for the others' word on where everyone is
+			# (OnlineArrival): a SpudDash run, a fare, or nothing.
+			var doing := str(args.get("what", ""))
+			set_info(id, "doing", doing if doing in ["spuddash", "fare"] else "")
 		_:
 			OnlineJobs.ask(self, id, what, args)
 

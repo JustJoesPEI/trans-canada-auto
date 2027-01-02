@@ -94,7 +94,7 @@ func _ready() -> void:
 ## Show the current values.
 func refresh() -> void:
 	_invert.text = "Look up and down: %s" % ("inverted" if AimSettings.invert_y else "normal")
-	_steer_help.text = "Steering help: " + ["off (the car's full lock)", "some (room to overdo it)", "full (lock matched to the grip)"][DriveSettings.steering_level()]
+	_steer_help.text = "Steering help: " + ["off (the car's full lock)", "some (room to overdo it)", "full (all the grip, and it catches the tail)"][DriveSettings.steering_level()]
 	_traction_help.text = "Traction help: " + ["off (all the power, all the time)", "some (a little slide is your business)", "full (eases off when the tail steps out)"][DriveSettings.traction_level()]
 	_gearbox.text = "Gearbox: %s" % ("manual (you shift; the clutch is on us)" if DriveSettings.manual_on() else "automatic (it shifts, you take the credit)")
 	_stick_deadzone.text = "Stick deadzone: %d%% %s" % [DriveSettings.deadzone_percent(), STICK_DEADZONE_LINES[DriveSettings.deadzone_percent()]]

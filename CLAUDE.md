@@ -277,7 +277,9 @@ look, the dials and the mirrors), and `car_studio.gd -- --views=seat
 --dials=52,2600` is the same in the studio. A pad's steering (`Car._stick_steer`) is on a lap in
 `tools/hot_lap.gd -- --pad` (`--old-stick` compares), and at highway speed
 in `tools/pad_feel.gd` (how far the nose swings past a turn, the jolt, and
-`--holds` the sideways g at each share of the stick). The body leaning,
+`--holds` the sideways g at each share of the stick), and leaning on a
+fast corner (held, lifted, braked, a swerve) with each help in
+`tools/speed_feel.gd` (spins, the tail, the g held; `--physics=30`). The body leaning,
 diving and squatting you see (`Car._sway_body`: drawn only, over the
 springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
 `tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
@@ -307,7 +309,9 @@ or map marker is off online until it's in that list, and
 `tools/online_features_check.gd` fails until it is: add it there, off,
 unless Joe has said to bring it in. What's on is played through a real
 server by `tools/online_play_check.gd` (`--only=spud,fare,...`): a feature
-switched on gets its part in there too.
+switched on gets its part in there too. The first minute in town for a
+new player (`OnlineArrival`: the start, the fare waiting, where everyone
+is, the grace, SpudDash pointed out) is `tools/arrival_check.gd`.
 
 ## Developer mode
 

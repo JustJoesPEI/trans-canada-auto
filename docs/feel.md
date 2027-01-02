@@ -189,8 +189,57 @@ g at 140 once it's settled; the tyres can give 0.8). More lock there was
 tried (an understeer allowance in `_assisted_lock`): the cars didn't
 corner harder, the nose just swung further (76% over, the Halfton's tail
 11 degrees out at 140).
+**Leaning on it at speed (2027-01-02).** Joe: "the vehicles are still a
+bit hard to control at high speeds. I want racing and driving to be
+rewarding but not too hard". `tools/speed_feel.gd` takes a fast corner the
+way you would racing (half and all of the stick held on a steady foot,
+lifting mid-corner, braking into a bend, a swerve) at 100 and 140 with
+each help, and found the ladder had no good rung at speed:
+- **Full help couldn't use the grip.** Its lock was worked out from the
+  speed alone, as if the tyres didn't slip, but these tyres slip about
+  7 degrees at their best: all of the stick at 140 turned the Civique's
+  wheels 1.5 degrees and pulled 0.46 g, where its tyres give 0.8; braking
+  into a bend at 140, 0.15 g. You ran wide of a fast bend with the stick
+  right over.
+- **Off (and "some" on the Civique) spun on ordinary racing moves:** a
+  swerve at 100 or 140, braking into a bend; the Halfton on a steady 60%
+  of the stick at 140.
+Now, with the help on, over 50 km/h (in from 50 to 90, so town corners
+are as they were: `turn_check.gd` the same at 30 and 45) the front tyres
+are held at 0.83 of their grip measured from where the front axle is
+really going (`Car._front_at_peak`, `FRONT_PEAK_OVER` 1.2), and the stick's
+end asks for a bit of their slip on top (`ASSIST_SLIP`). So the whole
+stick uses the grip, never asks for more, and once the tail steps out the
+help stops turning in and steers into it, as stability control does.
+"Some" holds them 1.3 times further (`FRONT_PEAK_SOME`): the tail comes
+out and it only catches a big one. Off is as it was: the car's own.
+On a flat pad, the Civique, Pony GT, Halfton and Corollary (and the
+Imprezzo, Charlatan, Crown Vic, Rammer and Sole, no spins either):
+- full: the held corners 0.37, 0.45, 0.33, 0.35 g on average, now 0.57,
+  0.65, 0.52, 0.52; all of the stick at 140 the Civique 0.75 g, braking
+  into a bend at 140 0.46 g; still no spins, the tail out 3 to 5 degrees at
+  most (the trucks 8, the Charlatan 10: big engines pushing at 140).
+- some: the Civique's swerve at 140 spun; now nothing spins, and a hard
+  swerve or a brake into a bend puts the tail 20 to 26 degrees out and
+  catches it. Holds 0.67 to 0.78 g. On Low's 30 Hz physics, "some" spun
+  four times and now twice (just past 30 degrees).
+- the stick keeps its shape: a quarter, half, three quarters and all of
+  it at 140 on full, the Civique 0.16, 0.34, 0.57, 0.85 g (was 0.09, 0.20,
+  0.33, 0.50); the thumb moves overshoot as before (9, 18, 34%), the jolt
+  up with the g (the worst 1.3 to 2.2 g/s). Twice the extra lock made
+  the middle twitchy (0.64 g at half); held at the tyres' very peak, full
+  stick swung the nose 60% past the turn.
+- the keyboard: an 80 km/h tap on full moves the car 1.0 m sideways, was
+  0.7; no spins (`steer_feel.gd`).
+- the Riverside ring on a pad, full help, one run each (`hot_lap.gd
+  --lap=ring --pad --no-traffic`): the Civique had 2 hard stops, a spin and
+  a tip, now a hard stop and a spin (both against parked police cars); the
+  Pony GT got stuck and gave up, now goes round in 8:05. One run of that
+  lap is chaotic: read it as a sign, not a number.
 **Check:** `tools/pad_feel.gd` (a pad at highway speed: overshoot, jolt,
 `--holds` the sideways g at each share of the stick),
+`tools/speed_feel.gd` (a fast corner leaned on: held, lifted, braked, a
+swerve; spins, the tail, the g held; `--physics=30` as Low),
 `tools/steer_feel.gd` (each car with the help off, some and
 full), `tools/hot_lap.gd -- --pad` (`--stick-deadzone=10
 --stick-curve=straight --stick-speed=quicker` for a lap on other stick
@@ -616,3 +665,4 @@ can compare with other players once the game's online.
 | Civique handbrake turn tamed: handbrake_rear_grip 0.7, was 0.5 (331 to 233 degrees from 50); rear grip kept at 1.02 for the 140 swerve | "meet in the middle" (waiting for his drive) | |
 | Front-drivers on the handbrake | "should do a burnout, since the hand brake is rear brakes": revs held up, the back wheels hold at a crawl (waiting for his drive) | |
 | Every car brought to the Civique (2026-12-31): tyre stiffness by the weight on them, front-drivers' back tyres 1.03, crossovers' drive to the front, handbrake turns 182-257 (section 10) | "the civique drives good but the other vehicles dont" (waiting for his drive) | |
+| The help at speed (2027-01-02): over 50 km/h the front tyres held at their grip from where they are really going (`Car._front_at_peak`), full stick using it all (the Civique 0.75 g at 140, was 0.46), the tail caught; "some" catches a big one; off as it was | "still a bit hard to control at high speeds. I want racing and driving to be rewarding but not too hard" (waiting for his drive) | |

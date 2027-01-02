@@ -20,12 +20,29 @@ extends SceneTree
 ##           average and at worst (degrees): a leg wrung round under hips
 ##           that have turned without it reads as "a jello man" (Joe).
 ## It fails over TWIST_MEAN or TWIST_MAX, or a planted foot skating.
+##
+## Then the stick thrown about (tools/gait_waggle.gd: side to side,
+## doubled back, circled, tapped, a shaky thumb), for each part:
+##   whip    how fast a thigh turns at worst (degrees a second): a leg
+##           flung round, or a foot jumping, in a frame or two. Walking
+##           it's about 400; it was 6,000 (Joe: "he still looks like jelly").
+##   split   how far a planted foot is left from under the body at worst
+##           (m): the body walked off it, the leg stretched out.
+##   cross   how far the feet cross over at worst (cm): one foot on the
+##           other's side of the hips, seen from behind, the legs in an X
+##           (Joe, turning round: "the legs still cross over funny").
+##   twist   as above.
+## It fails over WHIP_MAX, SPLIT_MAX or CROSS_MAX.
 
 const SLIDE_MAX := 4.0 # cm per step
 const SINK_MAX := 2.5 # cm
 const FLOAT_MAX := 2.0 # cm
 const TWIST_MEAN := 14.0 # degrees
 const TWIST_MAX := 50.0 # degrees (only for a moment, in a quarter-turn snap)
+const WHIP_MAX := 2400.0 # degrees a second
+const SPLIT_MAX := 0.85 # m
+const CROSS_MAX := 25.0 # cm
+const GaitWaggle := preload("res://tools/gait_waggle.gd")
 
 ## name: [speed m/s, seconds, start from a stand]
 const PACES := {
@@ -57,6 +74,8 @@ func _run() -> void:
 	for turn: String in ["curve", "sharp", "runturn"]:
 		if only.is_empty() or only.has(turn):
 			await _turning(turn)
+	if only.is_empty() or only.has("waggle"):
+		await _waggle()
 	print("GAIT ", "FAIL" if _fail else "ok")
 	quit(1 if _fail else 0)
 
@@ -230,4 +249,72 @@ func _turning(name: String) -> void:
 	_fail = _fail or bad
 	print("GAIT %-6s %.1f m/s  twist %4.1f deg on average, %4.1f at worst  slide %4.1f cm/step%s" % [
 		name, speed, mean, twist_max, per_step, "  <- FAIL" if bad else ""])
+	m.free()
+
+
+## The stick thrown about, as the player's controller takes it (the
+## velocity cuts across to the stick at 55 m/s², the body springs round to
+## face it in 0.045 s).
+func _waggle() -> void:
+	var m := _model()
+	var dt := 1.0 / 60.0
+	var vel := Vector3.ZERO
+	var yaw := 0.0
+	var yaw_v := 0.0
+	var last_v := Vector3.ZERO
+	var sk := m.skeleton
+	var last_th: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
+	var parts := {} # name: [whip, split, twist sum, n, cross]
+	var n := int(GaitWaggle.LENGTH * 60.0)
+	for i in n:
+		var t := i * dt
+		var st: Array = GaitWaggle.stick(t)
+		var goal := Vector3(-sin(float(st[0])), 0.0, -cos(float(st[0]))) * float(st[1])
+		vel = vel.move_toward(goal, (55.0 if float(st[1]) > 0.0 else 70.0) * dt)
+		m.position += vel * dt
+		var face := goal if goal.length_squared() > 0.0001 else vel
+		var turn := 0.0
+		if face.length_squared() > 0.0001:
+			var yr := Smooth.spring_angle(yaw, yaw_v, atan2(-face.x, -face.z), 0.045, dt)
+			turn = angle_difference(yaw, yr[0]) / dt
+			yaw = yr[0]
+			yaw_v = yr[1]
+		m.rotation.y = yaw
+		var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		m.set_motion(vel.length(), (vel - last_v).dot(fwd) / dt, turn, 0.0)
+		last_v = vel
+		await process_frame
+		var g := sk.global_transform.basis
+		var first := i == 0
+		var name := GaitWaggle.part(t)
+		if not parts.has(name):
+			parts[name] = [0.0, 0.0, 0.0, 0, 0.0]
+		var p: Array = parts[name]
+		var hips := g * sk.get_bone_global_pose(BodyBuilder.HIPS).basis
+		var hips_yaw := atan2(hips.z.x, hips.z.z)
+		var body := Vector2(m.global_position.x, m.global_position.z)
+		var hips_right := Vector3(hips.x.x, 0.0, hips.x.z).normalized()
+		var lat := [0.0, 0.0]
+		for f in 2:
+			var th := g * sk.get_bone_global_pose(BodyBuilder.UPPER_LEG_L if f == 0 else BodyBuilder.UPPER_LEG_R).basis
+			if not first:
+				p[0] = maxf(p[0], rad_to_deg((last_th[f].inverse() * th).get_rotation_quaternion().get_angle()) / dt)
+			last_th[f] = th
+			var fb := BodyBuilder.FOOT_L if f == 0 else BodyBuilder.FOOT_R
+			var foot := sk.global_transform * sk.get_bone_global_pose(fb)
+			lat[f] = (foot.origin - m.global_position).dot(hips_right)
+			# (Where it's planted, not where the leg got to: stretched past
+			# its reach, the leg lifts the foot off the ground.)
+			if m._swing[f] < 0.0:
+				p[1] = maxf(p[1], Vector2(m._foot_at[f].x, m._foot_at[f].z).distance_to(body))
+			p[2] += absf(rad_to_deg(angle_difference(hips_yaw, atan2(foot.basis.z.x, foot.basis.z.z))))
+			p[3] += 1
+		# (The left foot's on the hips' -x side.)
+		p[4] = maxf(p[4], float(lat[0]) - float(lat[1]))
+	for name: String in parts:
+		var p: Array = parts[name]
+		var bad := float(p[0]) > WHIP_MAX or float(p[1]) > SPLIT_MAX or float(p[4]) * 100.0 > CROSS_MAX
+		_fail = _fail or bad
+		print("GAIT waggle %-8s whip %5.0f deg/s  split %.2f m  cross %3.0f cm  twist %4.1f deg on average%s" % [
+			name, p[0], p[1], maxf(0.0, float(p[4]) * 100.0), float(p[2]) / maxf(1.0, float(p[3])), "  <- FAIL" if bad else ""])
 	m.free()

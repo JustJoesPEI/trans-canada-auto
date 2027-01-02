@@ -24,6 +24,9 @@ extends Control
 ##                                     the node goes), "player" (another
 ##                                     player, online: OnlineWorld)
 ##   untrack(node)
+##   point_players(secs)               for a while, other players off the
+##                                     sheet wait at its edge, pointing the
+##                                     way (just come into town: OnlineArrival)
 ##   set_search_circle(centre, radius) the wanted level's search circle
 ##   clear_search_circle()             (WantedHud keeps these up to date)
 ##   set_caption(text)                 a line over the map ("" hides it)
@@ -98,6 +101,8 @@ var level := 0
 var _sheet: Control ## the printed map, inside the margin
 var _map: Node2D ## scaled about the sheet's middle
 var _shift: Node2D ## moves the world so the player is at the middle
+## Until this (ms, Time.get_ticks_msec), other players off the sheet show at its edge.
+var _point_players_until := 0
 var _search: Node2D
 var _icons: Control
 ## The icons, your arrow, the margin and the ticket, as one mesh a frame.
@@ -211,6 +216,11 @@ func untrack(node: Node3D) -> void:
 	for i in range(tracked.size() - 1, -1, -1):
 		if tracked[i]["node"] == node:
 			tracked.remove_at(i)
+
+
+## For `secs`, other players off the sheet wait at its edge, pointing the way.
+func point_players(secs: float) -> void:
+	_point_players_until = Time.get_ticks_msec() + int(secs * 1000.0)
 
 
 func set_search_circle(centre: Vector3, radius: float) -> void:
@@ -560,6 +570,9 @@ func _draw_icons() -> void:
 		var at := to_map((t["node"] as Node3D).global_position)
 		if sheet.grow(-4.0 * k).has_point(at):
 			_icon(str(t["kind"]), at, k, false)
+		elif str(t["kind"]) == "player" and Time.get_ticks_msec() < _point_players_until and (t["node"] as Node3D).visible:
+			# Just come into town: the others, at the edge, pointing the way.
+			_icon("player", _to_edge(mid, at, inner), k * 0.85, true)
 	# The waypoint: circled in green pen with its name beside it; at the
 	# edge, pointing the way, while it's off the sheet.
 	var gps := Gps.find(get_tree())

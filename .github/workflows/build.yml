@@ -147,6 +147,9 @@ jobs:
       - name: Play what's switched on online, as a player coming back (tools/online_play_check.gd, docs/online.md)
         run: ./godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
 
+      - name: Come into town for the first time, online (tools/arrival_check.gd, OnlineArrival)
+        run: ./godot --headless --fixed-fps 60 --path . --script res://tools/arrival_check.gd
+
       - name: Check what's in the online game (tools/online_features_check.gd, OnlineFeatures)
         run: ./godot --headless --fixed-fps 60 --path . --script res://tools/online_features_check.gd
 

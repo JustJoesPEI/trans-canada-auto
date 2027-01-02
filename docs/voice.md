@@ -215,6 +215,20 @@ moves to a table above.
   no job boards online yet, so it points at the one that's open: "SpudDash
   is on your phone. It's always hiring; that should tell you something."
 
+- **The first minute in town, online (2027-01-02)** (`OnlineLines`,
+  `OnlineArrival`). Where the others are, in chat and the news sign:
+  "Dana is on Queen Street, and so are the police.", "...with somebody's
+  supper." (a SpudDash run), "...with a fare who won't stop talking.",
+  "...in a Filly.", "...on foot. On purpose, apparently.", "...off the
+  road somewhere", "Dana is right here. Wave.", "And 3 more, somewhere.";
+  on the sign under "You're in town": "4 others are here. Dana is on
+  Queen Street, and so are the police." Someone coming in after: "Sam is
+  in town, at the Visitor Centre." (the sign: "At the Visitor Centre."
+  before one of the approved arriving lines). The tips: "Your car's the
+  Filly by the door. Someone at the curb wants a lift." and, once, the Jobs
+  app's "SpudDash is on your phone (P). It's always hiring; that should
+  tell you something." Plain first, as tips are; the dry line at the end.
+
 - **Playing online (2026-12-30)** (`OnlineLines`, the server's refusals in
   `OnlineServer.hello`, `Online`). Coming in: "You're in town", "Nobody
   else is on. Not even the tourists." / "One other person's here. They've
