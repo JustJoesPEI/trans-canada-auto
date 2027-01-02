@@ -27,6 +27,8 @@ signal player_vehicle(id: int)
 signal player_info(id: int)
 ## The cars on the street changed (town_cars).
 signal town_changed
+## A street challenge's board changed (town_boards), or all of them ("").
+signal board_changed(spot: String)
 ## A line of chat (id 0: the game's own word, such as someone arriving).
 signal chat(id: int, who: String, text: String)
 ## Everyone's ping came in (pings).
@@ -54,6 +56,9 @@ var players := {}
 ## OnlineParked. my_oid: which of them are ours (OnlineTown.oid).
 var town_cars := {}
 var my_oid := ""
+## The street challenges' boards, everyone's bests online (OnlineTown):
+## spot id -> [{o, n, v, car, t}], best first (Activities.board).
+var town_boards := {}
 ## This machine's peer id once welcomed (1 is the server), or 0.
 var my_id := 0
 ## Each player's latest OnlineState, as sent (peer id -> PackedByteArray).
@@ -297,6 +302,8 @@ func leave(reason := "") -> void:
 	town_cars.clear()
 	my_oid = ""
 	town_changed.emit()
+	town_boards.clear()
+	board_changed.emit("")
 	_vehicle_sent = {}
 	if was:
 		OnlineAccount.left()
@@ -449,6 +456,23 @@ func _town_cars(me: String, changed: Array, gone: Array) -> void:
 	for k: Variant in gone:
 		town_cars.erase(str(k))
 	town_changed.emit()
+
+
+## Every board, on joining.
+@rpc("authority", "call_remote", "reliable")
+func _town_boards(all: Dictionary) -> void:
+	town_boards = {}
+	for spot: Variant in all:
+		if all[spot] is Array:
+			town_boards[str(spot)] = all[spot]
+	board_changed.emit("")
+
+
+## One board, as it is now.
+@rpc("authority", "call_remote", "reliable")
+func _town_board(spot: String, rows: Array) -> void:
+	town_boards[spot] = rows
+	board_changed.emit(spot)
 
 
 ## Turned away (a different build, or full).

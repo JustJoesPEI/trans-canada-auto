@@ -10,6 +10,8 @@ extends SceneTree
 ##   back      coming in, your car's where you left it and you start at home
 ##   look      coming in on a computer with another look: you're as your
 ##             account has you; a change of clothes goes to the account
+##   records   the town's boards have other players' bests on them; a go the
+##             server saw is put on, one it didn't see is left off
 ##   town      a car someone left on the street while they're away is there,
 ##             locked; one left by someone away three days was towed; ours
 ##             is the server's to tell; a save can't move a car across town
@@ -53,6 +55,8 @@ var _log := ""
 ## This machine's own character.json, put back at the end (the check
 ## writes over it, as coming in with an account's look does).
 var _own_look: Variant = null
+## The town's records file as it was before the check (put back after).
+var _own_records: Variant = null
 ## The made-up players' account files ("away", "gone"), and where Away's car is.
 var _others := {}
 var _away_at := Vector3.ZERO
@@ -164,6 +168,13 @@ func _run() -> void:
 				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}))
 		g.close()
 	_away_at = ahead
+	# The town's boards: Away holds the speed display by the university.
+	if FileAccess.file_exists(OnlineTown.RECORDS_PATH):
+		_own_records = FileAccess.get_file_as_string(OnlineTown.RECORDS_PATH)
+	DirAccess.make_dir_recursive_absolute(OnlineTown.TOWN_DIR)
+	var rf := FileAccess.open(OnlineTown.RECORDS_PATH, FileAccess.WRITE)
+	rf.store_string(JSON.stringify({"trap_university": [{"o": OnlineTown.oid("away".sha256_text().substr(0, 32)), "n": "Away", "v": 140.0, "car": "Fjord Pony GT", "t": 0}]}))
+	rf.close()
 	_serve(port)
 	await _real(2.0)
 	# Another player, in a Filly exactly where ours is waiting.
@@ -191,6 +202,8 @@ func _run() -> void:
 		await _look(theirs)
 	if _want("town"):
 		await _town()
+	if _want("records"):
+		await _records()
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -287,6 +300,41 @@ func _town() -> void:
 			"towed" if towed and not _on.town_cars.has(gone_key) else "NOT TOWED",
 			"the server's to tell" if ours_ok else "NOT KNOWN (%s)" % ours,
 			"refused" if held else "BELIEVED"])
+
+
+func _records() -> void:
+	var acts := Activities.find(self)
+	var uni: Dictionary = acts.by_id.get("trap_university", {})
+	var down: Dictionary = acts.by_id.get("trap_downtown", {})
+	var top: Array = Activities.board(uni)[0] if not uni.is_empty() else []
+	var theirs_on: bool = not top.is_empty() and top[0] == "Away" and is_equal_approx(float(top[1]), 140.0)
+	var car := _eco.owned_cars.car_for("v1")
+	if car == null or down.is_empty():
+		_check("records", false, "no car, or no speed display downtown")
+		return
+	# Standing still, a go at 300 km/h: not seen, not on the board.
+	_drive(car, car.global_position)
+	await _real(1.0)
+	acts.score(down, 300.0, car)
+	await _real(1.5)
+	var fake_off := not (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool: return str(r["o"]) == _on.my_oid)
+	# Going 25 m/s for a second and a half, then a go at 85: seen, on the board.
+	_gs.records.erase("trap_downtown")
+	var fwd := -car.global_basis.z
+	var until := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < until:
+		car.linear_velocity = fwd * 25.0
+		await physics_frame
+	acts.score(down, 85.0, car)
+	car.linear_velocity = Vector3.ZERO
+	var on_board := await _until(func() -> bool: return (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool:
+		return str(r["o"]) == _on.my_oid and is_equal_approx(float(r["v"]), 85.0)), 5.0)
+	await _real(0.5)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(OnlineTown.RECORDS_PATH))
+	var kept: bool = saved is Dictionary and (saved as Dictionary).has("trap_downtown") and (saved as Dictionary).has("trap_university")
+	_check("records", theirs_on and fake_off and on_board and kept, "Away's %s; 300 km/h standing still %s; 85 km/h going 90 %s; the boards %s" % [
+		"on top of the board" if theirs_on else "NOT ON THE BOARD (%s)" % [top],
+		"left off" if fake_off else "BELIEVED", "on the board" if on_board else "NOT ON IT", "kept" if kept else "NOT WRITTEN"])
 
 
 func _remote() -> OnlineRemote:
@@ -707,6 +755,12 @@ func _finish() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_account_path()))
 	for who: String in _others:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_others[who]))
+	if _own_records is String:
+		var rf := FileAccess.open(OnlineTown.RECORDS_PATH, FileAccess.WRITE)
+		rf.store_string(_own_records)
+		rf.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineTown.RECORDS_PATH))
 	if _own_look is String:
 		var f := FileAccess.open(PlayerLook.SAVE_PATH, FileAccess.WRITE)
 		f.store_string(_own_look)

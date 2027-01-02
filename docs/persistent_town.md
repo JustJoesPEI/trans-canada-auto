@@ -14,7 +14,7 @@ first round (2027-01-02) are in "Decided" at the end.
 | Money, what's been spent | The server, the account (`user://accounts/<hash>.json`) | For good |
 | Cars owned, and where each was parked | The account (`GameState.vehicles`, `"parked"`), sent by the player's game | For good |
 | Passes, the suite, home, markers bought | The account | For good |
-| Street challenge records | The account (`GameState.records`) | For good, but only the player sees them |
+| Street challenge records | Yours in the account (`GameState.records`); everyone's best on each board in the town's file (`user://town/records.json`, step 4) | For good |
 | Ghosts of record runs | The player's own computer (`user://ghosts/`) | Lost on a new computer |
 | What the player looks like | The account, and a copy on the player's computer (`user://character.json`) | For good (step 2) |
 | A player's parked car, seen by others | Everyone, whether its owner's on or not (`OnlineTown`, `OnlineParked`; step 3) | Till it's moved, or towed 3 days after its owner was last on |
@@ -242,7 +242,29 @@ Each step is finished, played online and shown to Joe before the next.
    do: towing a car the map moved out from under.
 4. **Street records on shared boards.** Switches the street challenges
    on online too (`OnlineFeatures` "challenges"), once they're played
-   through a server.
+   through a server. *Boards built (2027-01-02):* a new best is sent to
+   the server (ask `"record"`), which puts it on the spot's board if it
+   believes it (`OnlineTown.believe`), keeps each board's 10 best, one
+   row a player, in `user://town/records.json`, and tells everyone. Each
+   game puts everyone else's on the board with the locals
+   (`Activities.board`), so the phone's Records app and the beat card
+   ("Ahead of Dana now") name real players. Checked by
+   `online_play_check.gd -- --only=records`.
+   - **What the server believes.** It has no map (the server build
+     leaves out `data/`), so it can't see the spots: it checks a go
+     against the last six minutes of what it saw of the player. A speed
+     is no faster than they were seen going in the last 5 s; a jump no
+     further than they were seen to travel in the last 8 s; a time at
+     least 5 s, moving the whole of it, no faster on average than they
+     were seen going. **Not caught yet:** a made-up shorter time on a run
+     or race driven at a believable speed, since the server doesn't know
+     how long the route is. Catching that needs the spots on the server
+     (`data/activities.json` and the streets in the server build), before
+     the boards matter for prizes.
+   - **Still to do:** the ghosts (a best run's ghost kept on the server,
+     so you can race someone else's), and switching the challenges on
+     online (Joe's call: they're still off, so nobody online sees the
+     boards yet).
 5. **Houses and apartments.** Buying a house, the lawn signs, the
    mailbox, the driveway as storage, home in the driveway, the tax sale;
    renting a unit, the buzzer board, the rent. After step 3, since a house is what

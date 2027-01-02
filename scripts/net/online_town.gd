@@ -130,3 +130,152 @@ static func tow_if_away(acct: Dictionary, seen: float, now: float) -> bool:
 		towed = true
 	acct["impounded"] = lot
 	return towed
+
+
+# --- the street records --------------------------------------------------------------------------
+#
+# Each street challenge's board (Activities), with the best of everyone who's
+# had a go at it online: spot id -> [{o, n, v, car, t}], best first, one row
+# a player (their best), BOARD_KEEP of them. Kept in the town's own file,
+# RECORDS_PATH, since a board is nobody's in particular. The games put them
+# on the boards with the made-up locals (Activities.board).
+
+const TOWN_DIR := "user://town"
+const RECORDS_PATH := "user://town/records.json"
+## Rows kept on each board.
+const BOARD_KEEP := 10
+## The most boards (there are 19 spots; a game can't make up thousands).
+const BOARDS_MOST := 64
+
+## spot id -> rows, best first.
+var boards := {}
+
+
+## True if a higher value is better at spot `id` (Activities.higher_wins,
+## by the spot's id, since the server has no map: speed displays and jumps).
+static func higher_wins(id: String) -> bool:
+	return id.begins_with("trap_") or id.begins_with("jump_")
+
+
+## A spot id a game could mean: letters, digits and underscores, with one
+## of the spots' own beginnings.
+static func spot_ok(id: String) -> bool:
+	if id.length() > 40 or id.length() < 4:
+		return false
+	for pre in ["trap_", "jump_", "run_", "race_", "loop_", "mud_"]:
+		if id.begins_with(pre):
+			var rest := id.trim_prefix(pre)
+			for c in rest:
+				if not (c >= "a" and c <= "z") and not (c >= "0" and c <= "9") and c != "_":
+					return false
+			return rest != ""
+	return false
+
+
+func read_boards() -> void:
+	boards = {}
+	if not FileAccess.file_exists(RECORDS_PATH):
+		return
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(RECORDS_PATH)) == OK and json.data is Dictionary:
+		for id: String in json.data:
+			if spot_ok(id) and json.data[id] is Array:
+				boards[id] = json.data[id]
+	else:
+		push_warning("The town's records were damaged; kept as .damaged")
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(RECORDS_PATH), ProjectSettings.globalize_path(RECORDS_PATH + ".damaged"))
+
+
+func write_boards() -> void:
+	DirAccess.make_dir_recursive_absolute(TOWN_DIR)
+	var f := FileAccess.open(RECORDS_PATH + ".tmp", FileAccess.WRITE)
+	if f == null:
+		push_warning("Couldn't write the town's records")
+		return
+	f.store_string(JSON.stringify(boards, "\t"))
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(RECORDS_PATH + ".tmp"), ProjectSettings.globalize_path(RECORDS_PATH))
+
+
+## A go the server believes: on the board if it's the owner's best there and
+## good enough for it. True if the board changed.
+func put_on_board(id: String, owner: String, name: String, value: float, car: String) -> bool:
+	if not boards.has(id) and boards.size() >= BOARDS_MOST:
+		return false
+	var rows: Array = boards.get(id, [])
+	var hi := higher_wins(id)
+	for i in rows.size():
+		if str(rows[i].get("o", "")) == owner:
+			var was := float(rows[i].get("v", 0.0))
+			if (value <= was) if hi else (value >= was):
+				if str(rows[i].get("n", "")) == name:
+					return false
+				rows[i]["n"] = name # (the same best, under the name they go by now)
+				return true
+			rows.remove_at(i)
+			break
+	rows.append({"o": owner, "n": name, "v": snappedf(value, 0.01), "car": car.left(40), "t": int(Time.get_unix_time_from_system())})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["v"]) > float(b["v"]) if hi else float(a["v"]) < float(b["v"]))
+	if rows.size() > BOARD_KEEP:
+		var cut: Dictionary = rows[BOARD_KEEP]
+		rows.resize(BOARD_KEEP)
+		if str(cut.get("o", "")) == owner:
+			boards[id] = rows
+			return false # not good enough for the board
+	boards[id] = rows
+	return true
+
+
+## Whether what the server saw of a player fits a go they say they had:
+## `trail` is [[msec, position, speed], ...] oldest first, the last two
+## minutes of what their game sent (OnlineServer). "" if it fits, or why
+## not (for the log).
+##
+##   trap_   the speed: no more than the fastest they were seen going in the
+##           last 5 s, and a little (the display catches the peak between
+##           states)
+##   jump_   the distance: no further than they were seen to go over the
+##           last 8 s, and a little
+##   the rest  a time: at least 5 s, with them seen moving the whole of it,
+##           and no faster on average than they were seen to go
+static func believe(id: String, value: float, trail: Array, now_ms: int) -> String:
+	if not is_finite(value) or value <= 0.0:
+		return "not a number"
+	if trail.size() < 4:
+		return "not seen"
+	if id.begins_with("trap_"):
+		var fastest := 0.0
+		for t: Array in trail:
+			if now_ms - int(t[0]) <= 5000:
+				fastest = maxf(fastest, float(t[2]))
+		return "" if value / 3.6 <= fastest * 1.1 + 2.0 else "%.0f km/h, seen at %.0f" % [value, fastest * 3.6]
+	if id.begins_with("jump_"):
+		var furthest := 0.0
+		var start: Vector3 = Vector3.INF
+		for t: Array in trail:
+			if now_ms - int(t[0]) > 8000:
+				continue
+			var p: Vector3 = t[1]
+			if start == Vector3.INF:
+				start = p
+			furthest = maxf(furthest, Vector2(p.x - start.x, p.z - start.z).length())
+		return "" if value <= furthest + 6.0 and value < 250.0 else "%.1f m, seen to go %.1f" % [value, furthest]
+	if value < 5.0:
+		return "%.2f s is too short" % value
+	var from := now_ms - int(value * 1000.0)
+	if int(trail[0][0]) > from + 1500:
+		return "%.1f s, seen for %.1f" % [value, (now_ms - int(trail[0][0])) / 1000.0]
+	var dist := 0.0
+	var last: Vector3 = Vector3.INF
+	var fastest := 0.0
+	for t: Array in trail:
+		if int(t[0]) < from - 1000:
+			continue
+		var p: Vector3 = t[1]
+		if last != Vector3.INF:
+			dist += p.distance_to(last)
+		last = p
+		fastest = maxf(fastest, float(t[2]))
+	# Moving the whole time (no "time" taken parked), and never faster than seen.
+	return "" if dist >= value * 3.0 and dist / value <= fastest * 1.1 + 2.0 else "%.1f s over %.0f m" % [value, dist]

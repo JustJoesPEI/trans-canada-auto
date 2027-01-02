@@ -107,6 +107,10 @@ driving as it is; the server can take more over later, a system at a time.
 - Coming in puts you at home, with the cars you own where you left them
   (`OnlineWorld._start_at_home`, `OwnedCars.sync`); a car towed last time
   is free to get back.
+- The street challenges' boards (`OnlineTown` boards, `Online.town_boards`):
+  everyone's bests, kept by the server and put on each board with the
+  locals (`docs/persistent_town.md`, step 4). Off online with the
+  challenges until Joe brings them in.
 - When someone gets out, their car stays where they left it, locked
   (`OnlineRemote.parked`), and once they're gone it's still there for
   everyone, coming in later too (`online_town.gd`: the server reads
@@ -240,7 +244,8 @@ leave. CI runs it on every build.
     godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
 
 plays what's switched on, as a player coming back: home and their car, their look,
-others' cars left on the street and one towed,
+others' cars left on the street and one towed, the street challenges'
+boards (a go the server saw, and one it didn't),
 another player's car on top of theirs, one parked, a SpudDash drop, a ride
 fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
 and the cells when the connection drops, and money kept when the server

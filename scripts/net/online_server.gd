@@ -70,12 +70,24 @@ var town := OnlineTown.new()
 ## Seconds between looking for cars to tow (owners away TOW_AFTER).
 const TOW_EVERY := 600.0
 var _tow_t := 0.0
+## What each player was seen doing, for believing their records
+## (OnlineTown.believe): id -> [[msec, position, speed], ...], a sample
+## every TRAIL_GAP ms, TRAIL_MS of them.
+var _trail := {}
+const TRAIL_GAP := 250
+const TRAIL_MS := 360000
+## The boards changed since they were last written.
+var _boards_unsaved := false
+## id -> {spot: msec of their last go}: a go a spot every RECORD_GAP ms.
+var _last_go := {}
+const RECORD_GAP := 2000
 
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ACCOUNTS_DIR)
 	_read_town()
-	print("ONLINE the town: %d cars on the street" % town.cars.size())
+	town.read_boards()
+	print("ONLINE the town: %d cars on the street, %d record boards" % [town.cars.size(), town.boards.size()])
 
 
 ## Everyone's cars on the street, from every account, the ones whose owner's
@@ -136,6 +148,8 @@ func peer_disconnected(id: int) -> void:
 	_earned.erase(id)
 	_chat_times.erase(id)
 	_moved.erase(id)
+	_trail.erase(id)
+	_last_go.erase(id)
 	_last_heard.erase(id)
 	print("ONLINE left: %s (%d), %d here" % [info.get("name", "?"), id, players.size()])
 	OnlineState.net()._left.rpc(id)
@@ -208,6 +222,7 @@ func hello(id: int, info: Dictionary) -> void:
 	# Everyone's cars on the street; ours among them, which our game knows
 	# as its own (the first argument).
 	OnlineState.net()._town_cars.rpc_id(id, mine, town.list(), [])
+	OnlineState.net()._town_boards.rpc_id(id, town.boards)
 	for k: int in players:
 		if k != id:
 			OnlineState.net()._joined.rpc_id(k, id, _public(p))
@@ -223,6 +238,13 @@ func state(id: int, pkt: PackedByteArray) -> void:
 	var m: Array = _moved.get(id, [Vector3.INF, now])
 	if at.is_finite() and ((m[0] as Vector3) == Vector3.INF or at.distance_to(m[0]) > 2.0):
 		_moved[id] = [at, now]
+	var vel := OnlineState.velocity_of(pkt)
+	var trail: Array = _trail.get(id, [])
+	if at.is_finite() and vel.is_finite() and (trail.is_empty() or now - int(trail[-1][0]) >= TRAIL_GAP):
+		trail.append([now, at, vel.length()])
+		while now - int(trail[0][0]) > TRAIL_MS:
+			trail.pop_front()
+		_trail[id] = trail
 
 
 ## A line of chat from player `id`: passed on to everyone (slurs starred),
@@ -307,6 +329,8 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 				_tell_town(town.set_owner(OnlineTown.oid(_account_key(str(players[id]["token_hash"]))), acct))
 		"wanted":
 			set_info(id, "wanted", clampi(int(args.get("level", 0)), 0, 4))
+		"record":
+			_record(id, str(args.get("spot", "")), float(args.get("value", 0.0)), str(args.get("car", "")))
 		"look":
 			if _look_ok(args.get("look")) and _look_ok(args.get("data")):
 				accounts[id]["look"] = args["data"]
@@ -319,6 +343,28 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 			set_info(id, "doing", doing if doing in ["spuddash", "fare"] else "")
 		_:
 			OnlineJobs.ask(self, id, what, args)
+
+
+## A go at a street challenge player `id`'s game says they had: on the
+## town's board if the server believes it (OnlineTown.believe) and it's good
+## enough, and everyone told.
+func _record(id: int, spot: String, value: float, car: String) -> void:
+	if not OnlineTown.spot_ok(spot):
+		return
+	var now := Time.get_ticks_msec()
+	var last: Dictionary = _last_go.get(id, {})
+	if now - int(last.get(spot, -RECORD_GAP)) < RECORD_GAP:
+		return
+	last[spot] = now
+	_last_go[id] = last
+	var why := OnlineTown.believe(spot, value, _trail.get(id, []), now)
+	if why != "":
+		print("ONLINE record not believed: %s at %s, %s" % [players[id]["name"], spot, why])
+		return
+	if town.put_on_board(spot, str(players[id]["oid"]), str(players[id]["name"]), value, car):
+		_boards_unsaved = true
+		for k: int in players:
+			OnlineState.net()._town_board.rpc_id(k, spot, town.boards[spot])
 
 
 ## Changes player `id`'s money by `amount` (spent when negative), if the
@@ -477,6 +523,9 @@ func _physics_process(delta: float) -> void:
 		for id: int in _unsaved:
 			_save_account(id)
 		_unsaved.clear()
+		if _boards_unsaved:
+			_boards_unsaved = false
+			town.write_boards()
 
 
 func _notification(what: int) -> void:

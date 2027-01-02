@@ -41,7 +41,8 @@ const SEND_RATE := 20.0
 ## match can't play together.
 ## 2: the look kept in the account (hello's "look_data", ask "look").
 ## 3: everyone's cars on the street (_town_cars, a player's "oid").
-const PROTOCOL := 3
+## 4: the street records' boards (_town_boards, ask "record").
+const PROTOCOL := 4
 ## The longest name a player can go by.
 const NAME_MAX := 20
 
@@ -177,6 +178,13 @@ static func position_of(data: PackedByteArray) -> Vector3:
 	if data.size() < 1 + 8 + 12:
 		return Vector3.INF
 	return Vector3(data.decode_float(9), data.decode_float(13), data.decode_float(17))
+
+
+## The velocity a state says (m/s), or Vector3.INF for one that's broken.
+static func velocity_of(data: PackedByteArray) -> Vector3:
+	if data.size() < 1 + 8 + 12 + 16 + 12:
+		return Vector3.INF
+	return Vector3(data.decode_float(37), data.decode_float(41), data.decode_float(45))
 
 
 ## The vehicle `p` is in, as others need to draw it: {} on foot.
