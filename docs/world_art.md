@@ -202,6 +202,48 @@ added later (a monument, a wall, a parkade's blank side) can carry one
 the same way. The distant town ends 60 m inside the camera's far plane
 (`ChunkStreamer._distant`): a chunk past the far plane can't show a pixel.
 
+## How the streets sit on the land
+
+The map gives a street as a line and a width, and the survey gives the
+ground; neither knows the other. Left as they are, a street reads as
+traced from a map: straights between mapped points, the road dipping into
+the ditch its mapped width reaches over, grass coming up through the
+asphalt, a lawn falling a metre off the back of a sidewalk. So, once at
+startup (baked into `GroundCache` for the shipped game):
+
+- **Curves sweep round** (`RoadNetwork.round_bends`): a run of mapped
+  points turning the same way is one curve, rounded as wide as its points
+  allow so the arcs meet halfway along each straight; a corner on its own
+  rounds to its street class's radius; two corners too close to round
+  apart (the end of a crescent) become one arc. Every bend stays within
+  `BEND_SHIFT` (3 m) of the mapped line.
+- **The street surface is fitted from the middle of the roadway**
+  (`RoadMesher.smooth_streets`, `Terrain.smooth_under`, `SMOOTH_CORE`):
+  the map's streets are often wider than the real ones, and their edges
+  lie over the real ditch or lawn. The rest of the roadway, the sidewalks
+  and verges go onto that surface, up to `SMOOTH_REACH` (4 m) away. Only
+  beside a street at another level (a ramp climbing beside the highway)
+  is a point that would move more than `SMOOTH_KEEP` left where it is.
+- **The ground beside every street is graded** (`RoadMesher.grade_banks`):
+  level with the edge for a metre and a half (3 m where it rises: a
+  cutting's ditch, and the 4 m ground grid can't come up through the
+  sidewalk), then falling no steeper than 1 in 3 (a road's embankment, one
+  a car can drive down and back up) or rising no steeper than 1 in 2.
+  Ground already inside those slopes is left as the survey has it. The
+  shore stays where it is.
+
+Checks: `tools/road_banks.gd` (how high each street stands over the
+ground beside it, and how steep that ground is, against the survey),
+`tools/grass_over.gd` (grass showing on a street: the ground mesh or an
+apron above the asphalt or the concrete), `tools/edge_steps.gd` (a wheel
+coming off the grass meets a slope, not a wall), `tools/audit_shapes.gd`
+(corners left sharp), `tools/audit_roads.gd` (a bend pushed into a
+building). Where they stood when the grading came in (2027-01-02):
+grass through a street at 43 points town-wide (290 before; most of what's
+left is at bridge ends and a ramp beside the Trans Canada), 46 corners
+left sharp (59), banks steeper than 35 degrees in the first 8 m at 236
+places (522), nearly all of them causeways and seawalls at the water.
+
 ## What the map only outlines: TownDressing
 
 `scripts/world/town_dressing.gd` fills in, per full-detail chunk, what

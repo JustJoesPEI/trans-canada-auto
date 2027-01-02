@@ -851,10 +851,15 @@ static func _class_radius(highway: String) -> float:
 
 ## Furthest a rounded bend moves the street off the mapped corner.
 const BEND_SHIFT := 3.0
+## A mapped point turning less than this (degrees) is taken as straight on,
+## in telling a curve (points turning the same way one after another) from
+## a corner.
+const CURVE_MIN_TURN := 2.0
 
 
 ## The polyline with every bend in it rounded off into an arc of the given
-## radius, kept to within BEND_SHIFT of the mapped corner, but never
+## radius (or, along a curve, as wide as the points allow: _fillet), kept to
+## within BEND_SHIFT of the mapped corner, but never
 ## tighter than `offset` plus a metre (the inside of the sidewalk would fold
 ## back on itself) and only as far as the straights either side allow (half
 ## of each, so neighbouring bends don't overlap); a bend that can't be
@@ -867,11 +872,29 @@ static func round_bends(pts: PackedVector2Array, radius: float, offset: float) -
 	pts = simplify(pts, 0.25)
 	if pts.size() < 3:
 		return pts
-	var out := PackedVector2Array([pts[0]])
+	# Which way each point turns (OSM draws a curve as a run of points all
+	# turning the same way; a corner is one point turning alone).
+	var turn := PackedFloat32Array()
+	turn.resize(pts.size())
 	for i in range(1, pts.size() - 1):
-		var arc := _fillet(pts[i - 1], pts[i], pts[i + 1], radius, offset)
+		var t := (pts[i] - pts[i - 1]).angle_to(pts[i + 1] - pts[i])
+		turn[i] = t if absf(t) > deg_to_rad(CURVE_MIN_TURN) else 0.0
+	var out := PackedVector2Array([pts[0]])
+	var i := 1
+	while i < pts.size() - 1:
+		var curve := turn[i] != 0.0 and (turn[i] * turn[i - 1] > 0.0 or turn[i] * turn[i + 1] > 0.0)
+		var arc := _fillet(pts[i - 1], pts[i], pts[i + 1], radius, offset, curve)
+		if arc.is_empty() and i + 2 < pts.size() and turn[i] * turn[i + 1] > 0.0:
+			# Two corners turning the same way with too short a straight
+			# between them to round either (the end of a crescent, a street
+			# doubling back round a block): one arc round both, from the
+			# corner the straights either side would meet at.
+			arc = _merged_fillet(pts, turn, i, radius, offset)
+			if not arc.is_empty():
+				i += 1
 		if arc.is_empty():
 			arc.append(pts[i])
+		i += 1
 		for q in arc:
 			# Two bends sharing a short straight meet at its middle.
 			if q.distance_to(out[out.size() - 1]) > 0.05:
@@ -881,6 +904,38 @@ static func round_bends(pts: PackedVector2Array, radius: float, offset: float) -
 	else:
 		out[out.size() - 1] = pts[pts.size() - 1]
 	return out
+
+
+## One arc round the corners at pts[i] and pts[i + 1] (see round_bends):
+## the straights before and after them carried on to where they meet, and
+## that corner rounded, using as much of each straight as the bends
+## beyond it leave. Empty if they don't meet ahead of both corners or it
+## can't be rounded.
+static func _merged_fillet(pts: PackedVector2Array, turn: PackedFloat32Array, i: int, radius: float, offset: float) -> PackedVector2Array:
+	var a := pts[i - 1]
+	var b := pts[i + 2]
+	var d0 := (pts[i] - a).normalized()
+	var d2 := (b - pts[i + 1]).normalized()
+	var meet: Variant = Geometry2D.line_intersects_line(a, d0, pts[i + 1], d2)
+	if meet == null:
+		return PackedVector2Array()
+	var v: Vector2 = meet
+	if (v - pts[i]).dot(d0) < 0.0 or (pts[i + 1] - v).dot(d2) < 0.0:
+		return PackedVector2Array()
+	# Where the straights are free from: their far ends, or halfway along
+	# them if there's a bend there too.
+	var from := a if i - 1 == 0 or turn[i - 1] == 0.0 else a.lerp(pts[i], 0.5)
+	var to := b if i + 2 == pts.size() - 1 or turn[i + 2] == 0.0 else b.lerp(pts[i + 1], 0.5)
+	var arc := _fillet(from, v, to, radius, offset, true, 0.95)
+	# Kept near the mapped street, as any bend (BEND_SHIFT): a street that
+	# really turns two corners round a building keeps them.
+	for q in arc:
+		var off := INF
+		for j in range(i - 1, i + 2):
+			off = minf(off, q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[j], pts[j + 1])))
+		if off > BEND_SHIFT:
+			return PackedVector2Array()
+	return arc
 
 
 ## The polyline with the points that lie within `tolerance` of the line
@@ -913,8 +968,9 @@ static func simplify(pts: PackedVector2Array, tolerance: float) -> PackedVector2
 
 ## The arc rounding off corner p between prev and next (see round_bends),
 ## from where it leaves the straight before to where it joins the one
-## after; empty if the corner stays sharp.
-static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, offset: float) -> PackedVector2Array:
+## after, using at most `share` of the shorter straight; empty if the
+## corner stays sharp.
+static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, offset: float, curve := false, share := 0.5) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var d0 := p - prev
 	var d1 := next - p
@@ -931,8 +987,15 @@ static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, off
 	# Tighter than the offset and the inside curb would fold back: a
 	# bend that can't be rounded that wide keeps its sharp corner.
 	var least := offset + 1.0
-	var r := maxf(minf(radius, BEND_SHIFT / (1.0 / cos(half) - 1.0)), least)
-	var tl := minf(r * tan(half), minf(l0, l1) * 0.5)
+	# A point along a curve rounds as wide as the straights either side
+	# allow, so the curve's arcs meet halfway along each straight and it
+	# sweeps round in one, as the real street does, instead of running
+	# straight between mapped points with a tight bend at each.
+	var widest := radius
+	if curve:
+		widest = maxf(radius, minf(l0, l1) * share / tan(half))
+	var r := maxf(minf(widest, BEND_SHIFT / (1.0 / cos(half) - 1.0)), least)
+	var tl := minf(r * tan(half), minf(l0, l1) * share)
 	r = tl / tan(half)
 	if r < least:
 		return out

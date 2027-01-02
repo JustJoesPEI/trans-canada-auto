@@ -22,7 +22,7 @@ extends RefCounted
 const PATH := "res://data/baked/ground.bin"
 ## Bump when RELIEF, seat_bridges, smooth_streets or anything they use
 ## changes how the ground comes out.
-const VERSION := 2 # 2: roundabouts drawn as true circles (RoadNetwork._true_rings)
+const VERSION := 3 # 3: the ground beside the streets graded into banks (RoadMesher.grade_banks)
 
 
 ## The key for this map data: VERSION and the md5 of every file the ground
