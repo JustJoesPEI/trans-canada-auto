@@ -17,6 +17,14 @@ Everything else is something to do between drives.** (Joe, 2026-12-01.)
 What "feels like the real one" means, and how we check it, is
 `docs/feel.md`.
 
+**It's an online world, not a single-player game you can bring friends
+into.** (Joe, 2027-01-02: "It is a mmorpg more than anything.") Think
+GTA Online more than a story game: a character you build up over weeks
+(money, rank, cars, property, businesses, a crew), in a town that
+remembers what players did to it. Playing alone is a developer tool,
+not a way to play. Where this file still says "single player" it means
+how a piece was first built, not what the game is.
+
 A driving sandbox in a real town, with the town's humour and a send-up of
 a certain crime-sandbox series, where 40 to 48 people share the map at
 once and keep running into each other. You can compete when you want, but
@@ -64,9 +72,13 @@ good.
   friends joining by invite.
 - **Parties of up to 8** join together and stay on the same server and
   the same event team.
-- A server is a session, not a persistent world. Your money, cars,
-  cosmetics, rank and leaderboard times are saved to your account. The
-  state of the world isn't (paint, where cars are parked, events running).
+- **The town persists** (Joe, 2027-01-02; this replaces "a server is a
+  session, not a persistent world"). Your money, cars, cosmetics, rank
+  and leaderboard times are saved to your account, and the town keeps
+  what players did to it between sessions: who owns what, where your
+  cars are parked, businesses, records on the streets. Which parts of
+  the world persist, and for how long (paint, knocked-over posts, events
+  running), is worked out piece by piece; see "Decided".
 
 ### Who decides what
 An authoritative dedicated server (headless Godot) decides everything
@@ -1625,6 +1637,15 @@ didn't.
 
 ## 8½. Single player first: things to do round town
 
+**Changed (2027-01-02): new work is online-first.** Everything below was
+built alone and is brought online one feature at a time
+(`OnlineFeatures`). From now on a new activity, job or mission is
+designed for a town full of other players from the start and played
+through the real server (`tools/online_play_check.gd`) before it's
+called done; playing alone stays only as a developer tool. The ideas
+below (short things with no menu, the town as the leaderboard, jobs
+better with two) still hold.
+
 **Decided (November 2026).** The core of the game is made fun for one
 person before any of it goes online. Every activity here is good alone,
 better with a friend or two, and still works at 48. It's built single
@@ -1836,6 +1857,27 @@ something you can play and show people.
 11. **The radio.** Grows alongside everything from step 3 on.
 
 ## Decided
+
+- **An online world, like GTA Online** (Joe, 2027-01-02). The game is
+  a massively multiplayer online game first, not a single-player game
+  with online added:
+  - **Online-first:** every new feature is designed for other players
+    in town from day one and checked through the real server. Alone is
+    for developers and the tools.
+  - **A persistent town:** what players do to the town stays between
+    sessions (owned property, parked cars, businesses, records), kept by
+    the server, not reset when it restarts. Still to decide, piece by
+    piece: what else persists (paint, knocked-over posts, a wanted
+    player's heat), whether it's one shared town or one per server, and
+    how a persistent town fits 48 players per server.
+  - **Progress like GTA Online:** a character built up over weeks with
+    money, rank, cars, property, businesses and a crew, and jobs and
+    missions a group can take on together (the heists' "better with
+    more"). Pillar 1 still wins: progress never changes how a car
+    drives beyond what the real car and its real parts would.
+  - Story missions (Tenner's Garage, the story after) are to be
+    reworked as missions a party can do in the shared town, not scripted
+    moments for one player.
 
 - **Hosting: OVHcloud VPS in Beauharnois, Quebec.** Close to the Island
   (about 25–40 ms from the Maritimes), unmetered bandwidth (a full server

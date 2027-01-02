@@ -302,6 +302,12 @@ about, so the town is built round them as they go.
 
 ## Online: one feature at a time
 
+The game is an online world, like GTA Online, not a single-player game
+(Joe, 2027-01-02; `docs/design.md` "Decided"): design every new feature
+for a town full of other players from the start, with what it changes in
+the town kept by the server (the town persists), and check it through a
+real server. Playing alone is a developer tool, not a way to play.
+
 The online game is a base game of polished features
 (`scripts/net/online_features.gd`, `OnlineFeatures`); everything else is
 off online until Joe says it's ready. A new job kind, counter, phone app
