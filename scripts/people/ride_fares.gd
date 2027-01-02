@@ -211,7 +211,6 @@ func wave_near(at: Vector2) -> bool:
 
 func _hailing(delta: float) -> void:
 	if not is_instance_valid(hailer) or hailer.fare.is_empty():
-		print("FAREDBG hailer gone or fare empty: valid=%s" % is_instance_valid(hailer))
 		_end_hail()
 		return
 	hailer.fare["since"] = float(hailer.fare["since"]) + delta
@@ -222,7 +221,6 @@ func _hailing(delta: float) -> void:
 			lost(hailer) # drove off on them
 		return
 	if hailer.state != Pedestrian.State.HAIL:
-		if bool(hailer.fare.get("welcome", false)): print("FAREDBG not hailing: state=%d" % hailer.state)
 		_end_hail()
 		return
 	# The one waiting when you come into town waits while you walk to
@@ -232,7 +230,6 @@ func _hailing(delta: float) -> void:
 	var far := you == null or you.global_position.distance_to(hp) > HAIL_LOSE
 	var patience := WELCOME_PATIENCE if welcome else HAIL_PATIENCE
 	if float(hailer.fare["since"]) > patience or (far and float(hailer.fare["since"]) > 20.0) or manager.wanted_level() > 0 or not is_enabled() or not OnlineFeatures.on("ride_fares"):
-		if welcome: print("FAREDBG give up since=%.1f far=%s d=%.0f you=%s wanted=%d enabled=%s feature=%s" % [float(hailer.fare["since"]), far, you.global_position.distance_to(hp) if you != null else -1.0, you, manager.wanted_level(), is_enabled(), OnlineFeatures.on("ride_fares")])
 		hailer.resume_walking()
 		_end_hail()
 		return
@@ -262,9 +259,6 @@ func _end_hail() -> void:
 func lost(p: Pedestrian) -> void:
 	if p != hailer or p == rider:
 		return
-	print("FAREDBG lost: state=%d welcome=%s" % [p.state, p.fare.get("welcome", false)])
-	for b in Engine.capture_script_backtraces():
-		print(b.format())
 	if p.state == Pedestrian.State.HAIL or p.state == Pedestrian.State.BOARD:
 		p.resume_walking()
 	else:
