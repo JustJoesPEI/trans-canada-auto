@@ -117,6 +117,8 @@ var fire_blocked := false
 var reload_blocked := false
 ## The paintball marker (trigger, hopper, reloads).
 var marker: PaintMarker
+## Shots fired so far (sent online, so others see each one: OnlineState).
+var shots := 0
 ## Paint and hits on this player.
 var body_paint: BodyPaint
 
@@ -388,6 +390,7 @@ func _fall(delta: float, floor_y: float) -> void:
 ## A shot went: the kick in the view, the marker back into the shoulder,
 ## a tap on the controller.
 func _on_fired(kick_deg: float) -> void:
+	shots += 1
 	if camera_rig != null:
 		camera_rig.kick(kick_deg * (0.6 if passenger else 1.0))
 	model.recoil()

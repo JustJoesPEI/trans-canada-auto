@@ -74,8 +74,10 @@ driving as it is; the server can take more over later, a system at a time.
   latest state to everyone, 20 a second), accounts in
   `user://accounts/` (one JSON per player, named by a hash of their game's
   token, `user://online.cfg`), money with an earn limit outside checked jobs.
-- `online_state.gd`: the state each game sends 20 times a second (about 60
-  bytes on foot, 70 driving).
+- `online_state.gd`: the state each game sends 20 times a second (about 65
+  bytes on foot, 70 driving). On foot it carries the weapon in hand, a jar
+  held back, the reload and a count of shots, so others see which weapon
+  you hold, the kick, the pump and a jar thrown (`net_check.gd` "hands").
 - `online_world.gd`, `online_remote.gd`: the other players in your town,
   smoothed between states (a Hermite curve between positions and speeds),
   name tags, the word when someone arrives or leaves.

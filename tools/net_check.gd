@@ -8,6 +8,8 @@ extends SceneTree
 ##
 ##   join      welcomed, the two others listed, our account the server's
 ##   remotes   both drawn; the driver in a real car on rails, locked to us
+##   hands     the walker's weapon (the Farmhand) up in its hands, and each
+##             shot they fire shown
 ##   smooth    the driver's car moves without jumps or stops (it's placed
 ##             a tenth of a second behind, between states)
 ##   police    the driver's chase (OnlinePolice) drawn, sirens going
@@ -147,6 +149,21 @@ func _run() -> void:
 	var car_ok := driver != null and driver.car != null and driver.car.net_puppet and driver.car.rail and driver.car.owner_id != "local"
 	_check("remotes", driver != null and walker != null and driver.visible and walker.visible and car_ok and walker.car == null,
 		"driver %s (car %s), walker %s" % [driver != null and driver.visible, car_ok, walker != null and walker.visible])
+	# hands (watched for 3 s by the wall clock: the walker's states come
+	# in real time, and --fixed-fps frames can run faster)
+	var kicks := 0
+	if walker != null:
+		var last := int(walker.get("_shots"))
+		var until := Time.get_ticks_msec() + 3000
+		while Time.get_ticks_msec() < until:
+			await process_frame
+			var now := int(walker.get("_shots"))
+			if now != last:
+				kicks += 1
+				last = now
+	var in_hands := walker != null and walker.model.weapon_id == "farmhand" and walker.model.aim > 0.9
+	_check("hands", in_hands and kicks >= 2, "the walker holds %s (aim %.2f), %d shots seen in 3 s (one each 0.6 s sent)" % [
+		walker.model.weapon_id if walker != null else "-", walker.model.aim if walker != null else 0.0, kicks])
 
 	# smooth: watch the driver's car for a few seconds.
 	if driver != null and driver.car != null:
