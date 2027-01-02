@@ -888,6 +888,8 @@ func _build() -> void:
 	version.mouse_filter = Control.MOUSE_FILTER_STOP
 	version.gui_input.connect(_version_clicked)
 	_layer.add_child(version)
+	# A newer build on playtca.ca: a second sticker above this one (UpdateCheck).
+	UpdateCheck.attach(_layer, version)
 
 
 ## The Sand Bar Visitor Guide: its green cover band, "What's inside", the

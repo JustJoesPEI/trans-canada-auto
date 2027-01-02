@@ -101,7 +101,7 @@ func hello(id: int, info: Dictionary) -> void:
 	# Only the online code has to match (OnlineState.PROTOCOL): a new build
 	# that changes a car's handling or a sign can play with the last one.
 	if int(info.get("protocol", -1)) != OnlineState.PROTOCOL:
-		_refuse(id, "This server's on %s and your game's on %s. Whichever's older needs updating; the itch app does the game for you." % [
+		_refuse(id, "This server's on %s and your game's on %s. Whichever's older needs updating. The game sees to itself: quit, open it again, and it's the new one." % [
 			_build_name(BuildInfo.VERSION), _build_name(str(info.get("build", "?")))])
 		return
 	if players.size() >= max_players:

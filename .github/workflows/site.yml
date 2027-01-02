@@ -23,13 +23,15 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   site:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # On the job, not the workflow: a run that skips (after a cancelled
+    # build) mustn't take the place of one that deploys, and one waits
+    # for the last rather than cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the page with the latest version on itch.io
+      - name: Build the page with the latest version and its download
         env:
           GH_TOKEN: ${{ github.token }}
           ITCH_GAME: ${{ vars.ITCH_GAME }}
@@ -45,7 +47,17 @@ jobs:
           n="${{ github.event.workflow_run.run_number }}"
           [ -n "$n" ] || n=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" \
             --jq '.workflow_runs[0].run_number // empty')
-          tools/build_site.sh _site "0.1.${n:-?}" "$ITCH_GAME"
+          # The newest Release's zip (build.yml), for the buttons and version.json.
+          tag=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName 2>/dev/null || true)
+          zip=""
+          patches=""
+          if [ -n "$tag" ]; then
+            zip="https://github.com/${{ github.repository }}/releases/download/$tag/TransCanadaAuto-windows.zip"
+            # The versions it has patches from (TransCanadaAuto-patch-from-0.1.M.zip).
+            patches=$(gh release view "$tag" --repo "${{ github.repository }}" --json assets \
+              --jq '[.assets[].name | capture("^TransCanadaAuto-patch-from-(?<v>[0-9.]+)\\.zip$").v] | join(" ")')
+          fi
+          tools/build_site.sh _site "0.1.${n:-?}" "$ITCH_GAME" "$zip" "$patches"
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

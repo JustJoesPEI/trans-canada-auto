@@ -23,7 +23,7 @@
 		<a href="#town">The town</a>
 		<a href="#install">Installing</a>
 	</div>
-	<a class="sign-button bar-button" href="{{ITCH_URL}}">Download</a>
+	<a class="sign-button bar-button" href="{{DOWNLOAD_URL}}">Download</a>
 </nav>
 
 <header class="hero" id="top">
@@ -34,12 +34,13 @@
 		Prince Edward Island. Every street where it really is.
 		Nobody locks their car here. Just saying.</p>
 	<div class="get">
-		<a class="sign-button" href="{{ITCH_URL}}">Download for Windows</a>
+		<a class="sign-button" href="{{DOWNLOAD_URL}}">Download for Windows</a>
 		<div class="sticker" title="The latest version">
 			<span class="tca">TCA</span><span class="ver">{{VERSION}}</span><span class="valid">Valid</span>
 		</div>
 	</div>
-	<p class="small">Free. Through itch.io, which keeps it up to date.</p>
+	<p class="small">Free. A zip, about 200 MB, once. After that it patches itself.</p>
+	<p class="small">Or get it through the <a href="{{ITCH_URL}}">itch.io app</a>, which updates it before you notice.</p>
 </header>
 
 <main>
@@ -134,16 +135,19 @@
 
 <section class="card install" id="install">
 	<h2>Installing on Windows</h2>
-	<p><b>Easiest:</b> get the free <a href="https://itch.io/app">itch app</a>
-		and install Trans-Canada Auto from there. It updates itself whenever a
-		new version comes out, and Windows usually doesn't stop it at the door.</p>
-	<p><b>From the zip instead:</b></p>
+	<p><b>From the zip:</b></p>
 	<ol>
 		<li>Unzip it first: right-click, <b>Extract All</b>. It won't run from inside the zip.</li>
 		<li>Open <b>TransCanadaAuto.exe</b>.</li>
 		<li>If a blue box says "Windows protected your PC", click <b>More info</b>,
 			then <b>Run anyway</b>.</li>
 	</ol>
+	<p>After that it keeps itself up to date: when there's a newer version it
+		fetches what changed while you play, usually a few MB, and it's in the next time you open the game.
+		Your saves stay put.</p>
+	<p><b>Or through itch.io:</b> get the free <a href="https://itch.io/app">itch app</a>
+		and install <a href="{{ITCH_URL}}">Trans-Canada Auto</a> from there. It updates the
+		game whenever a new version comes out, and Windows usually doesn't stop it at the door.</p>
 	<p>Nothing's wrong with the game. It just isn't signed with a paid
 		certificate yet, so Windows doesn't recognise the name. It wants to know
 		who our father is.</p>
@@ -156,7 +160,7 @@
 
 <footer>
 	<img class="foot-plate" src="img/logo_edition.png" width="1200" height="672" alt="">
-	<a class="sign-button small-button" href="{{ITCH_URL}}">Download for Windows</a>
+	<a class="sign-button small-button" href="{{DOWNLOAD_URL}}">Download for Windows</a>
 	<p>Version {{VERSION}}. Built in the open, a piece at a time, on Prince Edward Island.</p>
 	<p class="credits">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
 		under the Open Database License. Elevation, building heights and trees:
