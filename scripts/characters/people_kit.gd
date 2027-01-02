@@ -303,8 +303,8 @@ static func dress(mi: MeshInstance3D, look: Dictionary, outfit: Dictionary) -> v
 	c.call("c_hat", hat["color"])
 	c.call("c_hat2", hat["trim"])
 	mi.set_instance_shader_parameter("print_tiles", Vector4(
-		Outfit.print_tile(top["print"]) + 1, Outfit.print_tile(top["back"]) + 1,
-		Outfit.print_tile(top["patch"]) + 1, Outfit.print_tile(hat["print"]) + 1))
+		Outfit.print_slot(top["print"]), Outfit.print_slot(top["back"]),
+		Outfit.print_slot(top["patch"]), Outfit.print_slot(hat["print"])))
 
 
 ## A random body, hair and face for an everyday person: every age, sex and

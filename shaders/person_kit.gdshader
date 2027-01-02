@@ -32,8 +32,8 @@ instance uniform vec3 c_shoes = vec3(0.16, 0.12, 0.1);
 instance uniform vec3 c_shoes2 = vec3(0.86, 0.84, 0.8);
 instance uniform vec3 c_hat = vec3(0.15, 0.2, 0.32);
 instance uniform vec3 c_hat2 = vec3(0.92, 0.72, 0.18);
-// Prints' tiles + 1 (0 for none): front, back, sleeve patch, hat. Tiles
-// from 16 are on the uniforms' sheet.
+// Prints' tiles + 1 (0 for none), plus 100 for one with its own ground:
+// front, back, sleeve patch, hat. Tiles from 16 are on the uniforms' sheet.
 instance uniform vec4 print_tiles = vec4(0.0);
 // HumanoidModel.EXPRESSIONS, in order; -1 for no face (a statue).
 instance uniform float face_expr = 0.0;
@@ -61,6 +61,8 @@ varying float v_matte;
 varying flat float v_pattern;
 varying vec4 v_print;
 varying vec2 v_rest;
+varying float v_skin;
+varying flat float v_slot;
 
 vec3 palette(int s) {
 	switch (s) {
@@ -90,6 +92,14 @@ vec3 palette(int s) {
 	}
 }
 
+// A painted line d metres from its middle, w wide, drawn at least a pixel
+// wide (px metres) and faded out as it gets finer than the pixels, so it
+// never breaks into dashes far off (docs/style.md, "Fix once").
+float thread_line(float d, float w, float px) {
+	float cover = 1.0 - smoothstep(w * 0.5, w * 0.5 + px, d);
+	return cover * (1.0 - smoothstep(w * 0.8, w * 2.5, px));
+}
+
 void vertex() {
 	vec4 c1 = round(CUSTOM1 * 255.0);
 	v_pattern = floor(c1.x / 16.0);
@@ -98,6 +108,8 @@ void vertex() {
 	v_base = palette(int(c1.z)) * c1.w / 127.5;
 	v_print = CUSTOM0;
 	v_rest = CUSTOM2.xy;
+	v_skin = c1.z < 0.5 ? 1.0 : 0.0;
+	v_slot = c1.z;
 }
 
 void fragment() {
@@ -142,6 +154,47 @@ void fragment() {
 		base *= 0.9 + (twill - 0.5) * 0.12 * gfx_detail * (1.0 - smoothstep(0.0008, 0.0025, fp)) + 0.06 * gfx_detail;
 		base = mix(base, base * 1.35 + 0.03, smoothstep(0.55, 0.85, fade) * 0.35);
 		relief = twill * 0.0004 * (1.0 - smoothstep(0.0008, 0.0025, fp));
+		if (abs(v_slot - 4.0) < 0.5) {
+			// Jeans: gold topstitching where a real pair has it (the 2027-01-02
+			// clothing pass: they read as leggings), each seam a shade darker
+			// beside its thread so the panels still read a little further off.
+			float X = rest.x, Y = rest.y, Z = rest.z;
+			float ax = abs(X);
+			float px = fp * 0.7;
+			// Down the outside of each leg and over the hip: the legs and
+			// seat are modelled round z = 0, so the outside seam is where the
+			// outer half crosses it.
+			float d_out = (ax > 0.1 && Y < 0.95) ? abs(Z) : 1.0;
+			float seam = d_out;
+			float sew = thread_line(abs(d_out - 0.004), 0.0014, px) * step(d_out, 0.5);
+			if (Z < 0.0) {
+				// The fly's J, on the wearer's left, and the front pockets' curve.
+				float d_fly = Y > 0.87 ? abs(X - 0.024) : (X > 0.0 ? abs(length(vec2(X, Y - 0.87)) - 0.024) : 1.0);
+				if (Y > 0.95) d_fly = 1.0;
+				sew = max(sew, thread_line(d_fly, 0.0014, px));
+				seam = min(seam, Y < 0.955 && Y > 0.84 ? abs(X) : 1.0);
+				vec2 q = (vec2(ax, Y) - vec2(0.15, 0.955)) / vec2(0.068, 0.07);
+				float d_pk = (ax < 0.15 && Y < 0.955) ? abs(length(q) - 1.0) * 0.068 : 1.0;
+				sew = max(sew, thread_line(d_pk, 0.0014, px));
+				seam = min(seam, d_pk);
+			} else if (Y > 0.78) {
+				// The yoke across the back, dipping to the middle, and the
+				// back pockets under it.
+				float d_yoke = abs(Y - (0.905 + 0.032 * smoothstep(0.0, 0.15, ax)));
+				sew = max(sew, thread_line(abs(d_yoke - 0.003), 0.0014, px));
+				seam = min(seam, d_yoke);
+				vec2 c = vec2(0.078, 0.85);
+				vec2 h = vec2(0.046, 0.042);
+				vec2 k = abs(vec2(ax, Y) - c) - h;
+				float box = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0);
+				if (Y < 0.89) {
+					sew = max(sew, thread_line(abs(box + 0.004), 0.0014, px));
+					seam = min(seam, abs(box));
+				}
+			}
+			base *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.003 + px, seam)) * (1.0 - smoothstep(0.004, 0.012, fp));
+			base = mix(base, vec3(0.78, 0.6, 0.32), sew * 0.85);
+		}
 	} else if (pat == CHECK) {
 		vec2 g = floor(vec2(wrap, rest.y) / 0.0105);
 		base = mix(base, second, mix(mod(g.x + g.y, 2.0), 0.5, smoothstep(0.003, 0.008, fp)));
@@ -179,6 +232,9 @@ void fragment() {
 	} else if (inside && spot > 0.5) {
 		// A screen print: the person's tile for this spot.
 		float tile = spot == SPOT_FRONT ? print_tiles.x : spot == SPOT_BACK ? print_tiles.y : spot == SPOT_PATCH ? print_tiles.z : print_tiles.w;
+		// Over 100: a print with its own ground (Outfit.OWN_GROUND).
+		bool own_ground = tile > 99.5;
+		tile -= own_ground ? 100.0 : 0.0;
 		if (tile > 0.5) {
 			float t = round(tile) - 1.0;
 			float u = step(15.5, t);
@@ -191,25 +247,35 @@ void fragment() {
 			vec2 edge = smoothstep(vec2(0.0), vec2(0.04), puv) * smoothstep(vec2(0.0), vec2(0.04), vec2(1.0) - puv);
 			ink.a *= edge.x * edge.y;
 			printed = ink.a;
-			// Pale inks print dark on a pale garment, as a shop would.
+			// Pale inks print dark on a pale garment, as a shop would. (An ink
+			// near the garment's own colour is kept off it by the colourway:
+			// Outfit.PRINT_INK.)
 			float lum = dot(base, vec3(0.3, 0.59, 0.11));
-			if (lum > 0.6 && dot(ink.rgb, vec3(0.3, 0.59, 0.11)) > 0.72) {
+			if (!own_ground && lum > 0.6 && dot(ink.rgb, vec3(0.3, 0.59, 0.11)) > 0.72) {
 				ink.rgb = vec3(0.09, 0.1, 0.12);
 			}
 			base = mix(base, ink.rgb, ink.a * 0.95);
 		}
 	}
 
-	// Cloth gets soft folds and (on High) a weave; skin and hair are clean.
+	// Cloth gets soft folds that hang down the body, long and broad, as
+	// colour and a little light; skin and hair are clean. No weave: a
+	// fine noise bumped through the pixels' slopes crinkled every shirt
+	// like a towel (the 2027-01-02 people pass; docs/style.md rule 5).
 	float cloth = (pat == SMOOTH || pat == FACE || pat == GREYING) ? 0.0 : 1.0;
-	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
-	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;
-	ALBEDO = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
+	// From the rest position itself (round the body, wrap jumps at the
+	// back, and drew a line down every back).
+	vec2 hang = vec2((rest.x + rest.z * 0.8) * 9.0, rest.y * 3.5);
+	vec2 hang2 = vec2((rest.z - rest.x * 0.7) * 11.0, rest.y * 4.2 + 3.1);
+	float folds = (d_noise(hang) * 0.6 + d_noise(hang2) * 0.4) * cloth + 0.5 * (1.0 - cloth);
+	ALBEDO = d_lin(base) * (0.92 + 0.1 * folds);
 	ROUGHNESS = mix(0.36, 0.82, v_matte) + printed * 0.08;
 	SPECULAR = mix(0.55, 0.35, v_matte);
-	RIM = 0.25;
-	RIM_TINT = 0.6;
+	// A little rim for the shape against the street; on skin hardly any,
+	// or the arms and necks glowed orange at their edges like wax.
+	RIM = mix(0.14, 0.04, v_skin);
+	RIM_TINT = 0.5;
 	if (gfx_detail > 0.5) {
-		NORMAL = d_bump(NORMAL, VERTEX, (folds * 0.004 + weave * 0.0004 * v_matte) * cloth + relief, 1.0);
+		NORMAL = d_bump(NORMAL, VERTEX, folds * 0.0025 * cloth + relief, 1.0);
 	}
 }
