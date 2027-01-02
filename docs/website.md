@@ -43,11 +43,20 @@ and open `/tmp/site/index.html` in a browser.
   newest one; itch.io is the small link under the big button, for people
   who'd rather the itch app kept it up to date. Free: Releases take files
   up to 2 GB and don't charge for downloads.
+* **Patches.** Each Release also carries a patch from each of the five
+  versions before it (`tools/make_patch.py`: `zstd --patch-from` on the
+  exe, with its data inside, and small changed files whole). A patch is
+  about the size of what changed: from 0.1.261 to 0.1.263, which added the
+  town's sounds, 19.6 MB against a 196 MB zip; a build that only changes
+  code, a few MB. Someone more than five versions behind gets the whole zip.
 * **version.json** on the page (`tools/build_site.sh`) says the newest
-  Release's version and zip. The game asks for it on the title screen
-  (`UpdateCheck`) and, if it's newer, gets on with it without asking: it
-  downloads the zip in the background, unpacks it into `.update` beside the
-  game on its own thread, and starts a small batch file (`update.bat`,
+  Release's version, zip and patches. The game asks for it on the title
+  screen (`UpdateCheck`) and, if it's newer, gets on with it without
+  asking: it downloads the patch from its own version if the Release has
+  one, or else the whole zip, in the background, and makes the new files in
+  `.update` beside the game on its own thread (a patch with the `zstd.exe`
+  that ships beside the game, every file checked against the build's
+  SHA-256; a patch that doesn't fit falls back to the whole zip), and starts a small batch file (`update.bat`,
   no window) that waits for the game to close, however it closes, and
   copies the new files over. The next time the player opens the game it's
   the new one. A sticker over the version says "v0.1.N ready" and offers

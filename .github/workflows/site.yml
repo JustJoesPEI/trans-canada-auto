@@ -48,8 +48,14 @@ jobs:
           # The newest Release's zip (build.yml), for the buttons and version.json.
           tag=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName 2>/dev/null || true)
           zip=""
-          [ -n "$tag" ] && zip="https://github.com/${{ github.repository }}/releases/download/$tag/TransCanadaAuto-windows.zip"
-          tools/build_site.sh _site "0.1.${n:-?}" "$ITCH_GAME" "$zip"
+          patches=""
+          if [ -n "$tag" ]; then
+            zip="https://github.com/${{ github.repository }}/releases/download/$tag/TransCanadaAuto-windows.zip"
+            # The versions it has patches from (TransCanadaAuto-patch-from-0.1.M.zip).
+            patches=$(gh release view "$tag" --repo "${{ github.repository }}" --json assets \
+              --jq '[.assets[].name | capture("^TransCanadaAuto-patch-from-(?<v>[0-9.]+)\\.zip$").v] | join(" ")')
+          fi
+          tools/build_site.sh _site "0.1.${n:-?}" "$ITCH_GAME" "$zip" "$patches"
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -3,9 +3,12 @@ extends Node
 ## Keeps the game up to date with as little fuss as the itch app: on the
 ## title screen, once, it asks playtca.ca's version.json (tools/build_site.sh
 ## writes it after every build on main). If that names a newer version, it
-## downloads the zip from the build's GitHub Release in the background,
-## without asking, and unpacks it beside the game (on its own thread, so
-## nothing stutters). Then it starts a small batch file, out of sight, that
+## fetches it in the background, without asking: a patch from this version
+## when the build made one (tools/make_patch.py: only what changed, a few
+## MB, applied with the zstd.exe beside the game), or else the whole zip
+## from the build's GitHub Release. Either way the new files are made
+## beside the game on their own thread, so nothing stutters, and checked
+## against the build's own fingerprints (SHA-256) before anything's swapped. Then it starts a small batch file, out of sight, that
 ## waits for the game to close and copies the new files over the old: the
 ## next time the player opens the game, it's the new one. Meanwhile a sticker
 ## over the version in the corner says it's ready, and offers to restart
@@ -30,6 +33,9 @@ const STAGING := ".update"
 const SWAP_SCRIPT := "update.bat"
 ## Left beside the game by "Restart now": the swap starts the game again.
 const RELAUNCH_FLAG := "update.relaunch"
+## Lists the files the new version doesn't have, for the swap to delete.
+const GONE_LIST := "update.gone"
+const ZSTD := "zstd.exe"
 const CHECK_TIMEOUT := 8.0
 
 var _corner: Control
@@ -38,7 +44,9 @@ var _sticker: Button
 var _http: HTTPRequest
 var _latest := ""
 var _zip_url := ""
+var _patch_url := ""
 var _zip_path := ""
+var _patching := false
 var _unpacking: Thread
 var _unpack_result := ""
 var _ready_to_swap := false
@@ -128,21 +136,27 @@ func _on_version(result: int, code: int, _headers: PackedStringArray, body: Pack
 		return
 	_latest = latest
 	_zip_url = str((info as Dictionary).get("windows_zip", ""))
+	var patches: Variant = (info as Dictionary).get("patches", {})
+	if patches is Dictionary:
+		_patch_url = str((patches as Dictionary).get(BuildInfo.VERSION, ""))
 	if _zip_url == "" or not can_update_here():
 		_show_sticker("v%s is out" % _latest, _offer_page)
 		return
-	_download()
+	# The patch if there's one from this version (and the zstd that applies
+	# it), or the whole thing.
+	_download(_patch_url != "" and FileAccess.file_exists(game_dir().path_join(ZSTD)))
 
 
 ## Fetched quietly, on its own thread, while the player gets on with it.
-func _download() -> void:
+func _download(patch: bool) -> void:
+	_patching = patch
 	_http = HTTPRequest.new()
 	_http.use_threads = true
 	_http.download_file = _zip_path
 	_http.download_chunk_size = 1 << 20
 	add_child(_http)
 	_http.request_completed.connect(_on_zip)
-	if _http.request(_zip_url) != OK:
+	if _http.request(_patch_url if patch else _zip_url) != OK:
 		_give_up()
 
 
@@ -153,8 +167,12 @@ func _on_zip(result: int, code: int, _headers: PackedStringArray, _body: PackedB
 		_give_up()
 		return
 	_unpacking = Thread.new()
+	var patch := _patching
 	_unpacking.start(func() -> void:
-		_unpack_result = unpack(_zip_path, game_dir().path_join(STAGING)))
+		if patch:
+			_unpack_result = apply_patch(_zip_path, game_dir(), game_dir().path_join(STAGING))
+		else:
+			_unpack_result = unpack(_zip_path, game_dir().path_join(STAGING)))
 	set_process(true)
 
 
@@ -165,6 +183,12 @@ func _process(_delta: float) -> void:
 	_unpacking = null
 	set_process(false)
 	DirAccess.remove_absolute(_zip_path)
+	if _unpack_result != "" and _patching:
+		# The patch didn't take (this copy wasn't quite the one it was made
+		# from, say): the whole thing instead, still quietly.
+		_give_up()
+		_download(false)
+		return
 	if _unpack_result != "" or not _start_swap():
 		_give_up()
 		return
@@ -202,6 +226,69 @@ static func unpack(zip: String, into: String) -> String:
 	return ""
 
 
+## Makes the new version's changed files in `staging` from a patch zip
+## (tools/make_patch.py) and the game's own files in `dir`. "" when it
+## worked, or what went wrong. Every file made is checked against the
+## build's SHA-256 before it counts; the files the new version drops are
+## listed in GONE_LIST for the swap.
+static func apply_patch(patch_zip: String, dir: String, staging: String) -> String:
+	var reader := ZIPReader.new()
+	if reader.open(patch_zip) != OK:
+		return "The patch wasn't a zip."
+	var manifest: Variant = JSON.parse_string(reader.read_file("patch.json").get_string_from_utf8())
+	if not manifest is Dictionary or str((manifest as Dictionary).get("from", "")) != BuildInfo.VERSION:
+		reader.close()
+		return "The patch wasn't for this version."
+	_remove_tree(staging)
+	DirAccess.make_dir_recursive_absolute(staging)
+	var m := manifest as Dictionary
+	for entry: Dictionary in m.get("whole", []):
+		var name := str(entry.get("name", ""))
+		var out_path := staging.path_join(name)
+		DirAccess.make_dir_recursive_absolute(out_path.get_base_dir())
+		var out := FileAccess.open(out_path, FileAccess.WRITE)
+		if out == null:
+			reader.close()
+			return "Couldn't write the new files."
+		out.store_buffer(reader.read_file("whole/" + name))
+		out.close()
+		if FileAccess.get_sha256(out_path) != str(entry.get("sha256", "")):
+			reader.close()
+			return "A new file didn't come out right."
+	var zstd := dir.path_join(ZSTD)
+	for entry: Dictionary in m.get("patched", []):
+		var name := str(entry.get("name", ""))
+		var diff := staging.path_join(name + ".zst")
+		var out_path := staging.path_join(name)
+		DirAccess.make_dir_recursive_absolute(out_path.get_base_dir())
+		var f := FileAccess.open(diff, FileAccess.WRITE)
+		if f == null:
+			reader.close()
+			return "Couldn't write the patch."
+		f.store_buffer(reader.read_file("patched/" + name + ".zst"))
+		f.close()
+		# zstd rebuilds the new file from the old one and the difference
+		# (--long=31 allows the game's whole exe as the reference).
+		var code := OS.execute(zstd, ["-d", "-q", "-f", "--long=31",
+			"--patch-from=" + dir.path_join(name), diff, "-o", out_path])
+		DirAccess.remove_absolute(diff)
+		if code != 0 or FileAccess.get_sha256(out_path) != str(entry.get("sha256", "")):
+			reader.close()
+			return "The patch didn't fit this copy."
+	reader.close()
+	var gone: Array = m.get("gone", [])
+	var list := dir.path_join(GONE_LIST)
+	if gone.is_empty():
+		DirAccess.remove_absolute(list)
+	else:
+		var g := FileAccess.open(list, FileAccess.WRITE)
+		if g != null:
+			for name: String in gone:
+				g.store_string(name.replace("/", "\\") + "\r\n")
+			g.close()
+	return ""
+
+
 ## Starts the batch file now: it waits, out of sight, for this game to
 ## close (however it closes), then swaps the new files in.
 func _start_swap() -> bool:
@@ -230,6 +317,8 @@ static func swap_script(pid: int, exe: String) -> String:
 		"xcopy /E /Y /Q /I \"%s\\*\" \".\\\" >nul" % STAGING,
 		"if errorlevel 1 (timeout /t 3 /nobreak >nul & xcopy /E /Y /Q /I \"%s\\*\" \".\\\" >nul)" % STAGING,
 		"rmdir /S /Q \"%s\"" % STAGING,
+		"if exist \"%s\" (for /f \"usebackq delims=\" %%%%f in (\"%s\") do del /q \"%%%%f\" 2>nul)" % [GONE_LIST, GONE_LIST],
+		"if exist \"%s\" del \"%s\"" % [GONE_LIST, GONE_LIST],
 		"if exist \"%s\" (del \"%s\" & start \"\" \"%s\")" % [RELAUNCH_FLAG, RELAUNCH_FLAG, exe],
 		"(goto) 2>nul & del \"%~f0\"",
 	]
