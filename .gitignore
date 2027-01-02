@@ -16,3 +16,4 @@ sounds/**/*.mp3
 .claude/worktrees/
 # The ground shaped ahead of time (tools/bake_ground.gd; the build workflow makes it).
 data/baked/
+/_site/

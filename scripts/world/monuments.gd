@@ -781,8 +781,11 @@ func _year_sign(p: Vector2, facing: float, m: Dictionary) -> void:
 			var pos := Vector3(-((q.x - mid) * scale + cx), (q.y - base) * scale + deck.y, -q.z * depth)
 			var nn := Vector3(-n[k].x, n[k].y, -n[k].z)
 			var t := YEAR_SIGN_RED_UV
-			if cell >= 0 and n[k].z > 0.9 and uv[k].y <= 0.4:
-				t = Vector2((cell + uv[k].x) * 0.5, uv[k].y / 0.4)
+			# The front face is told by its normal alone: its bottom edge sits
+			# at v 0.4 give or take rounding, and a corner there given the red
+			# spot smeared the whole picture across the 2's foot, upside down.
+			if cell >= 0 and n[k].z > 0.9:
+				t = Vector2((cell + uv[k].x) * 0.5, clampf(uv[k].y / 0.4, 0.0, 1.0))
 			kit._v(pos, nn, t, Vector2.ZERO)
 	var numerals := MeshInstance3D.new()
 	numerals.name = "Numerals"
