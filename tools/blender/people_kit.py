@@ -1505,42 +1505,73 @@ def build_hair(style, hat):
 		piece([r0, r1], closed=False, **smooth)
 		return
 	# A bob to the jaw, or long hair past the shoulders: the face open,
-	# hanging straight from the widest part of the skull.
-	low = 1.6 if style == 'bob' else 1.4
+	# hanging from the widest part of the skull. (The 2027-01-02 bob pass:
+	# the bob was a straight-sided helmet, long hair two thin spikes in
+	# front of the shoulders, and both ends a sawtooth.)
+	bob = style == 'bob'
+	side = 1.62 if bob else 1.48 # the ends at the side, under the ear
+	low = 1.6 if bob else 1.4 # and down the back
 	def bottom(t):
 		a = around(t)
+		x = math.cos(t)
 		if a < 0.62:
-			return hairline(t)
+			y = hairline(t)
+			if bob:
+				# A fringe swept across from his right, over the top of
+				# the brow on that side, the other side open.
+				y -= 0.011 * smoothstep(-0.2, 0.75, -x) * (1.0 - smoothstep(0.3, 0.62, a))
+			return y
+		if not bob and a < 1.08:
+			# Layered: a lock down to the jaw beside the face, the rest
+			# falling behind the shoulders (cut straight down the side it
+			# came to a point in front of each shoulder, like a fang).
+			jaw = 1.585
+			if a < 0.9:
+				return hairline(t) + (jaw - hairline(t)) * smoothstep(0.62, 0.9, a)
+			return jaw + (side - jaw) * smoothstep(0.92, 1.08, a)
 		if a < 1.2:
-			return (1.62 if style == 'bob' else 1.48) + (hairline(t) - (1.62 if style == 'bob' else 1.48)) * (1.2 - a) / 0.58
-		return (1.62 if style == 'bob' else 1.48) + (low - (1.62 if style == 'bob' else 1.48)) * min(1.0, (a - 1.2) / 1.0)
+			return side + (hairline(t) - side) * (1.0 - smoothstep(0.62, 1.2, a))
+		return side + (low - side) * min(1.0, (a - 1.2) / 1.0)
 
 	def point(y, t, out):
 		p = head_point(min(y, 1.786), t)
 		if y < 1.705:
 			w = head_point(1.705, t)
-			p = V((w.x * (1.0 + (1.705 - y) * 0.5), y, w.z * (1.0 + (1.705 - y) * 0.3)))
+			if bob:
+				# Full over the ears, drawn back in toward the ends: a
+				# bob curves under, it doesn't flare.
+				d = 1.705 - y
+				k = 1.0 + 0.55 * d - 3.2 * max(0.0, d - 0.045) ** 2 * 10.0
+				p = V((w.x * k, y, w.z * (1.0 + 0.3 * d)))
+			else:
+				p = V((w.x * (1.0 + (1.705 - y) * 0.5), y, w.z * (1.0 + (1.705 - y) * 0.3)))
 			if y < 1.5 and p.z > 0.0:
 				# Over the shoulders and back, lying on the clothes.
 				hw, rf, rb, zc = body_at(max(y, 1.3))
-				p.z = max(p.z, zc + rb + 0.03)
+				p.z = max(p.z, zc + rb + 0.018)
 		return p + (p - V((0.0, p.y if y < 1.705 else 1.655, 0.004))).normalized() * out
+
+	# The ends cut into soft locks round the back and sides, about a hand
+	# wide, not alternating points (that was a sawtooth).
+	deep = 0.007 if bob else 0.012
+	def locks(t):
+		return deep * (0.5 + 0.5 * math.cos(t * 7.0)) * smoothstep(0.75, 1.2, around(t))
 
 	fr = [0.0, 0.08, 0.25, 0.45, 0.65, 0.82, 0.93]
 	rings = []
 	for i, f in enumerate(fr):
 		r = []
 		for k, t in enumerate(ts):
-			# Cut into locks: the ends alternate long and short round the
-			# back and sides (the face is left a clean line).
-			b = bottom(t) - (0.018 if k % 2 else 0.0) * smoothstep(0.7, 1.1, around(t))
+			b = bottom(t) - locks(t)
 			top = min(hl(t), 1.786)
 			y = b + (top - b) * f
 			out = 0.016 + 0.004 * f if hat == 'none' else 0.012
 			p = point(y, t, out)
 			if i == 0:
-				p = point(b, t, 0.011)
-				p.y += 0.008
+				# The ends' edge turned under, thick: a mass of hair, not
+				# the edge of a sheet.
+				p = point(b, t, 0.006)
+				p.y += 0.01
 			r.append(p)
 		rings.append(r)
 	if hat == 'none':

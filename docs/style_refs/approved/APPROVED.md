@@ -42,3 +42,7 @@ compared against these; replace them only when Joe approves a pass
   people studio's face and tee views and `t01_downtown`, `t03_fitzroy`
   with the cast, before and now). Joe: "Approve". No tour pictures were
   replaced: the tour's approved shots are taken without the cast.
+
+- **2027-01-02, commit 76dcee4: the hair pass** (`people_studio.gd --
+  --lineup=hair`, every style bare-headed, before and now). Joe:
+  "Approve". No tour pictures replaced.

@@ -191,8 +191,12 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 	var island := str(_args["lineup"]) == "island"
 	# --lineup=hair: every hair style bare-headed, close on the heads.
 	var hair := str(_args["lineup"]) == "hair"
+	# --styles=1,3 only those (PeopleKit.HAIR's order), bigger.
+	var styles: Array = []
+	for st: String in str(_args.get("styles", "0,1,2,3,4,5,6,7,8")).split(","):
+		styles.append(int(st))
 	if hair:
-		n = 9
+		n = styles.size()
 	if island:
 		n = ISLAND.size()
 	if bodies:
@@ -211,7 +215,7 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 		if island:
 			look.merge(ISLAND[i], true)
 		if hair:
-			look.merge({"body": "woman" if i in [1, 3, 4, 8] else "man", "hair_style": i, "facial_hair": "none", "glasses": false,
+			look.merge({"body": "woman" if styles[i] in [1, 3, 4, 8] else "man", "hair_style": styles[i], "height": 1.72, "facial_hair": "none", "glasses": false,
 				"carry": "", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.2, 0.12),
 				"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83)},
 					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
@@ -231,7 +235,7 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 			m.mesh_instance.lod_bias = float(_args["lod_bias"])
 		people.append(m)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.4 if island else 2.45 if hair else 2.1
+	cam.size = 2.4 if island else (0.3 + 0.24 * n) if hair else 2.1
 	var eye_h := 1.45 if hair else 1.0
 	for view: String in ["front", "back", "side"] + (["three"] if hair else []):
 		for m: HumanoidModel in people:
