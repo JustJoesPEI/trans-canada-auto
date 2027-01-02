@@ -28,11 +28,12 @@ the server. The full online design (48 players, events, paint battles) is
   | Driving; buying cars at the dealers and the used lot | Tenner's Garage |
   | SpudDash deliveries | The story after the Garage |
   | Giving people rides | Vern's chase jobs |
-  | The police; the station and the car washes | Street challenges (speed displays, jumps, runs, races, mud runs, Records) |
-  | Parkade passes, the hotel suite, your stalls, the Garage app | Delayed & Lost: tows, supply drops, freight, Surplus |
-  | Ervin's (paint, throwables, markers, armour) | Off-road recoveries |
-  | The phone: map, Jobs, Kinbook | Red Dirt Kustoms; Maple Tire |
+  | The police; the station and the car washes | Delayed & Lost: tows, supply drops, freight, Surplus |
+  | Parkade passes, the hotel suite, your stalls, the Garage app | Off-road recoveries |
+  | Ervin's (paint, throwables, markers, armour) | Red Dirt Kustoms; Maple Tire |
+  | The phone: map, Jobs, Kinbook | |
   | The town's clock: morning to suppertime and back, the server's time (Joe, 2027-01-01) | |
+  | Street challenges (speed displays, jumps, runs, races, mud runs, Records), on the town's shared boards (Joe, 2027-01-02) | |
 
   Bringing one in: set its `"on"` to true, play it online, move it to
   "In" here. `tools/online_features_check.gd` (CI runs it) lists
@@ -109,8 +110,8 @@ driving as it is; the server can take more over later, a system at a time.
   is free to get back.
 - The street challenges' boards (`OnlineTown` boards, `Online.town_boards`):
   everyone's bests, kept by the server and put on each board with the
-  locals (`docs/persistent_town.md`, step 4). Off online with the
-  challenges until Joe brings them in.
+  locals (`docs/persistent_town.md`, step 4). On online with the
+  challenges since 2027-01-02.
 - When someone gets out, their car stays where they left it, locked
   (`OnlineRemote.parked`), and once they're gone it's still there for
   everyone, coming in later too (`online_town.gd`: the server reads

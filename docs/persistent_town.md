@@ -261,10 +261,12 @@ Each step is finished, played online and shown to Joe before the next.
      how long the route is. Catching that needs the spots on the server
      (`data/activities.json` and the streets in the server build), before
      the boards matter for prizes.
+   - **On online** (Joe, 2027-01-02): the challenges and the Records app
+     are in the online game (`OnlineFeatures` "challenges";
+     `online_play_check.gd -- --only=challenge` drives through a speed
+     display and finds itself on the board).
    - **Still to do:** the ghosts (a best run's ghost kept on the server,
-     so you can race someone else's), and switching the challenges on
-     online (Joe's call: they're still off, so nobody online sees the
-     boards yet).
+     so you can race someone else's).
 5. **Houses and apartments.** Buying a house, the lawn signs, the
    mailbox, the driveway as storage, home in the driveway, the tax sale;
    renting a unit, the buzzer board, the rent. After step 3, since a house is what

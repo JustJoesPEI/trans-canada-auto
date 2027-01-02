@@ -12,6 +12,7 @@ extends SceneTree
 ##             account has you; a change of clothes goes to the account
 ##   records   the town's boards have other players' bests on them; a go the
 ##             server saw is put on, one it didn't see is left off
+##   challenge a drive through a speed display: clocked, and on the town's board
 ##   town      a car someone left on the street while they're away is there,
 ##             locked; one left by someone away three days was towed; ours
 ##             is the server's to tell; a save can't move a car across town
@@ -204,6 +205,8 @@ func _run() -> void:
 		await _town()
 	if _want("records"):
 		await _records()
+	if _want("challenge"):
+		await _challenge()
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -335,6 +338,39 @@ func _records() -> void:
 	_check("records", theirs_on and fake_off and on_board and kept, "Away's %s; 300 km/h standing still %s; 85 km/h going 90 %s; the boards %s" % [
 		"on top of the board" if theirs_on else "NOT ON THE BOARD (%s)" % [top],
 		"left off" if fake_off else "BELIEVED", "on the board" if on_board else "NOT ON IT", "kept" if kept else "NOT WRITTEN"])
+
+
+func _challenge() -> void:
+	var acts := Activities.find(self)
+	var trap: Dictionary = acts.by_id.get("trap_downtown", {})
+	var car := _eco.owned_cars.car_for("v1")
+	if trap.is_empty() or car == null:
+		_check("challenge", false, "no speed display downtown, or no car")
+		return
+	var offered := OnlineFeatures.on("challenges") and OnlineFeatures.app_on("records")
+	_gs.records.erase("trap_downtown")
+	var tat: Vector3 = trap["at"]
+	var tdir: Vector2 = trap["dir"]
+	var right := Vector2(-tdir.y, tdir.x)
+	var start := Vector2(tat.x, tat.z) - tdir * 50.0 + right * 1.8
+	var at := Vector3(start.x, _world.terrain.h2(start), start.y)
+	_drive(car, at)
+	car.global_basis = Basis(Vector3.UP, atan2(-tdir.x, -tdir.y))
+	await _real(3.0) # (the street built round it)
+	_drive(car, at)
+	car.global_basis = Basis(Vector3.UP, atan2(-tdir.x, -tdir.y))
+	await _real(0.5)
+	var fwd := Vector3(tdir.x, 0.0, tdir.y)
+	var until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < until and Activities.record("trap_downtown").is_empty():
+		car.linear_velocity = fwd * 25.0 + Vector3(0.0, car.linear_velocity.y, 0.0)
+		await physics_frame
+	car.linear_velocity = Vector3.ZERO
+	var rec := Activities.record("trap_downtown")
+	var on_board := not rec.is_empty() and await _until(func() -> bool: return (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool:
+		return str(r["o"]) == _on.my_oid and is_equal_approx(float(r["v"]), float(rec["best"]))), 5.0)
+	_check("challenge", offered and not rec.is_empty() and on_board, "challenges on online %s; the display clocked %s; on the town's board %s" % [
+		offered, "%s km/h" % rec["best"] if not rec.is_empty() else "NOTHING", on_board])
 
 
 func _remote() -> OnlineRemote:

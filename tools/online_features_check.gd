@@ -117,18 +117,24 @@ func _run() -> void:
 	for id: String in parts["apps"]:
 		if OnlineFeatures.app_on(id):
 			want += 1
-	phone.show_app("records")
-	var records_shut: bool = phone.current_app() == ""
+	# (To Do is the story's, off online: it won't open even asked for.)
+	phone.show_app("todo")
+	var off_shut: bool = phone.current_app() == ""
 	phone.close()
-	_check("apps", icons == want and records_shut, "%d of %d apps on the phone; Records won't open" % [icons, parts["apps"].size()])
+	_check("apps", icons == want and off_shut, "%d of %d apps on the phone; To Do won't open" % [icons, parts["apps"].size()])
 
 	var acts := Activities.find(self)
 	var act_places := acts.map_places().size() if acts != null else 0
+	# Every marker as its feature has it, and the street challenges (on
+	# online since 2027-01-02) all on the map.
 	var bad_markers: Array[String] = []
 	for id: String in parts["markers"]:
-		if id.begins_with("activity_") and OnlineFeatures.marker_on(id):
+		var f := OnlineFeatures.owner_of("markers", id)
+		if OnlineFeatures.marker_on(id) != (f != "" and OnlineFeatures.on(f)):
 			bad_markers.append(id)
-	_check("markers", act_places == 0 and bad_markers.is_empty(), "no street challenges on the map" if act_places == 0 else "%d challenges on the map" % act_places)
+	var want_places := acts.spots.size() if acts != null and OnlineFeatures.on("challenges") else 0
+	_check("markers", act_places == want_places and bad_markers.is_empty(), "%d of %d street challenges on the map%s" % [act_places, want_places,
+		"" if bad_markers.is_empty() else "; markers not as their features say: %s" % [bad_markers]])
 
 	for i in 3:
 		await physics_frame

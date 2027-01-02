@@ -40,6 +40,8 @@ const FEATURES := {
 	"town_clock": {"on": true, "what": "The town's clock: morning to suppertime and back, the server's time (GameClock, DayLight)"},
 	"police": {"on": true, "what": "The police, and getting away: the station and the car washes on the map",
 		"markers": ["police_station", "car_wash_*"]},
+	"challenges": {"on": true, "what": "Street challenges: speed displays, jumps, runs, races, mud runs, the Records app",
+		"apps": ["records"], "markers": ["activity_*"]},
 	# --- Not yet -----------------------------------------------------------------------------
 	"garage_test": {"on": false, "what": "The Garage: Tenner's driving test",
 		"counters": ["mission_garage"], "markers": ["mission_garage"]},
@@ -47,8 +49,6 @@ const FEATURES := {
 		"counters": ["story_giver"], "apps": ["todo"], "markers": ["story_giver"]},
 	"chase_jobs": {"on": false, "what": "Vern's chase jobs",
 		"jobs": ["chase"], "counters": ["chase_vern"], "markers": ["chase_vern"]},
-	"challenges": {"on": false, "what": "Street challenges: speed displays, jumps, runs, races, mud runs, the Records app",
-		"apps": ["records"], "markers": ["activity_*"]},
 	"delayed_lost": {"on": false, "what": "Delayed & Lost: tows, supply drops, freight, the Surplus counter",
 		"jobs": ["tow", "supplies", "freight"],
 		"counters": ["delayed_lost_dispatch", "delayed_lost_surplus", "supplies_orders"]},
