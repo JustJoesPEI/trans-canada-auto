@@ -189,6 +189,14 @@ func raise_grid(ix: int, iz: int, h: float) -> void:
 		_cm.encode_s16(i, cm)
 
 
+## Sets grid point (ix, iz) to height h (m). Only for fixing up the ground
+## at startup, before any chunk is built (RoadMesher.grade_banks).
+func set_grid(ix: int, iz: int, h: float) -> void:
+	if ix < 0 or iz < 0 or ix >= nx or iz >= nz:
+		return
+	_cm.encode_s16((iz * nx + ix) * 2, clampi(int(round(h * 100.0)), -32768, 32767))
+
+
 ## Lowers grid point (ix, iz) to at most height h (m). Only for fixing up
 ## the ground at startup, before any chunk is built (Parkade.flatten).
 func lower_grid(ix: int, iz: int, h: float) -> void:
@@ -278,15 +286,23 @@ func take_heights(other: Terrain) -> void:
 ## surface. A street keeps the real grade and camber of its hill but
 ## loses the lidar's lumps.
 const SMOOTH_BLOCK := 4
-## A roadway point the fit would move more than SMOOTH_KEEP is probably
-## beside a road at another level (a ramp climbing beside the highway):
-## past it the smoothing fades out, and by SMOOTH_KEEP * 2.5 the point
-## keeps its real height.
+## Where streets come near each other (a ramp climbing beside the highway,
+## the streets meeting at a junction), a roadway point the fit would move
+## more than SMOOTH_KEEP is probably a road at another level: past it the
+## smoothing fades out, and by SMOOTH_KEEP * 2.5 the point keeps its real
+## height. Anywhere else a roadway point goes onto the fit however far it
+## is (the map's street wider than the real one, over a ditch or up a bank
+## beside it), as far as SMOOTH_REACH.
 const SMOOTH_KEEP := 0.25
-## Off the roadway (sidewalks, verges, the strip where the smoothing fades
-## out) the ground follows the roadway's surface, but never moves further
-## than this.
-const SMOOTH_REACH := 1.5
+## Off the middle of the roadway (the rest of it, sidewalks, verges, the
+## strip where the smoothing fades out) the ground follows the roadway's
+## surface, but never moves further than this: enough to carry a street
+## level over the real ditch or stream bed its mapped width reaches over
+## (RoadMesher.grade_banks then slopes the ground down into it).
+const SMOOTH_REACH := 4.0
+## How much a roadway point outside its middle (RoadMesher.SMOOTH_CORE)
+## counts in the fit, against one in the middle.
+const SMOOTH_EDGE_SHARE := 0.05
 const SMOOTH_TILE := 256 ## grid points; a multiple of SMOOTH_BLOCK
 const _SMOOTH_PAD := 2 ## blocks round each tile, for the blend's reach
 
@@ -294,8 +310,11 @@ const _SMOOTH_PAD := 2 ## blocks round each tile, for the blend's reach
 ## Smooths the grid points listed in `keys` (tile << 32 | point index, the
 ## tile being SMOOTH_TILE points square, numbered row by row): each moves
 ## toward the smooth surface fitted to the nearby points marked in `src`,
-## by its weight in `wt` (255 = all the way). Only for fixing up the ground
-## at startup.
+## by its weight in `wt` (255 = all the way). In `src`, bit 1 marks a point
+## the fit is made from, bit 4 one on a roadway outside its middle (counted
+## for SMOOTH_EDGE_SHARE), bit 2 a roadway point near another street too
+## (SMOOTH_KEEP).
+## Only for fixing up the ground at startup.
 ##
 ## Fitting planes (least squares) rather than taking plain averages keeps a
 ## steady grade exact even where a street only crosses the corner of a
@@ -320,8 +339,13 @@ func smooth_under(keys: PackedInt64Array, wt: PackedByteArray, src: PackedByteAr
 	var used := PackedInt32Array()
 	for key in keys:
 		var k := key & 0xffffffff
-		if src[k] == 0:
+		var sk := src[k]
+		if sk & 5 == 0:
 			continue
+		# The middle of the roadway (bit 1) makes the fit; the rest of it
+		# (bit 4) only counts for a little, so there's a fit everywhere a
+		# roadway is, but its edges over a ditch don't pull it down.
+		var g := 1.0 if sk & 1 != 0 else SMOOTH_EDGE_SHARE
 		var ix := k % nx
 		var iz := k / nx
 		var h := _cm.decode_s16(k * 2) * 0.01
@@ -334,15 +358,15 @@ func smooth_under(keys: PackedInt64Array, wt: PackedByteArray, src: PackedByteAr
 		var j := bi * M
 		if acc[j] == 0.0:
 			used.append(bi)
-		acc[j] += 1.0
-		acc[j + 1] += x
-		acc[j + 2] += z
-		acc[j + 3] += h
-		acc[j + 4] += x * x
-		acc[j + 5] += x * z
-		acc[j + 6] += z * z
-		acc[j + 7] += x * h
-		acc[j + 8] += z * h
+		acc[j] += g
+		acc[j + 1] += x * g
+		acc[j + 2] += z * g
+		acc[j + 3] += h * g
+		acc[j + 4] += x * x * g
+		acc[j + 5] += x * z * g
+		acc[j + 6] += z * z * g
+		acc[j + 7] += x * h * g
+		acc[j + 8] += z * h * g
 	if used.is_empty():
 		return
 	# Each block's plane, h = a + gx * x + gz * z, fitted over it and its
@@ -413,12 +437,13 @@ func smooth_under(keys: PackedInt64Array, wt: PackedByteArray, src: PackedByteAr
 		var iz := k / nx
 		var ui := ((iz - z0) * size + ix - x0) * 4
 		var cover := up[ui + 3]
-		if cover < 0.04:
+		# No roadway near enough to say.
+		if cover < 0.002:
 			continue
 		var h := _cm.decode_s16(k * 2) * 0.01
 		var move := base + (up[ui] + up[ui + 1] * (ix - ox) + up[ui + 2] * (iz - oz)) / cover - h
 		var w := wt[k] / 255.0
-		if src[k] != 0:
+		if src[k] & 2 != 0:
 			w *= clampf(1.0 - (absf(move) - SMOOTH_KEEP) * fade, 0.0, 1.0)
 		else:
 			move = clampf(move, -SMOOTH_REACH, SMOOTH_REACH)
@@ -469,11 +494,15 @@ static var _ground_noise: Texture2D
 
 ## The ground's material for one chunk: its own fine ground mask if there
 ## is one, otherwise the coarse whole-map mask.
-static func ground_material(mask: Texture2D, mask_origin: Vector2, mask_size: Vector2) -> ShaderMaterial:
+## `edges`: the mask is a chunk's own (ChunkBuilder.fine_mask), with each
+## pixel's distance to the edge of its ground in green, which the shader
+## draws the edges from.
+static func ground_material(mask: Texture2D, mask_origin: Vector2, mask_size: Vector2, edges := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = ground_shader()
 	if mask != null:
 		mat.set_shader_parameter("ground_mask", mask)
+		mat.set_shader_parameter("mask_edges", edges)
 	mat.set_shader_parameter("mask_origin", mask_origin)
 	mat.set_shader_parameter("mask_size", mask_size)
 	mat.set_shader_parameter("ground_noise", _ground_noise)

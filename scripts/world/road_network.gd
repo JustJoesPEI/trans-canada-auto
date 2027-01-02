@@ -132,6 +132,12 @@ var signal_nodes: Dictionary = {}
 ## Curb polygon of every junction of three or more streets (node id -> poly),
 ## worked out once so worker threads only ever read it.
 var junction_polys: Dictionary = {}
+## Each junction polygon's bounds, to pass over most quickly (in_junction).
+var junction_rects: Dictionary = {}
+## Rounded curb corners: node id -> Array (one per sector k, between
+## incident k's right and incident k+1's left), each a Round or null (left
+## sharp). See _find_rounds.
+var rounds: Dictionary = {}
 ## Deck height at each end of a bridge (node id -> metres), set by
 ## RoadMesher.seat_bridges from the top of the embankment it stands on.
 var bridge_end_h: Dictionary = {}
@@ -183,6 +189,8 @@ func _init(data: StreetData, fit: Variant = null) -> void:
 		edges.clear()
 		_grid.clear()
 		junction_polys.clear()
+		junction_rects.clear()
+		rounds.clear()
 		islands.clear()
 		splits.clear()
 		_build(data, roads)
@@ -237,7 +245,7 @@ func _close_pairs() -> Dictionary:
 		# they close in, as at most interchanges, one junction is right.)
 		if e.across_median and _crosses_median(e):
 			continue
-		var need := mouth_distance(e.a, incident_index(e.a, e, true)) + mouth_distance(e.b, incident_index(e.b, e, false))
+		var need := mouth_distance(e.a, incident_index(e.a, e, true), false) + mouth_distance(e.b, incident_index(e.b, e, false), false)
 		if need > e.length + 0.5:
 			var ra: String = find.call(e.a)
 			var rb: String = find.call(e.b)
@@ -372,9 +380,16 @@ func _build(data: StreetData, usable: Array[StreetData.Road]) -> void:
 	_find_medians()
 	_find_roundabouts()
 	_find_splits()
+	_find_rounds()
 	for nid: String in incidents:
 		if degree(nid) >= 3 and not splits.has(nid):
 			junction_polys[nid] = junction_polygon(nid)
+	for nid: String in junction_polys:
+		var poly: PackedVector2Array = junction_polys[nid]
+		var r := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			r = r.expand(q)
+		junction_rects[nid] = r.grow(0.01)
 
 
 ## A stretch of one OSM way between two split points, before it becomes an edge.
@@ -851,10 +866,15 @@ static func _class_radius(highway: String) -> float:
 
 ## Furthest a rounded bend moves the street off the mapped corner.
 const BEND_SHIFT := 3.0
+## A mapped point turning less than this (degrees) is taken as straight on,
+## in telling a curve (points turning the same way one after another) from
+## a corner.
+const CURVE_MIN_TURN := 2.0
 
 
 ## The polyline with every bend in it rounded off into an arc of the given
-## radius, kept to within BEND_SHIFT of the mapped corner, but never
+## radius (or, along a curve, as wide as the points allow: _fillet), kept to
+## within BEND_SHIFT of the mapped corner, but never
 ## tighter than `offset` plus a metre (the inside of the sidewalk would fold
 ## back on itself) and only as far as the straights either side allow (half
 ## of each, so neighbouring bends don't overlap); a bend that can't be
@@ -867,11 +887,29 @@ static func round_bends(pts: PackedVector2Array, radius: float, offset: float) -
 	pts = simplify(pts, 0.25)
 	if pts.size() < 3:
 		return pts
-	var out := PackedVector2Array([pts[0]])
+	# Which way each point turns (OSM draws a curve as a run of points all
+	# turning the same way; a corner is one point turning alone).
+	var turn := PackedFloat32Array()
+	turn.resize(pts.size())
 	for i in range(1, pts.size() - 1):
-		var arc := _fillet(pts[i - 1], pts[i], pts[i + 1], radius, offset)
+		var t := (pts[i] - pts[i - 1]).angle_to(pts[i + 1] - pts[i])
+		turn[i] = t if absf(t) > deg_to_rad(CURVE_MIN_TURN) else 0.0
+	var out := PackedVector2Array([pts[0]])
+	var i := 1
+	while i < pts.size() - 1:
+		var curve := turn[i] != 0.0 and (turn[i] * turn[i - 1] > 0.0 or turn[i] * turn[i + 1] > 0.0)
+		var arc := _fillet(pts[i - 1], pts[i], pts[i + 1], radius, offset, curve)
+		if arc.is_empty() and i + 2 < pts.size() and turn[i] * turn[i + 1] > 0.0:
+			# Two corners turning the same way with too short a straight
+			# between them to round either (the end of a crescent, a street
+			# doubling back round a block): one arc round both, from the
+			# corner the straights either side would meet at.
+			arc = _merged_fillet(pts, turn, i, radius, offset)
+			if not arc.is_empty():
+				i += 1
 		if arc.is_empty():
 			arc.append(pts[i])
+		i += 1
 		for q in arc:
 			# Two bends sharing a short straight meet at its middle.
 			if q.distance_to(out[out.size() - 1]) > 0.05:
@@ -881,6 +919,38 @@ static func round_bends(pts: PackedVector2Array, radius: float, offset: float) -
 	else:
 		out[out.size() - 1] = pts[pts.size() - 1]
 	return out
+
+
+## One arc round the corners at pts[i] and pts[i + 1] (see round_bends):
+## the straights before and after them carried on to where they meet, and
+## that corner rounded, using as much of each straight as the bends
+## beyond it leave. Empty if they don't meet ahead of both corners or it
+## can't be rounded.
+static func _merged_fillet(pts: PackedVector2Array, turn: PackedFloat32Array, i: int, radius: float, offset: float) -> PackedVector2Array:
+	var a := pts[i - 1]
+	var b := pts[i + 2]
+	var d0 := (pts[i] - a).normalized()
+	var d2 := (b - pts[i + 1]).normalized()
+	var meet: Variant = Geometry2D.line_intersects_line(a, d0, pts[i + 1], d2)
+	if meet == null:
+		return PackedVector2Array()
+	var v: Vector2 = meet
+	if (v - pts[i]).dot(d0) < 0.0 or (pts[i + 1] - v).dot(d2) < 0.0:
+		return PackedVector2Array()
+	# Where the straights are free from: their far ends, or halfway along
+	# them if there's a bend there too.
+	var from := a if i - 1 == 0 or turn[i - 1] == 0.0 else a.lerp(pts[i], 0.5)
+	var to := b if i + 2 == pts.size() - 1 or turn[i + 2] == 0.0 else b.lerp(pts[i + 1], 0.5)
+	var arc := _fillet(from, v, to, radius, offset, true, 0.95)
+	# Kept near the mapped street, as any bend (BEND_SHIFT): a street that
+	# really turns two corners round a building keeps them.
+	for q in arc:
+		var off := INF
+		for j in range(i - 1, i + 2):
+			off = minf(off, q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[j], pts[j + 1])))
+		if off > BEND_SHIFT:
+			return PackedVector2Array()
+	return arc
 
 
 ## The polyline with the points that lie within `tolerance` of the line
@@ -913,8 +983,9 @@ static func simplify(pts: PackedVector2Array, tolerance: float) -> PackedVector2
 
 ## The arc rounding off corner p between prev and next (see round_bends),
 ## from where it leaves the straight before to where it joins the one
-## after; empty if the corner stays sharp.
-static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, offset: float) -> PackedVector2Array:
+## after, using at most `share` of the shorter straight; empty if the
+## corner stays sharp.
+static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, offset: float, curve := false, share := 0.5) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var d0 := p - prev
 	var d1 := next - p
@@ -931,8 +1002,15 @@ static func _fillet(prev: Vector2, p: Vector2, next: Vector2, radius: float, off
 	# Tighter than the offset and the inside curb would fold back: a
 	# bend that can't be rounded that wide keeps its sharp corner.
 	var least := offset + 1.0
-	var r := maxf(minf(radius, BEND_SHIFT / (1.0 / cos(half) - 1.0)), least)
-	var tl := minf(r * tan(half), minf(l0, l1) * 0.5)
+	# A point along a curve rounds as wide as the straights either side
+	# allow, so the curve's arcs meet halfway along each straight and it
+	# sweeps round in one, as the real street does, instead of running
+	# straight between mapped points with a tight bend at each.
+	var widest := radius
+	if curve:
+		widest = maxf(radius, minf(l0, l1) * share / tan(half))
+	var r := maxf(minf(widest, BEND_SHIFT / (1.0 / cos(half) - 1.0)), least)
+	var tl := minf(r * tan(half), minf(l0, l1) * share)
 	r = tl / tan(half)
 	if r < least:
 		return out
@@ -1042,7 +1120,24 @@ func incident_index(nid: String, e: RoadEdge, at_start: bool) -> int:
 ## The corner point in the sector between incident k and incident k+1 at
 ## node nid: `offset_for(level)` metres from each of the two streets.
 ## This is the right-hand side of incident k.
+##
+## Where the corner is rounded (rounds), the point on the round at that
+## level's depth in from the curb, half way round: where a pole or a person
+## waiting at the corner stands. sharp_corner is the corner as drawn square.
 func corner_right(nid: String, k: int, level: int) -> Vector2:
+	var rd := round_at(nid, k)
+	if rd != null:
+		var list: Array = incidents[nid]
+		var inc_i: Incident = list[k]
+		var inc_j: Incident = list[(k + 1) % list.size()]
+		var x := (offset_for(inc_i.edge, level, _right_side(inc_i)) - inc_i.edge.half_width
+			+ offset_for(inc_j.edge, level, -_right_side(inc_j)) - inc_j.edge.half_width) * 0.5
+		return rd.at(0.5, x)
+	return sharp_corner(nid, k, level)
+
+
+## corner_right as the two streets' lines meet, square.
+func sharp_corner(nid: String, k: int, level: int) -> Vector2:
 	var list: Array = incidents[nid]
 	var center: Vector2 = nodes[nid]
 	var inc_i: Incident = list[k]
@@ -1160,6 +1255,14 @@ func line_corner(nid: String, k: int, level: int, right: bool) -> Vector2:
 	var n := list.size()
 	if splits.has(nid):
 		return _split_corner(nid, list[k], level, right)
+	# At a rounded corner the street's lines start square across it where
+	# the round meets its curb.
+	var rd := round_at(nid, k if right else (k - 1 + n) % n)
+	if rd != null:
+		var inc: Incident = list[k]
+		var side := _right_side(inc) if right else -_right_side(inc)
+		var s := rd.along_a if right else rd.along_b
+		return _out_along(inc, s, offset_for(inc.edge, level, side), right)[0]
 	if n >= 2:
 		var inc: Incident = list[k]
 		var center: Vector2 = nodes[nid]
@@ -1263,6 +1366,14 @@ func stations(e: RoadEdge) -> Array[Vector2]:
 		if along > reach_a + 0.5 and e.length - along > reach_b + 0.5:
 			out.append(Vector2(along, i))
 	var extra: Array[float] = [taper_length(e, e.a, ka), e.length - taper_length(e, e.b, kb)]
+	# A row square across the street where its mouth is squared off beside a
+	# rounded corner (junction_polygon).
+	var sq_a := mouth_square(e.a, ka) if ka >= 0 and rounds.has(e.a) else -1.0
+	var sq_b := mouth_square(e.b, kb) if kb >= 0 and rounds.has(e.b) else -1.0
+	if sq_a > 0.0:
+		extra.append(sq_a)
+	if sq_b > 0.0:
+		extra.append(e.length - sq_b)
 	# Where the median curb's width changes along a divided road.
 	for q in e.median_profile:
 		if q.x > reach_a + 0.5 and e.length - q.x > reach_b + 0.5:
@@ -1304,14 +1415,27 @@ static func _miter(prev: Vector2, cur: Vector2, next: Vector2, off: float) -> Ve
 
 
 ## How far from the node, along incident k, the road leaves the junction box.
-func mouth_distance(nid: String, k: int) -> float:
-	if degree(nid) < 3 or splits.has(nid):
+##
+## With `rounded`, past a rounded corner's curb (where the street's own curb
+## starts); without, to its square corners (which decide which junctions are
+## too close together to keep apart, before any rounding).
+func mouth_distance(nid: String, k: int, rounded := true) -> float:
+	var n := degree(nid)
+	if n < 3 or splits.has(nid):
 		return 0.0
 	var inc: Incident = incidents[nid][k]
 	var center: Vector2 = nodes[nid]
-	var l := corner_left(nid, k, Level.CURB) - center
-	var r := corner_right(nid, k, Level.CURB) - center
-	return maxf(0.0, maxf(l.dot(inc.dir), r.dot(inc.dir)))
+	var l := sharp_corner(nid, (k - 1 + n) % n, Level.CURB) - center
+	var r := sharp_corner(nid, k, Level.CURB) - center
+	var out := maxf(0.0, maxf(l.dot(inc.dir), r.dot(inc.dir)))
+	if rounded:
+		var ra := round_at(nid, k)
+		var rb := round_at(nid, (k - 1 + n) % n)
+		if ra != null:
+			out = maxf(out, ra.along_a)
+		if rb != null:
+			out = maxf(out, rb.along_b)
+	return out
 
 
 ## Curb corners around a junction, in angle order.
@@ -1320,15 +1444,272 @@ func junction_polygon(nid: String, level: int = Level.CURB) -> PackedVector2Arra
 	# every street exactly. Between two streets that each start square across
 	# their own end (a shallow fork, or one carrying straight on) the two
 	# corners differ and both go in.
+	# A rounded corner goes in as its round, from one street's curb to the
+	# next.
+	# Next to one, the street's mouth is squared off across it (mouth_square)
+	# so the box ends in a straight line across the roadway, as the street's
+	# own surface starts.
 	var out := PackedVector2Array()
 	var n := degree(nid)
+	var curb := level == Level.CURB
 	for k in n:
 		var r := line_corner(nid, k, level, true)
 		var l := line_corner(nid, (k + 1) % n, level, false)
-		out.append(r)
-		if l.distance_to(r) > 0.05:
-			out.append(l)
+		if curb:
+			var sq := _square_point(nid, k, true)
+			if sq != Vector2.INF:
+				out.append(sq)
+		var rd := round_at(nid, k) if curb else null
+		if rd != null:
+			out.append_array(round_line(rd))
+		else:
+			out.append(r)
+			if l.distance_to(r) > 0.05:
+				out.append(l)
+		if curb:
+			var sq := _square_point(nid, (k + 1) % n, false)
+			if sq != Vector2.INF:
+				out.append(sq)
 	return out
+
+
+## How far out from node nid incident k's mouth is squared off across the
+## street: where its curb on the far side of a rounded corner starts (the
+## further, if both sides are rounded). -1 if neither side is rounded.
+func mouth_square(nid: String, k: int) -> float:
+	var n := degree(nid)
+	var rr := round_at(nid, k)
+	var rl := round_at(nid, (k - 1 + n) % n)
+	if rr == null and rl == null:
+		return -1.0
+	var inc: Incident = incidents[nid][k]
+	var center: Vector2 = nodes[nid]
+	var a_r := rr.along_a if rr != null else (line_corner(nid, k, Level.CURB, true) - center).dot(inc.dir)
+	var a_l := rl.along_b if rl != null else (line_corner(nid, k, Level.CURB, false) - center).dot(inc.dir)
+	return maxf(a_r, a_l)
+
+
+## The point on incident k's curb (its right side, or left) where its mouth
+## is squared off, if that's further out than the curb starts; else INF.
+func _square_point(nid: String, k: int, right: bool) -> Vector2:
+	var s := mouth_square(nid, k)
+	if s < 0.0:
+		return Vector2.INF
+	var inc: Incident = incidents[nid][k]
+	var center: Vector2 = nodes[nid]
+	var start := line_corner(nid, k, Level.CURB, right) - center
+	if s - start.dot(inc.dir) < 0.2:
+		return Vector2.INF
+	return center + inc.dir * s + _perp(inc.dir) * start.dot(_perp(inc.dir))
+
+
+# --- rounded corners --------------------------------------------------------------
+
+## A junction corner rounded off as a curb is laid: a curve (a cubic, as
+## near a circle's arc as makes no odds) from incident k's curb, `along_a`
+## metres out from the node, round to incident k+1's, `along_b` out,
+## leaving each curb the way it runs there (so a street that bends away
+## from the junction still meets its round smoothly). walk_a and walk_b
+## are the sidewalks on the two sides that meet there (either may be none:
+## the sidewalk then narrows round the corner to nothing).
+class Round:
+	var p0: Vector2
+	var p1: Vector2
+	var p2: Vector2
+	var p3: Vector2
+	var side := 1.0 ## which way from the curve the sidewalk lies
+	var radius: float ## about how tight it is
+	var sweep: float ## radians it turns through
+	var along_a: float
+	var along_b: float
+	var walk_a: float
+	var walk_b: float
+
+	func point(t: float) -> Vector2:
+		var u := 1.0 - t
+		return p0 * (u * u * u) + p1 * (3.0 * u * u * t) + p2 * (3.0 * u * t * t) + p3 * (t * t * t)
+
+	## The way into the sidewalk (away from the road) at t.
+	func inward(t: float) -> Vector2:
+		var u := 1.0 - t
+		var d := (p1 - p0) * (3.0 * u * u) + (p2 - p1) * (6.0 * u * t) + (p3 - p2) * (3.0 * t * t)
+		d = d.normalized()
+		return Vector2(-d.y, d.x) * side
+
+	## The point `depth` metres in from the curb, `t` (0 to 1) of the way
+	## round.
+	func at(t: float, depth := 0.0) -> Vector2:
+		return point(t) + inward(t) * depth
+
+
+## How many pieces a round is drawn in: one every 7.5 degrees, at least 3.
+static func round_steps(rd: Round) -> int:
+	return maxi(3, ceili(absf(rd.sweep) / deg_to_rad(7.5)))
+
+
+## The curb of a round, from incident k's curb to incident k+1's.
+func round_line(rd: Round, depth_a := 0.0, depth_b := 0.0) -> PackedVector2Array:
+	var n := round_steps(rd)
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		out.append(rd.at(t, lerpf(depth_a, depth_b, t)))
+	return out
+
+
+## The round at sector k of node nid, or null if that corner is square.
+func round_at(nid: String, k: int) -> Round:
+	var list: Array = rounds.get(nid, [])
+	return list[k] if k >= 0 and k < list.size() else null
+
+
+## The curb radius a street's corners are laid to: a lane's tight, a
+## residential street's as a car turns in, wider on the busier streets.
+static func corner_radius(e: RoadEdge) -> float:
+	if e.minor:
+		return 3.0
+	match e.highway:
+		"primary", "primary_link":
+			return 10.0
+		"secondary", "secondary_link":
+			return 9.0
+		"tertiary", "tertiary_link":
+			return 7.0
+		"service", "track", "pedestrian":
+			return 3.5
+	return 5.5
+
+
+## How far along an incident's street from its node a corner's round may
+## reach before it would meet the junction at the far end (as drawn square).
+func _room_before_far_end(inc: Incident) -> float:
+	var e := inc.edge
+	var far_node := e.b if inc.at_start else e.a
+	var k := incident_index(far_node, e, not inc.at_start)
+	if k < 0:
+		return e.length
+	return e.length - mouth_distance(far_node, k, false) - 1.0
+
+
+## The point `offset` metres to the right (or left) of an incident's
+## street, `along` metres out from its node along the street's own line,
+## and the way out along the street there: [point, direction].
+func _out_along(inc: Incident, along: float, offset: float, right: bool) -> Array:
+	var e := inc.edge
+	var sp := sample(e.points, along if inc.at_start else e.length - along)
+	var d: Vector2 = sp[1] if inc.at_start else -(sp[1] as Vector2)
+	return [(sp[0] as Vector2) + _perp(d) * offset * (1.0 if right else -1.0), d]
+
+
+## The least share of a street's length a corner's round may take at one end.
+const ROUND_SHARE := 0.4
+## The furthest along a street a round may reach from its corner.
+const ROUND_MAX := 14.0
+
+
+## The map's streets meet in sharp points, as lines drawn on a map do: a
+## real curb comes round the corner in an arc. Every corner of a junction
+## (three streets or more) between two streets at a clear angle is rounded
+## to the smaller of the two streets' corner_radius (no tighter than the
+## sidewalk is wide, and no further along either street than it has room
+## for). Not at divided-road splits, roundabouts, bridges or highways, a
+## median's side, or where a street carries straight on or forks off at a
+## shallow angle: those keep their own shapes.
+func _find_rounds() -> void:
+	for nid: String in incidents:
+		var list: Array = incidents[nid]
+		var n := list.size()
+		if n < 3 or splits.has(nid) or _touches_roundabout(nid):
+			continue
+		var out: Array = []
+		out.resize(n)
+		var any := false
+		for k in n:
+			var rd := _round_for(nid, k)
+			out[k] = rd
+			any = any or rd != null
+		if any:
+			rounds[nid] = out
+
+
+func _round_for(nid: String, k: int) -> Round:
+	var list: Array = incidents[nid]
+	var n := list.size()
+	var ii: Incident = list[k]
+	var ij: Incident = list[(k + 1) % n]
+	var ei := ii.edge
+	var ej := ij.edge
+	if ei == ej or ei.bridge or ej.bridge or ei.is_highway() or ej.is_highway():
+		return null
+	var side_i := _right_side(ii)
+	var side_j := -_right_side(ij)
+	if (ei.median_side != 0 and ei.median_side == side_i) or (ej.median_side != 0 and ej.median_side == side_j):
+		return null
+	var cos_phi := ii.dir.dot(ij.dir)
+	if cos_phi > SHALLOW_DOT or cos_phi < -0.87:
+		return null
+	# Only where both streets' lines would meet at the square corner.
+	if (ii.dir.cross(ij.dir)) <= 0.0:
+		return null # the sector is the reflex side (more than 180 degrees)
+	for level: int in [Level.CURB, Level.BACK]:
+		if _seam(nid, k, level, true) >= 0.0 or _seam(nid, (k + 1) % n, level, false) >= 0.0:
+			return null
+	var center: Vector2 = nodes[nid]
+	var c := sharp_corner(nid, k, Level.CURB)
+	var phi := acos(clampf(cos_phi, -1.0, 1.0))
+	var half_tan := tan(phi * 0.5)
+	var wa := maxf(ei.walk(side_i), 0.0)
+	var wb := maxf(ej.walk(side_j), 0.0)
+	var need := maxf(wa, wb) + 0.6
+	var r := maxf(minf(corner_radius(ei), corner_radius(ej)), need)
+	var ca := (c - center).dot(ii.dir)
+	var cb := (c - center).dot(ij.dir)
+	# Not so far out that the junction reaches well past its streets' width.
+	var far := 3.0 * maxf(ei.half_width, ej.half_width) + 2.0
+	var room := minf(minf(ei.length * ROUND_SHARE - ca, ej.length * ROUND_SHARE - cb), ROUND_MAX)
+	room = minf(room, minf(far - ca, far - cb))
+	# Nor into the junction at the street's other end.
+	room = minf(room, minf(_room_before_far_end(ii) - ca, _room_before_far_end(ij) - cb))
+	var tl := r / half_tan
+	if tl > room:
+		tl = room
+		r = tl * half_tan
+	if r < need or r < 1.5 or tl < 0.5:
+		return null
+	var rd := Round.new()
+	rd.along_a = ca + tl
+	rd.along_b = cb + tl
+	var qa := _out_along(ii, rd.along_a, ei.half_width, true)
+	var qb := _out_along(ij, rd.along_b, ej.half_width, false)
+	var ta: Vector2 = qa[0]
+	var tb: Vector2 = qb[0]
+	var da: Vector2 = qa[1]
+	var db: Vector2 = qb[1]
+	# Where the two curbs, carried on straight back towards the junction,
+	# would meet: the corner the round cuts off.
+	var den := da.cross(db)
+	if absf(den) < 0.05:
+		return null
+	var u := (tb - ta).cross(db) / den
+	var v := (tb - ta).cross(da) / den
+	if u >= 0.0 or v >= 0.0:
+		return null # the curbs don't close in on a corner
+	var corner := ta + da * u
+	var turn := PI - acos(clampf(da.dot(db), -1.0, 1.0))
+	var kk := 4.0 / 3.0 * tan(turn * 0.25) / maxf(tan(turn * 0.5), 1e-3)
+	rd.p0 = ta
+	rd.p3 = tb
+	rd.p1 = ta + (corner - ta) * kk
+	rd.p2 = tb + (corner - tb) * kk
+	rd.sweep = turn
+	rd.radius = minf(-u, -v) / maxf(tan(turn * 0.5), 1e-3)
+	if rd.radius < need:
+		return null
+	var mid := rd.point(0.5)
+	rd.side = 1.0 if (mid - corner).dot(rd.inward(0.5)) > 0.0 else -1.0
+	rd.walk_a = wa
+	rd.walk_b = wb
+	return rd
 
 
 ## Junction where two named streets meet (the busiest one if several match).
@@ -1814,6 +2195,8 @@ func in_junction(p: Vector2, except: Array = [], level := -1) -> bool:
 			continue
 		for nid: String in [o.a, o.b]:
 			if except.has(nid) or not junction_polys.has(nid):
+				continue
+			if not (junction_rects[nid] as Rect2).has_point(p):
 				continue
 			if Geometry2D.is_point_in_polygon(p, junction_polys[nid]):
 				return true

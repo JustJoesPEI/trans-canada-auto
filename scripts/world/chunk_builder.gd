@@ -52,6 +52,21 @@ static func build(data: StreetData, net: RoadNetwork, terrain: Terrain, cx: int,
 	return root
 
 
+## A chunk's own ground mask (tools/make_ground_mask.py: two bytes a pixel,
+## the packed ground and how far it is to its edge), or null if it has
+## none. Read raw, not through Godot's importer, which would change the
+## ground under a pixel with little alpha. Safe on a worker thread.
+static func fine_mask(city_dir: String, key: String) -> Texture2D:
+	var path := city_dir.path_join("masks/%s.bin" % key)
+	if not FileAccess.file_exists(path):
+		return null
+	var raw := FileAccess.get_file_as_bytes(path).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+	var n := int(round(sqrt(raw.size() / 2.0)))
+	if n < 2 or n * n * 2 != raw.size():
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RG8, raw))
+
+
 ## The first part of `build`: the ground, the streets and the buildings.
 ## On a server that makes nothing for drawing, so it's safe on a worker
 ## even where nothing that draws may be made off the main thread (the
@@ -67,9 +82,8 @@ static func build_base(data: StreetData, net: RoadNetwork, terrain: Terrain, cx:
 	var mask: Texture2D = null
 	var mask_origin := rect.position
 	var mask_size := rect.size
-	var fine := data.city_dir.path_join("masks/%s.png" % StreetData.chunk_key(cx, cz))
-	if not lod and not server_build() and ResourceLoader.exists(fine):
-		mask = load(fine) as Texture2D
+	if not lod and not server_build():
+		mask = fine_mask(data.city_dir, StreetData.chunk_key(cx, cz))
 	if mask == null and coarse_mask != null:
 		mask = coarse_mask
 		mask_origin = terrain.origin
@@ -80,11 +94,12 @@ static func build_base(data: StreetData, net: RoadNetwork, terrain: Terrain, cx:
 	# The streets first: the grass sloping up to their edges (RoadMesher
 	# apron) goes into the ground mesh.
 	var mesher := RoadMesher.new(net, data, terrain, rect, lod)
+	mesher.carve = carve
 	var streets := mesher.build()
 	if not server_build():
 		# A chunk with its own fine mask needs its own material; every other
 		# one shares the coarse mask's (one material, not one per chunk).
-		var mat := Terrain.ground_material(mask, mask_origin, mask_size) if mask != coarse_mask else _coarse_material(mask_origin, mask_size)
+		var mat := Terrain.ground_material(mask, mask_origin, mask_size, true) if mask != coarse_mask else _coarse_material(mask_origin, mask_size)
 		var ground := MeshInstance3D.new()
 		ground.name = "Ground"
 		ground.mesh = terrain.chunk_mesh(rect, LOD_GROUND_STEP if lod else FULL_GROUND_STEP, mat, carve, terrain.spacing, mesher.apron)

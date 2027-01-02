@@ -155,6 +155,13 @@ junctions against each other.
 back of the sidewalk, or a roadway's edge) onto the collision and counts
 where a wheel coming off the grass meets a wall instead of a slope
 (`RoadMesher._apron`, the grass sloping up to the street).
+How the streets sit on the land (curves, the surface fitted from the
+middle of the roadway, the ground beside it graded into banks) is
+`docs/world_art.md`, "How the streets sit on the land":
+`tools/road_banks.gd` says how high streets stand over the ground beside
+them and how steep it is, `tools/grass_over.gd` where grass shows through
+a street or sidewalk. A change to how the ground is shaped bumps
+`GroundCache.VERSION`.
 
 ## Real cars
 

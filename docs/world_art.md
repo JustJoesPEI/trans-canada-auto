@@ -202,6 +202,97 @@ added later (a monument, a wall, a parkade's blank side) can carry one
 the same way. The distant town ends 60 m inside the camera's far plane
 (`ChunkStreamer._distant`): a chunk past the far plane can't show a pixel.
 
+## How the streets sit on the land
+
+The map gives a street as a line and a width, and the survey gives the
+ground; neither knows the other. Left as they are, a street reads as
+traced from a map: straights between mapped points, the road dipping into
+the ditch its mapped width reaches over, grass coming up through the
+asphalt, a lawn falling a metre off the back of a sidewalk. So, once at
+startup (baked into `GroundCache` for the shipped game):
+
+- **Curves sweep round** (`RoadNetwork.round_bends`): a run of mapped
+  points turning the same way is one curve, rounded as wide as its points
+  allow so the arcs meet halfway along each straight; a corner on its own
+  rounds to its street class's radius; two corners too close to round
+  apart (the end of a crescent) become one arc. Every bend stays within
+  `BEND_SHIFT` (3 m) of the mapped line.
+- **The street surface is fitted from the middle of the roadway**
+  (`RoadMesher.smooth_streets`, `Terrain.smooth_under`, `SMOOTH_CORE`):
+  the map's streets are often wider than the real ones, and their edges
+  lie over the real ditch or lawn. The rest of the roadway, the sidewalks
+  and verges go onto that surface, up to `SMOOTH_REACH` (4 m) away. Only
+  beside a street at another level (a ramp climbing beside the highway)
+  is a point that would move more than `SMOOTH_KEEP` left where it is.
+- **The ground beside every street is graded** (`RoadMesher.grade_banks`):
+  level with the edge for a metre and a half (3 m where it rises: a
+  cutting's ditch, and the 4 m ground grid can't come up through the
+  sidewalk), then falling no steeper than 1 in 3 (a road's embankment, one
+  a car can drive down and back up) or rising no steeper than 1 in 2.
+  Ground already inside those slopes is left as the survey has it. The
+  shore stays where it is. Under the grass strip at a street's edge
+  (`RoadMesher._apron`) the ground stays a few centimetres under the
+  strip (`BANK_UNDER`), or the ground's 4 m grid comes up through its
+  outer edge in a ragged line.
+- **Bridge approaches are level across** (`RoadMesher._level_approaches`):
+  for 16 m off a bridge's end the ground under each sidewalk is put level
+  with the roadway beside it. The smoothing fitted one surface to the
+  embankment and the road the bridge crosses, and left the sidewalk in a
+  trough with the grass standing 74 cm over it (Oak Drive over the
+  Arterial Highway).
+- **Corners are round** (`RoadNetwork.rounds`, `Round`): where two streets
+  meet, the curb runs round a curve between them (a Bezier laid on the two
+  real curb lines, as wide as the street class allows: 3 m on a lane,
+  10 m on a primary, at most 14 m). The sidewalk is carried round it,
+  tapering from one street's width to the other's, so a sidewalk never
+  stops square at a street without one. The junction box is squared at
+  its mouths (`mouth_square`) so its worn asphalt meets the street's in a
+  straight line. Corners left sharp: bridges and highways, a median
+  facing the corner, and streets meeting at a shallow angle or nearly
+  head on.
+- **Dead ends are round** (`RoadMesher._round_end`): a street's end with
+  no other street is a half circle of roadway, its sidewalk carried round
+  it (Elena Court), not cut off square.
+- **The grass strip meets the ground as it's drawn**
+  (`RoadMesher._apron_piece`): its outer edge sits just on the 4 m drawn
+  ground where that stands higher than the strip would, so the lawn
+  meets the street along the strip's own clean line. A wheel drives on
+  a copy whose outer edge is on the 2 m collision ground (`_apron_feel`),
+  so lifting what's drawn adds no step.
+
+The ground paint's edges are drawn where the map has them, not in its
+pixels' stair steps: each chunk's mask (`data/city/masks/X_Z.bin`, two
+bytes a half-metre pixel, read raw by `ChunkBuilder.fine_mask`) also says
+how far each pixel is from the edge of what shows there, worked out from
+the map painted eight times finer (`tools/make_ground_mask.py`,
+`edge_distances`, `seen`), and the ground shader draws the edge where
+those distances cross (`read_mask`). A footpath or a lot's side a little
+off the grid's line came out as half-metre steps a few metres long. Not a
+PNG with the distance in alpha: Godot's importer changes the colour under
+a pixel with little alpha, and near an edge that's every pixel. The blend
+across an edge stays a couple of centimetres (a screen pixel far off):
+any wider and it breaks off where the four pixels round a spot are all
+one ground, in smaller steps.
+
+Checks: `tools/road_banks.gd` (how high each street stands over the
+ground beside it, and how steep that ground is, against the survey),
+`tools/grass_over.gd` (grass showing on a street: the ground mesh or an
+apron above the asphalt or the concrete), `tools/edge_steps.gd` (a wheel
+coming off the grass meets a slope, not a wall), `tools/audit_shapes.gd`
+(corners left sharp), `tools/audit_roads.gd` (a bend pushed into a
+building). Where they stood when the grading came in (2027-01-02):
+grass through a street at 43 points town-wide (290 before; most of what's
+left is at bridge ends and a ramp beside the Trans Canada), 46 corners
+left sharp (59), banks steeper than 35 degrees in the first 8 m at 236
+places (522), nearly all of them causeways and seawalls at the water.
+With round corners and dead ends (the same day): grass through a street at
+130 places town-wide (148), most of them an apron a few centimetres up; the
+two left over 15 cm are the ground on the asphalt where Lower Malpeque
+Road passes under the Arterial Highway (64 cm) and on the Trans Canada's
+ramp at 909,-722 (62 cm). `grass_over.gd` also lists "ragged edges" (the
+ground over the grass strip's edging): 435 places, most of them under
+5 cm.
+
 ## What the map only outlines: TownDressing
 
 `scripts/world/town_dressing.gd` fills in, per full-detail chunk, what
