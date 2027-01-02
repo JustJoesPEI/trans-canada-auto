@@ -185,6 +185,36 @@ the server (anything after a `#` is a note), and disconnect them by
 restarting the server, `sudo systemctl restart tca-server` (everyone's
 dropped for a few seconds; their money's saved). It's read at every join.
 
+### Backups
+
+The accounts (and the town, once it's kept: `docs/persistent_town.md`)
+are copied every night at 3:17 in the morning on the Island (07:17 UTC,
+tca's crontab) and before every new build starts (`tools/server/deploy.sh`,
+which also puts the nightly one in the crontab), by
+`tools/server/backup.sh`: one `.tar.gz` of `accounts/`, `town/` and
+`bans.txt` in `/home/tca/backups/`, named by the time and why
+(`2027-01-03-071700-nightly.tar.gz`). The last 14 nightly and the last 10
+before a build are kept. A failed backup stops the build from starting
+(the old one keeps running, and the build's `deploy-server` job fails).
+`/opt/tca/backup.sh` by hand, as tca, takes one any time.
+
+They're on the server itself: they cover a mistake or a bad build, not
+losing the server.
+
+**Putting one back**, as root on the server (the server's stopped first,
+or it writes the accounts of anyone online back over the copy as it
+stops):
+
+    systemctl stop tca-server
+    cd "/home/tca/.local/share/godot/app_userdata/Trans-Canada Auto"
+    mv accounts accounts.before-restore
+    sudo -u tca tar -xzf /home/tca/backups/<the one>.tar.gz
+    systemctl start tca-server
+
+(`tar -tzf` on a backup lists what's in it; to put back one player,
+extract just `accounts/<their hash>.json`, the start of which the log
+prints when they join.)
+
 A game and a server must speak the same online code
 (`OnlineState.PROTOCOL`); any other build can join. Raise `PROTOCOL` when
 the packets or calls change, and older games are told to update.

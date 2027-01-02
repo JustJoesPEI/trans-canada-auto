@@ -25,7 +25,7 @@ marked **(Joe?)** is built until he's answered.
 So the account already persists. The town doesn't: nothing one player
 does to it is still there for anyone else once they've gone, and nothing
 survives the server restarting for a new build (every push to `main`).
-There are **no backups** of the accounts.
+There were no backups of the accounts until step 1 below.
 
 ## What the persistent town keeps
 
@@ -118,7 +118,9 @@ like the rest of it.
 
 Each step is finished, played online and shown to Joe before the next.
 
-1. **Backups.** Nightly and before each deploy.
+1. **Backups.** Nightly and before each deploy. *Built (2027-01-02):*
+   `tools/server/backup.sh`, on the server itself (`docs/online.md`,
+   "Backups"). A copy off the server is still to do.
 2. **Your look and ghosts in your account.** Small, and it means a new
    computer is the same you.
 3. **The town's store, and parked cars seen by everyone.** The first
