@@ -277,7 +277,9 @@ look, the dials and the mirrors), and `car_studio.gd -- --views=seat
 --dials=52,2600` is the same in the studio. A pad's steering (`Car._stick_steer`) is on a lap in
 `tools/hot_lap.gd -- --pad` (`--old-stick` compares), and at highway speed
 in `tools/pad_feel.gd` (how far the nose swings past a turn, the jolt, and
-`--holds` the sideways g at each share of the stick). The body leaning,
+`--holds` the sideways g at each share of the stick), and leaning on a
+fast corner (held, lifted, braked, a swerve) with each help in
+`tools/speed_feel.gd` (spins, the tail, the g held; `--physics=30`). The body leaning,
 diving and squatting you see (`Car._sway_body`: drawn only, over the
 springs, kept clear of the tyres) is in `tools/car_test.gd` ("seen"), and
 `tools/car_studio.gd -- --sway=lean,dip` photographs a car held at a lean.
@@ -318,6 +320,14 @@ Godot editor or with `-- --dev`, and in a shared build after clicking the
 version number in the menu's corner seven times. A new debug key checks
 `DevMode.on()` and gets a line in `ControlsList.DEV_ROWS`. Players get
 their settings in the menu (Settings, Controls), never on a function key.
+
+## The website
+
+playtca.ca is `site/`, built by `tools/build_site.sh` and sent to GitHub
+Pages by `.github/workflows/site.yml` after each passing build on `main`;
+its words follow `docs/voice.md` and its look `docs/style.md`. The domain's
+records, and `server.playtca.ca` for the online server, are
+`docs/website.md`.
 
 ## Godot
 

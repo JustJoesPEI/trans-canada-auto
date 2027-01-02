@@ -129,6 +129,29 @@ Baron, Gulf and Budget Lodge all were).
 Notes from a pass over every line; each needs Joe's yes or no before it
 moves to a table above.
 
+- **The website, playtca.ca (2026-12-31)** (`site/index.html`). Under the
+  plate: "An open-world driving game set in the real Charlottetown, Prince
+  Edward Island. Every street where it really is. Nobody locks their car
+  here. Just saying." Under the button: "Free. Through itch.io, which keeps
+  it up to date." What's in town: Drive, "Two dozen cars at the dealers,
+  each one driving like the real one it's based on."; Deliver, "SpudDash
+  orders all over town. The tip is a suggestion."; Give rides, "People wave
+  you down at the curb. Most of them pay."; Paint, "Ervin's sells paint,
+  and things to throw it with."; Get noticed, "The police will notice you
+  eventually. Your aunt already has."; Play together, "Other people are in
+  town too, with their names over their heads." Three big facts: "Every
+  street, where it really is, from OpenStreetMap", "63,000 trees, each
+  where the lidar found it", "16 in town, at once, online. They've all seen
+  you." The loading screens' spreads as "Pages from the visitor guide",
+  their captions as approved. The real town ends: "The businesses
+  are made up. You'll know which ones." The footer: "Built in the open, a
+  piece at a time, on Prince Edward Island." Under the driver's-seat
+  picture: "University Avenue, from behind the wheel of a Hanaka Civique". The roundabout print is "Belvedere and St. Peters Road roundabout"
+  (Joe, 2027-01-01: it isn't the bypass); the bypass's is "The bypass,
+  Upton Road Roundabout". Under the year numbers: "Queen's Wharf. The numbers change every
+  December." Under the Visitor Centre corner: "University Avenue at Belvedere.
+  Everyone starts here." The Windows steps are the
+  itch page's, as approved.
 - **The phone and shop boards (2027-01-01).** Joe saw most of these in the
   mockups he said to build: "RIDES GIVEN / People wave, you stop, they
   pay." (Jobs' poster), "EMPTY SPACE" (Garage), "Keep it" (Gerald's other
