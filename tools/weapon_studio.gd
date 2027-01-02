@@ -11,6 +11,9 @@ extends SceneTree
 ##
 ## bench: OUT/bench.png (side on) and OUT/bench_34.png (from above, in front).
 ## hold: OUT/hold_ID_front.png and OUT/hold_ID_back.png for each weapon.
+## flight: a jar thrown and a paint bomb fired across the pad (PaintShots
+##   draws them), filmed from the side as OUT/flight_jar/ and OUT/flight_bomb/,
+##   with a close look at each in the air (OUT/air_jar.png, OUT/air_bomb.png).
 ## clips: numbered frames (30 fps) in OUT/CLIP_ID/, and OUT/CLIP_ID.png, a
 ##   contact sheet of every third frame. Join frames with ffmpeg.
 ##
@@ -52,6 +55,8 @@ func _run() -> void:
 				await _hold(ids)
 			"clips":
 				await _clips(ids)
+			"flight":
+				await _flight()
 		_stage.free()
 		await process_frame
 	quit()
@@ -246,3 +251,58 @@ func _clips(ids: Array) -> void:
 			)
 		m.free()
 		await process_frame
+
+
+## A jar and a bomb in flight, landing, and bursting.
+func _flight() -> void:
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Layers.GROUND | Layers.SOLID
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	shape.position = Vector3(0, -0.5, 0)
+	ground.add_child(shape)
+	_stage.add_child(ground)
+	var shots := PaintShots.new()
+	_stage.add_child(shots)
+	for id: String in ["jam_jars", "tourist_season"]:
+		var w := PaintWeapons.get_weapon(id)
+		var name := "jar" if id == "jam_jars" else "bomb"
+		var speed := float(w.get("speed", 16.0))
+		# Aimed to come down about 9 m off.
+		var up := asin(clampf(9.0 * PaintWeapons.GRAVITY / (speed * speed), 0.0, 1.0)) * 0.5
+		var dir := Vector3(0.0, sin(up), -cos(up))
+		_cam.fov = 40.0
+		_look(Vector3(2.6, 1.8, -0.8), Vector3(0.0, 1.5, -1.2))
+		var state := {"fired": false, "at": Vector3(0.0, 1.5, 0.0)}
+		# Following it from the side, 2.5 m off; still once it's burst.
+		await _film("flight_%s" % name, 2.6, func(t: float) -> void:
+			if not state["fired"] and t >= 0.1:
+				state["fired"] = true
+				shots.fire(Vector3(0.0, 1.5, 0.0), dir, null, w)
+			var seen := _drawn_lob(shots)
+			if seen != Vector3.INF:
+				state["at"] = seen
+			_look(state["at"] + Vector3(1.4, 0.25, 0.35), state["at"])
+		)
+		# Close up in the air, held still.
+		shots.fire(Vector3(0.0, 1.5, 0.0), dir, null, w)
+		for i in 10:
+			await process_frame
+		shots.process_mode = Node.PROCESS_MODE_DISABLED
+		var at := _drawn_lob(shots)
+		_cam.fov = 30.0
+		_look(at + Vector3(0.9, 0.12, 0.2), at)
+		await _shot("air_%s" % name)
+		shots.process_mode = Node.PROCESS_MODE_INHERIT
+		for i in 180:
+			await physics_frame
+
+
+## Where the jar or bomb in flight was last drawn (INF when there's none).
+static func _drawn_lob(shots: PaintShots) -> Vector3:
+	for d: Variant in shots.get("_lob_draw"):
+		if d is MultiMeshInstance3D and (d as MultiMeshInstance3D).multimesh.visible_instance_count > 0:
+			return (d as MultiMeshInstance3D).multimesh.get_instance_transform(0).origin
+	return Vector3.INF

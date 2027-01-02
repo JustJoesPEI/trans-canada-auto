@@ -37,6 +37,17 @@ const STREAK_PER_SPEED := 0.006
 const MAX_STREAK := 0.5
 ## m: a jar and a paint bomb in flight.
 const LOB_RADIUS := 0.07
+## How a shot in flight is drawn (Ball.shape): a jar of Mustard Pickles
+## tumbling end over end, a paint bomb nose first (MarkerModel's own,
+## each kind one MultiMesh of at most MAX_LOBS, made the first time one
+## flies), and everything else a streak.
+enum { STREAK, JAR, BOMB }
+const MAX_LOBS := 32
+## Bombs are drawn this much bigger than the one in the hand, so they read
+## in the air.
+const BOMB_SCALE := 1.4
+## s before a landed jar bursts that it starts to rock.
+const JAR_ROCK := 0.6
 ## World splats thrown round a burst (pickle jar, paint bomb).
 const BURST_SPLATS := 14
 ## The burst's puff: most at once, how long one lasts (s), and how long it
@@ -77,7 +88,12 @@ class Ball:
 	var fuse := 0.0
 	var life := 2.0
 	var lob := false ## not a plain ball (a jar, a bomb)
+	var shape := 0 ## how it's drawn: 0 a streak, JAR a jar of pickles, BOMB a paint bomb
+	var spin_axis := Vector3.RIGHT ## a jar tumbles end over end round this
+	var spin := 0.0 ## radians a second
+	var rest := Basis.IDENTITY ## how a jar lies once it's landed
 var _draw: MultiMeshInstance3D
+var _lob_draw: Array[MultiMeshInstance3D] = [null, null, null] ## by shape: the jars' and the bombs'
 var _ray := PhysicsRayQueryParameters3D.new()
 var _rng := RandomNumberGenerator.new()
 
@@ -143,6 +159,15 @@ func fire(origin: Vector3, dir: Vector3, shooter: Node, weapon: Dictionary, spre
 	b.fuse = float(weapon.get("fuse", 0.0))
 	b.life = float(weapon.get("life", 2.0))
 	b.lob = str(weapon.get("kind", "ball")) != "ball"
+	match str(weapon.get("kind", "ball")):
+		"grenade":
+			b.shape = JAR
+			# Thrown overarm, it turns over forward, end over end.
+			var side := dir.cross(Vector3.UP)
+			b.spin_axis = (side.normalized() if side.length_squared() > 0.01 else Vector3.RIGHT).rotated(dir, _rng.randf_range(-0.4, 0.4))
+			b.spin = _rng.randf_range(9.0, 13.0)
+		"bomb":
+			b.shape = BOMB
 	_balls.append(b)
 	while _balls.size() > MAX_BALLS:
 		_balls.pop_front()
@@ -236,23 +261,70 @@ func _process(_delta: float) -> void:
 	_draw_puffs(_delta)
 	var mm := _draw.multimesh
 	var n := _balls.size()
-	mm.visible_instance_count = n
-	if n == 0:
-		return
 	var f := Engine.get_physics_interpolation_fraction()
+	var drawn := [0, 0, 0]
 	for i in n:
 		var b := _balls[i]
 		var at := b.prev.lerp(b.pos, f)
 		var v := b.vel
 		var speed := v.length()
-		var lob := b.lob
-		var r := LOB_RADIUS if lob else BALL_RADIUS
+		if b.shape != STREAK and drawn[b.shape] < MAX_LOBS:
+			var lm := _lobs(b.shape)
+			lm.set_instance_transform(drawn[b.shape], _lob_xform(b, at, v, speed, f))
+			drawn[b.shape] += 1
+			continue
+		var r := LOB_RADIUS if b.lob else BALL_RADIUS
 		var back := (-v / speed) if speed > 0.1 else Vector3.BACK
 		var side := back.cross(Vector3.UP if absf(back.y) < 0.95 else Vector3.RIGHT).normalized()
 		var up := back.cross(side)
-		var streak := r * 2.0 if lob or b.resting else clampf(speed * STREAK_PER_SPEED, r * 2.0, MAX_STREAK)
-		mm.set_instance_transform(i, Transform3D(Basis(side * r, up * r, back * streak), at))
-		mm.set_instance_color(i, b.colour)
+		var streak := r * 2.0 if b.lob or b.resting else clampf(speed * STREAK_PER_SPEED, r * 2.0, MAX_STREAK)
+		mm.set_instance_transform(drawn[STREAK], Transform3D(Basis(side * r, up * r, back * streak), at))
+		mm.set_instance_color(drawn[STREAK], b.colour)
+		drawn[STREAK] += 1
+	mm.visible_instance_count = drawn[STREAK]
+	for k: int in [JAR, BOMB]:
+		if _lob_draw[k] != null:
+			_lob_draw[k].multimesh.visible_instance_count = drawn[k]
+
+
+## Where a jar or a bomb is drawn: a jar turning over as it flies, then
+## lying on its side and rocking as the fuse runs down; a bomb nose first
+## along its flight, its middle on the shot.
+func _lob_xform(b: Ball, at: Vector3, v: Vector3, speed: float, f: float) -> Transform3D:
+	if b.shape == JAR:
+		if b.resting:
+			var left := b.fuse - b.age
+			var rock := 0.0
+			if left < JAR_ROCK:
+				var k := 1.0 - left / JAR_ROCK
+				rock = sin(b.age * 45.0) * 0.18 * k
+			# (Rolling a little each way on its side.)
+			return Transform3D(Basis(b.rest.y, rock) * b.rest, at)
+		var age := b.age - (1.0 - f) / float(Engine.physics_ticks_per_second)
+		return Transform3D(Basis(b.spin_axis, -age * b.spin), at)
+	var nose := (v / speed) if speed > 0.1 else Vector3.UP
+	var side := nose.cross(Vector3.UP if absf(nose.y) < 0.95 else Vector3.RIGHT).normalized()
+	var basis := Basis(side, nose, side.cross(nose)).scaled(Vector3.ONE * BOMB_SCALE)
+	return Transform3D(basis, at - nose * MarkerModel.BOMB_LENGTH * 0.5 * BOMB_SCALE)
+
+
+## The MultiMesh the jars (or the bombs) are drawn with, made the first time.
+func _lobs(shape: int) -> MultiMesh:
+	if _lob_draw[shape] == null:
+		var d := MultiMeshInstance3D.new()
+		d.name = "Jars" if shape == JAR else "Bombs"
+		d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.custom_aabb = AABB(Vector3(-20000, -2000, -20000), Vector3(40000, 4000, 40000))
+		var lm := MultiMesh.new()
+		lm.transform_format = MultiMesh.TRANSFORM_3D
+		lm.mesh = MarkerModel.mesh_for("jam_jars") if shape == JAR else MarkerModel.bomb_mesh()
+		lm.instance_count = MAX_LOBS
+		lm.visible_instance_count = 0
+		d.multimesh = lm
+		add_child(d)
+		_lob_draw[shape] = d
+	return _lob_draw[shape].multimesh
 
 
 ## A shot met something. Returns true when it's done (it burst or splatted).
@@ -270,9 +342,12 @@ func _land(b: Ball, h: Dictionary) -> bool:
 			splats.add(point, normal, b.colour, float(w.get("splat_size", 0.3)) * _rng.randf_range(0.6, 1.1), -1, b.exclude)
 		return true
 	if kind == "grenade":
-		# A jar stops where it lands and bursts when its fuse runs out.
+		# A jar stops where it lands, on its side, and bursts when its fuse
+		# runs out.
 		b.resting = true
-		b.pos = point + normal * LOB_RADIUS
+		var along := normal.cross(Vector3.FORWARD if absf(normal.z) < 0.9 else Vector3.RIGHT).normalized().rotated(normal, _rng.randf() * TAU)
+		b.rest = Basis(along.cross(normal).normalized(), along, normal).orthonormalized()
+		b.pos = point + normal * 0.037
 		b.vel = Vector3.ZERO
 		return false
 	var info := _direct(b, target, h["collider"], point, normal)
