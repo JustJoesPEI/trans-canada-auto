@@ -153,10 +153,11 @@ moves to a table above.
   Everyone starts here." The Windows steps are the
   itch page's, as approved.
 - **Downloads and updates (2027-01-02)** (`site/index.html`, `UpdateCheck`).
-  Under the button: "Free. A zip, about 200 MB. It keeps itself up to
-  date." and "Or get it through the itch.io app, which updates it before
+  Under the button: "Free. A zip, about 200 MB, once. After that it
+  patches itself." and "Or get it through the itch.io app, which updates it before
   you notice." The install card: "After that it keeps itself up to date:
-  when there's a newer version it fetches it while you play, and it's in
+  when there's a newer version it fetches what changed while you play,
+  usually a few MB, and it's in
   the next time you open the game. Your saves stay put." In the game: the
   sticker "v0.1.N ready"; "Version 0.1.N is ready" / "It goes in when you
   quit, and you're on it next time. Or now: the game closes and opens
