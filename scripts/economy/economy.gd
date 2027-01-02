@@ -29,6 +29,8 @@ const MODULES: Array[String] = [
 	"res://scripts/economy/spuddash.gd",
 	"res://scripts/economy/stores.gd",
 	"res://scripts/economy/properties.gd",
+	# Real houses for sale, one owner each (docs/persistent_town.md).
+	"res://scripts/economy/houses.gd",
 	"res://scripts/economy/custom_shop.gd",
 	"res://scripts/economy/used_lot.gd",
 	# Missions (scripts/missions/): The Garage, Tenner's driving test.

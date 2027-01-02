@@ -28,11 +28,13 @@ the server. The full online design (48 players, events, paint battles) is
   | Driving; buying cars at the dealers and the used lot | Tenner's Garage |
   | SpudDash deliveries | The story after the Garage |
   | Giving people rides | Vern's chase jobs |
-  | The police; the station and the car washes | Street challenges (speed displays, jumps, runs, races, mud runs, Records) |
-  | Parkade passes, the hotel suite, your stalls, the Garage app | Delayed & Lost: tows, supply drops, freight, Surplus |
-  | Ervin's (paint, throwables, markers, armour) | Off-road recoveries |
-  | The phone: map, Jobs, Kinbook | Red Dirt Kustoms; Maple Tire |
+  | The police; the station and the car washes | Delayed & Lost: tows, supply drops, freight, Surplus |
+  | Parkade passes, the hotel suite, your stalls, the Garage app | Off-road recoveries |
+  | Ervin's (paint, throwables, markers, armour) | Red Dirt Kustoms; Maple Tire |
+  | | Houses (Over Asking Realty: the lawn signs, your door, Listings); the server side is built and checked |
+  | The phone: map, Jobs, Kinbook | |
   | The town's clock: morning to suppertime and back, the server's time (Joe, 2027-01-01) | |
+  | Street challenges (speed displays, jumps, runs, races, mud runs, Records), on the town's shared boards (Joe, 2027-01-02) | |
 
   Bringing one in: set its `"on"` to true, play it online, move it to
   "In" here. `tools/online_features_check.gd` (CI runs it) lists
@@ -109,8 +111,20 @@ driving as it is; the server can take more over later, a system at a time.
 - Coming in puts you at home, with the cars you own where you left them
   (`OnlineWorld._start_at_home`, `OwnedCars.sync`); a car towed last time
   is free to get back.
+- The street challenges' boards (`OnlineTown` boards, `Online.town_boards`):
+  everyone's bests, kept by the server and put on each board with the
+  locals (`docs/persistent_town.md`, step 4). On online with the
+  challenges since 2027-01-02.
 - When someone gets out, their car stays where they left it, locked
-  (`OnlineRemote.parked`), for the players who were there to see it. A car
+  (`OnlineRemote.parked`), and once they're gone it's still there for
+  everyone, coming in later too (`online_town.gd`: the server reads
+  everyone's cars on the street from the accounts and tows them 3 days
+  after their owner was last on; `online_parked.gd` draws the ones near
+  you; `docs/persistent_town.md`). Houses are the server's too
+  (`online_houses.gd`, asks `"house_buy"` and `"house_sell"`): who owns
+  which is in each owner's account, the week's listings are worked out the
+  same by the server and every game, and the tax sales are kept in
+  `user://town/houses.json`, in the backups with the rest. A car
   of theirs that turns up inside one of yours (everyone's first car waits
   at the same spot) passes through it until the two are apart.
 - A game that freezes for a while (a slow laptop building the town, a
@@ -238,6 +252,8 @@ leave. CI runs it on every build.
     godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
 
 plays what's switched on, as a player coming back: home and their car, their look,
+others' cars left on the street and one towed, the street challenges'
+boards (a go the server saw, and one it didn't),
 another player's car on top of theirs, one parked, a SpudDash drop, a ride
 fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
 and the cells when the connection drops, and money kept when the server

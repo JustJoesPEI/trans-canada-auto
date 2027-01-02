@@ -9,7 +9,10 @@ Every building in the OSM chunks with a house number and a street
     {"n": "45", "street": "Kent Street", "kind": "home" | "apartments" | "business",
      "x", "z":      the footprint's middle (game metres),
      "door": [x, z] the point of the footprint nearest its street,
-     "road": [x, z] the nearest point on that street's centreline}
+     "road": [x, z] the nearest point on that street's centreline,
+     "id":          the building's OSM id (houses: tools/make_houses.gd),
+     "area":        the footprint's area (m2),
+     "h":           the height of its walls (m, the lidar's eave; 0 unknown)}
 
 "door" to "road" is the way in from the street: a delivery's drop zone
 is on that line (the front lawn, the driveway, the curb). A building whose
@@ -98,8 +101,12 @@ def main():
             b = p.get("building", "yes")
             kind = "business" if business or b in ("commercial", "retail", "industrial", "office", "school", "church", "public") \
                 else ("apartments" if b == "apartments" else ("home" if b in HOMES or b == "yes" else "business"))
+            area = 0.0
+            for i in range(len(ring) - 1):
+                area += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]
             out.append({"n": n, "street": street, "kind": kind, "x": round(cx, 1), "z": round(cz, 1),
-                        "door": [round(door[0], 1), round(door[1], 1)], "road": [round(road[0], 1), round(road[1], 1)]})
+                        "door": [round(door[0], 1), round(door[1], 1)], "road": [round(road[0], 1), round(road[1], 1)],
+                        "id": str(p.get("osm_id", "")), "area": round(abs(area) * 0.5), "h": round(float(p.get("lidar_eave", 0.0) or 0.0), 1)})
     out.sort(key=lambda a: (a["street"], int("".join(ch for ch in a["n"] if ch.isdigit()) or 0), a["n"]))
     dest = os.path.join(city, "addresses.json")
     with open(dest, "w", encoding="utf-8") as fh:

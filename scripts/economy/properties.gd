@@ -127,6 +127,9 @@ static func aisle_xform(w: WorldBuilder, id: String, i: int) -> Transform3D:
 ## Where you start if you've made a place you own home: {"xform"}, or {}.
 static func home_spawn(w: WorldBuilder) -> Dictionary:
 	var home := str(_gs().home)
+	if home == "house":
+		# Your house (Houses): in the driveway.
+		return {"xform": Houses.spawn_xform(w, Houses.mine())} if Houses.mine() != "" and Houses.on() else {}
 	if home == "" or not PLACES.has(home) or not _gs().owns_property(home):
 		return {}
 	if layout_of(w, home).is_empty():

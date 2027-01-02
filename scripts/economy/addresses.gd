@@ -16,7 +16,8 @@ extends RefCounted
 ##                                      (0) to the door (1), Vector2
 ##
 ## An address: {n, street, kind ("home", "apartments", "business"), x, z,
-## door: Vector2, road: Vector2}.
+## door: Vector2, road: Vector2, id (the building's OSM id), area (m2 of
+## footprint), h (wall height, m; 0 unknown)}.
 
 static var _cached: Addresses
 
@@ -42,7 +43,8 @@ static func load_for(world: Node) -> Addresses:
 				var d: Array = e["door"]
 				var r: Array = e["road"]
 				a.all.append({"n": str(e["n"]), "street": str(e["street"]), "kind": str(e["kind"]), "x": at.x, "z": at.y,
-					"door": Vector2(float(d[0]), float(d[1])), "road": Vector2(float(r[0]), float(r[1]))})
+					"door": Vector2(float(d[0]), float(d[1])), "road": Vector2(float(r[0]), float(r[1])),
+					"id": str(e.get("id", "")), "area": float(e.get("area", 0.0)), "h": float(e.get("h", 0.0))})
 	_cached = a
 	return a
 
