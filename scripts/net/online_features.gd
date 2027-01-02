@@ -42,9 +42,9 @@ const FEATURES := {
 		"markers": ["police_station", "car_wash_*"]},
 	"challenges": {"on": true, "what": "Street challenges: speed displays, jumps, runs, races, mud runs, the Records app",
 		"apps": ["records"], "markers": ["activity_*"]},
-	# --- Not yet -----------------------------------------------------------------------------
-	"houses": {"on": false, "what": "Real houses for sale (Over Asking Realty): the lawn signs, your door, the Listings app",
+	"houses": {"on": true, "what": "Real houses for sale (Over Asking Realty): the lawn signs, your door, the Listings app",
 		"counters": ["house_*"], "apps": ["listings"]},
+	# --- Not yet -----------------------------------------------------------------------------
 	"garage_test": {"on": false, "what": "The Garage: Tenner's driving test",
 		"counters": ["mission_garage"], "markers": ["mission_garage"]},
 	"story": {"on": false, "what": "The story after the Garage",

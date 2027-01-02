@@ -31,10 +31,10 @@ the server. The full online design (48 players, events, paint battles) is
   | The police; the station and the car washes | Delayed & Lost: tows, supply drops, freight, Surplus |
   | Parkade passes, the hotel suite, your stalls, the Garage app | Off-road recoveries |
   | Ervin's (paint, throwables, markers, armour) | Red Dirt Kustoms; Maple Tire |
-  | | Houses (Over Asking Realty: the lawn signs, your door, Listings); the server side is built and checked |
   | The phone: map, Jobs, Kinbook | |
   | The town's clock: morning to suppertime and back, the server's time (Joe, 2027-01-01) | |
   | Street challenges (speed displays, jumps, runs, races, mud runs, Records), on the town's shared boards (Joe, 2027-01-02) | |
+  | Houses: Over Asking Realty's lawn signs, your door, the Listings app, one each, the tax sale (Joe, 2027-01-02) | |
 
   Bringing one in: set its `"on"` to true, play it online, move it to
   "In" here. `tools/online_features_check.gd` (CI runs it) lists
