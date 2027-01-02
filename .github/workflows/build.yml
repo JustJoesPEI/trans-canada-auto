@@ -104,6 +104,9 @@ jobs:
       - name: Check people's feet stay planted as they walk (tools/gait_check.gd)
         run: ./godot --headless --fixed-fps 60 --path . --script res://tools/gait_check.gd
 
+      - name: Check the town's sounds (tools/ambience_check.gd)
+        run: ./godot --headless --path . --script res://tools/ambience_check.gd
+
       - name: Check every car is the real car it's based on (tools/car_specs.gd)
         run: ./godot --headless --path . --script res://tools/car_specs.gd
 

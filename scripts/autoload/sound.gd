@@ -8,6 +8,13 @@ extends Node
 ## driver's seat it's muffled the way a car's body muffles everything
 ## outside it (set_interior), and from outside it loses a little top end,
 ## as it would in the open air.
+##
+## And the town's buses (WorldAmbience, Footsteps): Outdoors, where the
+## birds, gulls, bells, dogs and crossings play, with a little of the
+## buildings' echo on it, into Ambience, where the beds play (the breeze,
+## the harbour, the town's hum). Ambience is muffled in a car the way the
+## player's car is from the driver's seat (set_muffle), and held back a
+## little in any vehicle: the engine's the thing then.
 
 const SAVE_PATH := "user://sound.cfg"
 ## The steps the menu button goes through, as shares of full volume.
@@ -31,6 +38,14 @@ const OUTSIDE_CUTOFF := 7500.0
 const OUTSIDE_SHELF := 2800.0
 const OUTSIDE_SHELF_GAIN := 0.55
 
+## The town's buses (see the top).
+const AMBIENCE_BUS := "Ambience"
+const OUTDOORS_BUS := "Outdoors"
+## Fully muffled (the driver's seat, windows up): treble above this goes
+## (Hz), and it's this much quieter (dB).
+const MUFFLE_CUTOFF := 900.0
+const MUFFLE_DB := -9.0
+
 var volume := 1.0
 var interior := 0.0 ## 0 outside, 1 in the driver's seat
 
@@ -38,6 +53,9 @@ var _car_bus := -1
 var _lowpass: AudioEffectLowPassFilter
 var _boom: AudioEffectLowShelfFilter
 var _shelf: AudioEffectHighShelfFilter
+var _amb_bus := -1
+var _amb_lowpass: AudioEffectLowPassFilter
+var muffle := 0.0 ## 0 outdoors, 1 shut in a car
 
 
 func _ready() -> void:
@@ -47,6 +65,7 @@ func _ready() -> void:
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
 	_make_car_bus()
+	_make_town_buses()
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		volume = clampf(float(cfg.get_value("sound", "volume", 1.0)), 0.0, 1.0)
@@ -124,6 +143,50 @@ func _make_car_bus() -> void:
 	AudioServer.add_bus_effect(_car_bus, _boom, 1)
 	AudioServer.add_bus_effect(_car_bus, _shelf, 2)
 	_set_tone(0.0)
+
+
+func _make_town_buses() -> void:
+	_amb_bus = _bus(AMBIENCE_BUS, "Master")
+	_amb_lowpass = AudioEffectLowPassFilter.new()
+	_amb_lowpass.cutoff_hz = 20000.0
+	_amb_lowpass.db = AudioEffectFilter.FILTER_12DB
+	AudioServer.add_bus_effect(_amb_bus, _amb_lowpass, 0)
+	AudioServer.set_bus_effect_enabled(_amb_bus, 0, false)
+	var outdoors := _bus(OUTDOORS_BUS, AMBIENCE_BUS)
+	# The street's echo: a birdsong or a bell comes back off the buildings
+	# a moment later, softer and duller. Without it every bird is in a
+	# studio.
+	var verb := AudioEffectReverb.new()
+	verb.predelay_msec = 45.0
+	verb.predelay_feedback = 0.25
+	verb.room_size = 0.55
+	verb.damping = 0.7
+	verb.spread = 1.0
+	verb.hipass = 0.15
+	verb.dry = 1.0
+	verb.wet = 0.16
+	AudioServer.add_bus_effect(outdoors, verb, 0)
+
+
+func _bus(bus_name: String, send: String) -> int:
+	var i := AudioServer.get_bus_index(bus_name)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, bus_name)
+	AudioServer.set_bus_send(i, send)
+	return i
+
+
+## How shut in the town's sounds are, 0 (outdoors) to 1 (the driver's seat).
+func set_muffle(amount: float) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if absf(amount - muffle) < 0.002 or _amb_bus < 0:
+		return
+	muffle = amount
+	AudioServer.set_bus_effect_enabled(_amb_bus, 0, amount > 0.001)
+	_amb_lowpass.cutoff_hz = 20000.0 * pow(MUFFLE_CUTOFF / 20000.0, amount)
+	AudioServer.set_bus_volume_db(_amb_bus, MUFFLE_DB * amount)
 
 
 ## The next step down (and from Off back to full), for the menu button.

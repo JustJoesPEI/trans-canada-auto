@@ -243,6 +243,11 @@ Every job's steps (the order taken, holding at the window, the stop done,
 paid, cancelled) show on the beat card (`scripts/missions/beat_card.gd`,
 said by `Jobs`; a new company or mission gets a style in
 `BeatCard.STYLES`); `tools/beat_shot.gd` takes pictures of it.
+After changing the town's sounds (`WorldAmbience`, `Footsteps`,
+`tools/make_world_sounds.py`) or the map data under them (run
+`tools/make_ambience_map.py` after the streets, buildings, trees or
+ground masks change), `tools/ambience_check.gd` (`-- --town` walks the
+real town too).
 `tools/sound_drive.gd` records a scripted drive through the car sound
 code (`--chase` with `--fixed-fps 40` hears it as the game does at a
 lower frame rate). After changing the controller's rumble

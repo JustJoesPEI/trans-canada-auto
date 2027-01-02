@@ -130,6 +130,12 @@ var scoped := false
 ##   "hose"         the nozzle in both hands: braced and aimed at
 ##                  `task_at`, or held low (INF) at the ready
 var task := ""
+
+## A foot came down (0 left, 1 right) at `at` (world x and z; y isn't the
+## ground's), `run` 0 walking to 1 running, `shuffle`
+## a foot put back under them standing. Footsteps listen for it.
+signal stepped(side: int, at: Vector3, run: float, shuffle: bool)
+
 ## Where the task is aimed (world): the patient, what the hose is on.
 var task_at := Vector3.INF
 
@@ -736,6 +742,7 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			pitches[side] = lerpf(_lift_pitch[side], land_pitch, smoothstep(0.15, 0.95, u)) - 0.12 * arc * (1.0 - run) * moving
 			if u >= 1.0:
 				_swing[side] = -1.0
+				stepped.emit(side, land, run, _shuffling[side])
 				_shuffling[side] = false
 				_foot_at[side] = land
 				_foot_yaw[side] = land_yaw

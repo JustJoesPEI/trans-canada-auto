@@ -86,6 +86,17 @@ func _ready() -> void:
 		# The Island Boo-Boo Bus and the Island Wee-Woo Brigade
 		# (scripts/emergency/): sent to people hurt, cars and paint messes.
 		add_child(EmergencyServices.new())
+		# What the town sounds like round you: the air, the harbour, birds,
+		# bells, crossings (scripts/world/world_ambience.gd), and your feet.
+		if not ChunkBuilder.server_build():
+			var ambience := WorldAmbience.new()
+			ambience.name = "WorldAmbience"
+			ambience.setup(world, player)
+			add_child(ambience)
+			var steps := Footsteps.new()
+			steps.name = "Footsteps"
+			add_child(steps)
+			steps.setup(player)
 	player.camera_rig = camera_rig
 	camera_rig.target = player
 	camera_rig.snap_to_target()

@@ -1,0 +1,118 @@
+{
+ "_comment": "Made by tools/make_ambience_map.py: what the town sounds like where you stand (WorldAmbience). ambience.bin is bytes (water, trees, open, built) per cell, row by row from the north-west corner, zlib.",
+ "origin_x": -4661.144,
+ "origin_z": -4986.386,
+ "cell": 10.0,
+ "width": 687,
+ "height": 645,
+ "churches": [
+  {
+   "x": -2908.1,
+   "z": -3300.8,
+   "size": 2398,
+   "big": false
+  },
+  {
+   "x": -164.6,
+   "z": -373.6,
+   "size": 888,
+   "big": false
+  },
+  {
+   "x": -524.8,
+   "z": -44.4,
+   "size": 968,
+   "big": false
+  },
+  {
+   "x": -548.8,
+   "z": 58.3,
+   "size": 999,
+   "big": true
+  },
+  {
+   "x": -969.9,
+   "z": -760.8,
+   "size": 1558,
+   "big": false
+  },
+  {
+   "x": -940.7,
+   "z": -787.3,
+   "size": 381,
+   "big": false
+  },
+  {
+   "x": -904.5,
+   "z": -813.4,
+   "size": 811,
+   "big": false
+  },
+  {
+   "x": -1323.9,
+   "z": -959.9,
+   "size": 1256,
+   "big": false
+  },
+  {
+   "x": 167.0,
+   "z": -97.0,
+   "size": 899,
+   "big": false
+  },
+  {
+   "x": 30.2,
+   "z": -129.6,
+   "size": 559,
+   "big": false
+  },
+  {
+   "x": 79.0,
+   "z": -110.3,
+   "size": 453,
+   "big": false
+  },
+  {
+   "x": 5.3,
+   "z": -193.6,
+   "size": 951,
+   "big": false
+  },
+  {
+   "x": 32.6,
+   "z": -2284.8,
+   "size": 913,
+   "big": false
+  },
+  {
+   "x": 20.0,
+   "z": -370.6,
+   "size": 1379,
+   "big": false
+  },
+  {
+   "x": 19.6,
+   "z": 113.2,
+   "size": 1898,
+   "big": true
+  },
+  {
+   "x": 410.9,
+   "z": -2067.0,
+   "size": 961,
+   "big": false
+  },
+  {
+   "x": 1087.2,
+   "z": -3850.3,
+   "size": 935,
+   "big": false
+  },
+  {
+   "x": 1659.4,
+   "z": -4587.8,
+   "size": 902,
+   "big": false
+  }
+ ]
+}

@@ -1040,6 +1040,50 @@ python3 tools/preview_car_sounds.py              # a short test drive per car, a
 `tools/sound_drive.gd` records a scripted drive through the game's own
 sound code, using Godot's movie mode. See the top of the file.
 
+### The town's sounds
+
+The town sounds like where you are (`scripts/world/world_ambience.gd`,
+`WorldAmbience`). Five stereo beds play all the time, each as loud as
+what's round you calls for: the **breeze**, **leaves** in the trees, the
+**harbour** (a low swell, small waves slapping the shore and fizzing
+back), the **town**'s hum (far traffic with the highs taken off by the
+air, a car swelling past a block off, rooftop fans) and, out in the open
+on an afternoon, **crickets**. What's round you comes from the ambience
+map (`data/ambience.json` and `.bin`, made by `tools/make_ambience_map.py`
+from the lidar heights, the trees, the ground mask and the buildings): how
+much water, trees, open grass and town there is within a hundred metres
+or so, on a 10 m grid.
+
+In it, placed where they happen as 3D sounds:
+
+* **Songbirds** sit in the trees round you, a few at a time, each in its
+  own spot singing its own song every so often, more of them in the
+  morning: black-capped chickadees ("fee-bee", and "chick-a-dee-dee"),
+  white-throated sparrows ("oh sweet Canada Canada"), robins, song
+  sparrows and goldfinches.
+* **Gulls** over the water (and over downtown), **crows** high up, a
+  **dog** behind the houses, a **car door** a block away, a far **horn**.
+* **Church bells** ring the hour from the three nearest churches, each a
+  little out of step with the others.
+* The **walk signal** at a signalled junction you're near: a cuckoo while
+  the walk's on north-south, a chirp east-west, the locator tock the rest
+  of the time, following the lights.
+* **Footsteps** (`scripts/player/footsteps.gd`) on pavement, grass, gravel
+  or soft ground, by what the foot lands on (`GroundMap`), harder running.
+
+They play on two buses of their own (`Sound`): Outdoors, with a little of
+the buildings' echo, into Ambience, which is held back a little in a
+vehicle and muffled from the driver's seat. Every clip is synthesized by
+`tools/make_world_sounds.py`, the way the cars' are: a bell from a real
+bell's partials, a bubble as a tone rising as it shrinks, a crow's caw as
+a rough pulse train through a bird's formants.
+
+```sh
+python3 tools/make_world_sounds.py       # rebuilds sounds/world/ (about 15 s; --wav keeps copies to listen to)
+python3 tools/make_ambience_map.py       # after the map data changes
+godot --headless --path . --script res://tools/ambience_check.gd            # -- --town walks the real town too
+```
+
 ## What's in the game so far
 
 * **The whole city, from real streets.** Everything inside the bypass is
