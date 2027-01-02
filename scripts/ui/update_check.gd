@@ -1,26 +1,35 @@
 class_name UpdateCheck
 extends Node
-## Is there a newer build than this one? On the title screen, once: asks
-## playtca.ca's version.json (tools/build_site.sh writes it after every build
-## on main) and, if it names a newer version, puts a second sticker over the
-## version in the corner. Pressed, it offers to update: the zip is fetched
-## from the build's GitHub Release, unpacked next to the game, and a small
-## batch file swaps it in once the game has closed and starts it again.
+## Keeps the game up to date with as little fuss as the itch app: on the
+## title screen, once, it asks playtca.ca's version.json (tools/build_site.sh
+## writes it after every build on main). If that names a newer version, it
+## downloads the zip from the build's GitHub Release in the background,
+## without asking, and unpacks it beside the game (on its own thread, so
+## nothing stutters). Then it starts a small batch file, out of sight, that
+## waits for the game to close and copies the new files over the old: the
+## next time the player opens the game, it's the new one. Meanwhile a sticker
+## over the version in the corner says it's ready, and offers to restart
+## onto it now.
+##
+## Nothing is said while it downloads, or if anything goes wrong (no
+## internet, the page down, a folder it can't write to): it tries again the
+## next time the game starts.
 ##
 ## Not from the editor or a copy of the repository ("dev"), not on the web,
 ## and not where the itch app installed it (a ".itch" folder beside the
 ## game): the itch app updates those itself, and swapping files under it
-## would confuse it. Anywhere the update can't be done in the game (not on
-## Windows, a folder it can't write to, the download going wrong) the
-## button opens the page instead.
+## would confuse it. Where it can't update in place (not Windows, a folder
+## it can't write to) the sticker offers the page instead.
 ##
-## docs/website.md, "Updates".
+## docs/website.md, "Downloads and updates".
 
 const VERSION_URL := "https://playtca.ca/version.json"
 const PAGE_URL := "https://playtca.ca/#install"
 ## Where the new files are unpacked, beside the game, until the swap.
 const STAGING := ".update"
 const SWAP_SCRIPT := "update.bat"
+## Left beside the game by "Restart now": the swap starts the game again.
+const RELAUNCH_FLAG := "update.relaunch"
 const CHECK_TIMEOUT := 8.0
 
 var _corner: Control
@@ -30,7 +39,9 @@ var _http: HTTPRequest
 var _latest := ""
 var _zip_url := ""
 var _zip_path := ""
-var _busy := false
+var _unpacking: Thread
+var _unpack_result := ""
+var _ready_to_swap := false
 
 
 ## Starts the check for the title menu: `corner` is the version sticker the
@@ -73,11 +84,29 @@ static func should_check() -> bool:
 	return not DirAccess.dir_exists_absolute(game_dir().path_join(".itch"))
 
 
+## Whether the game can swap its own files here: on Windows, in a folder it
+## can write to (not Program Files).
+static func can_update_here() -> bool:
+	if not OS.has_feature("windows"):
+		return false
+	var probe := game_dir().path_join(".update_probe")
+	var f := FileAccess.open(probe, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.close()
+	DirAccess.remove_absolute(probe)
+	return true
+
+
 func _ready() -> void:
 	set_process(false)
 	if not should_check():
 		return
-	_tidy_last_update()
+	_zip_path = ProjectSettings.globalize_path("user://update.zip")
+	# What a swap that didn't finish left behind (the game was opened again
+	# while it copied, or the computer went off): start clean.
+	if FileAccess.file_exists(_zip_path):
+		DirAccess.remove_absolute(_zip_path)
 	_http = HTTPRequest.new()
 	_http.timeout = CHECK_TIMEOUT
 	add_child(_http)
@@ -86,15 +115,9 @@ func _ready() -> void:
 		_http.queue_free()
 
 
-## A finished update leaves its zip in user://; a failed one its staging
-## folder. Neither is any use now.
-func _tidy_last_update() -> void:
-	var zip := ProjectSettings.globalize_path("user://update.zip")
-	if FileAccess.file_exists(zip):
-		DirAccess.remove_absolute(zip)
-
-
 func _on_version(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_http.queue_free()
+	_http = null
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		return # No internet, or the page is down: say nothing.
 	var info: Variant = JSON.parse_string(body.get_string_from_utf8())
@@ -105,113 +128,48 @@ func _on_version(result: int, code: int, _headers: PackedStringArray, body: Pack
 		return
 	_latest = latest
 	_zip_url = str((info as Dictionary).get("windows_zip", ""))
-	_show_sticker()
-
-
-func _show_sticker() -> void:
-	_sticker = Button.new()
-	_sticker.name = "UpdateSticker"
-	_sticker.text = "v%s is out" % _latest
-	_sticker.tooltip_text = "A newer version of the game"
-	_sticker.focus_mode = Control.FOCUS_ALL
-	var sb := HudStyle.keycap()
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 1
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		_sticker.add_theme_stylebox_override(state, sb)
-	_sticker.add_theme_color_override("font_color", HudStyle.INK)
-	_sticker.add_theme_color_override("font_hover_color", HudStyle.INK)
-	_sticker.add_theme_color_override("font_focus_color", HudStyle.INK)
-	_sticker.add_theme_color_override("font_pressed_color", HudStyle.INK)
-	_sticker.add_theme_color_override("font_disabled_color", HudStyle.INK)
-	_sticker.add_theme_font_override("font", _corner.get_theme_font("font"))
-	_sticker.add_theme_font_size_override("font_size", 17)
-	_sticker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-	_sticker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_sticker.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_layer.add_child(_sticker)
-	_place_sticker.call_deferred()
-	_sticker.pressed.connect(_offer)
-
-
-## Just above the version sticker, right edges lined up.
-func _place_sticker() -> void:
-	if _sticker == null or _corner == null:
+	if _zip_url == "" or not can_update_here():
+		_show_sticker("v%s is out" % _latest, _offer_page)
 		return
-	_sticker.offset_bottom = _corner.offset_top - 6
-	_sticker.offset_top = _sticker.offset_bottom - _sticker.get_combined_minimum_size().y
+	_download()
 
 
-func _can_update_here() -> bool:
-	if not OS.has_feature("windows") or _zip_url == "":
-		return false
-	# The game's own folder has to take new files (not Program Files).
-	var probe := game_dir().path_join(".update_probe")
-	var f := FileAccess.open(probe, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.close()
-	DirAccess.remove_absolute(probe)
-	return true
-
-
-func _offer() -> void:
-	if _busy:
-		return
-	if not _can_update_here():
-		ConfirmBox.ask(_layer, "Version %s is out" % _latest,
-			"You're on %s. The new one's on playtca.ca, same as last time." % BuildInfo.VERSION,
-			"Open the page", "Later", func() -> void: OS.shell_open(PAGE_URL))
-		return
-	ConfirmBox.ask(_layer, "Version %s is out" % _latest,
-		"You're on %s. It downloads here, then the game closes and opens again on the new one. Your saves stay put." % BuildInfo.VERSION,
-		"Update", "Later", _download)
-
-
+## Fetched quietly, on its own thread, while the player gets on with it.
 func _download() -> void:
-	_busy = true
-	_sticker.disabled = true
-	_sticker.text = "Downloading"
-	_zip_path = ProjectSettings.globalize_path("user://update.zip")
 	_http = HTTPRequest.new()
+	_http.use_threads = true
 	_http.download_file = _zip_path
 	_http.download_chunk_size = 1 << 20
 	add_child(_http)
 	_http.request_completed.connect(_on_zip)
 	if _http.request(_zip_url) != OK:
-		_failed("The download wouldn't start.")
+		_give_up()
+
+
+func _on_zip(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	_http.queue_free()
+	_http = null
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		_give_up()
 		return
+	_unpacking = Thread.new()
+	_unpacking.start(func() -> void:
+		_unpack_result = unpack(_zip_path, game_dir().path_join(STAGING)))
 	set_process(true)
 
 
 func _process(_delta: float) -> void:
-	if not _busy or _http == null or _sticker == null:
+	if _unpacking == null or _unpacking.is_alive():
 		return
-	var total := _http.get_body_size()
-	if total > 0:
-		_sticker.text = "Downloading %d%%" % int(100.0 * _http.get_downloaded_bytes() / total)
-
-
-func _on_zip(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	_unpacking.wait_to_finish()
+	_unpacking = null
 	set_process(false)
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_failed("The download didn't finish.")
+	DirAccess.remove_absolute(_zip_path)
+	if _unpack_result != "" or not _start_swap():
+		_give_up()
 		return
-	_sticker.text = "Unpacking"
-	# A frame to show it before the unpacking holds things up.
-	await get_tree().process_frame
-	var err := unpack(_zip_path, game_dir().path_join(STAGING))
-	if err != "":
-		_failed(err)
-		return
-	if not _start_swap():
-		_failed("Windows wouldn't start the swap.")
-		return
-	_sticker.text = "Restarting"
-	await get_tree().create_timer(0.4).timeout
-	get_tree().quit()
+	_ready_to_swap = true
+	_show_sticker("v%s ready" % _latest, _offer_restart)
 
 
 ## Unpacks `zip` into `into` (emptied first). "" when it worked, or what
@@ -244,51 +202,107 @@ static func unpack(zip: String, into: String) -> String:
 	return ""
 
 
-## The batch file that waits for this game to close, copies the new files
-## over the old, tidies up and starts the game again. It runs from the
-## game's folder, with no window.
+## Starts the batch file now: it waits, out of sight, for this game to
+## close (however it closes), then swaps the new files in.
 func _start_swap() -> bool:
 	var dir := game_dir()
-	var exe := OS.get_executable_path().get_file()
-	var pid := OS.get_process_id()
+	DirAccess.remove_absolute(dir.path_join(RELAUNCH_FLAG))
 	var bat := dir.path_join(SWAP_SCRIPT)
 	var f := FileAccess.open(bat, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(swap_script(pid, exe))
+	f.store_string(swap_script(OS.get_process_id(), OS.get_executable_path().get_file()))
 	f.close()
 	# No console window (open_console false): it runs out of sight.
 	return OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\")], false) > 0
 
 
-## The swap, as a Windows batch file (CRLF line ends).
+## The swap, as a Windows batch file (CRLF line ends): wait for the game to
+## close, copy the new files over (twice, in case Windows was slow letting
+## go of the old ones), tidy up, and start the game again only if the player
+## asked to ("Restart now" leaves RELAUNCH_FLAG).
 static func swap_script(pid: int, exe: String) -> String:
 	var lines := [
 		"@echo off",
 		"cd /d \"%~dp0\"",
 		":wait",
-		"tasklist /FI \"PID eq %d\" 2>nul | find \"%d\" >nul && (timeout /t 1 /nobreak >nul & goto wait)" % [pid, pid],
+		"tasklist /FI \"PID eq %d\" 2>nul | find \" %d \" >nul && (timeout /t 2 /nobreak >nul & goto wait)" % [pid, pid],
 		"xcopy /E /Y /Q /I \"%s\\*\" \".\\\" >nul" % STAGING,
-		"if errorlevel 1 (timeout /t 2 /nobreak >nul & xcopy /E /Y /Q /I \"%s\\*\" \".\\\" >nul)" % STAGING,
+		"if errorlevel 1 (timeout /t 3 /nobreak >nul & xcopy /E /Y /Q /I \"%s\\*\" \".\\\" >nul)" % STAGING,
 		"rmdir /S /Q \"%s\"" % STAGING,
-		"start \"\" \"%s\"" % exe,
+		"if exist \"%s\" (del \"%s\" & start \"\" \"%s\")" % [RELAUNCH_FLAG, RELAUNCH_FLAG, exe],
 		"(goto) 2>nul & del \"%~f0\"",
 	]
 	return "\r\n".join(lines) + "\r\n"
 
 
-func _failed(why: String) -> void:
-	_busy = false
+## Something went wrong: tidy up and say nothing. Next time, again.
+func _give_up() -> void:
 	set_process(false)
 	_remove_tree(game_dir().path_join(STAGING))
 	if FileAccess.file_exists(_zip_path):
 		DirAccess.remove_absolute(_zip_path)
-	if _sticker != null:
-		_sticker.disabled = false
-		_sticker.text = "v%s is out" % _latest
-	ConfirmBox.ask(_layer, "The update didn't work",
-		"%s The page has the new version as a zip, same as the first time." % why,
+
+
+func _offer_restart() -> void:
+	ConfirmBox.ask(_layer, "Version %s is ready" % _latest,
+		"It goes in when you quit, and you're on it next time. Or now: the game closes and opens again on it. Your saves stay put.",
+		"Restart now", "Later", _restart)
+
+
+func _restart() -> void:
+	if not _ready_to_swap:
+		return
+	var f := FileAccess.open(game_dir().path_join(RELAUNCH_FLAG), FileAccess.WRITE)
+	if f != null:
+		f.store_string(_latest)
+		f.close()
+	get_tree().quit()
+
+
+func _offer_page() -> void:
+	ConfirmBox.ask(_layer, "Version %s is out" % _latest,
+		"You're on %s. The new one's on playtca.ca, same as last time." % BuildInfo.VERSION,
 		"Open the page", "Later", func() -> void: OS.shell_open(PAGE_URL))
+
+
+func _show_sticker(text: String, on_press: Callable) -> void:
+	_sticker = Button.new()
+	_sticker.name = "UpdateSticker"
+	_sticker.text = text
+	_sticker.tooltip_text = "A newer version of the game"
+	_sticker.focus_mode = Control.FOCUS_ALL
+	var sb := HudStyle.keycap()
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 1
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		_sticker.add_theme_stylebox_override(state, sb)
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_disabled_color"]:
+		_sticker.add_theme_color_override(c, HudStyle.INK)
+	if _corner != null:
+		_sticker.add_theme_font_override("font", _corner.get_theme_font("font"))
+	_sticker.add_theme_font_size_override("font_size", 17)
+	_sticker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	_sticker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_sticker.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_layer.add_child(_sticker)
+	_place_sticker.call_deferred()
+	_sticker.pressed.connect(on_press)
+
+
+## Just above the version sticker, right edges lined up.
+func _place_sticker() -> void:
+	if _sticker == null or _corner == null:
+		return
+	_sticker.offset_bottom = _corner.offset_top - 6
+	_sticker.offset_top = _sticker.offset_bottom - _sticker.get_combined_minimum_size().y
+
+
+func _exit_tree() -> void:
+	if _unpacking != null:
+		_unpacking.wait_to_finish()
 
 
 static func _remove_tree(path: String) -> void:

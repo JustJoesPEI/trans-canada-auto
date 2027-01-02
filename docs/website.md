@@ -45,15 +45,19 @@ and open `/tmp/site/index.html` in a browser.
   up to 2 GB and don't charge for downloads.
 * **version.json** on the page (`tools/build_site.sh`) says the newest
   Release's version and zip. The game asks for it on the title screen
-  (`UpdateCheck`): if it's newer, a second sticker above the version says
-  so, and pressed it downloads the zip, unpacks it into `.update` beside
-  the game, and closes; a small batch file (`update.bat`) waits for it to
-  close, copies the new files over, and starts it again. Saves are in the
-  player's own folder (`user://`), not beside the game, so they stay put.
+  (`UpdateCheck`) and, if it's newer, gets on with it without asking: it
+  downloads the zip in the background, unpacks it into `.update` beside the
+  game on its own thread, and starts a small batch file (`update.bat`,
+  no window) that waits for the game to close, however it closes, and
+  copies the new files over. The next time the player opens the game it's
+  the new one. A sticker over the version says "v0.1.N ready" and offers
+  "Restart now" for anyone who wants it sooner. Nothing is said while it
+  downloads or if it goes wrong: it tries again next time. Saves are in
+  the player's own folder (`user://`), not beside the game, so they stay put.
 * Not checked in the editor, a dev build, or a copy the itch app installed
   (it has a `.itch` folder beside the game, and the itch app updates it
   itself). Where it can't update in place (not Windows, a folder it can't
-  write to, the download failing) it offers the page instead.
+  write to) the sticker offers the page instead.
 * A copy the game updated itself never meets the Windows warning again:
   only files a browser downloaded carry the mark SmartScreen looks for.
 

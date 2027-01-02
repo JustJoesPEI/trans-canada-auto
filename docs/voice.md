@@ -153,17 +153,19 @@ moves to a table above.
   Everyone starts here." The Windows steps are the
   itch page's, as approved.
 - **Downloads and updates (2027-01-02)** (`site/index.html`, `UpdateCheck`).
-  Under the button: "Free. A zip, about 200 MB. It tells you when there's
-  a newer one." and "Or get it through the itch.io app, which updates it
-  before you notice." The install card: "When there's a newer version, a
-  sticker says so on the title screen. Click it and the game updates
-  itself and opens again. Your saves stay put." In the game: the sticker
-  "v0.1.N is out"; "Version 0.1.N is out" / "You're on 0.1.M. It
-  downloads here, then the game closes and opens again on the new one.
-  Your saves stay put." (Update / Later); where it can't update itself,
-  "The new one's on playtca.ca, same as last time." (Open the page); and
-  "The update didn't work" / "... The page has the new version as a zip,
-  same as the first time." Plain; the dry bit is "same as last time".
+  Under the button: "Free. A zip, about 200 MB. It keeps itself up to
+  date." and "Or get it through the itch.io app, which updates it before
+  you notice." The install card: "After that it keeps itself up to date:
+  when there's a newer version it fetches it while you play, and it's in
+  the next time you open the game. Your saves stay put." In the game: the
+  sticker "v0.1.N ready"; "Version 0.1.N is ready" / "It goes in when you
+  quit, and you're on it next time. Or now: the game closes and opens
+  again on it. Your saves stay put." (Restart now / Later); where it can't
+  update itself, "v0.1.N is out" and "You're on 0.1.M. The new one's on
+  playtca.ca, same as last time." (Open the page). The online server
+  turning away an old game: "Whichever's older needs updating. The game
+  sees to itself: quit, open it again, and it's the new one." Plain; the
+  dry bit is "same as last time".
 - **The phone and shop boards (2027-01-01).** Joe saw most of these in the
   mockups he said to build: "RIDES GIVEN / People wave, you stop, they
   pay." (Jobs' poster), "EMPTY SPACE" (Garage), "Keep it" (Gerald's other
