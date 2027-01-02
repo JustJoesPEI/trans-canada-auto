@@ -2610,6 +2610,8 @@ func _read_controls(delta: float) -> void:
 		# SOME_LOCK of the way from the help's lock to the car's own.
 		lock = lerpf(helped, maxf(lock, helped), SOME_LOCK) if steer_help == 1 and players else helped
 	steer_angle = _steer_in * lock
+	if steer_help > 0:
+		steer_angle = _front_at_peak(steer_angle, steer_help)
 
 	# W/RT drives forward and S/LT brakes; once stopped, S/LT reverses.
 	_throttle = 0.0
@@ -2804,6 +2806,27 @@ const ASSIST_GRIP_SOME := 1.6
 const SOME_LOCK := 0.3
 ## Below this (m/s) the lock is the car's own (parking, tight turns).
 const ASSIST_FROM := 4.0
+## Where the help holds the front tyres (_front_at_peak): this far up
+## tanh(stiffness x slip / grip), 0.83 of their grip at 1.2 (0.96 at 2,
+## where they start to let go, FALLOFF_FROM). Held nearer the peak (1.6),
+## full stick at 140 swung the nose 60% past the turn and the tail out 4 to
+## 9 degrees before it settled; at 1.2 the Civique holds 0.75 g at 140 with
+## its tail 3 degrees out (tools/speed_feel.gd). "Some" lets them this many
+## times further, so a hard swerve puts the tail out 20 to 26 degrees for
+## you to catch, and it catches it if you don't (1.6 spun the Civique, the
+## Pony GT and the Corollary swerving at 140).
+const FRONT_PEAK_OVER := 1.2
+const FRONT_PEAK_SOME := 1.3
+## And the lock the whole stick asks for at speed has this share of that
+## slip on top of what the turn itself takes (ASSIST_GRIP), so the stick's
+## end reaches the tyres' grip while its middle stays gentle: half the
+## stick pulls about 0.37 g at 140, was 0.2 (twice this made it 0.64 g:
+## twitchy).
+const ASSIST_SLIP := 0.3
+## Both come in over these speeds (km/h). In town the front tyres pushed
+## past their peak scrub a tight corner round: held under it, the Civique
+## at 45 km/h on full lock turned a 21 m circle, not 13 (tools/turn_check.gd).
+const PEAK_KMH := Vector2(50.0, 90.0)
 
 
 ## With the steering help off, full lock at speed is this many times the
@@ -2842,6 +2865,11 @@ func _assisted_lock(lock: float, level := 2) -> float:
 	# where its inside wheels lift (full), or lets them just lift (some).
 	g = minf(g, lift_g() * (TIP_HELP if level >= 2 else TIP_HELP_SOME))
 	var grip_lock := atan(wb * 9.81 * g / (v * v))
+	if _tip_free():
+		# And the front tyres have to slip to turn: some of the slip where
+		# they bite hardest, so the whole stick reaches their grip
+		# (_front_at_peak then keeps them there).
+		grip_lock += _front_peak_slip() * ASSIST_SLIP * smoothstep(PEAK_KMH.x, PEAK_KMH.y, v * 3.6)
 	# Sliding: the angle from the nose to where it's really going (+ left).
 	var fwd := -global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
@@ -2852,6 +2880,56 @@ func _assisted_lock(lock: float, level := 2) -> float:
 	if signf(_steer_in) == signf(slide):
 		grip_lock += absf(slide)
 	return minf(lock, maxf(grip_lock, deg_to_rad(1.5)))
+
+
+## The front tyres' slip (radians) where the steering help holds them: the
+## share FRONT_PEAK_OVER of the way up their grip curve, tanh(stiffness x
+## slip / grip), where it's at its best before it starts to let go
+## (FALLOFF_FROM), from the weight on them.
+func _front_peak_slip() -> float:
+	var tyres: Dictionary = spec["tyres"]
+	var body: Dictionary = spec["body"]
+	var cap := float(tyres.get("grip", 1.0)) * grip_factor * mass * float(body.get("weight_front", 0.55)) * 9.81
+	return atan(FRONT_PEAK_OVER * cap / maxf(float(tyres.get("stiffness", 80000.0)), 1.0))
+
+
+## Whether nothing on the deck makes the truck tip before its tyres let go
+## (then its lock is held under where it'd tip, lift_g, not the grip).
+func _tip_free() -> bool:
+	return lift_g() >= float((spec["tyres"] as Dictionary).get("grip", 1.0)) * ASSIST_GRIP
+
+
+## The steering help at speed, on the wheel's angle (+ left): the front tyres
+## are kept at FRONT_PEAK_OVER of the slip where they bite hardest, measured
+## from which way the front axle is really going, not where the car points.
+## So leaning on the stick in a fast corner uses the grip the tyres have
+## (the lock worked out from the speed alone, as if the tyres didn't slip,
+## left a third of it unused: 0.46 g at 140 km/h, full stick, where the
+## tyres give 0.8), and never asks for more than they've got, which is what
+## washes the nose out or, lifting or braking, throws the tail. And once the
+## tail's out, the way the front axle's going swings toward the outside of
+## the turn, so the help stops turning in and straightens the wheel, then
+## steers into the slide: the car catches itself, as stability control
+## does (Joe, 2027-01-02: "a bit hard to control at high speeds ... racing
+## and driving rewarding but not too hard"; tools/speed_feel.gd). Steering
+## into a slide gets as much as the front tyres can use, and no more (more
+## only slides them too). "Some" lets them go further past
+## (FRONT_PEAK_SOME), so the tail can come out and you catch it.
+func _front_at_peak(angle: float, level: int) -> float:
+	if _handbrake or speed * 3.6 < PEAK_KMH.x or not _tip_free():
+		return angle
+	var fa := Vector3(0.0, center_of_mass.y, float(shape.get("front_axle", -1.3)))
+	var v := linear_velocity + angular_velocity.cross(global_basis * (fa - center_of_mass))
+	var local := global_basis.inverse() * v
+	if -local.z < ASSIST_FROM:
+		return angle
+	# Which way the front axle's going, from the car's nose (+ left).
+	var going := atan2(-local.x, -local.z)
+	var room := _front_peak_slip() * (1.0 if level >= 2 else FRONT_PEAK_SOME)
+	# From PEAK_KMH (town corners as they were).
+	var k := smoothstep(PEAK_KMH.x, PEAK_KMH.y, speed * 3.6)
+	var held := clampf(angle, going - room, going + room)
+	return lerpf(angle, held, k)
 
 
 func _torque_at(at_rpm: float) -> float:

@@ -5,8 +5,11 @@ extends RefCounted
 ##
 ##   steering   full lock at speed is as much as the tyres can use there
 ##              (Car._assisted_lock), with the full lock back for catching
-##              a slide or on the handbrake; "some" lets a hard turn push
-##              past the grip
+##              a slide or on the handbrake; and over 50 km/h the front
+##              tyres are held at their grip from where they're really
+##              going, so the stick's end uses all of it and a tail that
+##              steps out is caught (Car._front_at_peak); "some" lets a
+##              hard turn push past the grip, and only catches a big one
 ##   traction   the throttle eased once the tail is well out
 ##              (Car._traction_help), except on the handbrake; "some" lets
 ##              a held slide through and only eases a big one
