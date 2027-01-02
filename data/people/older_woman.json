@@ -203,37 +203,37 @@
   },
   {
    "name": "bottom_jeans",
-   "verts": 360,
-   "indices": 1674,
+   "verts": 376,
+   "indices": 1770,
    "lods": [
-    834,
+    882,
     624
    ]
   },
   {
    "name": "bottom_trousers",
-   "verts": 360,
-   "indices": 1674,
+   "verts": 376,
+   "indices": 1770,
    "lods": [
-    834,
+    882,
     624
    ]
   },
   {
    "name": "bottom_joggers",
-   "verts": 456,
-   "indices": 2106,
+   "verts": 472,
+   "indices": 2202,
    "lods": [
-    1050,
+    1098,
     840
    ]
   },
   {
    "name": "bottom_shorts",
-   "verts": 400,
-   "indices": 1794,
+   "verts": 416,
+   "indices": 1890,
    "lods": [
-    894,
+    942,
     744
    ]
   },
@@ -266,28 +266,28 @@
   },
   {
    "name": "bottom_scrubs",
-   "verts": 360,
-   "indices": 1674,
+   "verts": 376,
+   "indices": 1770,
    "lods": [
-    834,
+    882,
     624
    ]
   },
   {
    "name": "bottom_trousers_stripe",
-   "verts": 456,
-   "indices": 2082,
+   "verts": 472,
+   "indices": 2178,
    "lods": [
-    1242,
+    1290,
     960
    ]
   },
   {
    "name": "bottom_trousers_bands",
-   "verts": 520,
-   "indices": 2154,
+   "verts": 536,
+   "indices": 2250,
    "lods": [
-    1074,
+    1122,
     864
    ]
   },

@@ -1119,6 +1119,18 @@ def pelvis_surface(spec, y):
 	# Low in front it tucks inside the legs (only the seat shows behind),
 	# or it shows as a pale patch between the thighs.
 	tuck = max(0.0, min(1.0, (0.92 - y) / 0.08))
+	if spec.get('leg_ease'):
+		# Trousers with room in them: the fly front comes straight down
+		# flush with the thighs and the crotch hangs low, not drawn in
+		# between the legs ("still too tight round the crotch").
+		# As far forward as the thighs' fronts (set back, it sat in their
+		# shadow as a dark patch).
+		if y < 0.93:
+			le = spec['leg_ease']
+			f = smoothstep(0.78, 0.9, y)
+			thigh = interp(leg_rows(), min(y, 0.92))[1] + le + (e - le) * f
+			rf = max(rf + e, thigh + 0.001 - zc) - e
+		return hw + e, rf + e, rb + e, zc
 	return hw + e, (rf + e) * (1.0 - 0.16 * tuck), rb + e, zc
 
 
@@ -1143,7 +1155,16 @@ def build_bottom(kind, extra=None):
 	else:
 		rings = [ring(V((0, y, zc)), X, Z, hw, rf, rb, 16, 2.2) for y, (hw, rf, rb, zc) in
 			((y, pelvis_surface(spec, y)) for y in (0.79, 0.81, 0.86, 0.92, 1.0))]
-		rings[0] = ring(V((0, 0.79, 0.005)), X, Z, 0.07, 0.045, 0.06, 16, 2.2)
+		if spec.get('leg_ease'):
+			# Cut fuller and lower through the crotch: it sits down
+			# between the thighs, as wide as the room in the legs.
+			# Straight down like the thighs first, so it faces the light as
+			# they do (sloping under, it read as a dark V), then under.
+			hw, rf, rb, zc = pelvis_surface(spec, 0.81)
+			rings[0] = ring(V((0, 0.785, zc)), X, Z, hw * 0.93, rf * 0.97, rb * 0.95, 16, 2.2)
+			rings.insert(0, ring(V((0, 0.762, zc)), X, Z, hw * 0.55, rf * 0.6, rb * 0.62, 16, 2.2))
+		else:
+			rings[0] = ring(V((0, 0.79, 0.005)), X, Z, 0.07, 0.045, 0.06, 16, 2.2)
 		piece(rings, BOTTOM, pelvis_w, cap0=True, levels=0, smooth=60, pat=pat, matte=matte)
 	# The waistband or belt, seen when a top is tucked in or short.
 	if spec.get('belt') or spec.get('waist'):
@@ -1180,7 +1201,12 @@ def build_leg(spec, s, pat, matte, extra):
 		for y in ys:
 			hw, rf, rb = interp(rows, y)
 			r = lambda v: leg_r(v, y)
-			rings.append(ring(V((leg_x(s, y), y, 0.0)), X, Z, r(hw), r(rf) + (0.006 if y == hem and kind_is(spec, 'jeans') else 0), r(rb), 10, 2.0))
+			# Near the top each leg is wider to the inside (the outside seam
+			# where it was): the legs meet under the crotch as a real pair's
+			# do, with no gap showing the seat's underside. Their backs kept
+			# in, inside the seat (out through it they drew its pockets).
+			k = 0.014 * smoothstep(0.68, 0.84, y) if spec.get('leg_ease') else 0.0
+			rings.append(ring(V((leg_x(s, y) - k * s, y, 0.0)), X, Z, r(hw) + k, r(rf) + (0.006 if y == hem and kind_is(spec, 'jeans') else 0), r(rb) - 1.6 * k, 10, 2.0))
 		y = hem
 		hw, rf, rb = interp(rows, y)
 		r = lambda v: max(v + le, minr) - 0.007
