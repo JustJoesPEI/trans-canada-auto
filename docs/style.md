@@ -455,6 +455,7 @@ AI) doing the pass to look for on the tour.
 | The Gamma's registration card, the parking sign for your stalls, Vern's Tim Hardly's bag, Tenner's business card, and a slip of their own from each of the story's people (mockups, 2027-01-01) | Joe: "build them all" |
 | The people pass (2027-01-02, 7b1dc71): painted eyes opened, the top lid arched over the eye, a white glint in each; the cloth's fine weave taken out (it crinkled every shirt and toque like a towel), folds hanging long down the body; the rim light nearly off skin (arms and necks glowed like wax) | Joe: "Approve"; the faces looked half asleep and the clothes like terry cloth |
 | The hair pass (2027-01-02, 76dcee4): the crown covered (the scalp showed through the crop, ponytail and long hair), 24 points round bare hair, a parted fringe in place of a straight band, the bald fringe round the back only | Joe: "Approve"; the straight band and the flat facets read as a helmet |
+| The bob and long hair (2027-01-02, 9e6de9a): the bob full over the ears and curving under, a fringe swept across; long hair layered, a lock to the jaw by the face and the rest behind the shoulders; the ends soft locks a hand wide, turned under thick | Joe: "Approve bob and long"; the bob was a helmet, long hair came to a point in front of each shoulder, the ends a sawtooth |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |
