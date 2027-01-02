@@ -99,6 +99,48 @@ const EXTRA_PRINTS := {
 	"spuddash": "SpudDash courier",
 }
 
+## The ink that carries each print, where it's a colour a garment could be
+## (sRGB): the crowd's colourways keep a print off a garment near it (red
+## clay on a red tee vanished; the 2027-01-02 clothing pass). Prints in
+## cream are left out: on a pale garment they print dark (the shader).
+const PRINT_INK := {
+	"spud_co": Color(0.69, 0.25, 0.15), "from_away": Color(0.77, 0.13, 0.15), "mainlanders": Color(0.77, 0.13, 0.15),
+	"red_mud": Color(0.77, 0.13, 0.15), "lobster_supper": Color(0.77, 0.13, 0.15), "tim_hardlys": Color(0.77, 0.13, 0.15),
+	"canada_gull": Color(0.1, 0.16, 0.3), "spud_kings": Color(0.1, 0.16, 0.3),
+}
+
+
+## The first of `colours`, from `at` on, that `print` reads on; `at`'s own
+## if none does (no draws from the crowd's random numbers, so everyone's
+## town still dresses its people alike).
+static func colour_for_print(print: String, colours: Array, at: int) -> Color:
+	var c: Color = colours[at % colours.size()]
+	if not PRINT_INK.has(print):
+		return c
+	var ink: Color = PRINT_INK[print]
+	var lum := func(c: Color) -> float: return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	for k in colours.size():
+		var o: Color = colours[(at + k) % colours.size()]
+		# Apart in colour and in lightness: red on black or green is far off
+		# in hue and still sank into the shirt.
+		if Vector3(o.r - ink.r, o.g - ink.g, o.b - ink.b).length() > 0.3 and absf(lum.call(o) - lum.call(ink)) > 0.22:
+			return o
+	return c
+
+
+## Prints that carry their own ground (a badge, a patch, a sign): their
+## pale inks are on that, not the garment, so they never print dark on a
+## pale one (Tim Hardly's lettering went dark on its own red badge).
+const OWN_GROUND := ["canada_gull", "spud_kings", "tim_hardlys", "tca", "minor_hockey", "cps_patch", "fip_patch",
+	"ibbb_patch", "iwwb_patch"]
+
+
+## What the shader's print_tiles takes for a print: its tile + 1 (0 for
+## none), plus 100 for one with its own ground (OWN_GROUND).
+static func print_slot(name: String) -> float:
+	return print_tile(name) + 1 + (100 if name in OWN_GROUND else 0)
+
+
 ## Which kinds of top take which prints.
 const FRONT_BIG := ["tshirt", "longsleeve", "hoodie"] # "print" is the big chest graphic
 const HAS_PATCH := ["bomber", "puffer", "jacket", "denim"] # can have a sleeve patch
@@ -212,7 +254,8 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 	var hat_kind: String = _pick(rng, {"none": 5.0, "toque": 2.5, "cap": 1.5})
 	var bottoms: Array = denim if bottom_kind == "jeans" else cloth
 	var shoe_colours := [Color(0.1, 0.1, 0.1), Color(0.45, 0.33, 0.22), Color(0.86, 0.85, 0.82), Color(0.25, 0.2, 0.16)]
-	var top := {"kind": top_kind, "color": tops[rng.randi() % tops.size()]}
+	var top_at := rng.randi() % tops.size()
+	var top := {"kind": top_kind, "color": tops[top_at]}
 	var sayings := ["spud_co", "canada_gull", "gentle_island", "from_away", "whos_your_father", "pay_to_leave", "spud_kings",
 		"mussel_beach", "potholes", "tim_hardlys", "lobster_supper", "island_time", "mainlanders", "red_mud", "tca",
 		"doctor_list", "rent_once"]
@@ -220,6 +263,7 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 		"tshirt", "longsleeve", "hoodie":
 			if rng.randf() < 0.7:
 				top["print"] = sayings[rng.randi() % sayings.size()]
+				top["color"] = colour_for_print(top["print"], tops, top_at)
 		"varsity":
 			top["color"] = [Color(0.12, 0.16, 0.32), Color(0.45, 0.1, 0.12), Color(0.1, 0.25, 0.15)][rng.randi() % 3]
 			top["print"] = "varsity_s"
@@ -263,9 +307,11 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 			top["color"] = [Color(0.92, 0.72, 0.12), Color(0.9, 0.42, 0.12), Color(0.2, 0.3, 0.22)][rng.randi() % 3]
 			if rng.randf() < 0.4:
 				top["back"] = "mussel_co"
-	var hat := {"kind": hat_kind, "color": hats[rng.randi() % hats.size()]}
+	var hat_at := rng.randi() % hats.size()
+	var hat := {"kind": hat_kind, "color": hats[hat_at]}
 	if hat_kind == "cap" and rng.randf() < 0.6:
 		hat["print"] = ["spud_kings", "spud_co", "tca", "red_mud", "canada_gull", "tim_hardlys"][rng.randi() % 6]
+		hat["color"] = colour_for_print(hat["print"], hats, hat_at)
 	var bottom := {"kind": bottom_kind, "color": bottoms[rng.randi() % bottoms.size()]}
 	if top_kind == "scrubs":
 		bottom = {"kind": "scrubs", "color": top["color"]} # scrubs come as a set

@@ -328,10 +328,34 @@ def red_mud(t, d):
 
 
 def tca(t, d):
-    # The game's own merch: the TCA shield from branding/.
-    logo = Image.open(os.path.join(ROOT, "branding", "logo.png")).convert("RGBA")
-    logo.thumbnail((T - 80, T - 80), Image.LANCZOS)
-    t.alpha_composite(logo, ((T - logo.width) // 2, (T - logo.height) // 2))
+    # The game's own merch: a Trans-Canada Highway shield, ours (TRANS-CANADA
+    # in the red band, TCA, AUTO / RED CLAY under the rule). Drawn here: it
+    # was pasted from branding/logo.png, which has since become the
+    # wordmark, far too small across a chest.
+    S = 4  # drawn big and scaled down, for clean edges
+    big = Image.new("RGBA", (T * S, T * S), CLEAR)
+    bd = ImageDraw.Draw(big)
+    green = (31, 92, 61, 255)
+    band = (184, 72, 44, 255)
+
+    def shield(inset):
+        # Square shoulders angled in at the top corners, straight sides, then
+        # curving in to a blunt point.
+        pts = [(104, 40), (408, 40), (448, 84), (446, 290), (416, 336), (380, 384), (340, 428), (302, 462), (256, 470)]
+        pts += [(512 - x, y) for x, y in reversed(pts[:-1])]
+        cx, cy = 256, 270
+        return [((cx + (x - cx) * (1 - inset)) * S, (cy + (y - cy) * (1 - inset)) * S) for x, y in pts]
+
+    bd.polygon(shield(0.0), fill=CREAM)
+    bd.polygon(shield(0.075), fill=green)
+    bd.polygon([(124 * S, 70 * S), (388 * S, 70 * S), (418 * S, 100 * S), (418 * S, 154 * S), (94 * S, 154 * S), (94 * S, 100 * S)], fill=band)
+    f = lambda size: ImageFont.truetype(os.path.join(FONTS, "LiberationSans-Bold.ttf"), int(size * S))
+    bd.text((256 * S, 114 * S), "TRANS-CANADA", font=f(32), fill=CREAM, anchor="mm")
+    bd.text((256 * S, 254 * S), "TCA", font=f(136), fill=CREAM, anchor="mm")
+    bd.rectangle([148 * S, 341 * S, 364 * S, 345 * S], fill=CREAM)
+    bd.text((256 * S, 375 * S), "AUTO", font=f(44), fill=CREAM, anchor="mm")
+    bd.text((256 * S, 412 * S), "RED CLAY", font=f(25), fill=CREAM, anchor="mm")
+    t.alpha_composite(big.resize((T, T), Image.LANCZOS))
 
 
 # In tile order; must match PRINTS in scripts/characters/outfit.gd. The
@@ -343,15 +367,16 @@ PRINTS = [(spud_co, 0.18), (canada_gull, 0.06), (gentle_island, 0.16), (from_awa
 
 
 def distress(tile, amount, seed):
-    """Screen print that's been through the wash: worn patches and specks."""
+    """Screen print that's been through the wash: faded softly in broad
+    patches, a few centimetres across. No specks: a pixel's worth of
+    random holes was grain on every shirt, and crawled as people walked
+    (docs/style.md rule 5; the 2027-01-02 clothing pass)."""
     rng = np.random.default_rng(seed)
-    coarse = Image.fromarray((rng.random((T // 24, T // 24)) * 255).astype(np.uint8)).resize((T, T), Image.BICUBIC)
-    coarse = np.asarray(coarse.filter(ImageFilter.GaussianBlur(6)), dtype=np.float32) / 255.0
-    fine = rng.random((T, T)).astype(np.float32)
-    wear = coarse * 0.7 + fine * 0.3
-    keep = np.clip((wear - amount) * 12.0, 0.0, 1.0)
+    coarse = Image.fromarray((rng.random((T // 48, T // 48)) * 255).astype(np.uint8)).resize((T, T), Image.BICUBIC)
+    coarse = np.asarray(coarse.filter(ImageFilter.GaussianBlur(14)), dtype=np.float32) / 255.0
+    fade = np.clip((coarse - 0.45) * 3.0, 0.0, 1.0) * min(0.45, amount * 2.2)
     a = np.asarray(tile, dtype=np.float32).copy()
-    a[..., 3] *= keep
+    a[..., 3] *= 1.0 - fade
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
