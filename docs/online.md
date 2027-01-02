@@ -31,6 +31,7 @@ the server. The full online design (48 players, events, paint battles) is
   | The police; the station and the car washes | Delayed & Lost: tows, supply drops, freight, Surplus |
   | Parkade passes, the hotel suite, your stalls, the Garage app | Off-road recoveries |
   | Ervin's (paint, throwables, markers, armour) | Red Dirt Kustoms; Maple Tire |
+  | | Houses (Over Asking Realty: the lawn signs, your door, Listings); the server side is built and checked |
   | The phone: map, Jobs, Kinbook | |
   | The town's clock: morning to suppertime and back, the server's time (Joe, 2027-01-01) | |
   | Street challenges (speed displays, jumps, runs, races, mud runs, Records), on the town's shared boards (Joe, 2027-01-02) | |
@@ -117,7 +118,11 @@ driving as it is; the server can take more over later, a system at a time.
   everyone, coming in later too (`online_town.gd`: the server reads
   everyone's cars on the street from the accounts and tows them 3 days
   after their owner was last on; `online_parked.gd` draws the ones near
-  you; `docs/persistent_town.md`). A car
+  you; `docs/persistent_town.md`). Houses are the server's too
+  (`online_houses.gd`, asks `"house_buy"` and `"house_sell"`): who owns
+  which is in each owner's account, the week's listings are worked out the
+  same by the server and every game, and the tax sales are kept in
+  `user://town/houses.json`, in the backups with the rest. A car
   of theirs that turns up inside one of yours (everyone's first car waits
   at the same spot) passes through it until the two are apart.
 - A game that freezes for a while (a slow laptop building the town, a

@@ -271,6 +271,43 @@ Each step is finished, played online and shown to Joe before the next.
    mailbox, the driveway as storage, home in the driveway, the tax sale;
    renting a unit, the buzzer board, the rent. After step 3, since a house is what
    your parked cars come home to.
+   *Houses built (2027-01-02), off online until Joe's seen them*
+   (`OnlineFeatures` "houses"):
+   - **The list:** `shared/houses.json` (`tools/make_houses.gd`, from
+     the addresses): the 1,042 houses inside the play area, priced the
+     same way each: a base, plus the floor area (footprint by floors,
+     the floors from the lidar's wall height) at a rate for the
+     neighbourhood, from $85,000 to $400,000, the middle one $160,000
+     (Brighton the dearest, then downtown). In `shared/`, since the
+     server build leaves out `data/`.
+   - **Listed** (Joe: a few at a time, like the real town): 40 a week,
+     picked from the ones nobody owns by a hash of the week, so the
+     server and every game agree without being told; the tax sales on
+     top. **Over Asking Realty** (made up; searched) has the signs.
+   - **The lawn sign** is the counter: walk up and buy it. Sold, it says
+     SOLD with the new owner's name for 3 days, then the owner's name
+     goes on a board by the door. The door's your counter: make it home
+     (you start in the driveway), change clothes, sell it back for 60%
+     of what you paid.
+   - **The Listings app** on the phone: yours, and the week's, cheapest
+     first, with a waypoint to each.
+   - **The server decides** (`OnlineHouses`, `scripts/net/online_houses.gd`):
+     one house each, the money taken and the house put in the account
+     together, everyone told (`Online.town_houses`, `town_listed`). Who
+     owns which is kept in each owner's account (`"house"`, a server
+     key), like a car's spot: one copy.
+   - **Tax sale:** an owner away 60 days loses it (checked with the
+     cars, every 10 minutes); it's listed with a TAX SALE sign at 75%
+     for a week, then at its price, and when it sells the old owner is
+     paid that less 10% taxes, with a letter in their account.
+   - Checked by `tools/houses_check.gd` (alone: the sign, buying, the
+     door, home, one each, the app, selling) and
+     `online_play_check.gd -- --only=houses` (through a server: someone
+     else's can't be bought, a tax sale listed cheap, bought, the old
+     owner paid with a letter, a second refused, sold back).
+   - **Still to do:** the driveway as storage for your cars (and a tax
+     sale's cars off to the impound), the letters shown in a mail app,
+     your house on your friends' maps, and the apartments.
 6. **Leaving while wanted** (below, "Decided").
 7. **Knocked posts and paint, kept a while.** Shared for everyone, and
    through a restart.

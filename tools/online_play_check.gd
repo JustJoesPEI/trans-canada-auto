@@ -58,6 +58,9 @@ var _log := ""
 var _own_look: Variant = null
 ## The town's records file as it was before the check (put back after).
 var _own_records: Variant = null
+var _own_houses: Variant = null
+var _away_house := ""
+var _tax_house := ""
 ## The made-up players' account files ("away", "gone"), and where Away's car is.
 var _others := {}
 var _away_at := Vector3.ZERO
@@ -160,14 +163,29 @@ func _run() -> void:
 	var now := Time.get_unix_time_from_system()
 	var ahead := curb.origin + curb.basis.z * 7.0
 	_others = {"away": "user://accounts/%s.json" % "away".sha256_text().substr(0, 32),
-		"gone": "user://accounts/%s.json" % "gone".sha256_text().substr(0, 32)}
+		"gone": "user://accounts/%s.json" % "gone".sha256_text().substr(0, 32),
+		"moved": "user://accounts/%s.json" % "moved".sha256_text().substr(0, 32)}
+	# Houses: Away owns one; Moved, away two months and more, owned another,
+	# which goes to a tax sale.
+	var keys: Array = OnlineHouses.all().keys()
+	keys.sort_custom(func(x: String, y: String) -> bool: return OnlineHouses.price(x) < OnlineHouses.price(y) or (OnlineHouses.price(x) == OnlineHouses.price(y) and x < y))
+	_tax_house = str(keys[0])
+	_away_house = str(keys[1])
 	for who: String in _others:
 		var g := FileAccess.open(_others[who], FileAccess.WRITE)
-		g.store_string(JSON.stringify({"version": 2, "money": 100, "name": who.capitalize(), "session": 2,
-			"seen": now - (3600.0 if who == "away" else 4 * 86400.0),
-			"vehicles": [{"id": "a1", "model": "pony_gt", "paint": "227744", "plate": "AWAY 01", "stored": "", "mods": {},
-				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}))
+		var acct := {"version": 2, "money": 100, "name": who.capitalize(), "session": 2,
+			"seen": now - {"away": 3600.0, "gone": 4 * 86400.0, "moved": 61 * 86400.0}[who],
+			"vehicles": [] if who == "moved" else [{"id": "a1", "model": "pony_gt", "paint": "227744", "plate": "AWAY 01", "stored": "", "mods": {},
+				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}
+		if who == "away":
+			acct["house"] = {"k": _away_house, "paid": 100000, "since": now - 30 * 86400.0}
+		if who == "moved":
+			acct["house"] = {"k": _tax_house, "paid": 150000, "since": now - 400 * 86400.0}
+		g.store_string(JSON.stringify(acct))
 		g.close()
+	if FileAccess.file_exists(OnlineHouses.HOUSES_PATH):
+		_own_houses = FileAccess.get_file_as_string(OnlineHouses.HOUSES_PATH)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineHouses.HOUSES_PATH))
 	_away_at = ahead
 	# The town's boards: Away holds the speed display by the university.
 	if FileAccess.file_exists(OnlineTown.RECORDS_PATH):
@@ -207,6 +225,8 @@ func _run() -> void:
 		await _records()
 	if _want("challenge"):
 		await _challenge()
+	if _want("houses"):
+		await _houses()
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -371,6 +391,56 @@ func _challenge() -> void:
 		return str(r["o"]) == _on.my_oid and is_equal_approx(float(r["v"]), float(rec["best"]))), 5.0)
 	_check("challenge", offered and not rec.is_empty() and on_board, "challenges on online %s; the display clocked %s; on the town's board %s" % [
 		offered, "%s km/h" % rec["best"] if not rec.is_empty() else "NOTHING", on_board])
+
+
+## The houses through the server (OnlineHouses): Away's is theirs and
+## can't be bought; Moved's went to a tax sale and is listed cheap; we buy
+## it (Moved paid for it, less the taxes, with a letter), can't buy a second,
+## and sell it back.
+func _houses() -> void:
+	var owned: Dictionary = _on.town_houses
+	var listed: Dictionary = _on.town_listed
+	var away_oid := OnlineTown.oid("away".sha256_text().substr(0, 32))
+	var theirs_ok := str((owned.get(_away_house, {}) as Dictionary).get("o", "")) == away_oid and not listed.has(_away_house)
+	var tax: Dictionary = listed.get(_tax_house, {})
+	var tax_ok := bool(tax.get("tax", false)) and int(tax.get("price", 0)) < OnlineHouses.price(_tax_house) and not owned.has(_tax_house)
+	_on.ask("house_buy", {"k": _away_house})
+	await _real(1.0)
+	theirs_ok = theirs_ok and _gs.house.is_empty()
+	var money: int = _gs.money
+	_on.ask("house_buy", {"k": _tax_house})
+	var bought := await _until(func() -> bool: return str(_gs.house.get("k", "")) == _tax_house and _on.town_houses.has(_tax_house), 5.0)
+	await _real(0.5)
+	var cost := money - int(_gs.money)
+	var mine_ok: bool = bought and str((_on.town_houses[_tax_house] as Dictionary).get("o", "")) == _on.my_oid and not _on.town_listed.has(_tax_house) \
+		and str((_account().get("house", {}) as Dictionary).get("k", "")) == _tax_house
+	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["moved"]))
+	var moved_paid := int(moved.get("money", 0)) - 100
+	var letter_ok := (moved.get("letters", []) as Array).size() == 1 and moved_paid == OnlineHouses.tax_sale_pays(cost)
+	# A second one: one house each.
+	var other := ""
+	for k: String in _on.town_listed:
+		if not bool(_on.town_listed[k].get("tax", false)):
+			other = k
+			break
+	_on.ask("house_buy", {"k": other})
+	await _real(1.0)
+	var still_one: bool = str(_gs.house.get("k", "")) == _tax_house and not _on.town_houses.has(other)
+	# Home, then sold back.
+	_gs.set_home("house")
+	await _real(0.5)
+	money = _gs.money
+	_on.ask("house_sell", {})
+	var sold := await _until(func() -> bool: return _gs.house.is_empty() and not _on.town_houses.has(_tax_house), 5.0)
+	await _real(0.5)
+	var back := int(_gs.money) - money
+	var back_ok: bool = back == int(roundf(cost * OnlineHouses.SELL_BACK / 1000.0)) * 1000 and _gs.home != "house" \
+		and str((_account().get("house", {}) as Dictionary).get("k", "")) == ""
+	_check("houses", theirs_ok and tax_ok and mine_ok and letter_ok and still_one and back_ok,
+		"%d owned, %d listed; Away's %s; Moved's %s; bought for $%d %s; Moved paid $%d %s; a second %s; sold back for $%d%s" % [
+			owned.size(), listed.size(), "theirs" if theirs_ok else "NOT THEIRS", "on a tax sale at $%d" % int(tax.get("price", 0)) if tax_ok else "NOT ON A TAX SALE (%s)" % tax,
+			cost, "and ours" if mine_ok else "BUT NOT OURS", moved_paid, "with a letter" if letter_ok else "WRONG", "refused" if still_one else "ALLOWED",
+			back, "" if back_ok else " (WRONG)"])
 
 
 func _remote() -> OnlineRemote:
@@ -797,6 +867,12 @@ func _finish() -> void:
 		rf.close()
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineTown.RECORDS_PATH))
+	if _own_houses is String:
+		var hf := FileAccess.open(OnlineHouses.HOUSES_PATH, FileAccess.WRITE)
+		hf.store_string(_own_houses)
+		hf.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineHouses.HOUSES_PATH))
 	if _own_look is String:
 		var f := FileAccess.open(PlayerLook.SAVE_PATH, FileAccess.WRITE)
 		f.store_string(_own_look)

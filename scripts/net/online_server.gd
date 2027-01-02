@@ -63,7 +63,8 @@ const SAVE_EVERY := 0.25
 ## Kept in the account by the server only, never taken from a game's save:
 ## what they've spent, less what they've been paid for cars (car_money).
 ## The look is set by its own ask ("look"), not by the save.
-const SERVER_KEYS := ["money", "name", "spent", "look", "seen"]
+## The house too (OnlineHouses): bought and sold only by asking here.
+const SERVER_KEYS := ["money", "name", "spent", "look", "seen", "house"]
 var _clock_t := 0.0
 ## The town kept between sessions: everyone's cars on the street (OnlineTown).
 var town := OnlineTown.new()
@@ -78,6 +79,11 @@ const TRAIL_GAP := 250
 const TRAIL_MS := 360000
 ## The boards changed since they were last written.
 var _boards_unsaved := false
+## The town's houses: who owns which, the tax sales (OnlineHouses).
+var houses := OnlineHouses.new()
+var _houses_unsaved := false
+## The week the listings were last sent for (they change every LIST_WEEK).
+var _list_week := -1
 ## id -> {spot: msec of their last go}: a go a spot every RECORD_GAP ms.
 var _last_go := {}
 const RECORD_GAP := 2000
@@ -85,9 +91,11 @@ const RECORD_GAP := 2000
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ACCOUNTS_DIR)
+	houses.read()
 	_read_town()
 	town.read_boards()
-	print("ONLINE the town: %d cars on the street, %d record boards" % [town.cars.size(), town.boards.size()])
+	print("ONLINE the town: %d cars on the street, %d record boards, %d of %d houses owned, %d tax sales" % [
+		town.cars.size(), town.boards.size(), houses.owned.size(), OnlineHouses.all().size(), houses.tax.size()])
 
 
 ## Everyone's cars on the street, from every account, the ones whose owner's
@@ -110,12 +118,21 @@ func _read_town() -> void:
 		var acct: Dictionary = json.data
 		# (An account from before "seen" was kept: when its file was written.)
 		var seen := float(acct.get("seen", FileAccess.get_modified_time(path)))
-		if OnlineTown.tow_if_away(acct, seen, now):
+		var towed := OnlineTown.tow_if_away(acct, seen, now)
+		if towed:
+			print("ONLINE towed: %s's cars, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
+		var taxed := houses.tax_if_away(key, acct, seen, now)
+		if taxed:
+			_houses_unsaved = true
+			print("ONLINE tax sale: %s's house, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
+		if towed or taxed:
 			acct["seen"] = seen
 			_write_account(path, acct)
-			print("ONLINE towed: %s's cars, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
 		var changes := town.set_owner(OnlineTown.oid(key), acct)
 		_tell_town(changes)
+		if houses.set_owner(key, acct):
+			_houses_unsaved = true
+	_tell_houses()
 
 
 ## Cars on the street new, moved or gone (OnlineTown.set_owner's answer),
@@ -223,6 +240,9 @@ func hello(id: int, info: Dictionary) -> void:
 	# as its own (the first argument).
 	OnlineState.net()._town_cars.rpc_id(id, mine, town.list(), [])
 	OnlineState.net()._town_boards.rpc_id(id, town.boards)
+	if houses.set_owner(_account_key(hashed), accounts[id]):
+		_tell_houses(id)
+	OnlineState.net()._town_houses.rpc_id(id, houses.public(), houses.listed(Time.get_unix_time_from_system()))
 	for k: int in players:
 		if k != id:
 			OnlineState.net()._joined.rpc_id(k, id, _public(p))
@@ -336,6 +356,10 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 				accounts[id]["look"] = args["data"]
 				_unsaved[id] = true
 				set_info(id, "look", args["look"])
+		"house_buy":
+			_house_buy(id, str(args.get("k", "")))
+		"house_sell":
+			_house_sell(id)
 		"doing":
 			# What they're at, for the others' word on where everyone is
 			# (OnlineArrival): a SpudDash run, a fare, or nothing.
@@ -365,6 +389,83 @@ func _record(id: int, spot: String, value: float, car: String) -> void:
 		_boards_unsaved = true
 		for k: int in players:
 			OnlineState.net()._town_board.rpc_id(k, spot, town.boards[spot])
+
+
+## Player `id` buys house `k`, if they can (OnlineHouses.why_not_buy): the
+## money taken, the house theirs, and everyone told. A tax sale's old owner
+## is paid what it sold for, less the taxes owed, with a letter saying so.
+func _house_buy(id: int, k: String) -> void:
+	var key := _account_key(str(players[id]["token_hash"]))
+	var acct: Dictionary = accounts[id]
+	var now := Time.get_unix_time_from_system()
+	var why := houses.why_not_buy(key, acct, k, now)
+	if why != "":
+		OnlineState.net()._told.rpc_id(id, "house", {"ok": false, "why": why, "k": k})
+		return
+	var got := houses.buy(key, acct, k, now)
+	acct["spent"] = _spent(acct) + int(got["cost"])
+	_unsaved[id] = true
+	_houses_unsaved = true
+	print("ONLINE house bought: %s, %s for $%d" % [players[id]["name"], OnlineHouses.address(k), int(got["cost"])])
+	var was: Dictionary = got["tax"]
+	if not was.is_empty():
+		_pay_away(str(was.get("from", "")), OnlineHouses.tax_sale_pays(int(got["cost"])), {"kind": "tax_sale", "k": k,
+			"sold": int(got["cost"]), "when": now})
+	OnlineState.net()._told.rpc_id(id, "money", {"money": acct["money"]})
+	OnlineState.net()._told.rpc_id(id, "house", {"ok": true, "k": k, "house": acct["house"], "cost": got["cost"]})
+	_tell_houses()
+
+
+func _house_sell(id: int) -> void:
+	var key := _account_key(str(players[id]["token_hash"]))
+	var acct: Dictionary = accounts[id]
+	var h: Variant = acct.get("house", {})
+	var k := str((h as Dictionary).get("k", "")) if h is Dictionary else ""
+	var got := houses.sell(key, acct)
+	if k == "":
+		OnlineState.net()._told.rpc_id(id, "house", {"ok": false, "why": "You don't own a house to sell."})
+		return
+	_unsaved[id] = true
+	_houses_unsaved = true
+	print("ONLINE house sold back: %s, %s for $%d" % [players[id]["name"], OnlineHouses.address(k), got])
+	OnlineState.net()._told.rpc_id(id, "money", {"money": acct["money"]})
+	OnlineState.net()._told.rpc_id(id, "house", {"ok": true, "k": "", "sold": k, "got": got, "home": acct.get("home", "")})
+	_tell_houses()
+
+
+## Money for account `key`, here or away (a tax sale's old owner), with a
+## letter in their account for when they're back.
+func _pay_away(key: String, amount: int, letter: Dictionary) -> void:
+	letter["paid"] = amount
+	for id: int in players:
+		if _account_key(str(players[id]["token_hash"])) == key:
+			var letters: Array = accounts[id].get("letters", []) if accounts[id].get("letters") is Array else []
+			letters.append(letter)
+			accounts[id]["letters"] = letters
+			pay(id, amount)
+			return
+	var path := ACCOUNTS_DIR + "/" + key + ".json"
+	var json := JSON.new()
+	if key == "" or json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return
+	var acct: Dictionary = json.data
+	acct["money"] = int(acct.get("money", 0)) + amount
+	var letters: Array = acct.get("letters", []) if acct.get("letters") is Array else []
+	letters.append(letter)
+	acct["letters"] = letters
+	_write_account(path, acct)
+
+
+## Everyone told who owns what and what's for sale (but `only`, if given:
+## just them).
+func _tell_houses(only := 0) -> void:
+	var pub := houses.public()
+	var now := Time.get_unix_time_from_system()
+	var listed := houses.listed(now)
+	_list_week = int(now / OnlineHouses.LIST_WEEK)
+	for id: int in players:
+		if only == 0 or id == only:
+			OnlineState.net()._town_houses.rpc_id(id, pub, listed)
 
 
 ## Changes player `id`'s money by `amount` (spent when negative), if the
@@ -526,6 +627,12 @@ func _physics_process(delta: float) -> void:
 		if _boards_unsaved:
 			_boards_unsaved = false
 			town.write_boards()
+		if _houses_unsaved:
+			_houses_unsaved = false
+			houses.write()
+	# A new week's listings.
+	if int(Time.get_unix_time_from_system() / OnlineHouses.LIST_WEEK) != _list_week and _list_week >= 0:
+		_tell_houses()
 
 
 func _notification(what: int) -> void:

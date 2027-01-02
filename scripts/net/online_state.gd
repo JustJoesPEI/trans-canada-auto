@@ -42,7 +42,8 @@ const SEND_RATE := 20.0
 ## 2: the look kept in the account (hello's "look_data", ask "look").
 ## 3: everyone's cars on the street (_town_cars, a player's "oid").
 ## 4: the street records' boards (_town_boards, ask "record").
-const PROTOCOL := 4
+## 5: the houses (_town_houses, ask "house_buy" and "house_sell").
+const PROTOCOL := 5
 ## The longest name a player can go by.
 const NAME_MAX := 20
 
