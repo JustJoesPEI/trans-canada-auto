@@ -61,6 +61,7 @@ varying float v_matte;
 varying flat float v_pattern;
 varying vec4 v_print;
 varying vec2 v_rest;
+varying float v_skin;
 
 vec3 palette(int s) {
 	switch (s) {
@@ -98,6 +99,7 @@ void vertex() {
 	v_base = palette(int(c1.z)) * c1.w / 127.5;
 	v_print = CUSTOM0;
 	v_rest = CUSTOM2.xy;
+	v_skin = c1.z < 0.5 ? 1.0 : 0.0;
 }
 
 void fragment() {
@@ -200,16 +202,21 @@ void fragment() {
 		}
 	}
 
-	// Cloth gets soft folds and (on High) a weave; skin and hair are clean.
+	// Cloth gets soft folds that hang down the body, long and broad, as
+	// colour and a little light; skin and hair are clean. No weave: a
+	// fine noise bumped through the pixels' slopes crinkled every shirt
+	// like a towel (the 2027-01-02 people pass; docs/style.md rule 5).
 	float cloth = (pat == SMOOTH || pat == FACE || pat == GREYING) ? 0.0 : 1.0;
-	float folds = (d_noise(rest.xy * 14.0 + rest.z * 9.0) * 0.6 + d_noise(rest.zy * 22.0) * 0.4) * cloth + 0.5 * (1.0 - cloth);
-	float weave = gfx_detail > 0.5 ? d_noise(rest.xy * 260.0 + rest.z * 140.0) * cloth : 0.0;
-	ALBEDO = d_lin(base) * (0.9 + 0.14 * folds) * (0.96 + 0.06 * weave * gfx_detail);
+	vec2 hang = vec2(wrap * 11.0 + rest.z * 3.0, rest.y * 3.5);
+	float folds = (d_noise(hang) * 0.65 + d_noise(hang * vec2(1.9, 1.6) + 7.3) * 0.35) * cloth + 0.5 * (1.0 - cloth);
+	ALBEDO = d_lin(base) * (0.92 + 0.1 * folds);
 	ROUGHNESS = mix(0.36, 0.82, v_matte) + printed * 0.08;
 	SPECULAR = mix(0.55, 0.35, v_matte);
-	RIM = 0.25;
-	RIM_TINT = 0.6;
+	// A little rim for the shape against the street; on skin hardly any,
+	// or the arms and necks glowed orange at their edges like wax.
+	RIM = mix(0.14, 0.04, v_skin);
+	RIM_TINT = 0.5;
 	if (gfx_detail > 0.5) {
-		NORMAL = d_bump(NORMAL, VERTEX, (folds * 0.004 + weave * 0.0004 * v_matte) * cloth + relief, 1.0);
+		NORMAL = d_bump(NORMAL, VERTEX, folds * 0.0025 * cloth + relief, 1.0);
 	}
 }

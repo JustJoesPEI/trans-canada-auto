@@ -33,7 +33,7 @@ must match HumanoidModel.EXPRESSIONS.
 import math
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "textures", "people", "faces.png")
@@ -50,8 +50,8 @@ MOUTH_Y = 1.612
 # higher: worried; - lower: cross), "low" the bottom lid pushed up by a
 # smile. Brows: lift, the inner end's extra lift, arch.
 EXPRESSIONS = {
-	"neutral": dict(open=0.25, brow=(0.0, 0.0, 0.0), mouth=("curve", 0.017, 0.0007)),
-	"smile": dict(open=0.12, low=0.22, brow=(0.001, 0.0, 0.0015), mouth=("curve", 0.019, 0.0042)),
+	"neutral": dict(open=0.1, brow=(0.0, 0.0, 0.0), mouth=("curve", 0.017, 0.0007)),
+	"smile": dict(open=0.06, low=0.22, brow=(0.001, 0.0, 0.0015), mouth=("curve", 0.019, 0.0042)),
 	"laugh": dict(shut="happy", brow=(0.003, 0.0, 0.002), mouth=("open", 0.02, 0.0052, 0.0105, True)),
 	"smirk": dict(open=0.35, tilt=-0.1, brow=(0.0, 0.0, 0.0), brow_one=0.004, mouth=("smirk", 0.016, 0.0045)),
 	"worried": dict(open=0.15, tilt=0.6, brow=(0.002, 0.0045, 0.0), mouth=("curve", 0.014, -0.0026)),
@@ -100,7 +100,7 @@ class Tile:
 def eye(t, s, e, her):
 	"""One eye; s is the side (+1 on +x). The inner corner is toward the nose."""
 	x = EYE_X * s
-	rx, ry = 0.0064, 0.007 # a touch big: they read from the street
+	rx, ry = 0.0068, 0.0075 # a touch big: they read from the street
 	inner = x - 0.0112 * s
 	outer = x + 0.0112 * s
 	if e.get("wide"):
@@ -118,22 +118,43 @@ def eye(t, s, e, her):
 		if her:
 			t.line("r", [pts[0 if s > 0 else -1], (x + 0.0125 * s, EYE_Y - 0.0002)], 0.0012)
 		return
-	# The dark of the eye, then the lids cut it: the top lid a straight line
-	# from the inner to the outer corner (its slope is the mood), the bottom
-	# lid a curve pushed up by a smile.
+	# The dark of the eye, then the lids cut it: the top lid from the inner
+	# to the outer corner (its slope is the mood), arched over the eye the
+	# more open it is (a straight cut across a nearly open eye read as a
+	# heavy-lidded stare on everyone: the 2027-01-02 people pass), the
+	# bottom lid a curve pushed up by a smile.
 	t.ellipse("r", x, EYE_Y, rx, ry)
-	top = EYE_Y + ry - 2.0 * ry * e.get("open", 0.25)
+	op = e.get("open", 0.25)
+	top = EYE_Y + ry - 2.0 * ry * op
 	tilt = e.get("tilt", 0.0) * 0.0045
 	yi, yo = top + tilt, top - tilt * 0.4
-	t.poly("r", [(inner, yi), (outer, yo), (outer, yo + 0.03), (inner, yi + 0.03)], 0)
+	lift = ry * 0.45 * max(0.0, 1.0 - op / 0.4)
+	lid = []
+	for i in range(13):
+		f = i / 12.0
+		lid.append((inner + (outer - inner) * f, yi + (yo - yi) * f + lift * (math.sin(math.pi * f) - 0.35)))
+	t.poly("r", lid + [(outer, yo + 0.03), (inner, yi + 0.03)], 0)
+	catch_light(t, x - 0.0019, EYE_Y + 0.0012)
 	low = e.get("low", 0.0)
 	if low > 0.0:
 		cut = [(x + rx * 1.4 * math.cos(a), EYE_Y - ry - 0.001 + 2.0 * ry * low * math.sin(a)) for a in arc(12)]
 		t.poly("r", cut + [(x - rx * 1.5, EYE_Y - 0.02), (x + rx * 1.5, EYE_Y - 0.02)], 0)
 	# The lid: a heavy line along its edge, a little past the eye each side.
-	t.line("r", [(inner, yi), (outer, yo)], 0.0029)
+	t.line("r", lid, 0.0027)
 	if her:
-		t.line("r", [(outer, yo), (outer + 0.0034 * s, yo + 0.003)], 0.0013)
+		t.line("r", [lid[-1], (outer + 0.0034 * s, lid[-1][1] + 0.003)], 0.0013)
+
+
+def catch_light(t, x, y):
+	"""A small white glint in the dark of the eye, always up and to the
+	left, where the lids leave it showing: it's what makes a painted eye
+	look at something instead of through it."""
+	dot = Image.new("L", t.ch["r"].size, 0)
+	a, b = px(x - 0.0016, y + 0.0016), px(x + 0.0016, y - 0.0016)
+	ImageDraw.Draw(dot).ellipse([a, b], fill=255)
+	dot = ImageChops.multiply(dot, t.ch["r"])
+	t.ch["r"].paste(ImageChops.subtract(t.ch["r"], dot))
+	t.ch["g"].paste(ImageChops.lighter(t.ch["g"], dot))
 
 
 def brow(t, s, e, her):
