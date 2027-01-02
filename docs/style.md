@@ -428,6 +428,7 @@ AI) doing the pass to look for on the tour.
 | A warning on the HUD says what to do with the thing in hand (▲ and the gear to change to), never a phrase to work out | "EASE UP" on the speed sign's tab "is confusing" (Joe, 2027-01-01) | `tools/rev_hud_shot.gd` |
 | Every vehicle has its own licence plate, Prince Eddie Island's, kept for good on a car you own; never one per model | Joe (2027-01-01): every car of a model had the same plate, so the traffic looked copied and pasted | `tools/plate_check.gd` |
 | No stat tiles on the website or the store pages: no row of boxes with a big number, a small caption and an accent stripe. A fact goes in a sentence, or on something that belongs in the brochure (the contents list, a caption) | The website's "Every street / 63,000 trees / 16 in town" row: "this screams AI" (2027-01-02) | the person |
+| Clothes hang off the body, not painted on: trouser legs straight from the knee with room through the thigh (`leg_ease`, `minr` in `BOTTOMS`), tees and sleeves with ease; only leggings and uniforms' fitted cuts hug | "Make the pants and things not look so tight" (2027-01-02) | `tools/people_studio.gd -- --lineup=tops` |
 
 ## Tried with Joe
 
@@ -453,6 +454,11 @@ AI) doing the pass to look for on the tour.
 | The last four counters (flyer, tool chest, pay machine, clipboard), Records as the honour board and To Do as the fridge door, licence plates of their own (mockups, 2027-01-01) | Joe: "build them all" |
 | News on a second sign under the street name (mockup A of three, 2027-01-01) | Joe: "street name sign for titles"; over a roadwork message board (louder) and masking tape (slower to read) |
 | The Gamma's registration card, the parking sign for your stalls, Vern's Tim Hardly's bag, Tenner's business card, and a slip of their own from each of the story's people (mockups, 2027-01-01) | Joe: "build them all" |
+| The people pass (2027-01-02, 7b1dc71): painted eyes opened, the top lid arched over the eye, a white glint in each; the cloth's fine weave taken out (it crinkled every shirt and toque like a towel), folds hanging long down the body; the rim light nearly off skin (arms and necks glowed like wax) | Joe: "Approve"; the faces looked half asleep and the clothes like terry cloth |
+| The hair pass (2027-01-02, 76dcee4): the crown covered (the scalp showed through the crop, ponytail and long hair), 24 points round bare hair, a parted fringe in place of a straight band, the bald fringe round the back only | Joe: "Approve"; the straight band and the flat facets read as a helmet |
+| The bob and long hair (2027-01-02, 9e6de9a): the bob full over the ears and curving under, a fringe swept across; long hair layered, a lock to the jaw by the face and the rest behind the shoulders; the ends soft locks a hand wide, turned under thick | Joe: "Approve bob and long"; the bob was a helmet, long hair came to a point in front of each shoulder, the ends a sawtooth |
+| The clothing pass (2027-01-02, a37d950): tee prints on shirt colours they read on (apart in colour and in lightness from their ink), badges keeping their own inks, prints worn in broad soft fades, the TCA shield; jeans topstitched in gold, faded out finer than a pixel | Joe: "Approve and push to main"; red prints vanished on red and black shirts, the wash was speckle |
+| The fit (2027-01-02, da28369 and bb87ed0): trouser legs with room through the thigh, hanging straight from the knee; tees and sleeves off the body; the crotch full and low, the legs meeting in a short seam | Joe: "Approve the fit"; "make the pants and things not look so tight", then "still too tight around crotch": the seat set back between the thighs read as a dark V |
 | Didn't land | Lesson |
 |---|---|
 | Plastic toy figures for people | Cute and borrowed; we want our own, grounded |

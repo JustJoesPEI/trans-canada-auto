@@ -271,8 +271,8 @@ Each step is finished, played online and shown to Joe before the next.
    mailbox, the driveway as storage, home in the driveway, the tax sale;
    renting a unit, the buzzer board, the rent. After step 3, since a house is what
    your parked cars come home to.
-   *Houses built (2027-01-02), off online until Joe's seen them*
-   (`OnlineFeatures` "houses"):
+   *Houses built, and on online (Joe, 2027-01-02; `OnlineFeatures`
+   "houses"):*
    - **The list:** `shared/houses.json` (`tools/make_houses.gd`, from
      the addresses): the 1,042 houses inside the play area, priced the
      same way each: a base, plus the floor area (footprint by floors,

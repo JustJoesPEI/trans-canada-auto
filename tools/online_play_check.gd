@@ -407,8 +407,15 @@ func _houses() -> void:
 	_on.ask("house_buy", {"k": _away_house})
 	await _real(1.0)
 	theirs_ok = theirs_ok and _gs.house.is_empty()
+	# Walking up to the tax sale's lawn sign, and buying it there.
+	var houses := Houses.find(self)
+	var at := Houses.sign_point(_tax_house)
+	_put(Vector3(at.x, _world.terrain.h2(at) + 0.5, at.y) + Vector3(1.0, 0, 1.0))
+	var card := "house_" + _tax_house
+	var up := func() -> bool: return str(houses.get("_signs_of").get(_tax_house, "")) == "tax" and (_eco.counters.get("_counters") as Dictionary).has(card)
+	var signed := await _until(up, 5.0)
 	var money: int = _gs.money
-	_on.ask("house_buy", {"k": _tax_house})
+	_choose(card, "buy")
 	var bought := await _until(func() -> bool: return str(_gs.house.get("k", "")) == _tax_house and _on.town_houses.has(_tax_house), 5.0)
 	await _real(0.5)
 	var cost := money - int(_gs.money)
@@ -426,9 +433,11 @@ func _houses() -> void:
 	_on.ask("house_buy", {"k": other})
 	await _real(1.0)
 	var still_one: bool = str(_gs.house.get("k", "")) == _tax_house and not _on.town_houses.has(other)
-	# Home, then sold back.
+	# Home: in the driveway. Then sold back.
 	_gs.set_home("house")
 	await _real(0.5)
+	var spawn := Properties.home_spawn(_world)
+	var home_ok := not spawn.is_empty() and Vector2((spawn["xform"] as Transform3D).origin.x, (spawn["xform"] as Transform3D).origin.z).distance_to(at) < 12.0
 	money = _gs.money
 	_on.ask("house_sell", {})
 	var sold := await _until(func() -> bool: return _gs.house.is_empty() and not _on.town_houses.has(_tax_house), 5.0)
@@ -436,10 +445,11 @@ func _houses() -> void:
 	var back := int(_gs.money) - money
 	var back_ok: bool = back == int(roundf(cost * OnlineHouses.SELL_BACK / 1000.0)) * 1000 and _gs.home != "house" \
 		and str((_account().get("house", {}) as Dictionary).get("k", "")) == ""
-	_check("houses", theirs_ok and tax_ok and mine_ok and letter_ok and still_one and back_ok,
-		"%d owned, %d listed; Away's %s; Moved's %s; bought for $%d %s; Moved paid $%d %s; a second %s; sold back for $%d%s" % [
+	_check("houses", theirs_ok and tax_ok and signed and mine_ok and letter_ok and still_one and home_ok and back_ok,
+		"%d owned, %d listed; Away's %s; Moved's %s, %s; bought for $%d %s, %s; Moved paid $%d %s; a second %s; sold back for $%d%s" % [
 			owned.size(), listed.size(), "theirs" if theirs_ok else "NOT THEIRS", "on a tax sale at $%d" % int(tax.get("price", 0)) if tax_ok else "NOT ON A TAX SALE (%s)" % tax,
-			cost, "and ours" if mine_ok else "BUT NOT OURS", moved_paid, "with a letter" if letter_ok else "WRONG", "refused" if still_one else "ALLOWED",
+			"its sign and card up" if signed else "NO SIGN OR CARD",
+			cost, "and ours" if mine_ok else "BUT NOT OURS", "home in the driveway" if home_ok else "NOT HOME THERE", moved_paid, "with a letter" if letter_ok else "WRONG", "refused" if still_one else "ALLOWED",
 			back, "" if back_ok else " (WRONG)"])
 
 

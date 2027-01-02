@@ -37,3 +37,24 @@ compared against these; replace them only when Joe approves a pass
   town spots, `t01`-`t12`, and the flicker scores, which went down at
   every spot): big boxes with a front, rows of windows far off, the
   sides' and backs' detail. Joe: "approve them all".
+
+- **2027-01-02, commit 7b1dc71: the people pass** (faces, cloth, skin; the
+  people studio's face and tee views and `t01_downtown`, `t03_fitzroy`
+  with the cast, before and now). Joe: "Approve". No tour pictures were
+  replaced: the tour's approved shots are taken without the cast.
+
+- **2027-01-02, commit 76dcee4: the hair pass** (`people_studio.gd --
+  --lineup=hair`, every style bare-headed, before and now). Joe:
+  "Approve". No tour pictures replaced.
+
+- **2027-01-02, commit 9e6de9a: the bob and long hair** (`people_studio.gd
+  -- --lineup=hair --styles=1,3`, before and now). Joe: "Approve bob and
+  long". No tour pictures replaced.
+- **2027-01-02, commit a37d950: the clothing pass** (`people_studio.gd
+  -- --lineup=tees`, and the jeans' seat, before and now): the prints'
+  shirt colours, their wash, the TCA shield, jeans' stitching. Joe:
+  "Approve and push to main". No tour pictures replaced.
+- **2027-01-02, commits da28369 and bb87ed0: the fit** (`people_studio.gd
+  -- --lineup=tops`, and `--who=tee --views=legs,seat`, before and now):
+  looser trousers, tees and sleeves, and the crotch. Joe: "Approve the
+  fit". No tour pictures replaced.

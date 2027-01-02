@@ -24,6 +24,9 @@ const VIEWS := {
 	"arm2": [Vector3(-0.75, 1.2, 0.1), Vector3(-0.2, 1.2, 0)],
 	"hand": [Vector3(0.75, 1.2, -0.75), Vector3(0.22, 1.08, -0.35)],
 	"hand2": [Vector3(-0.55, 0.95, -0.3), Vector3(-0.23, 0.85, 0)],
+	# Close on the trousers: the stitching, pockets and hems.
+	"legs": [Vector3(-0.55, 0.95, -1.5), Vector3(0, 0.7, 0)],
+	"seat": [Vector3(0.55, 0.95, 1.5), Vector3(0, 0.7, 0)],
 }
 
 ## The reference pair, and the old way in the same clothes to compare.
@@ -189,6 +192,33 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 	rng.seed = hash(str(_args["lineup"]))
 	var bodies := str(_args["lineup"]) == "bodies"
 	var island := str(_args["lineup"]) == "island"
+	# --lineup=hair: every hair style bare-headed, close on the heads.
+	var hair := str(_args["lineup"]) == "hair"
+	# --styles=1,3 only those (PeopleKit.HAIR's order), bigger.
+	var styles: Array = []
+	for st: String in str(_args.get("styles", "0,1,2,3,4,5,6,7,8")).split(","):
+		styles.append(int(st))
+	if hair:
+		n = styles.size()
+	# --lineup=tees: every saying on a T-shirt, in the crowd's colours;
+	# --lineup=tops: every kind of top, as the crowd dresses it.
+	var tees := str(_args["lineup"]) == "tees"
+	var tops := str(_args["lineup"]) == "tops"
+	var sayings := ["spud_co", "canada_gull", "gentle_island", "from_away", "whos_your_father", "pay_to_leave", "spud_kings",
+		"mussel_beach", "potholes", "tim_hardlys", "lobster_supper", "island_time", "mainlanders", "red_mud", "tca",
+		"doctor_list", "rent_once"]
+	var top_kinds := ["jacket", "tshirt", "longsleeve", "hoodie", "flannel", "bomber", "denim", "varsity", "puffer", "polo",
+		"jersey", "hivis", "scrubs", "slicker"]
+	if _args.has("only"):
+		var pick: Array = str(_args["only"]).split(",")
+		sayings = sayings.filter(func(x: String) -> bool: return x in pick)
+		top_kinds = top_kinds.filter(func(x: String) -> bool: return x in pick)
+	if tees:
+		n = sayings.size()
+	if tops:
+		n = top_kinds.size()
+	var tee_colours := [Color(0.85, 0.85, 0.83), Color(0.12, 0.13, 0.15), Color(0.2, 0.33, 0.45), Color(0.55, 0.18, 0.16),
+		Color(0.25, 0.38, 0.28), Color(0.78, 0.74, 0.66), Color(0.25, 0.25, 0.27), Color(0.4, 0.28, 0.42)]
 	if island:
 		n = ISLAND.size()
 	if bodies:
@@ -206,10 +236,30 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
 		if island:
 			look.merge(ISLAND[i], true)
+		if tees or tops:
+			var o := Outfit.random(rng)
+			if tees:
+				o["top"] = {"kind": "tshirt", "color": Outfit.colour_for_print(sayings[i], tee_colours, i), "print": sayings[i]}
+			else:
+				# Dressed as the crowd would be: random until that kind comes up.
+				for tries in 400:
+					var r := Outfit.random(rng)
+					if r["top"]["kind"] == top_kinds[i]:
+						o = r
+						break
+				o["top"]["kind"] = top_kinds[i]
+			o["hat"] = {"kind": "none"}
+			look.merge({"body": "woman" if i % 2 else "man", "height": 1.72, "carry": "", "glasses": false, "facial_hair": "none",
+				"outfit": o}, true)
+		if hair:
+			look.merge({"body": "woman" if styles[i] in [1, 3, 4, 8] else "man", "hair_style": styles[i], "height": 1.72, "facial_hair": "none", "glasses": false,
+				"carry": "", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.2, 0.12),
+				"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83)},
+					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
 		m.set_appearance(look)
 		m.position = Vector3((i - (n - 1) * 0.5) * 0.72, 0.0, 0.0)
 		stage.add_child(m)
-		m.set_expression("neutral" if bodies else HumanoidModel.EXPRESSIONS[rng.randi() % HumanoidModel.EXPRESSIONS.size()])
+		m.set_expression("neutral" if bodies or hair or tees or tops else HumanoidModel.EXPRESSIONS[rng.randi() % HumanoidModel.EXPRESSIONS.size()])
 		if _args.has("paint"):
 			# Splattered: the paint overlay, kept on the clothes in rest space.
 			var bp := BodyPaint.new()
@@ -222,12 +272,13 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 			m.mesh_instance.lod_bias = float(_args["lod_bias"])
 		people.append(m)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.4 if island else 2.1
-	for view: String in ["front", "back", "side"]:
+	cam.size = 2.4 if island else (0.3 + 0.24 * n) if hair else (0.35 + 0.27 * n) if tees or tops else 2.1
+	var eye_h := 1.45 if hair else 1.2 if tees or tops else 1.0
+	for view: String in ["front", "back", "side"] + (["three"] if hair else []):
 		for m: HumanoidModel in people:
-			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5
-		cam.position = Vector3(0.0, 1.0, -8.0)
-		cam.look_at(Vector3(0.0, 1.0, 0.0))
+			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5 if view == "side" else -PI * 0.25
+		cam.position = Vector3(0.0, eye_h + (1.2 if hair else 0.0), -8.0)
+		cam.look_at(Vector3(0.0, eye_h, 0.0))
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
