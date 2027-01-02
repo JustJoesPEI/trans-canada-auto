@@ -136,17 +136,53 @@ How it works, to start with:
   like the suite's desk.
 - **Other players see it's yours:** your name on the mailbox, your cars
   in the driveway, your house marked on your friends' maps.
-- **Rules to keep it honest:** one house each to start with **(Joe?)**;
-  SpudDash still delivers to owned houses (a player's house can be an
-  order's door); the police can still chase you up your own driveway.
+- **Rules to keep it honest:** SpudDash still delivers to owned houses
+  (a player's house can be an order's door); the police can still chase
+  you up your own driveway.
 - **Selling:** back to the agency for part of the price, like a car.
+- **Tax sale** (Joe, 2027-01-02): an owner who hasn't been on in 2
+  months loses the house to a tax sale. A "Tax Sale" sign goes on the
+  lawn and it's for sale to anyone, cheaper than usual for a week, then
+  at its price. The owner's cars in the driveway go to the impound (free
+  to get back), and they're paid what it sold for less the taxes owed: a
+  letter in their mail on the phone when they're back says so. Coming
+  back after a long while costs you the house, not everything.
+- **How many:** one house each to start with (recommended; Joe to
+  confirm). Over time the town has far more accounts than players online,
+  and every server shares one town: with no limit, the players with the
+  most money would buy up the good streets and a new player would find
+  nothing left. One each keeps houses for living in. We watch how fast
+  they go and raise it later if there are plenty left (a second house as
+  a rental you collect rent on is a business idea, for when businesses
+  are designed).
 
-Still to decide **(Joe?)**:
+### Apartments
 
-1. One house each, or as many as you can pay for?
-2. A house whose owner hasn't played in a long while (a month? three?):
-   does it go back on the market, or is it theirs for good?
-3. Apartments (56 buildings): a unit each, so many players per building?
+The 56 apartment buildings (kind "apartments" in the addresses) are the
+cheap way to a place of your own, and the first home for a new player.
+Proposed (Joe to confirm):
+
+- **Rented, not bought.** A unit's rent comes out of your money every
+  game week, automatically. Cheaper to start than a house, but it never
+  stops. Miss a week's rent and a notice goes on the door (and in your
+  mail); miss the next and you're out, your things left with the
+  building's super. Renting out means nobody hangs on to a unit they
+  don't use, so apartments never run out the way houses could; no tax
+  sale needed.
+- **Units from the building:** its floors and footprint say how many
+  (a three-storey walk-up has 6, a big block 20). Many players share a
+  building.
+- **The buzzer board at the door** lists every tenant by name, a
+  lettering piece that changes as players come and go; you can see who
+  lives where.
+- **One parking spot each** in the building's lot, marked with the unit
+  number; the street for the rest. A house's driveway is the step up.
+- **The door's a menu,** as a house's: change clothes, make it home,
+  pay ahead, give notice.
+- **One unit each, as well as a house,** so a player can keep a flat
+  downtown and a house out in the suburbs.
+- Later, with businesses: a player buying a whole building and being
+  the landlord (setting the rent, fixing the buzzer), parked till then.
 
 ### Backups
 
@@ -176,8 +212,9 @@ Each step is finished, played online and shown to Joe before the next.
 4. **Street records on shared boards.** Switches the street challenges
    on online too (`OnlineFeatures` "challenges"), once they're played
    through a server.
-5. **Houses.** Buying, the lawn signs, the mailbox, the driveway as
-   storage, home in the driveway. After step 3, since a house is what
+5. **Houses and apartments.** Buying a house, the lawn signs, the
+   mailbox, the driveway as storage, home in the driveway, the tax sale;
+   renting a unit, the buzzer board, the rent. After step 3, since a house is what
    your parked cars come home to.
 6. **Leaving while wanted** (below, "Decided").
 7. **Knocked posts and paint, kept a while.** Shared for everyone, and
@@ -207,3 +244,5 @@ Joe's answers, 2027-01-02:
 4. **A second server** is the same town (above, "When there's more than
    one server").
 5. **Businesses:** not designed yet.
+6. **Houses left alone:** no login for 2 months and the house goes to a
+   tax sale (above, "Houses").
