@@ -292,28 +292,6 @@ footer .credits { font-size: 0.8rem; opacity: 0.6; }
 }
 .spread-row img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: var(--shadow); }
 
-/* --- Facts: three big lines in the plate's lettering --------------------- */
-
-.facts {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-	gap: 18px;
-	margin: 0 0 56px;
-}
-.facts div {
-	padding: 18px 20px 16px;
-	border-top: 4px solid var(--green);
-	background: #1f2224;
-	border-radius: 0 0 5px 5px;
-}
-.facts b {
-	display: block;
-	font: 400 2.8rem/1 "Bebas Neue", Impact, sans-serif;
-	color: var(--paper);
-	letter-spacing: 0.02em;
-}
-.facts span { opacity: 0.8; }
-
 .foot-plate { width: 200px; height: auto; margin-bottom: 18px; transform: rotate(-4deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5)); }
 
 /* The driver's seat, wide, and the town from the air inside its section. */
