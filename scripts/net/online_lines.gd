@@ -45,6 +45,63 @@ static func left_sub(id: int) -> String:
 	return LEFT_SUBS[absi(id) % LEFT_SUBS.size()]
 
 
+## Coming in, once the others' whereabouts are known (OnlineArrival): the
+## count, and the most interesting of them.
+static func arrived_where(others: int, line: String) -> String:
+	if others == 1:
+		return "One other person's here. %s" % line
+	return "%d others are here. %s" % [others, line]
+
+
+## Where another player is and what they're at, in a line (OnlineArrival).
+## `doing` is what their game told the server ("spuddash", "fare" or "").
+static func where(who: String, street: String, wanted: int, doing: String, vehicle: String) -> String:
+	var at := "on %s" % street if street != "" else "off the road somewhere"
+	if wanted > 0:
+		return "%s is %s, and so are the police." % [who, at]
+	if doing == "spuddash":
+		return "%s is %s with somebody's supper." % [who, at]
+	if doing == "fare":
+		return "%s is %s with a fare who won't stop talking." % [who, at]
+	if vehicle != "":
+		return "%s is %s in a %s." % [who, at, vehicle]
+	return "%s is %s on foot. On purpose, apparently." % [who, at]
+
+
+## Another player at the Visitor Centre too.
+static func here(who: String) -> String:
+	return "%s is right here. Wave." % who
+
+
+static func and_more(n: int) -> String:
+	return "And one more, somewhere." if n == 1 else "And %d more, somewhere." % n
+
+
+## Where someone coming into town turned up (OnlineArrival.where_arrived).
+const AT_VISITOR_CENTRE := "at the Visitor Centre"
+
+
+static func on_street(street: String) -> String:
+	return "on %s" % street
+
+
+## Someone arriving, with where: the title and the chat line.
+static func joined_at(who: String, where_: String) -> String:
+	return "%s is in town, %s" % [who, where_] if where_ != "" else joined(who)
+
+
+## The first tips in town (OnlineArrival): your car, and the fare waving.
+static func fare_tip(car: String) -> String:
+	if car == "":
+		return "Someone at the curb wants a lift."
+	return "Your car's the %s by the door. Someone at the curb wants a lift." % car
+
+
+## SpudDash, pointed out once (the Jobs app's line for it).
+static func spuddash_tip(key: String) -> String:
+	return "SpudDash is on your phone (%s). It's always hiring; that should tell you something." % key
+
+
 static func lost_title() -> String:
 	return "Lost the server"
 

@@ -178,6 +178,11 @@ func current_offers(near: Vector2) -> Array[Dictionary]:
 	return offers
 
 
+## The next set of orders starts with the nearest kitchen (just come into
+## town: OnlineArrival), so the first run is a block away. Used up by it.
+var nearest_first := false
+
+
 func new_offers(near: Vector2) -> void:
 	offers.clear()
 	_offers_time = Time.get_ticks_msec() / 1000.0
@@ -197,6 +202,13 @@ func new_offers(near: Vector2) -> void:
 			var batch := close.duplicate()
 			batch.shuffle()
 			order.append_array(batch)
+	if nearest_first:
+		nearest_first = false
+		var nearest: Dictionary = close[0]
+		for p: Dictionary in close:
+			if near.distance_to(p["at"]) < near.distance_to(nearest["at"]):
+				nearest = p
+		order.push_front(nearest)
 	var tries := 0
 	while offers.size() < want and tries < order.size():
 		var o := make_offer(order[tries], near)

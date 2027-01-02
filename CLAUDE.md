@@ -315,7 +315,9 @@ or map marker is off online until it's in that list, and
 `tools/online_features_check.gd` fails until it is: add it there, off,
 unless Joe has said to bring it in. What's on is played through a real
 server by `tools/online_play_check.gd` (`--only=spud,fare,...`): a feature
-switched on gets its part in there too.
+switched on gets its part in there too. The first minute in town for a
+new player (`OnlineArrival`: the start, the fare waiting, where everyone
+is, the grace, SpudDash pointed out) is `tools/arrival_check.gd`.
 
 ## Developer mode
 

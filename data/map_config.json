@@ -129,9 +129,9 @@
     "margin_m": 60.0
   },
   "spawn": {
-    "_comment": "Where everyone starts: the lot of the old Blaze Pizza on the north-east corner of University Avenue and Belvedere Avenue (OSM way 1269125411), now the Trans-Canada Auto Visitor Centre. 'pos' is [longitude, latitude] and 'direction' the compass heading you face, as the map editor writes them. Instead of 'pos': 'parkade' (its OSM id, a landmark with style parkade) puts you in its aisle on 'level' (0 is the ground floor), in front of 'stall' (counting from the far end) on 'side' (1 or -1 of the ramp); with neither, on the sidewalk at the junction of 'streets', facing the 'face_toward' junction. The map editor's start (data/edits.json) and a home you own come first.",
-    "pos": [-63.1382966, 46.2523515],
-    "direction": 335,
+    "_comment": "Where everyone starts: the lot of the old Blaze Pizza on the north-east corner of University Avenue and Belvedere Avenue (OSM way 1269125411), now the Trans-Canada Auto Visitor Centre: by the Filly's front corner, facing out over the lot to the lights at University and Belvedere, so the first thing you see is the town moving, with your car beside you (it was the Filly's bumper and the building's glass). 'pos' is [longitude, latitude] and 'direction' the compass heading you face, as the map editor writes them. Instead of 'pos': 'parkade' (its OSM id, a landmark with style parkade) puts you in its aisle on 'level' (0 is the ground floor), in front of 'stall' (counting from the far end) on 'side' (1 or -1 of the ramp); with neither, on the sidewalk at the junction of 'streets', facing the 'face_toward' junction. The map editor's start (data/edits.json) and a home you own come first.",
+    "pos": [-63.1382945, 46.2523906],
+    "direction": 235,
     "streets": [
       "University Avenue",
       "Belvedere Avenue"
