@@ -34,6 +34,29 @@ To look at it before pushing:
 
 and open `/tmp/site/index.html` in a browser.
 
+## Downloads and updates
+
+* **The download** is the build's own zip on GitHub Releases: every build
+  on `main` that passes puts `TransCanadaAuto-windows.zip` on a Release
+  named for its version (`v0.1.N`, build.yml's "Put it on a GitHub
+  Release"), and keeps the last ten. The page's buttons point at the
+  newest one; itch.io is the small link under the big button, for people
+  who'd rather the itch app kept it up to date. Free: Releases take files
+  up to 2 GB and don't charge for downloads.
+* **version.json** on the page (`tools/build_site.sh`) says the newest
+  Release's version and zip. The game asks for it on the title screen
+  (`UpdateCheck`): if it's newer, a second sticker above the version says
+  so, and pressed it downloads the zip, unpacks it into `.update` beside
+  the game, and closes; a small batch file (`update.bat`) waits for it to
+  close, copies the new files over, and starts it again. Saves are in the
+  player's own folder (`user://`), not beside the game, so they stay put.
+* Not checked in the editor, a dev build, or a copy the itch app installed
+  (it has a `.itch` folder beside the game, and the itch app updates it
+  itself). Where it can't update in place (not Windows, a folder it can't
+  write to, the download failing) it offers the page instead.
+* A copy the game updated itself never meets the Windows warning again:
+  only files a browser downloaded carry the mark SmartScreen looks for.
+
 ## Setting it up (once)
 
 ### 1. Turn on GitHub Pages

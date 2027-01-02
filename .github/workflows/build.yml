@@ -209,6 +209,8 @@ jobs:
     needs: [build, drawn]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub Release
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       ITCH_GAME: ${{ vars.ITCH_GAME }}
@@ -217,6 +219,23 @@ jobs:
         with:
           name: TransCanadaAuto-windows
           path: build/windows
+
+      # playtca.ca's big button and the game's own updater (UpdateCheck)
+      # fetch the zip from here: the build's own Release, v0.1.N, with the
+      # zip always named the same. Only the last ten are kept.
+      - name: Put it on a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="0.1.${{ github.run_number }}"
+          (cd build/windows && zip -qr9 ../../TransCanadaAuto-windows.zip .)
+          ls -l TransCanadaAuto-windows.zip
+          gh release create "v$version" TransCanadaAuto-windows.zip \
+            --target "${{ github.sha }}" --title "Trans-Canada Auto $version" --latest \
+            --notes "Version $version for Windows. Unzip it, then open TransCanadaAuto.exe. https://playtca.ca"
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[10:][].tagName' |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes; done
 
       - name: Send to itch.io
         if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != ''

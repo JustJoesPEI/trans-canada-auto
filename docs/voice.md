@@ -152,6 +152,18 @@ moves to a table above.
   December." Under the Visitor Centre corner: "University Avenue at Belvedere.
   Everyone starts here." The Windows steps are the
   itch page's, as approved.
+- **Downloads and updates (2027-01-02)** (`site/index.html`, `UpdateCheck`).
+  Under the button: "Free. A zip, about 200 MB. It tells you when there's
+  a newer one." and "Or get it through the itch.io app, which updates it
+  before you notice." The install card: "When there's a newer version, a
+  sticker says so on the title screen. Click it and the game updates
+  itself and opens again. Your saves stay put." In the game: the sticker
+  "v0.1.N is out"; "Version 0.1.N is out" / "You're on 0.1.M. It
+  downloads here, then the game closes and opens again on the new one.
+  Your saves stay put." (Update / Later); where it can't update itself,
+  "The new one's on playtca.ca, same as last time." (Open the page); and
+  "The update didn't work" / "... The page has the new version as a zip,
+  same as the first time." Plain; the dry bit is "same as last time".
 - **The phone and shop boards (2027-01-01).** Joe saw most of these in the
   mockups he said to build: "RIDES GIVEN / People wave, you stop, they
   pay." (Jobs' poster), "EMPTY SPACE" (Garage), "Keep it" (Gerald's other
