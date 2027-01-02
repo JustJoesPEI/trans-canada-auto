@@ -39,7 +39,8 @@ const MAX_PLAYERS := 16
 const SEND_RATE := 20.0
 ## Bumped whenever what's sent changes: a game and a server that don't
 ## match can't play together.
-const PROTOCOL := 1
+## 2: the look kept in the account (hello's "look_data", ask "look").
+const PROTOCOL := 2
 ## The longest name a player can go by.
 const NAME_MAX := 20
 

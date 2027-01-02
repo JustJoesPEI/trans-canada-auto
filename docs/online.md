@@ -81,7 +81,10 @@ driving as it is; the server can take more over later, a system at a time.
   name tags, the word when someone arrives or leaves.
 - `online_account.gd`: GameState holds the server's copy of your account
   while online; your save on your own machine is left alone, for playing
-  alone. Money online and money alone are separate.
+  alone. Money online and money alone are separate. Your look is the
+  account's (`OnlineAccount.wear`): what everyone sees, and what you wear,
+  whichever computer you're on; changing clothes online changes it there
+  (`Online.send_look`).
 - `game_pause.gd`: online, a menu holds you (your car on its handbrake)
   instead of stopping the game; the town keeps going round you.
 - `online_track.gd`: the smoothing for anything another game sends (a
@@ -232,7 +235,7 @@ leave. CI runs it on every build.
 
     godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
 
-plays what's switched on, as a player coming back: home and their car,
+plays what's switched on, as a player coming back: home and their car, their look,
 another player's car on top of theirs, one parked, a SpudDash drop, a ride
 fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
 and the cells when the connection drops, and money kept when the server

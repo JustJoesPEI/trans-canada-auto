@@ -62,7 +62,8 @@ var _save_t := 0.0
 const SAVE_EVERY := 0.25
 ## Kept in the account by the server only, never taken from a game's save:
 ## what they've spent, less what they've been paid for cars (car_money).
-const SERVER_KEYS := ["money", "name", "spent"]
+## The look is set by its own ask ("look"), not by the save.
+const SERVER_KEYS := ["money", "name", "spent", "look"]
 var _clock_t := 0.0
 
 
@@ -125,7 +126,7 @@ func hello(id: int, info: Dictionary) -> void:
 	var look: Variant = info.get("look", {})
 	var p := {
 		"name": _unique_name(wanted_name),
-		"look": look if look is Dictionary and var_to_bytes(look).size() < 8192 else {},
+		"look": look if _look_ok(look) else {},
 		"vehicle": {},
 		"wanted": 0,
 		"token_hash": hashed,
@@ -133,6 +134,12 @@ func hello(id: int, info: Dictionary) -> void:
 	players[id] = p
 	accounts[id] = _load_account(hashed)
 	accounts[id]["name"] = p["name"]
+	# The look: the account's, if it has one (a new computer is the same
+	# you); if not, the one their game brought becomes the account's.
+	if accounts[id].get("look") is Dictionary:
+		p["look"] = PlayerLook.from_data(accounts[id]["look"])
+	elif _look_ok(info.get("look_data")):
+		accounts[id]["look"] = info["look_data"]
 	_last_heard[id] = Time.get_ticks_msec()
 	_moved[id] = [Vector3.INF, Time.get_ticks_msec()]
 	print("ONLINE joined: %s (%d) [%s], %d here" % [p["name"], id, hashed.substr(0, 10), players.size()])
@@ -240,6 +247,11 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 				_unsaved[id] = true
 		"wanted":
 			set_info(id, "wanted", clampi(int(args.get("level", 0)), 0, 4))
+		"look":
+			if _look_ok(args.get("look")) and _look_ok(args.get("data")):
+				accounts[id]["look"] = args["data"]
+				_unsaved[id] = true
+				set_info(id, "look", args["look"])
 		"doing":
 			# What they're at, for the others' word on where everyone is
 			# (OnlineArrival): a SpudDash run, a fare, or nothing.
@@ -455,6 +467,12 @@ static func _public(p: Dictionary) -> Dictionary:
 	var out := p.duplicate()
 	out.erase("token_hash")
 	return out
+
+
+## A look a game sent is something that could be one (a Dictionary, not
+## too big); PlayerLook.from_data and HumanoidModel put the rest right.
+static func _look_ok(look: Variant) -> bool:
+	return look is Dictionary and not (look as Dictionary).is_empty() and var_to_bytes(look).size() < 8192
 
 
 static func _build_name(v: String) -> String:

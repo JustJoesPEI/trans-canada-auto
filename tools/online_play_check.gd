@@ -8,6 +8,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd -- [--port=24695] [--only=back,spud...]
 ##
 ##   back      coming in, your car's where you left it and you start at home
+##   look      coming in on a computer with another look: you're as your
+##             account has you; a change of clothes goes to the account
 ##   overlap   someone else in the same car on the same spot as yours: yours
 ##             isn't thrown, and drives off
 ##   waits     left across town and come back to, your car's still on the street
@@ -45,6 +47,9 @@ var _fail := false
 var _only: PackedStringArray = []
 var _host := ""
 var _log := ""
+## This machine's own character.json, put back at the end (the check
+## writes over it, as coming in with an account's look does).
+var _own_look: Variant = null
 
 
 func _initialize() -> void:
@@ -118,6 +123,14 @@ func _run() -> void:
 	_player = _main.get("player")
 	_eco = Economy.find(self)
 	_gs.reset_save()
+	if FileAccess.file_exists(PlayerLook.SAVE_PATH):
+		_own_look = FileAccess.get_file_as_string(PlayerLook.SAVE_PATH)
+	# This computer's look: the plain default. The account's: someone else.
+	PlayerLook.save_look(PlayerLook.default_look())
+	var theirs := PlayerLook.default_look()
+	theirs["skin"] = PlayerLook.SKINS[6]
+	theirs["hair_style"] = 5
+	theirs["body"] = "woman"
 
 	# The account they left with last time: a car on the street outside the
 	# Queen Parkade, their pass there made home, one towed.
@@ -126,7 +139,7 @@ func _run() -> void:
 	var curb := Properties.find(self).curb_spot(q)
 	DirAccess.make_dir_recursive_absolute("user://accounts")
 	var f := FileAccess.open(_account_path(), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"version": 2, "money": START, "name": "Checker", "session": 3, "properties": ["queen_parkade"], "home": "queen_parkade",
+	f.store_string(JSON.stringify({"version": 2, "money": START, "name": "Checker", "session": 3, "look": PlayerLook.to_data(theirs), "properties": ["queen_parkade"], "home": "queen_parkade",
 		"impounded": [{"model": "pony_gt", "paint": "aa2211", "owner": "local", "session": 3, "parts": []}],
 		"vehicles": [{"id": "v1", "model": "civique", "paint": "3366aa", "mods": {"paid": 24000}, "stored": "",
 			"parked": {"x": curb.origin.x, "y": curb.origin.y - 0.3, "z": curb.origin.z, "yaw": curb.basis.get_euler().y}}]}))
@@ -154,6 +167,8 @@ func _run() -> void:
 		_check("back", mine != null and mine.global_position.distance_to(curb.origin) < 2.0 and _player.global_position.distance_to(_world.get_spawn().origin) < 3.0
 			and _world.get_spawn().origin.distance_to(start.origin) > 50.0,
 			"your car %s; you're %.0f m from home" % ["%.1f m from where you left it" % mine.global_position.distance_to(curb.origin) if mine != null else "ISN'T IN TOWN", _player.global_position.distance_to(_world.get_spawn().origin)])
+	if _want("look"):
+		await _look(theirs)
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -206,6 +221,20 @@ func _join() -> bool:
 	if not bool(_menu.get("_started")):
 		_menu.call("_resume") # (past the first-time welcome)
 	return true
+
+
+func _look(theirs: Dictionary) -> void:
+	var model: HumanoidModel = _player.model
+	var here := PlayerLook.load_look()
+	var skin: Color = theirs["skin"]
+	var worn: bool = Vector3(model.skin.r - skin.r, model.skin.g - skin.g, model.skin.b - skin.b).length() < 0.01 and model.hair_style == 5 and here["body"] == "woman"
+	# A change of clothes online: kept in the account.
+	var changed := PlayerLook.copy(here)
+	changed["hair_style"] = 2
+	PlayerLook.save_look(changed)
+	var kept := await _until(func() -> bool: return int((_account().get("look", {}) as Dictionary).get("hair_style", -1)) == 2, 5.0)
+	_check("look", worn and kept, "the account's look %s; a change %s" % ["worn" if worn else "NOT WORN (skin %s, hair %d, body %s)" % [model.skin, model.hair_style, here["body"]],
+		"kept in the account" if kept else "NOT KEPT"])
 
 
 func _remote() -> OnlineRemote:
@@ -624,5 +653,11 @@ func _finish() -> void:
 	for pid in _pids:
 		OS.kill(pid)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_account_path()))
+	if _own_look is String:
+		var f := FileAccess.open(PlayerLook.SAVE_PATH, FileAccess.WRITE)
+		f.store_string(_own_look)
+		f.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayerLook.SAVE_PATH))
 	print("PLAY %s" % ("FAILED" if _fail else "all ok"))
 	quit(1 if _fail else 0)

@@ -16,7 +16,7 @@ first round (2027-01-02) are in "Decided" at the end.
 | Passes, the suite, home, markers bought | The account | For good |
 | Street challenge records | The account (`GameState.records`) | For good, but only the player sees them |
 | Ghosts of record runs | The player's own computer (`user://ghosts/`) | Lost on a new computer |
-| What the player looks like | The player's own computer (`user://character.json`) | Lost on a new computer |
+| What the player looks like | The account, and a copy on the player's computer (`user://character.json`) | For good (step 2) |
 | A player's parked car, seen by others | Only by those in town when they got out (`OnlineRemote.parked`) | Gone when they leave |
 | Knocked-over posts (`Breakaway`) | Each game its own | Until that game's chunk is rebuilt |
 | Paint on cars and walls (`PaintSplats`) | Each game its own | Until the game closes |
@@ -205,7 +205,15 @@ Each step is finished, played online and shown to Joe before the next.
    `tools/server/backup.sh`, on the server itself (`docs/online.md`,
    "Backups"). A copy off the server is still to do.
 2. **Your look and ghosts in your account.** Small, and it means a new
-   computer is the same you.
+   computer is the same you. *Look built (2027-01-02):* the account keeps
+   it (`"look"`, set only by `Online.send_look`, never by the save); on
+   joining, the account's look is what everyone sees and what you wear,
+   and it's copied to this computer; a look with no account behind it
+   becomes the account's. Changing in the wardrobe or the creator online
+   goes to the account and to everyone in town at once
+   (`online_play_check.gd -- --only=look`). The ghosts move with step 4,
+   the shared boards, since the street challenges are off online until
+   then.
 3. **The town's store, and parked cars seen by everyone.** The first
    thing a player can see persist.
 4. **Street records on shared boards.** Switches the street challenges

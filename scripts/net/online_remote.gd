@@ -33,6 +33,8 @@ var id := 0
 var info: Dictionary = {}
 var model: HumanoidModel
 var car: Car = null
+## The look their model wears (refresh_info changes it when theirs does).
+var _look: Dictionary = {}
 ## The car they last got out of, where they left it.
 var parked: Car = null
 var _parked_key := ""
@@ -63,7 +65,8 @@ func _ready() -> void:
 	model.name = "Model"
 	add_child(model)
 	var look: Variant = info.get("look", {})
-	model.set_look(look if look is Dictionary and not (look as Dictionary).is_empty() else PlayerLook.default_look())
+	_look = look if look is Dictionary and not (look as Dictionary).is_empty() else PlayerLook.default_look()
+	model.set_look(PlayerLook.copy(_look))
 	tag = Label3D.new()
 	tag.name = "Tag"
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -96,6 +99,11 @@ func _exit_tree() -> void:
 
 ## Their wanted level, shown on their tag: the police are after them.
 func refresh_info(peer_info: Dictionary) -> void:
+	# A new look (they changed in the wardrobe, or the server sent theirs).
+	var look: Variant = peer_info.get("look", {})
+	if look is Dictionary and not (look as Dictionary).is_empty() and look != _look and model != null:
+		_look = look
+		model.set_look(PlayerLook.copy(look))
 	info = peer_info
 	var w := int(info.get("wanted", 0))
 	tag.text = str(info.get("name", "Islander")) + ("  " + "★".repeat(w) if w > 0 else "")

@@ -330,6 +330,7 @@ func _on_connected() -> void:
 		"build": BuildInfo.VERSION,
 		"name": my_name,
 		"look": look,
+		"look_data": PlayerLook.to_data(look),
 		"token": token(),
 	})
 
@@ -539,6 +540,13 @@ func _drop_player(id: int) -> void:
 func ask(what: String, args := {}) -> void:
 	if online():
 		_ask.rpc_id(1, what, args)
+
+
+## Our look changed (the wardrobe, the creator): kept in the account and
+## shown to everyone (PlayerLook.save_look). The look as HumanoidModel
+## takes it, and its saved form for the account.
+func send_look(look: Dictionary) -> void:
+	ask("look", {"look": look, "data": PlayerLook.to_data(look)})
 
 
 ## Says something to everyone in town.
