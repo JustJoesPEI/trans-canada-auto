@@ -427,6 +427,7 @@ AI) doing the pass to look for on the tour.
 | Waste carts at the end of the driveway are black (waste) or green (compost), out at most houses, never blue and no blue bags; a whole neighbourhood has the same colour out (`TownDressing._cart_week`), and a car knocks them flying without stopping (Breakaway "black_cart", "green_cart") | Joe (2026-11-30): PEI bins are black or green and always out; pickup alternates, so neighbourhoods of all-black or all-green show the weeks changing | `tools/breakaway_check.gd`; the tour |
 | A warning on the HUD says what to do with the thing in hand (▲ and the gear to change to), never a phrase to work out | "EASE UP" on the speed sign's tab "is confusing" (Joe, 2027-01-01) | `tools/rev_hud_shot.gd` |
 | Every vehicle has its own licence plate, Prince Eddie Island's, kept for good on a car you own; never one per model | Joe (2027-01-01): every car of a model had the same plate, so the traffic looked copied and pasted | `tools/plate_check.gd` |
+| No stat tiles on the website or the store pages: no row of boxes with a big number, a small caption and an accent stripe. A fact goes in a sentence, or on something that belongs in the brochure (the contents list, a caption) | The website's "Every street / 63,000 trees / 16 in town" row: "this screams AI" (2027-01-02) | the person |
 
 ## Tried with Joe
 
