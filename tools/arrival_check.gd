@@ -178,7 +178,10 @@ func _run() -> void:
 		var h := fares.hailer
 		var ok := h != null and bool(h.fare.get("welcome", false)) and h.state == Pedestrian.State.HAIL and h.global_position.distance_to(_player.global_position) < 95.0
 		# They wait while you walk over, longer than anyone else would.
-		await _real(25.0)
+		print("FAREDBG start h=%s welcome=%s state=%d" % [h, h.fare.get("welcome", false) if h != null else null, h.state if h != null else -1])
+		for i in 25:
+			await _real(1.0)
+			print("FAREDBG t=%d hailer=%s h.state=%d fare=%s d=%.0f player=%s veh=%s wanted=%d" % [i, fares.hailer, h.state if h != null else -1, h.fare.keys() if h != null else [], h.global_position.distance_to(_player.global_position) if h != null else -1.0, _player.global_position, _player.vehicle, pm.wanted_level()])
 		_check("fare", ok and fares.hailer == h and h.state == Pedestrian.State.HAIL,
 			"%s, %.0f m off, still waving after 25 s on foot: %s" % [
 				"someone's waving for $%d" % int(h.fare.get("offer", 0)) if h != null else "NOBODY WAVING", h.global_position.distance_to(_player.global_position) if h != null else -1.0,

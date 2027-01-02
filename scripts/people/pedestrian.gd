@@ -735,6 +735,10 @@ func get_out_at(xf: Transform3D, go_in: bool) -> void:
 
 ## Back to walking (a hail given up).
 func resume_walking() -> void:
+	if bool(fare.get("welcome", false)):
+		print("FAREDBG resume_walking")
+		for b in Engine.capture_script_backtraces():
+			print(b.format())
 	fare = {}
 	hush()
 	_label.visibility_range_end = 60.0
