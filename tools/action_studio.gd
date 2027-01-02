@@ -295,7 +295,9 @@ func _clip_waggle(dir: String) -> void:
 	body.add_child(m)
 	var st := {"vel": Vector3.ZERO, "yaw": 0.0, "yaw_v": 0.0, "last": Vector3.ZERO, "cam": Vector3(0.0, 2.2, 4.0)}
 	var dt := 1.0 / FPS
-	await _film(dir, 14.0, func(t: float) -> void:
+	var from := float(_args.get("from", "0"))
+	await _film(dir, GaitWaggle.LENGTH - from, func(t0: float) -> void:
+		var t := t0 + from
 		var r: Array = GaitWaggle.stick(t)
 		var head: float = r[0]
 		var sp: float = r[1]

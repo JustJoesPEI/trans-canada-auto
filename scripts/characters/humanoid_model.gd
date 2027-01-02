@@ -194,6 +194,8 @@ var _face_lag := 0.0 # the body's yaw less _face_yaw (radians): the drawn body i
 # How far past its reach a planted foot's been left (0 .. 1): the stick
 # thrown back or round, the body goes off it. The step hurries on it.
 var _stretch := 0.0
+var _crossed := 0.0 # how far a planted foot's on the other's side of the body (m)
+var _square := 0.0 # the hips turned (radians, skeleton space) to keep each foot on its own side
 # The foot in the air: where it was last frame (world; y the ankle's height
 # before the arc), the same from the body, its yaw, and how far through
 # the step it was, so a landing spot that moves (the stick's thrown round)
@@ -444,7 +446,14 @@ func _process(delta: float) -> void:
 	# walk in reverse with the hips toward the front; sideways, the hips turn
 	# part of the way toward the step and the legs reach out the rest, while
 	# the chest turns back to face ahead.
-	var want_dir := Vector2(sin(move_angle), cos(move_angle)) if s > 0.15 else Vector2(0.0, 1.0)
+	# Not aiming, the owner faces the way it goes; but while the drawn body
+	# is still coming round to that (_face_yaw), the legs step the way it's
+	# really going from the drawn hips: back, doubling back; sideways, in a
+	# sharp turn. (Stepped ahead of hips turned away, the legs crossed.)
+	var step_angle := move_angle
+	if _aim_t <= 0.0 and _face_yaw != INF and Vector2(_vel.x, _vel.z).length() > 0.3:
+		step_angle = angle_difference(_face_yaw, atan2(-_vel.x, -_vel.z))
+	var want_dir := Vector2(sin(step_angle), cos(step_angle)) if s > 0.15 else Vector2(0.0, 1.0)
 	_move_dir = _move_dir.lerp(want_dir, 1.0 - exp(-14.0 * delta))
 	var dir_angle := atan2(_move_dir.x, _move_dir.y)
 	if _backward and cos(dir_angle) > 0.25:
@@ -627,6 +636,9 @@ func _face_step(delta: float, run: float) -> void:
 		# through; a big swing turns at TURN_RATE and eases in at the end.
 		var step := clampf(off * (1.0 - exp(-22.0 * delta)), -1.0, 1.0)
 		var most := lerpf(TURN_RATE, TURN_RATE_RUN, run) * delta
+		# (Slower while it's come round past a foot that's down: it can't
+		# turn further on it till that foot steps round.)
+		most *= lerpf(1.0, 0.1, smoothstep(0.02 * _k, 0.1 * _k, _crossed))
 		_face_yaw = wrapf(_face_yaw + clampf(step, -most, most), -PI, PI)
 	_face_lag = angle_difference(_face_yaw, yaw)
 
@@ -670,6 +682,10 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	# (The way the drawn body faces, behind the owner's in a quick turn.)
 	fwd = fwd.rotated(Vector3.UP, -_face_lag)
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	# Across the hips, which turn part way toward a step to the side: the
+	# feet go either side of them. (Beside the chest instead, stepping
+	# sideways in a turn, they crossed under the hips.)
+	var hip_right := right.rotated(Vector3.UP, _hip_yaw + _plant_lag)
 	var yaw := atan2(-fwd.x, -fwd.z)
 	var flat := Vector3(pos.x, 0.0, pos.z)
 	var jumped := _last_pos == Vector3.INF or flat.distance_to(_last_pos) > 1.0 * _k
@@ -724,10 +740,23 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 		var land_yaw := yaw + sgn * 0.08
 		if _swing[side] < 0.0:
 			# Planted. Lifts when its time's up.
-			if walking and phi >= _duty and not _stopping:
+			# (Not while the other's taking a quick step: that'd be a hop.)
+			var other_quick := _swing[1 - side] >= 0.0 and _shuffling[1 - side]
+			# How far the body's turned past it: on the other foot's side.
+			var wrong := -(Vector3(_foot_at[side].x, 0.0, _foot_at[side].z) - flat).dot(hip_right) * sgn
+			if walking and phi >= _duty and not _stopping and not other_quick:
 				_swing[side] = 0.0
 				_shuffling[side] = false
-				_lift_duty[side] = _duty
+				# (From where it is in the cycle: held down late, the step's
+				# quicker, not jumped part way through.)
+				_lift_duty[side] = clampf(phi, _duty, 0.9)
+			elif walking and not _stopping and _swing[1 - side] < 0.0 and (wrong > 0.06 * _k or flat.distance_to(Vector3(_foot_at[side].x, 0.0, _foot_at[side].z)) > lerpf(0.6, 0.75, run) * _k):
+				# Turning round, the body's come round past this foot and
+				# it'd be left under the other leg (or it's gone off and
+				# left it well behind): a quick step out to its own side,
+				# there and then, as people pivot.
+				_swing[side] = 0.0
+				_shuffling[side] = true
 			elif not walking and _swing[1 - side] < 0.0:
 				# Standing: shuffle a foot back under them if the body's
 				# turned or moved off it (one foot at a time).
@@ -752,10 +781,17 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			var u: float
 			var up := lift
 			if _shuffling[side]:
-				_swing[side] = minf(1.0, _swing[side] + delta / (0.22 if _climb_u >= 0.0 else 0.3))
+				var quick := walking and _climb_u < 0.0 # a quick step turning round
+				# (A quick step hurries too, if the foot that's down is being
+				# left behind: it can't lift till this one's down.)
+				var quick_rate := 1.0 + (2.0 * _stretch if quick else 0.0)
+				_swing[side] = minf(1.0, _swing[side] + delta * quick_rate / (0.22 if _climb_u >= 0.0 or quick else 0.3))
 				u = _swing[side]
 				land = flat + right * width * sgn
 				up = 0.05 * _k
+				if quick:
+					land = flat + hip_right * width * sgn * 1.5 + _vel * (1.0 - u) * 0.22
+					up = lift
 			else:
 				var d := _lift_duty[side]
 				u = 1.0 if wrapped else clampf((phi - d) / maxf(1.0 - d, 0.01), 0.0, 1.0)
@@ -780,8 +816,23 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 				var bend := clampf(turning * ahead_t, -0.5, 0.5)
 				var go := _vel.rotated(Vector3.UP, bend * 0.5) * ahead_t
 				go = go.limit_length(0.95 * _k)
-				land = flat + go + (right * width * sgn).rotated(Vector3.UP, bend)
+				var side_dir := (hip_right * sgn).rotated(Vector3.UP, bend)
+				land = flat + go + side_dir * width
 				land_yaw += bend
+				# Never on the far side of the other foot, if it's down: out
+				# to its own side by a little at least (Joe: turning round,
+				# "the legs still cross over funny").
+				var other := 1 - side
+				if _swing[other] < 0.0:
+					var gap := (land - _foot_at[other]).dot(side_dir)
+					var need := 0.12 * _k
+					if gap < need:
+						land += side_dir * minf(need - gap, 0.4 * _k)
+			# (Down on its own side of the body, as it goes round in the air
+			# below: or it'd land nudged and jump back.)
+			var own_land := (land - flat).dot(hip_right) * sgn
+			if own_land < 0.05 * _k:
+				land += hip_right * sgn * (0.05 * _k - own_land)
 			var land_pitch := strike if not _shuffling[side] else 0.0
 			var to := _rolled(land, land_yaw, land_pitch)
 			var e := smoothstep(0.0, 1.0, u)
@@ -804,21 +855,31 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			# foot comes through after it.
 			var arc := sin(PI * pow(u, lerpf(1.0, 0.6, run)))
 			at.y += up * arc
+			# A foot that lifted on the wrong side of the body (it came
+			# round past it) goes round on its own side, not through the
+			# other leg: seen from behind, the legs crossed in an X.
+			var own := (at - flat).dot(hip_right) * sgn
+			var keep := 0.05 * _k
+			if own < keep:
+				at += hip_right * sgn * (keep - own) * smoothstep(0.03, 0.2, u)
 			ankles[side] = at
 			_swing_yaw[side] = lerp_angle(_swing_yaw[side], land_yaw, f)
 			yaws[side] = _swing_yaw[side]
 			# In the air it turns with the leg: never left pointing the way
 			# the body faced before a quick turn.
-			var off := angle_difference(yaw, yaws[side])
+			var off := angle_difference(yaw + _square, yaws[side])
 			if absf(off) > PIVOT:
-				yaws[side] = yaw + signf(off) * PIVOT
+				yaws[side] = yaw + _square + signf(off) * PIVOT
 			pitches[side] = lerpf(_lift_pitch[side], land_pitch, smoothstep(0.15, 0.95, u)) - 0.12 * arc * (1.0 - run) * moving
 			if u >= 1.0:
 				_swing[side] = -1.0
 				stepped.emit(side, land, run, _shuffling[side])
 				_shuffling[side] = false
 				_foot_at[side] = land
-				_foot_yaw[side] = land_yaw
+				# (The way it came down pointing, inside PIVOT: set down past
+				# it, it'd be swung round on its ball the next frame, the heel
+				# jumping.)
+				_foot_yaw[side] = yaws[side]
 		else:
 			# Planted: heel down, flat, then up on the ball as it pushes off.
 			var su := clampf(phi / maxf(_duty, 0.01), 0.0, 1.0)
@@ -827,13 +888,14 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			# (with the hips held back toward it, the leg twists only
 			# about half this).
 			# (Standing, wider: past 0.6 a foot shuffles round instead.)
-			var turned := angle_difference(yaw, _foot_yaw[side])
+			# (Against the hips, where they've turned to keep the feet apart.)
+			var turned := angle_difference(yaw + _square, _foot_yaw[side])
 			var pivot := PIVOT if walking else 0.7
 			if absf(turned) > pivot:
 				# Round the ball of the foot, not the ankle: the ball stays
 				# where it is and the heel swings.
 				var ball := Vector3(BALL.x, 0.0, BALL.z) * _k
-				var new_yaw := yaw + signf(turned) * pivot
+				var new_yaw := yaw + _square + signf(turned) * pivot
 				var at_ball := _foot_at[side] + Basis(Vector3.UP, _foot_yaw[side]) * ball
 				_foot_at[side] = at_ball - Basis(Vector3.UP, new_yaw) * ball
 				_foot_yaw[side] = new_yaw
@@ -844,11 +906,18 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	# A planted foot the body's gone off (past about where a walking step
 	# lifts): the step hurries (_process).
 	var far := 0.0
+	var crossed := 0.0
 	for side in 2:
 		if _swing[side] < 0.0:
-			var d := flat.distance_to(Vector3(_foot_at[side].x, 0.0, _foot_at[side].z))
-			far = maxf(far, smoothstep(lerpf(0.42, 0.55, run) * _k, lerpf(0.65, 0.8, run) * _k, d))
+			var rel := Vector3(_foot_at[side].x, 0.0, _foot_at[side].z) - flat
+			far = maxf(far, smoothstep(lerpf(0.42, 0.55, run) * _k, lerpf(0.65, 0.8, run) * _k, rel.length()))
+			# (Or the body's turned till it's on the wrong side of them:
+			# crossed under.)
+			var wrong := -rel.dot(hip_right) * (-1.0 if side == 0 else 1.0)
+			far = maxf(far, smoothstep(0.02 * _k, 0.2 * _k, wrong))
+			crossed = maxf(crossed, wrong)
 	_stretch = far if walking else 0.0
+	_crossed = crossed if walking else 0.0
 
 	# The hips follow the planted feet round part of the way (the shoulders
 	# lead a turn, the hips come after, the feet last).
@@ -875,6 +944,29 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	# and back up gently.
 	# (The hips are the root bone: their pose is where they are.)
 	var hips := Transform3D(Basis(skeleton.get_bone_pose_rotation(BodyBuilder.HIPS)), skeleton.get_bone_pose_position(BodyBuilder.HIPS))
+	# The hips turn as far as it takes (up to a point) to keep the left
+	# foot on their left and the right on their right, and the waist turns
+	# the chest back: the pelvis goes with the legs. However the feet came
+	# to be where they are in a turn, the legs never cross in an X under
+	# the hips (Joe, turning round: "the legs still cross over funny").
+	var square := 0.0
+	if _climb_u < 0.0:
+		var across := targets[1] - targets[0]
+		across.y = 0.0
+		var hr := hips.basis.x
+		hr.y = 0.0
+		var apart := 0.06 * _k
+		if across.length() > apart * 1.2 and hr.length_squared() > 0.0001:
+			var psi := hr.signed_angle_to(across, Vector3.UP)
+			var lim := acos(clampf(apart / across.length(), 0.0, 1.0))
+			if absf(psi) > lim:
+				square = clampf(psi - signf(psi) * lim, -0.5, 0.5)
+	_square = lerpf(_square, square, 1.0 - exp(-30.0 * delta))
+	if absf(_square) > 0.0001:
+		hips.basis = Basis(Vector3.UP, _square) * hips.basis
+		skeleton.set_bone_pose_rotation(BodyBuilder.HIPS, hips.basis.get_rotation_quaternion())
+		skeleton.set_bone_pose_rotation(BodyBuilder.SPINE, Quaternion(Vector3.UP, -_square * 0.6) * skeleton.get_bone_pose_rotation(BodyBuilder.SPINE))
+		skeleton.set_bone_pose_rotation(BodyBuilder.CHEST, Quaternion(Vector3.UP, -_square * 0.4) * skeleton.get_bone_pose_rotation(BodyBuilder.CHEST))
 	var reach := (_rest[BodyBuilder.LOWER_LEG_L].length() + _rest[BodyBuilder.FOOT_L].length()) * 0.998
 	var need := 0.0
 	for side in 2:

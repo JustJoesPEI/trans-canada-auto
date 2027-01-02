@@ -28,8 +28,11 @@ extends SceneTree
 ##           it's about 400; it was 6,000 (Joe: "he still looks like jelly").
 ##   split   how far a planted foot is left from under the body at worst
 ##           (m): the body walked off it, the leg stretched out.
+##   cross   how far the feet cross over at worst (cm): one foot on the
+##           other's side of the hips, seen from behind, the legs in an X
+##           (Joe, turning round: "the legs still cross over funny").
 ##   twist   as above.
-## It fails over WHIP_MAX or SPLIT_MAX.
+## It fails over WHIP_MAX, SPLIT_MAX or CROSS_MAX.
 
 const SLIDE_MAX := 4.0 # cm per step
 const SINK_MAX := 2.5 # cm
@@ -38,6 +41,7 @@ const TWIST_MEAN := 14.0 # degrees
 const TWIST_MAX := 50.0 # degrees (only for a moment, in a quarter-turn snap)
 const WHIP_MAX := 2400.0 # degrees a second
 const SPLIT_MAX := 0.85 # m
+const CROSS_MAX := 25.0 # cm
 const GaitWaggle := preload("res://tools/gait_waggle.gd")
 
 ## name: [speed m/s, seconds, start from a stand]
@@ -260,7 +264,7 @@ func _waggle() -> void:
 	var last_v := Vector3.ZERO
 	var sk := m.skeleton
 	var last_th: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
-	var parts := {} # name: [whip, split, twist sum, n]
+	var parts := {} # name: [whip, split, twist sum, n, cross]
 	var n := int(GaitWaggle.LENGTH * 60.0)
 	for i in n:
 		var t := i * dt
@@ -284,11 +288,13 @@ func _waggle() -> void:
 		var first := i == 0
 		var name := GaitWaggle.part(t)
 		if not parts.has(name):
-			parts[name] = [0.0, 0.0, 0.0, 0]
+			parts[name] = [0.0, 0.0, 0.0, 0, 0.0]
 		var p: Array = parts[name]
 		var hips := g * sk.get_bone_global_pose(BodyBuilder.HIPS).basis
 		var hips_yaw := atan2(hips.z.x, hips.z.z)
 		var body := Vector2(m.global_position.x, m.global_position.z)
+		var hips_right := Vector3(hips.x.x, 0.0, hips.x.z).normalized()
+		var lat := [0.0, 0.0]
 		for f in 2:
 			var th := g * sk.get_bone_global_pose(BodyBuilder.UPPER_LEG_L if f == 0 else BodyBuilder.UPPER_LEG_R).basis
 			if not first:
@@ -296,16 +302,19 @@ func _waggle() -> void:
 			last_th[f] = th
 			var fb := BodyBuilder.FOOT_L if f == 0 else BodyBuilder.FOOT_R
 			var foot := sk.global_transform * sk.get_bone_global_pose(fb)
+			lat[f] = (foot.origin - m.global_position).dot(hips_right)
 			# (Where it's planted, not where the leg got to: stretched past
 			# its reach, the leg lifts the foot off the ground.)
 			if m._swing[f] < 0.0:
 				p[1] = maxf(p[1], Vector2(m._foot_at[f].x, m._foot_at[f].z).distance_to(body))
 			p[2] += absf(rad_to_deg(angle_difference(hips_yaw, atan2(foot.basis.z.x, foot.basis.z.z))))
 			p[3] += 1
+		# (The left foot's on the hips' -x side.)
+		p[4] = maxf(p[4], float(lat[0]) - float(lat[1]))
 	for name: String in parts:
 		var p: Array = parts[name]
-		var bad := float(p[0]) > WHIP_MAX or float(p[1]) > SPLIT_MAX
+		var bad := float(p[0]) > WHIP_MAX or float(p[1]) > SPLIT_MAX or float(p[4]) * 100.0 > CROSS_MAX
 		_fail = _fail or bad
-		print("GAIT waggle %-8s whip %5.0f deg/s  split %.2f m  twist %4.1f deg on average%s" % [
-			name, p[0], p[1], float(p[2]) / maxf(1.0, float(p[3])), "  <- FAIL" if bad else ""])
+		print("GAIT waggle %-8s whip %5.0f deg/s  split %.2f m  cross %3.0f cm  twist %4.1f deg on average%s" % [
+			name, p[0], p[1], maxf(0.0, float(p[4]) * 100.0), float(p[2]) / maxf(1.0, float(p[3])), "  <- FAIL" if bad else ""])
 	m.free()
