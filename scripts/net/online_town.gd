@@ -121,6 +121,9 @@ static func tow_if_away(acct: Dictionary, seen: float, now: float) -> bool:
 		var at: Variant = v.get("parked", {})
 		if not at is Dictionary or not (at as Dictionary).has("x"):
 			continue
+		# (In their own driveway: it stays. A tax sale takes the house first.)
+		if OnlineHouses.in_driveway(acct, at):
+			continue
 		var mods: Variant = v.get("mods", {})
 		lot.append({"model": str(v.get("model", "")), "paint": str(v.get("paint", "808080")), "owner": "local",
 			"plate": str(v.get("plate", "")), "session": int(acct.get("session", 0)),

@@ -9,6 +9,8 @@ extends SceneTree
 ##   buy      buying it from the sign: the money, yours, the sign gone, your
 ##            name by the door, the door's card
 ##   home     made home: you start in the driveway
+##   drive    the driveway: more room for cars, and parking a car of yours
+##            in it from the driver's seat
 ##   one      a second house refused (one each)
 ##   app      the Listings app lists the week's houses, and yours
 ##   sell     sold back: the money, and it's on the market again
@@ -60,7 +62,7 @@ func _run() -> void:
 		"%d houses, %d for sale this week" % [OnlineHouses.all().size(), listed.size()])
 
 	# The cheapest listed one.
-	var keys: Array = listed.keys()
+	var keys: Array = listed.keys().filter(func(x: String) -> bool: return not OnlineHouses.drive(x).is_empty())
 	keys.sort_custom(func(a: String, b: String) -> bool: return int(listed[a]["price"]) < int(listed[b]["price"]))
 	var k := str(keys[0])
 	var cost := int(listed[k]["price"])
@@ -74,6 +76,7 @@ func _run() -> void:
 		"%s for %s: %s, %s" % [OnlineHouses.address(k), CarModels.dollars(cost), "a sign up" if sign != null else "NO SIGN", "a card" if counters.has(card_id) else "NO CARD"])
 
 	_gs.add_money(cost + 5000)
+	var spaces: int = _gs.storage_spaces()
 	var money: int = _gs.money
 	_choose(card_id, "buy")
 	await _frames(40)
@@ -90,6 +93,31 @@ func _run() -> void:
 	var d: float = (Vector2(spawn["xform"].origin.x, spawn["xform"].origin.z) - (front[0] as Vector2)).length() if not spawn.is_empty() else -1.0
 	_check("home", not spawn.is_empty() and d > 1.0 and d < 7.0 and _world.get_spawn().origin.distance_to(spawn["xform"].origin) < 0.1,
 		"you start %.1f m out from the door" % d)
+
+	# A car of ours, driven up to the driveway and parked in it.
+	var car := Car.new()
+	car.model_id = "civique"
+	_main.add_child(car)
+	(_main.get("cars") as Array).append(car)
+	var vid := _eco.owned_cars.adopt(car, 0)
+	var drive_at: Transform3D = houses.drive_xforms(k)[0]
+	var road: Vector2 = front[0] as Vector2 + (front[1] as Vector2) * float(front[2])
+	car.global_position = Vector3(road.x, _world.terrain.h2(road) + 1.0, road.y)
+	car.reset_physics_interpolation()
+	_main.call("seat_player", car)
+	_put_car_near(car, drive_at.origin + drive_at.basis.z * 6.0)
+	await _frames(40)
+	counters = _eco.counters.get("_counters")
+	var drive_card := "house_drive_" + k
+	var offered := counters.has(drive_card)
+	if offered:
+		_choose(drive_card, "park")
+	await _frames(60)
+	var where: String = Properties.find(self).where_text(vid)
+	_check("drive", _gs.storage_spaces() == spaces + OnlineHouses.drive(k).size() and offered and _player.get("vehicle") == null
+		and car.global_position.distance_to(drive_at.origin) < 1.0 and where.begins_with("In your driveway"),
+		"%d more spaces; the card %s; the car %.1f m from the spot, \"%s\"" % [_gs.storage_spaces() - spaces, "offered" if offered else "NOT OFFERED",
+			car.global_position.distance_to(drive_at.origin), where])
 
 	var other := str(keys[1])
 	var items: Array = houses.call("_sale_items", other)
@@ -111,6 +139,7 @@ func _run() -> void:
 	var back: int = _gs.money - money
 	_check("sell", Houses.mine() == "" and back == int(roundf(cost * OnlineHouses.SELL_BACK / 1000.0)) * 1000 and _gs.home != "house",
 		"sold back for %s; home %s" % [CarModels.dollars(back), "\"%s\"" % _gs.home])
+	_gs.reset_save() # (nothing of the check's left in this computer's save)
 	print("HOUSE %s" % ("FAILED" if _fail else "all ok"))
 	quit(1 if _fail else 0)
 
@@ -119,6 +148,14 @@ func _put(p: Vector3) -> void:
 	_player.global_position = p + Vector3.UP
 	if _player is CharacterBody3D:
 		(_player as CharacterBody3D).velocity = Vector3.ZERO
+
+
+func _put_car_near(car: Car, at: Vector3) -> void:
+	car.resting = false
+	car.freeze = false
+	car.global_position = Vector3(at.x, _world.terrain.h2(Vector2(at.x, at.z)) + 0.8, at.z)
+	car.linear_velocity = Vector3.ZERO
+	car.reset_physics_interpolation()
 
 
 func _choose(counter: String, item_id: String) -> void:

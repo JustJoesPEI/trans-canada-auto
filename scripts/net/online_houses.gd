@@ -63,6 +63,30 @@ static func address(k: String) -> String:
 	return "%s %s" % [h.get("n", "?"), h.get("street", "?")] if not h.is_empty() else "?"
 
 
+## House `k`'s driveway: where its cars park, [[x, z, yaw], ...] (one or
+## two; none for street parking). From the yards (TownDressing.drives).
+static func drive(k: String) -> Array:
+	var d: Variant = (all().get(k, {}) as Dictionary).get("drive", [])
+	return d if d is Array else []
+
+
+## m: a car this close to a driveway spot is parked in it.
+const IN_DRIVE := 3.0
+
+
+## Whether a car parked at `at` ({x, z}) is in the driveway of the house
+## account `acct` owns. Its cars there aren't towed (OnlineTown.tow_if_away).
+static func in_driveway(acct: Dictionary, at: Dictionary) -> bool:
+	var h: Variant = acct.get("house", {})
+	if not h is Dictionary or not at.has("x"):
+		return false
+	var p := Vector2(float(at["x"]), float(at["z"]))
+	for sp: Array in drive(str((h as Dictionary).get("k", ""))):
+		if p.distance_to(Vector2(float(sp[0]), float(sp[1]))) < IN_DRIVE:
+			return true
+	return false
+
+
 static func price(k: String) -> int:
 	return int((all().get(k, {}) as Dictionary).get("price", 0))
 

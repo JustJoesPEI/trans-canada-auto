@@ -401,6 +401,8 @@ func storage_spaces() -> int:
 	var n := FREE_SPACES
 	for p in properties:
 		n += int(property_spaces.get(p, 0))
+	# Your house's driveway (Houses).
+	n += OnlineHouses.drive(str(house.get("k", ""))).size()
 	return n
 
 

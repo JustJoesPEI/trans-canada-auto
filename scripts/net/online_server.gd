@@ -118,13 +118,14 @@ func _read_town() -> void:
 		var acct: Dictionary = json.data
 		# (An account from before "seen" was kept: when its file was written.)
 		var seen := float(acct.get("seen", FileAccess.get_modified_time(path)))
-		var towed := OnlineTown.tow_if_away(acct, seen, now)
-		if towed:
-			print("ONLINE towed: %s's cars, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
+		# (The tax sale first: the cars in its driveway go with the house.)
 		var taxed := houses.tax_if_away(key, acct, seen, now)
 		if taxed:
 			_houses_unsaved = true
 			print("ONLINE tax sale: %s's house, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
+		var towed := OnlineTown.tow_if_away(acct, seen, now)
+		if towed:
+			print("ONLINE towed: %s's cars, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
 		if towed or taxed:
 			acct["seen"] = seen
 			_write_account(path, acct)

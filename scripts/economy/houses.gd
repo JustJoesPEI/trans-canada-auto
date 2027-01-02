@@ -21,6 +21,8 @@ const SHOW := 150.0
 const HIDE := 190.0
 ## m: a sign's counter this close (a counter is a prompt, so only the near).
 const COUNTER_NEAR := 40.0
+## m from the driveway, in a car of yours: "Park it in the driveway".
+const DRIVE_REACH := 9.0
 const EVERY := 0.5
 ## m of lawn kept between a sign and the street's middle (the street, the
 ## sidewalk, the boulevard).
@@ -307,6 +309,9 @@ func _update_counters(here: Vector2, signs: Dictionary) -> void:
 			want[k] = "sale"
 	if on() and k_mine != "" and (_front(k_mine)[0] as Vector2).distance_to(here) < COUNTER_NEAR:
 		want[k_mine] = "door"
+	var drive := OnlineHouses.drive(k_mine)
+	if on() and not drive.is_empty() and Vector2(float(drive[0][0]), float(drive[0][1])).distance_to(here) < COUNTER_NEAR:
+		want["drive_" + k_mine] = "drive"
 	for k: String in _counters.keys():
 		if str(want.get(k, "")) != str(_counters[k]):
 			economy.counters.remove("house_" + k)
@@ -315,6 +320,13 @@ func _update_counters(here: Vector2, signs: Dictionary) -> void:
 		if _counters.has(k):
 			continue
 		_counters[k] = want[k]
+		if want[k] == "drive":
+			var sp: Array = OnlineHouses.drive(k_mine)[0]
+			economy.counters.add({"id": "house_" + k, "title": "Your driveway", "subtitle": OnlineHouses.address(k_mine),
+				"at": Vector3(float(sp[0]), world.terrain.h2(Vector2(float(sp[0]), float(sp[1]))), float(sp[1])),
+				"reach": DRIVE_REACH, "on_foot": false, "in_car": true, "kind": "",
+				"prompt": "Park it in the driveway", "look": "stall", "items": func() -> Array: return _drive_items(k_mine)})
+			continue
 		var h: Dictionary = OnlineHouses.all()[k]
 		if want[k] == "sale":
 			var at := sign_point(k)
@@ -331,12 +343,83 @@ func _update_counters(here: Vector2, signs: Dictionary) -> void:
 				"items": func() -> Array: return _door_items(k)})
 
 
+# --- the driveway ----------------------------------------------------------------------------
+
+## House `k`'s driveway spots as cars stand in them.
+func drive_xforms(k: String) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for sp: Array in OnlineHouses.drive(k):
+		var q := Vector2(float(sp[0]), float(sp[1]))
+		var y := world.terrain.h2(q)
+		if player != null and player.is_inside_tree():
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(q.x, y + 6.0, q.y), Vector3(q.x, y - 4.0, q.y), Layers.GROUND)
+			var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
+			if not hit.is_empty():
+				y = float(hit["position"].y)
+		out.append(Transform3D(Basis(Vector3.UP, float(sp[2])), Vector3(q.x, y + 0.4, q.y)))
+	return out
+
+
+## The first driveway spot of house `k` nothing's parked in (but `but`),
+## or -1.
+func free_spot(k: String, but: Car = null) -> int:
+	var spots := drive_xforms(k)
+	for i in spots.size():
+		var taken := false
+		for c: Car in Car.all:
+			if c != but and is_instance_valid(c) and c.global_position.distance_to(spots[i].origin) < 2.5:
+				taken = true
+				break
+		if not taken:
+			return i
+	return -1
+
+
+func _drive_items(k: String) -> Array:
+	var car: Car = player.get("vehicle") as Car
+	var n := OnlineHouses.drive(k).size()
+	var why := ""
+	if car == null or car.garage_id == "" or _gs().vehicle(car.garage_id).is_empty():
+		why = "Only a car you own."
+	elif free_spot(k, car) < 0:
+		why = "The driveway's full. The street's right there."
+	return [{"id": "park", "name": "Park it in the driveway", "price": 0, "enabled": why == "", "why": why,
+		"note": "Room for %s. Nobody tows you off your own driveway" % ("one" if n == 1 else "two"),
+		"action": func(_it: Dictionary) -> String:
+			economy.counters.menu.close()
+			park(car, k)
+			return ""}]
+
+
+## Parks owned car `car` in house `k`'s first free driveway spot, getting
+## you out of it. False if there's no room.
+func park(car: Car, k: String) -> bool:
+	var i := free_spot(k, car)
+	if i < 0 or car == null or car.garage_id == "":
+		return false
+	var props := Properties.find(get_tree())
+	if player.get("vehicle") == car and props != null:
+		props.call("_get_out")
+	var car2 := economy.owned_cars.spawn(car.garage_id, drive_xforms(k)[i])
+	if car2 != null:
+		economy.owned_cars.call("_save_spot", car2, true)
+	_say("In the driveway", "Your %s is home. Nobody tows you off your own driveway." % CarModels.year_name(car.model_id))
+	return true
+
+
+## Whether `p` is in the driveway of your house.
+static func in_my_driveway(p: Vector3) -> bool:
+	return OnlineHouses.in_driveway({"house": _gs().house}, {"x": p.x, "z": p.z})
+
+
 ## What the size of house `k` is, in a line.
 static func describe(k: String) -> String:
 	var h: Dictionary = OnlineHouses.all()[k]
 	var floors := float(h.get("floors", 1.0))
 	var storeys := "bungalow" if floors <= 1.0 else ("storey and a half" if floors < 2.0 else "%d storeys" % int(floors))
-	return "%s, %s, about %d m² of floor" % [h["hood"], storeys, int(roundf(float(h["area"]) * floors / 5.0) * 5.0)]
+	var n := OnlineHouses.drive(k).size()
+	var parking := "street parking" if n == 0 else ("a driveway" if n == 1 else "a driveway for two")
+	return "%s, %s, about %d m² of floor, %s" % [h["hood"], storeys, int(roundf(float(h["area"]) * floors / 5.0) * 5.0), parking]
 
 
 func _sale_items(k: String) -> Array:

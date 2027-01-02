@@ -695,6 +695,8 @@ func where_text(vid: String) -> String:
 	for id: String in PLACES:
 		if is_at(id, pos):
 			return "Parked in %s" % str(PLACES[id]["short"])
+	if Houses.in_my_driveway(pos):
+		return "In your driveway, %s" % OnlineHouses.address(Houses.mine())
 	var hit := world.network.nearest_on_streets(Vector2(pos.x, pos.z), 80.0)
 	if not hit.is_empty() and str((hit["edge"] as RoadNetwork.RoadEdge).name) != "":
 		return "On %s" % str((hit["edge"] as RoadNetwork.RoadEdge).name)

@@ -301,13 +301,24 @@ Each step is finished, played online and shown to Joe before the next.
      for a week, then at its price, and when it sells the old owner is
      paid that less 10% taxes, with a letter in their account.
    - Checked by `tools/houses_check.gd` (alone: the sign, buying, the
-     door, home, one each, the app, selling) and
+     door, home, the driveway, one each, the app, selling) and
      `online_play_check.gd -- --only=houses` (through a server: someone
      else's can't be bought, a tax sale listed cheap, bought, the old
-     owner paid with a letter, a second refused, sold back).
-   - **Still to do:** the driveway as storage for your cars (and a tax
-     sale's cars off to the impound), the letters shown in a mail app,
-     your house on your friends' maps, and the apartments.
+     owner paid with a letter, a car in an away owner's driveway left
+     and the tax sale's impounded, a second refused, sold back).
+   - **The driveway** (2027-01-02): where the town's yards already put
+     it (`TownDressing._yard`: the side with room, the fence's gap, the
+     bins at its end), one spot beside the house and one in front of
+     that where the lawn's deep enough, noted in the list as `"drive"`
+     (826 of the 1,042 houses have one, 628 room for two; the rest are
+     street parking, and the listing says so). Each spot is a space for
+     one more car (`GameState.storage_spaces`). A car there is just
+     parked, so everyone sees it as any car on the street, but the
+     server never tows it (`OnlineHouses.in_driveway`); a tax sale takes
+     the house first, so its driveway's cars then go to the impound.
+     Pull up in a car of yours and the card parks it there.
+   - **Still to do:** the letters shown in a mail app, your house on
+     your friends' maps, and the apartments.
 6. **Leaving while wanted** (below, "Decided").
 7. **Knocked posts and paint, kept a while.** Shared for everyone, and
    through a restart.

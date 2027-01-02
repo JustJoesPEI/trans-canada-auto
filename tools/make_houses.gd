@@ -9,7 +9,10 @@ extends SceneTree
 ## From the addresses (data/city/addresses.json, tools/make_addresses.py:
 ## kind "home", inside the play area), each as {k (the building's OSM id),
 ## n, street, hood, area (m2 of footprint), floors, price, x, z, door,
-## road}. Run it again after make_addresses.py.
+## road, drive}. Run it again after make_addresses.py, and after changing
+## the yards (TownDressing: drive is its driveway, [[x, z, yaw], ...], where
+## the house's cars park, worked out as the town's yards are; [] for a
+## house with none, and street parking).
 ##
 ## The price, the same way for every house: a base, plus its floor area
 ## (footprint by floors, the floors from the lidar's wall height) at a rate
@@ -53,6 +56,7 @@ func _run() -> void:
 		var c: Array = h["centre"]
 		hoods.append({"name": key, "at": world.data.projection.to_ground(float(c[1]), float(c[0])), "r": float(h.get("radius_m", 300.0))})
 	var heritage := float(cfg.get("heritage_district_m", 900.0))
+	var drives := _drives(world)
 	var out: Array = []
 	var by_hood := {}
 	for a: Dictionary in Addresses.load_for(world).all:
@@ -76,12 +80,16 @@ func _run() -> void:
 		var road: Vector2 = a["road"]
 		out.append({"k": str(a["id"]), "n": str(a["n"]), "street": str(a["street"]), "hood": hood, "area": roundi(area),
 			"floors": floors, "price": price, "x": snappedf(at.x, 0.1), "z": snappedf(at.y, 0.1),
-			"door": [snappedf(door.x, 0.1), snappedf(door.y, 0.1)], "road": [snappedf(road.x, 0.1), snappedf(road.y, 0.1)]})
+			"door": [snappedf(door.x, 0.1), snappedf(door.y, 0.1)], "road": [snappedf(road.x, 0.1), snappedf(road.y, 0.1)],
+			"drive": drives.get(str(a["id"]), [])})
 		by_hood[hood] = by_hood.get(hood, []) + [price]
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"_comment": "Every house a player can buy, and its price (docs/persistent_town.md, \"Houses\"). Made by tools/make_houses.gd from data/city/addresses.json: don't edit by hand, run it again. In shared/ because the server reads it too.",
 		"houses": out}, "", false) + "\n")
 	f.close()
+	var with := out.filter(func(h: Dictionary) -> bool: return not (h["drive"] as Array).is_empty()).size()
+	var two := out.filter(func(h: Dictionary) -> bool: return (h["drive"] as Array).size() >= 2).size()
+	print("HOUSES driveways: %d of %d (%d with room for two)" % [with, out.size(), two])
 	var prices: Array = out.map(func(h: Dictionary) -> int: return int(h["price"]))
 	prices.sort()
 	print("HOUSES %d -> %s: from $%d, middle $%d, to $%d" % [out.size(), OUT, prices[0], prices[prices.size() / 2], prices[-1]])
@@ -90,3 +98,23 @@ func _run() -> void:
 		p.sort()
 		print("HOUSES   %-26s %4d, middle $%d" % [hood, p.size(), p[p.size() / 2]])
 	quit()
+
+
+## Every yard's driveway spots (TownDressing.drives), the yards worked out
+## chunk by chunk as the town builds them.
+func _drives(world: WorldBuilder) -> Dictionary:
+	var out := {}
+	for key: String in world.data.chunk_keys:
+		var parts := key.split("_")
+		if parts.size() < 2:
+			continue
+		var cx := int(parts[-2])
+		var cz := int(parts[-1])
+		var chunk := world.data.load_chunk(cx, cz)
+		if chunk == null or chunk.buildings.is_empty():
+			continue
+		var props := StreetProps.new(world.network, world.data, world.terrain, ChunkBuilder.chunk_rect(world.data, cx, cz), chunk, false)
+		var dressing := TownDressing.new(props)
+		dressing._yards()
+		out.merge(dressing.drives)
+	return out

@@ -48,6 +48,13 @@ var paint := MeshKit.new()
 ## collision (you can walk out on them).
 var docks := MeshKit.new()
 var dock_faces := PackedVector3Array()
+## Each yard's driveway, where a car parks (building id -> [[x, z, yaw],
+## ...], the one beside the house first, then one in front of it if the
+## lawn's deep enough): what tools/make_houses.gd keeps for the houses'
+## driveways (Houses), so a car sits in the gap the fence leaves for it.
+var drives: Dictionary = {}
+## m: a parked car's half length and half width, and the room kept round it.
+const DRIVE_CAR := Vector2(2.4, 1.0)
 
 static var _hoods: Array = [] ## [centre (ground), radius, yards profile, name]
 static var _hoods_ready := false
@@ -777,6 +784,22 @@ func _yard(b: StreetData.Building, c: Vector2, prof: Dictionary) -> void:
 
 	# The carts out at the end of the driveway, and a mailbox on a post.
 	var drive_t := (t1 + 1.9) if drive > 0.0 else (t0 - 1.9)
+	# Where cars park on it, nose to the house: beside the house, and
+	# in front of that if there's lawn for it.
+	var spots: Array = []
+	for ss: float in [s0 + 2.6, s0 - 2.7]:
+		if ss - DRIVE_CAR.x < lot + 0.3:
+			continue
+		var ok := true
+		for q: Vector2 in [Vector2(0, DRIVE_CAR.x), Vector2(0, -DRIVE_CAR.x), Vector2(DRIVE_CAR.y, 0), Vector2(-DRIVE_CAR.y, 0)]:
+			if not _clear(at.call(drive_t + q.x, ss + q.y), 0.2):
+				ok = false
+				break
+		if ok:
+			var sp: Vector2 = at.call(drive_t, ss)
+			spots.append([snappedf(sp.x, 0.1), snappedf(sp.y, 0.1), snappedf(atan2(-n.x, -n.y), 0.001)])
+	if not spots.is_empty():
+		drives[b.id] = spots
 	if rng.randf() < float(prof.get("carts", 0.0)):
 		var p: Vector2 = at.call(drive_t + drive * 1.4, lot + 0.5)
 		if _clear(p, 0.4):

@@ -61,6 +61,7 @@ var _own_records: Variant = null
 var _own_houses: Variant = null
 var _away_house := ""
 var _tax_house := ""
+var _gone_house := ""
 ## The made-up players' account files ("away", "gone"), and where Away's car is.
 var _others := {}
 var _away_at := Vector3.ZERO
@@ -168,9 +169,11 @@ func _run() -> void:
 	# Houses: Away owns one; Moved, away two months and more, owned another,
 	# which goes to a tax sale.
 	var keys: Array = OnlineHouses.all().keys()
+	keys = keys.filter(func(x: String) -> bool: return not OnlineHouses.drive(x).is_empty())
 	keys.sort_custom(func(x: String, y: String) -> bool: return OnlineHouses.price(x) < OnlineHouses.price(y) or (OnlineHouses.price(x) == OnlineHouses.price(y) and x < y))
 	_tax_house = str(keys[0])
 	_away_house = str(keys[1])
+	_gone_house = str(keys[2])
 	for who: String in _others:
 		var g := FileAccess.open(_others[who], FileAccess.WRITE)
 		var acct := {"version": 2, "money": 100, "name": who.capitalize(), "session": 2,
@@ -179,8 +182,15 @@ func _run() -> void:
 				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}
 		if who == "away":
 			acct["house"] = {"k": _away_house, "paid": 100000, "since": now - 30 * 86400.0}
-		if who == "moved":
-			acct["house"] = {"k": _tax_house, "paid": 150000, "since": now - 400 * 86400.0}
+		# Gone and Moved each left a car in their driveway: Gone's stays
+		# (nobody tows you off your own driveway), Moved's goes with the
+		# house to the tax sale.
+		var own := {"gone": _gone_house, "moved": _tax_house}
+		if own.has(who):
+			acct["house"] = {"k": own[who], "paid": 150000, "since": now - 400 * 86400.0}
+			var sp: Array = OnlineHouses.drive(own[who])[0]
+			(acct["vehicles"] as Array).append({"id": "d1", "model": "filly", "paint": "884422", "plate": "DRIVE 1", "stored": "", "mods": {},
+				"parked": {"x": sp[0], "y": _world.terrain.h2(Vector2(sp[0], sp[1])) + 0.3, "z": sp[1], "yaw": sp[2]}})
 		g.store_string(JSON.stringify(acct))
 		g.close()
 	if FileAccess.file_exists(OnlineHouses.HOUSES_PATH):
@@ -424,6 +434,11 @@ func _houses() -> void:
 	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["moved"]))
 	var moved_paid := int(moved.get("money", 0)) - 100
 	var letter_ok := (moved.get("letters", []) as Array).size() == 1 and moved_paid == OnlineHouses.tax_sale_pays(cost)
+	var moved_car: Dictionary = (moved["vehicles"] as Array)[0]
+	var gone: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["gone"]))
+	var gone_car: Dictionary = (gone["vehicles"] as Array)[1]
+	var drives_ok: bool = str(moved_car.get("stored", "")) == ImpoundLot.STORED and str(gone_car.get("stored", "")) == "" \
+		and _on.town_cars.has(OnlineTown.oid("gone".sha256_text().substr(0, 32)) + "/d1")
 	# A second one: one house each.
 	var other := ""
 	for k: String in _on.town_listed:
@@ -445,11 +460,12 @@ func _houses() -> void:
 	var back := int(_gs.money) - money
 	var back_ok: bool = back == int(roundf(cost * OnlineHouses.SELL_BACK / 1000.0)) * 1000 and _gs.home != "house" \
 		and str((_account().get("house", {}) as Dictionary).get("k", "")) == ""
-	_check("houses", theirs_ok and tax_ok and signed and mine_ok and letter_ok and still_one and home_ok and back_ok,
-		"%d owned, %d listed; Away's %s; Moved's %s, %s; bought for $%d %s, %s; Moved paid $%d %s; a second %s; sold back for $%d%s" % [
+	_check("houses", theirs_ok and tax_ok and signed and mine_ok and letter_ok and drives_ok and still_one and home_ok and back_ok,
+		"%d owned, %d listed; Away's %s; Moved's %s, %s; bought for $%d %s, %s; Moved paid $%d %s; %s; a second %s; sold back for $%d%s" % [
 			owned.size(), listed.size(), "theirs" if theirs_ok else "NOT THEIRS", "on a tax sale at $%d" % int(tax.get("price", 0)) if tax_ok else "NOT ON A TAX SALE (%s)" % tax,
 			"its sign and card up" if signed else "NO SIGN OR CARD",
-			cost, "and ours" if mine_ok else "BUT NOT OURS", "home in the driveway" if home_ok else "NOT HOME THERE", moved_paid, "with a letter" if letter_ok else "WRONG", "refused" if still_one else "ALLOWED",
+			cost, "and ours" if mine_ok else "BUT NOT OURS", "home in the driveway" if home_ok else "NOT HOME THERE", moved_paid, "with a letter" if letter_ok else "WRONG",
+			"Moved's car in the driveway impounded, Gone's left in theirs" if drives_ok else "THE DRIVEWAY CARS WRONG (%s, %s)" % [moved_car.get("stored"), gone_car.get("stored")], "refused" if still_one else "ALLOWED",
 			back, "" if back_ok else " (WRONG)"])
 
 
