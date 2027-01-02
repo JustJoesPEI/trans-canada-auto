@@ -310,7 +310,7 @@ Each step is finished, played online and shown to Joe before the next.
      it (`TownDressing._yard`: the side with room, the fence's gap, the
      bins at its end), one spot beside the house and one in front of
      that where the lawn's deep enough, noted in the list as `"drive"`
-     (826 of the 1,042 houses have one, 628 room for two; the rest are
+     (825 of the 1,042 houses have one, 628 room for two; the rest are
      street parking, and the listing says so). Each spot is a space for
      one more car (`GameState.storage_spaces`). A car there is just
      parked, so everyone sees it as any car on the street, but the
