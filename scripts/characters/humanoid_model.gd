@@ -186,6 +186,22 @@ var _spin_now := 0.0 # the same, barely smoothed: a quick turn that's over reads
 var _last_yaw := INF
 var _plant_lag := 0.0
 var _plant_lag_goal := 0.0
+# The way the body's drawn facing (world yaw): it follows the owner's
+# turn at a person's pace (TURN_RATE), however fast that is, and the hips
+# (the root bone, so the whole body) are turned back by the difference.
+var _face_yaw := INF
+var _face_lag := 0.0 # the body's yaw less _face_yaw (radians): the drawn body is this far behind
+# How far past its reach a planted foot's been left (0 .. 1): the stick
+# thrown back or round, the body goes off it. The step hurries on it.
+var _stretch := 0.0
+# The foot in the air: where it was last frame (world; y the ankle's height
+# before the arc), the same from the body, its yaw, and how far through
+# the step it was, so a landing spot that moves (the stick's thrown round)
+# bends the step from where the foot is instead of jumping it there.
+var _swing_w: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _swing_r: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _swing_yaw: Array[float] = [0.0, 0.0]
+var _swing_e: Array[float] = [0.0, 0.0]
 # (Kept, not made each frame.)
 var _leg_ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _leg_pitches: Array[float] = [0.0, 0.0]
@@ -375,6 +391,7 @@ func _process(delta: float) -> void:
 			_held_dt = minf(_held_dt + delta, 0.25)
 			end_climb() # nobody to see it: straight to the end
 			end_cross()
+			_face_yaw = INF # (back in sight, facing whichever way they do then)
 			return
 		if d2 > FAR_POSE * FAR_POSE:
 			_held_dt += delta
@@ -461,7 +478,12 @@ func _process(delta: float) -> void:
 	elif want < 0.05:
 		rate = 0.0
 	_stopping = want < 0.05
-	_phase = fmod(_phase + TAU * rate * delta, TAU)
+	# A planted foot left behind (doubling back, or a sharp turn) is picked
+	# up sooner: the steps come quicker and shorter till the feet are back
+	# under the body, as people do. (It used to stay down its full time,
+	# the leg stretched out to a metre, and then jump back under them.)
+	var hurry := 1.0 + 3.5 * _stretch if rate > 0.0 else 1.0
+	_phase = fmod(_phase + TAU * rate * hurry * delta, TAU)
 	# How much of each cycle a foot is on the ground: walking, more than half
 	# (both down for a moment each step); running, a quarter or so (both in
 	# the air between). Set so a planted foot covers FOOT_SPAN of ground.
@@ -524,7 +546,8 @@ func _process(delta: float) -> void:
 	# so the legs don't wring round under a body that's already turned.
 	_plant_lag = lerpf(_plant_lag, _plant_lag_goal, 1.0 - exp(-14.0 * delta))
 	var low_yaw := _hip_yaw + _plant_lag
-	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + low_yaw, hip_drop))
+	_face_step(delta, run)
+	_rot(BodyBuilder.HIPS, Vector3(-_lean * 0.25, hip_twist + low_yaw - _face_lag, hip_drop))
 	# The spine takes the hip drop back out so the shoulders stay level, and
 	# turns the shoulders the other way from the hips, with the arms.
 	# Aiming, the shoulders stay square (a steady aim) and the chest tips
@@ -543,8 +566,10 @@ func _process(delta: float) -> void:
 	# Keep the head steady, level and looking ahead (it lags the lean a
 	# little); aiming, it looks up or down along the aim.
 	var look := (_aim_pitch * 0.7 - aim_tilt) * _aim_t
-	_rot(BodyBuilder.NECK, Vector3(lean * 0.4 + look * 0.4, -twist * 0.5, 0.0))
-	_rot(BodyBuilder.HEAD, Vector3(lean * 0.3 - _lean_vel * 0.004 + look * 0.6 + _flinch_head * 0.35, -twist * 0.5, 0.0))
+	# Turning, the head looks round first (the body comes after it).
+	var lead := clampf(_face_lag, -0.9, 0.9) * 0.35
+	_rot(BodyBuilder.NECK, Vector3(lean * 0.4 + look * 0.4, -twist * 0.5 + lead, 0.0))
+	_rot(BodyBuilder.HEAD, Vector3(lean * 0.3 - _lean_vel * 0.004 + look * 0.6 + _flinch_head * 0.35, -twist * 0.5 + lead, 0.0))
 	_legs(delta, rate, moving, run, cr)
 
 	_hold_marker()
@@ -571,6 +596,39 @@ const ANKLE_UP := 0.085
 ## before it pivots round on the ball (radians). Wider, a sharp turn wrung the legs
 ## round under the hips (Joe: "a jello man").
 const PIVOT := 0.45
+
+
+## How fast the drawn body can turn (rad/s): walking, a half turn in about
+## a third of a second; running, a little quicker. The player's body swings
+## round to the stick in a few hundredths of a second, and drawn that fast
+## the legs were wrung round on planted feet and the swinging foot thrown
+## about (Joe: the stick waggled, he "still looks like jelly").
+const TURN_RATE := 9.0
+const TURN_RATE_RUN := 11.0
+
+
+## The drawn body's facing, after the owner's at a person's pace. Aiming,
+## seated, climbing or tucked (a roll), it's the owner's own, straight away.
+func _face_step(delta: float, run: float) -> void:
+	var body := _drawn_xform()
+	var fwd := -body.basis.z
+	var yaw := atan2(-fwd.x, -fwd.z)
+	var free := _climb_u < 0.0 and _cross_u < 0.0 and not seated and tuck < 0.001 and _feet_ok
+	# (Put somewhere new, it faces the new way straight off.)
+	var moved := _last_pos != Vector3.INF and Vector3(body.origin.x, 0.0, body.origin.z).distance_to(_last_pos) > 1.0 * _k
+	if _face_yaw == INF or not free or moved:
+		_face_yaw = yaw
+	elif _aim_t > 0.0:
+		# Aiming: onto the target quick (the marker goes where it points).
+		_face_yaw = lerp_angle(_face_yaw, yaw, 1.0 - exp(-40.0 * delta))
+	else:
+		var off := angle_difference(_face_yaw, yaw)
+		# A spring at the top of its speed: small corrections go straight
+		# through; a big swing turns at TURN_RATE and eases in at the end.
+		var step := clampf(off * (1.0 - exp(-22.0 * delta)), -1.0, 1.0)
+		var most := lerpf(TURN_RATE, TURN_RATE_RUN, run) * delta
+		_face_yaw = wrapf(_face_yaw + clampf(step, -most, most), -PI, PI)
+	_face_lag = angle_difference(_face_yaw, yaw)
 
 
 ## Where foot `side` is in its cycle: 0 as it lands, _duty as it lifts, 1
@@ -609,6 +667,8 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 	var fwd := -body.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	# (The way the drawn body faces, behind the owner's in a quick turn.)
+	fwd = fwd.rotated(Vector3.UP, -_face_lag)
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
 	var yaw := atan2(-fwd.x, -fwd.z)
 	var flat := Vector3(pos.x, 0.0, pos.z)
@@ -683,6 +743,10 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 				_lift_at[side] = _rolled(_foot_at[side], _foot_yaw[side], _lift_pitch[side])
 				_lift_yaw[side] = _foot_yaw[side]
 				_lift_body[side] = flat
+				_swing_w[side] = _lift_at[side]
+				_swing_r[side] = _lift_at[side] - flat
+				_swing_yaw[side] = _foot_yaw[side]
+				_swing_e[side] = 0.0
 		if _swing[side] >= 0.0:
 			var land: Vector3
 			var u: float
@@ -721,19 +785,28 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			var land_pitch := strike if not _shuffling[side] else 0.0
 			var to := _rolled(land, land_yaw, land_pitch)
 			var e := smoothstep(0.0, 1.0, u)
-			var at := _lift_at[side].lerp(to, e)
+			# Each frame the foot goes its share of what's left of the way
+			# to where it'll land: where it lands can move (the stick thrown
+			# round) and the foot bends its path, never jumps.
+			var e0 := _swing_e[side]
+			var f := 1.0 if e0 >= 0.999 else clampf((e - e0) / (1.0 - e0), 0.0, 1.0)
+			_swing_e[side] = e
+			_swing_w[side] = _swing_w[side].lerp(to, f)
+			_swing_r[side] = _swing_r[side].lerp(to - flat, f)
+			var at := _swing_w[side]
 			if run > 0.0:
 				# Running, the foot comes away with the body as it leaves the
 				# ground (in the world it'd be left a metre behind before it
 				# got going).
-				var rel := (_lift_at[side] - _lift_body[side]).lerp(to - flat, e) + flat
+				var rel := _swing_r[side] + flat
 				at = at.lerp(Vector3(rel.x, at.y, rel.z), run)
 			# Up and over: running, the heel kicks up behind first and the
 			# foot comes through after it.
 			var arc := sin(PI * pow(u, lerpf(1.0, 0.6, run)))
 			at.y += up * arc
 			ankles[side] = at
-			yaws[side] = lerp_angle(_lift_yaw[side], land_yaw, e)
+			_swing_yaw[side] = lerp_angle(_swing_yaw[side], land_yaw, f)
+			yaws[side] = _swing_yaw[side]
 			# In the air it turns with the leg: never left pointing the way
 			# the body faced before a quick turn.
 			var off := angle_difference(yaw, yaws[side])
@@ -767,6 +840,15 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 			ankles[side] = _rolled(_foot_at[side], _foot_yaw[side], pitch)
 			pitches[side] = pitch
 			yaws[side] = _foot_yaw[side]
+
+	# A planted foot the body's gone off (past about where a walking step
+	# lifts): the step hurries (_process).
+	var far := 0.0
+	for side in 2:
+		if _swing[side] < 0.0:
+			var d := flat.distance_to(Vector3(_foot_at[side].x, 0.0, _foot_at[side].z))
+			far = maxf(far, smoothstep(lerpf(0.42, 0.55, run) * _k, lerpf(0.65, 0.8, run) * _k, d))
+	_stretch = far if walking else 0.0
 
 	# The hips follow the planted feet round part of the way (the shoulders
 	# lead a turn, the hips come after, the feet last).
@@ -819,8 +901,8 @@ func _legs(delta: float, rate: float, moving: float, run: float, cr: float) -> v
 		var ik := _two_bone(hip, targets[side], l1, l2, pole)
 		var knee: Vector3 = ik[0]
 		var foot: Vector3 = ik[1]
-		var g_up := _aim(_rest[leg + 1], knee - hip)
-		var g_low := _aim(_rest[leg + 2], foot - knee)
+		var g_up := _aim_facing(_rest[leg + 1], knee - hip, ik[2])
+		var g_low := _aim_facing(_rest[leg + 2], foot - knee, ik[2])
 		skeleton.set_bone_pose_rotation(leg, (hips.basis.inverse() * g_up).get_rotation_quaternion())
 		skeleton.set_bone_pose_rotation(leg + 1, (g_up.inverse() * g_low).get_rotation_quaternion())
 		skeleton.set_bone_pose_rotation(leg + 2, (g_low.inverse() * bases[side]).get_rotation_quaternion())
@@ -1032,13 +1114,29 @@ static func _two_bone(root: Vector3, target: Vector3, l1: float, l2: float, pole
 	var h := sqrt(maxf(l1 * l1 - a * a, 0.0))
 	var perp := (pole - dir * pole.dot(dir)).normalized()
 	var mid := root + dir * a + perp * h
-	return [mid, root + dir * d]
+	return [mid, root + dir * d, perp]
 
 
 ## Global rotation that turns a bone pointing along `rest` (its rest
 ## direction; every bone's rest basis is the identity) to point along `to`.
 static func _aim(rest: Vector3, to: Vector3) -> Basis:
 	return Basis(Quaternion(rest.normalized(), to.normalized()))
+
+
+## _aim, then turned round its length so its front (rest -Z) faces `front`
+## as near as it can: a thigh and shin twisted with the knee, so the knee
+## bends the way it points. (Pointed only, a leg kept the twist it had
+## standing straight, and with the knee turned out in a turn or a
+## sidestep it bent sideways under the skin: Joe's "jelly".)
+static func _aim_facing(rest: Vector3, to: Vector3, front: Vector3) -> Basis:
+	var b := _aim(rest, to)
+	var d := to.normalized()
+	var have := b * Vector3.FORWARD
+	have -= d * have.dot(d)
+	var want := front - d * front.dot(d)
+	if have.length_squared() < 1e-6 or want.length_squared() < 1e-6:
+		return b
+	return Basis(d, have.signed_angle_to(want, d)) * b
 
 
 ## How a hand sits on the steering wheel (_reach_arm): turned round the
@@ -1252,8 +1350,8 @@ func _reach_leg(side: int, ankle: Vector3) -> void:
 	var ik := _two_bone(hip, ankle, l1, l2, Vector3(out * 0.12, 0.6, -1.0))
 	var knee: Vector3 = ik[0]
 	var foot: Vector3 = ik[1]
-	var g_up := _aim(_rest[leg + 1], knee - hip)
-	var g_low := _aim(_rest[leg + 2], foot - knee)
+	var g_up := _aim_facing(_rest[leg + 1], knee - hip, ik[2])
+	var g_low := _aim_facing(_rest[leg + 2], foot - knee, ik[2])
 	# The foot keeps its rest direction (flat, toes forward), toes lifted a
 	# little onto the pedal.
 	var g_foot := Basis(Vector3.RIGHT, 0.25)
@@ -1706,8 +1804,8 @@ func _leg_ik(side: int, hips: Transform3D, target: Vector3, foot: Basis, pole: V
 	var ik := _two_bone(hip, target, _rest[leg + 1].length(), _rest[leg + 2].length(), pole)
 	var knee: Vector3 = ik[0]
 	var ankle: Vector3 = ik[1]
-	var g_up := _aim(_rest[leg + 1], knee - hip)
-	var g_low := _aim(_rest[leg + 2], ankle - knee)
+	var g_up := _aim_facing(_rest[leg + 1], knee - hip, ik[2])
+	var g_low := _aim_facing(_rest[leg + 2], ankle - knee, ik[2])
 	skeleton.set_bone_pose_rotation(leg, (hips.basis.inverse() * g_up).get_rotation_quaternion())
 	skeleton.set_bone_pose_rotation(leg + 1, (g_up.inverse() * g_low).get_rotation_quaternion())
 	skeleton.set_bone_pose_rotation(leg + 2, (g_low.inverse() * foot).get_rotation_quaternion())

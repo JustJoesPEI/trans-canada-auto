@@ -9,10 +9,11 @@ extends SceneTree
 ##   godot --path . --rendering-driver vulkan --resolution 640x400 --fixed-fps 30 \
 ##       --script res://tools/action_studio.gd -- --out=/tmp/actions [--clip=car_in_out,hose]
 ##
-## Clips: walk, turns, car_in_out, car_over, cruiser, doors, cop_radio, cop_notepad, cop_call,
+## Clips: walk, turns, waggle, car_in_out, car_over, cruiser, doors, cop_radio, cop_notepad, cop_call,
 ## cop_arms, cop_curb, medic, hose, crew_out.
 
 const FPS := 30.0
+const GaitWaggle := preload("res://tools/gait_waggle.gd")
 
 var _args := {}
 var _stage: Node3D
@@ -35,7 +36,7 @@ func _run() -> void:
 				if c is CanvasLayer:
 					(c as CanvasLayer).visible = false
 	var out: String = _args.get("out", "/tmp/actions")
-	var all := "walk,turns,car_in_out,car_over,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
+	var all := "walk,turns,waggle,car_in_out,car_over,cruiser,cop_radio,cop_notepad,cop_call,cop_arms,cop_curb,medic,hose,crew_out"
 	for clip: String in str(_args.get("clip", all)).split(","):
 		_make_stage()
 		var dir := "%s/%s" % [out, clip]
@@ -270,6 +271,53 @@ func _clip_turns(dir: String) -> void:
 		st["last"] = v
 		# Ahead of them and above, looking back down at the legs.
 		_look(body.position + fwd * 2.6 + Vector3(0.0, 2.2, 0.0), body.position + Vector3(0.0, 0.5, 0.0)))
+
+
+## The left stick thrown about as a player does (Joe: "you can make his
+## body and legs do weird things, he still looks like jelly"): waggled
+## side to side, doubled back, circled, tapped every which way, and a
+## shaky thumb, with the body swung round to it as fast as the player's
+## is. Following, from a little above. `tools/gait_check.gd` measures it.
+func _clip_waggle(dir: String) -> void:
+	for i in 60:
+		var mark := MeshInstance3D.new()
+		var mm := PlaneMesh.new()
+		mm.size = Vector2(0.6, 0.03)
+		mark.mesh = mm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.9, 0.9, 0.88)
+		mark.material_override = mat
+		mark.position = Vector3(float(i % 6) - 2.5, 0.004, float(i / 6) - 4.5)
+		_stage.add_child(mark)
+	var m := _person(str(_args.get("who", "walker")))
+	var body := Node3D.new()
+	_stage.add_child(body)
+	body.add_child(m)
+	var st := {"vel": Vector3.ZERO, "yaw": 0.0, "yaw_v": 0.0, "last": Vector3.ZERO, "cam": Vector3(0.0, 2.2, 4.0)}
+	var dt := 1.0 / FPS
+	await _film(dir, 14.0, func(t: float) -> void:
+		var r: Array = GaitWaggle.stick(t)
+		var head: float = r[0]
+		var sp: float = r[1]
+		var goal := Vector3(-sin(head), 0.0, -cos(head)) * sp
+		var v: Vector3 = st["vel"]
+		v = v.move_toward(goal, (55.0 if sp > 0.0 else 70.0) * dt)
+		st["vel"] = v
+		body.position += v * dt
+		var face := goal if goal.length_squared() > 0.0001 else v
+		var yr := [float(st["yaw"]), 0.0]
+		if face.length_squared() > 0.0001:
+			yr = Smooth.spring_angle(float(st["yaw"]), float(st["yaw_v"]), atan2(-face.x, -face.z), 0.045, dt)
+		var turn := angle_difference(float(st["yaw"]), yr[0]) / dt
+		st["yaw"] = yr[0]
+		st["yaw_v"] = yr[1]
+		body.rotation.y = yr[0]
+		var fwd := Vector3(-sin(yr[0]), 0.0, -cos(yr[0]))
+		m.set_motion(v.length(), (v - (st["last"] as Vector3)).dot(fwd) / dt, turn, 0.0)
+		st["last"] = v
+		# From behind and above (south-east), following loosely.
+		st["cam"] = (st["cam"] as Vector3).lerp(body.position + Vector3(2.2, 2.0, 3.2), 0.08)
+		_look(st["cam"], body.position + Vector3(0.0, 0.7, 0.0)))
 
 
 ## Climbing in and out of a car: walk up to the driver's door, in, a
