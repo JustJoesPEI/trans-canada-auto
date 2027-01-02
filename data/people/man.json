@@ -806,11 +806,11 @@
   },
   {
    "name": "carry_stroller",
-   "verts": 240,
-   "indices": 624,
+   "verts": 208,
+   "indices": 558,
    "lods": [
-    552,
-    552
+    498,
+    498
    ]
   }
  ]

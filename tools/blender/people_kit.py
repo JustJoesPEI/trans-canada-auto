@@ -1766,10 +1766,12 @@ def build_carry(kind):
 			tube([V((x * 0.9, 0.5, -0.66)), V((x * 0.9, 0.08, -1.12))], 0.011, FRAME, w, n=4, matte=0.4)
 			for z in (-0.82, -1.12):
 				rings = [ring(V((x * 0.9 + dx, 0.075, z)), Y, Z, 0.07, 0.07, 0.07, 6, 2.0) for dx in (-0.018, 0.018)]
-				piece(rings, RUBBER, w, cap0=True, cap1=True, levels=0, smooth=50)
+				# Only the wheel's outer face is capped: the inner one faces
+				# the other wheel, under the seat, and is never seen.
+				piece(rings, RUBBER, w, cap0=x < 0, cap1=x > 0, levels=0, smooth=50)
 		tube([V((-0.24, 1.02, -0.42)), V((0.24, 1.02, -0.42))], 0.016, INK, w, n=6, matte=0.5)
 		seat = [ring(V((0, y, -0.9 + dz)), X, Z, 0.2, 0.17, 0.17, 8, 3.0) for y, dz in ((0.34, 0.0), (0.68, -0.02))]
-		piece(seat, TOP2, w, cap0=True, levels=0, smooth=40, matte=0.8)
+		piece(seat, TOP2, w, levels=0, smooth=40, matte=0.8) # open underneath, where nobody looks
 		hood = [ring(V((0, 0.68 + dy, -0.84)), X, Z, 0.21, 0.04, 0.17, 8, 2.0) for dy in (0.0, 0.22)]
 		piece(hood, TOP2, w, cap1=True, levels=0, smooth=50, shade=0.85, matte=0.8)
 
