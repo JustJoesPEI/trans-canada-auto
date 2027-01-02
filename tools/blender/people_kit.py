@@ -610,8 +610,8 @@ def build_hand(s, grip):
 # and the skin it leaves bare.
 
 TOPS = {
-	'tshirt': dict(hem=0.885, ease=0.009, loose=0.3, collar='crew', sleeve=0.15, cuff='lip', spots=('front_big', 'back')),
-	'longsleeve': dict(hem=0.89, ease=0.009, loose=0.25, collar='crew', cuff='rib', spots=('front_big', 'back')),
+	'tshirt': dict(hem=0.885, ease=0.015, loose=0.45, collar='crew', sleeve=0.15, cuff='lip', spots=('front_big', 'back')),
+	'longsleeve': dict(hem=0.89, ease=0.014, loose=0.4, collar='crew', cuff='rib', spots=('front_big', 'back')),
 	'hoodie': dict(hem=0.865, band='rib', ease=0.02, loose=0.45, collar='hood', cuff='rib', pocket='kangaroo', spots=('front_big', 'back')),
 	'flannel': dict(hem=0.845, ease=0.016, loose=0.5, collar='shirt_open', front='placket', pockets='chest', cuff='band',
 		pat=P_PLAID, spots=('front_small',)),
@@ -630,11 +630,11 @@ TOPS = {
 	'turnout': dict(hem=0.8, ease=0.038, loose=0.6, collar='tall', front='storm', cuff='band', matte=0.9,
 		bands=((0.84, 0.89), (1.275, 1.323)), sleeve_bands=((0.3, 0.345), (0.43, 0.47)), kit='turnout', spots=('back_low', 'patch2')),
 	# Island work and weekend clothes.
-	'polo': dict(hem=0.885, ease=0.011, loose=0.3, collar='shirt', sleeve=0.14, cuff='band', front='placket_short',
+	'polo': dict(hem=0.885, ease=0.015, loose=0.42, collar='shirt', sleeve=0.14, cuff='band', front='placket_short',
 		spots=('front_small', 'back')),
 	'jersey': dict(hem=0.84, ease=0.032, loose=0.6, collar='crew', sleeve_ease=0.012, cuff='lip',
 		stripes=((0.9, 0.935), (0.95, 0.965)), sleeve_stripes=((0.33, 0.37), (0.385, 0.4)), spots=('front_big', 'back')),
-	'hivis': dict(hem=0.89, ease=0.009, loose=0.25, collar='crew', cuff='rib', kit='hivis'),
+	'hivis': dict(hem=0.89, ease=0.014, loose=0.4, collar='crew', cuff='rib', kit='hivis'),
 	'scrubs': dict(hem=0.86, ease=0.017, loose=0.45, collar='vee', sleeve=0.13, cuff='lip', pocket='chest_one',
 		spots=('front_small',)),
 	'slicker': dict(hem=0.76, ease=0.042, loose=0.7, collar='hood', front='snaps', cuff='band', matte=0.3, spots=('back',)),
@@ -927,7 +927,8 @@ def build_sleeve(spec, s, pat, matte, spots):
 	for t in ts:
 		if t > end:
 			continue
-		r = arm_r(t) + e + (0.004 if t < 0.1 else 0.008)
+		# Room in the sleeve below the shoulder: a sleeve hangs off the arm.
+		r = arm_r(t) + e + (0.004 if t < 0.1 else 0.013)
 		if any(abs(t - a - 0.0425) < 1e-6 for a in seams):
 			r += 0.011
 		rows.append((t, r))
@@ -1095,15 +1096,20 @@ def build_armour(plates):
 
 # --- bottoms -----------------------------------------------------------------------------
 
+# ease: round the waist and seat; leg_ease: round the legs below the seat
+# (real trousers: a straight leg about 14 cm across from the knee down on
+# a man, and room through the thigh; at the seat's ease they looked
+# sprayed on: the 2027-01-02 fit pass); minr: the narrowest a leg gets,
+# hanging straight from the knee, for a man's knee (other bodies scale).
 BOTTOMS = {
-	'jeans': dict(ease=0.008, minr=0.056, hem=0.075, pat=P_DENIM, belt=True),
-	'trousers': dict(ease=0.007, minr=0.053, hem=0.07, belt=True),
-	'joggers': dict(ease=0.013, minr=0.0, hem=0.1, cuff=True, waist='rib'),
-	'shorts': dict(ease=0.013, minr=0.072, hem=0.47, belt=True, skin=True),
+	'jeans': dict(ease=0.008, leg_ease=0.022, minr=0.07, hem=0.075, pat=P_DENIM, belt=True),
+	'trousers': dict(ease=0.007, leg_ease=0.024, minr=0.072, hem=0.07, belt=True),
+	'joggers': dict(ease=0.013, leg_ease=0.026, minr=0.0, hem=0.1, cuff=True, waist='rib'),
+	'shorts': dict(ease=0.013, leg_ease=0.022, minr=0.082, hem=0.47, belt=True, skin=True),
 	'leggings': dict(ease=0.002, minr=0.0, hem=0.1, matte=0.7),
 	'skirt': dict(ease=0.006, minr=0.0, hem=0.5, skirt=True, skin=True),
 	'turnout': dict(ease=0.03, minr=0.078, hem=0.08, bands=((0.25, 0.29), (0.36, 0.4)), matte=0.9),
-	'scrubs': dict(ease=0.02, minr=0.07, hem=0.07, waist='rib'),
+	'scrubs': dict(ease=0.02, leg_ease=0.028, minr=0.076, hem=0.07, waist='rib'),
 }
 
 
@@ -1155,32 +1161,43 @@ def build_bottom(kind, extra=None):
 def build_leg(spec, s, pat, matte, extra):
 	w = leg_w(s)
 	rows = leg_rows()
-	e, minr, hem = spec['ease'], spec['minr'], spec['hem']
+	e0, minr, hem = spec['ease'], spec['minr'] * B['knee'] / 0.05, spec['hem']
+	le = spec.get('leg_ease', e0)
+
+	def leg_r(v, y):
+		"""The trouser leg's radius over a bare leg's v at y: the seat's ease
+		at the top, where the leg meets it under the top's hem, the leg's
+		own from the upper thigh down, hanging straight from the knee."""
+		f = smoothstep(0.78, 0.9, y)
+		e = le + (e0 - le) * f
+		if spec.get('cuff') and y < 0.3:
+			return v + e * (0.6 if y < 0.2 else 1.0)
+		return max(v + e, minr * (1.0 - f))
+
 	if not spec.get('skirt'):
 		ys = [y for y in (0.92, 0.8, 0.65, 0.5, 0.38, 0.24, 0.12) if y > hem + 0.01] + [hem]
 		rings = []
 		for y in ys:
 			hw, rf, rb = interp(rows, y)
-			taper = spec.get('cuff') and y < 0.3
-			r = lambda v: max(v + e, minr) if not taper else v + e * (0.6 if y < 0.2 else 1.0)
+			r = lambda v: leg_r(v, y)
 			rings.append(ring(V((leg_x(s, y), y, 0.0)), X, Z, r(hw), r(rf) + (0.006 if y == hem and kind_is(spec, 'jeans') else 0), r(rb), 10, 2.0))
 		y = hem
 		hw, rf, rb = interp(rows, y)
-		r = lambda v: max(v + e, minr) - 0.007
+		r = lambda v: max(v + le, minr) - 0.007
 		rings.append(ring(V((leg_x(s, y), y + 0.015, 0.0)), X, Z, r(hw), r(rf), r(rb), 10, 2.0))
 		piece(mirror_rings(rings, s), BOTTOM, w, crease=(len(rings) - 2,), pat=pat, matte=matte)
 		if spec.get('cuff'):
 			crings = []
 			for y, d in ((hem - 0.002, -0.002), (hem, 0.004), (hem + 0.05, 0.004), (hem + 0.052, -0.002)):
 				hw, rf, rb = interp(rows, y)
-				crings.append(ring(V((leg_x(s, y), y, 0.0)), X, Z, hw + d + 0.006, rf + d + 0.006, rb + d + 0.006, 12, 2.0))
+				crings.append(ring(V((leg_x(s, y), y, 0.0)), X, Z, leg_r(hw, y) + d, leg_r(rf, y) + d, leg_r(rb, y) + d, 12, 2.0))
 			piece(mirror_rings(crings, s), BOTTOM, w, levels=0, smooth=45, pat=P_RIBBED, shade=0.9)
 	# Stripes down the outside of each leg, or bands round the shins.
 	if extra == 'stripe':
 		pts = []
 		for y in (0.91, 0.8, 0.65, 0.5, 0.38, 0.28):
 			hw, rf, rb = interp(rows, y)
-			r = max(hw + e, minr) + 0.0012
+			r = leg_r(hw, y) + 0.0012
 			pts.append(ring(V((leg_x(s, y) + r * s, y, 0.0)), Z, X, 0.011, 0.0022, 0.0022, 6))
 		piece(mirror_rings(pts, s), BOTTOM2, w, cap0=True, cap1=True, levels=0, smooth=40)
 	bands = spec.get('bands', ()) if extra != 'plain' else ()
@@ -1191,7 +1208,7 @@ def build_leg(spec, s, pat, matte, extra):
 			rings = []
 			for y, dd in ((y0, d), (y1, d)):
 				hw, rf, rb = interp(rows, y)
-				r = lambda v: max(v + e, minr) + dd
+				r = lambda v, y=y: leg_r(v, y) + dd
 				rings.append(ring(V((leg_x(s, y), y, 0.0)), X, Z, r(hw), r(rf), r(rb), 10, 2.0))
 			piece(mirror_rings(rings, s), sl, w, levels=0, smooth=40, matte=0.6)
 	if spec.get('skin'):
@@ -1240,11 +1257,13 @@ def build_shoes(kind):
 				(-0.08, 0.058, 0.015, 0.015), (-0.16, 0.056, 0.015, 0.015), (-0.205, 0.048, 0.016, 0.016), (-0.225, 0.032, 0.017, 0.017)]
 			sole_slot, sole_shade = RUBBER, 1.0
 			top = 0.38 if kind == 'rubber' else 0.14
-			shaft = [ring(V((x0, y, 0.008)), X, Z, r * a, r * a, (r + 0.004) * a, 10, 2.0) for y, r in
-				((top, 0.06 if kind == 'rubber' else 0.05), (0.06, 0.054))]
+			# A welly's shaft is a wide tube over the trousers tucked into it
+			# (the looser trouser legs of the 2027-01-02 fit pass).
+			rows_s = ((top, 0.08), (0.24, 0.078), (0.08, 0.078), (0.05, 0.052)) if kind == 'rubber' else ((top, 0.05), (0.06, 0.054))
+			shaft = [ring(V((x0, y, 0.008)), X, Z, r * a, r * a, (r + 0.004) * a, 10, 2.0) for y, r in rows_s]
 			piece(mirror_rings(shaft, s), SHOES, w, levels=0, smooth=60, matte=0.25 if kind == 'rubber' else 0.7)
 			if kind == 'rubber':
-				band = [ring(V((x0, y, 0.008)), X, Z, 0.063 * a, 0.063 * a, 0.067 * a, 10, 2.0) for y in (top - 0.03, top + 0.002)]
+				band = [ring(V((x0, y, 0.008)), X, Z, 0.083 * a, 0.083 * a, 0.087 * a, 10, 2.0) for y in (top - 0.03, top + 0.002)]
 				piece(mirror_rings(band, s), SHOES, w, levels=0, smooth=40, shade=0.8, matte=0.25)
 			else:
 				welt = [ring(V((x0 + 0.003 * s, 0.043, z)), X, Y, hw * 1.06, 0.004, 0.004, 10, 6.0) for z, hw in

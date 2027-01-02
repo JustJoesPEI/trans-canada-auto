@@ -329,11 +329,11 @@
   },
   {
    "name": "shoes_rubber",
-   "verts": 420,
-   "indices": 1800,
+   "verts": 460,
+   "indices": 2040,
    "lods": [
-    876,
-    720
+    996,
+    840
    ]
   },
   {
