@@ -255,7 +255,15 @@ func _join() -> bool:
 	await process_frame
 	if not bool(_menu.get("_started")):
 		_menu.call("_resume") # (past the first-time welcome)
-	await _real(OnlineArrival.LOOK_AFTER + 1.0)
+	# OnlineArrival looks round LOOK_AFTER into its own time, the game's:
+	# waited for, not guessed at by the wall clock, which a slow machine
+	# (one busy core) gets through before the game has. (Capped, so an
+	# arrival that never looks still fails "where" rather than hanging.)
+	await _until(func() -> bool:
+		var ow := OnlineWorld.find(self)
+		var a := ow.get_node_or_null("OnlineArrival") as OnlineArrival if ow != null else null
+		return a != null and a._looked, 30.0)
+	await _game(0.5)
 	return true
 
 
