@@ -147,8 +147,7 @@ How it works, to start with:
   to get back), and they're paid what it sold for less the taxes owed: a
   letter in their mail on the phone when they're back says so. Coming
   back after a long while costs you the house, not everything.
-- **How many:** one house each to start with (recommended; Joe to
-  confirm). Over time the town has far more accounts than players online,
+- **How many:** one house each to start with (Joe, 2027-01-02). Over time the town has far more accounts than players online,
   and every server shares one town: with no limit, the players with the
   most money would buy up the good streets and a new player would find
   nothing left. One each keeps houses for living in. We watch how fast
@@ -160,7 +159,7 @@ How it works, to start with:
 
 The 56 apartment buildings (kind "apartments" in the addresses) are the
 cheap way to a place of your own, and the first home for a new player.
-Proposed (Joe to confirm):
+Decided with Joe (2027-01-02):
 
 - **Rented, not bought.** A unit's rent comes out of your money every
   game week, automatically. Cheaper to start than a house, but it never
@@ -246,3 +245,5 @@ Joe's answers, 2027-01-02:
 5. **Businesses:** not designed yet.
 6. **Houses left alone:** no login for 2 months and the house goes to a
    tax sale (above, "Houses").
+7. **How many:** one house each to start with, and one rented apartment
+   as well (above, "Houses" and "Apartments").
