@@ -256,7 +256,7 @@ far away means past every visibility range (200 m).
 | Parked car (MultiMesh) | 2 | 10,000 | simplest LOD 2,500 | | |
 | Truck's stand-in (past 100 m) | 1 | | simplest LOD 5,000 | | |
 | Load | 4 | 6,000 | | | 3 ms |
-| Held (paintball marker) | 1 | 1,000 | | | 0.5 ms |
+| Held (each weapon, a pod, a bomb: `MarkerModel`) | 1 | 1,000 | | | 0.5 ms |
 | Person | 2 | 10,000 | | | |
 
 Every mesh over 1,000 triangles must have automatic LODs.

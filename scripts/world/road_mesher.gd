@@ -62,7 +62,7 @@ func _init(network: RoadNetwork, street_data: StreetData, ground: Terrain, chunk
 	terrain = ground
 	rect = chunk
 	lod = low_detail
-	for kit: MeshKit in [_asphalt, _brick, _concrete, _gravel, _yellow, _white, _red, _parapets, _island, apron]:
+	for kit: MeshKit in [_asphalt, _brick, _concrete, _gravel, _yellow, _white, _red, _parapets, _island, apron, _apron_feel]:
 		kit.clip = rect
 		kit.use_clip = true
 
@@ -169,6 +169,11 @@ static func seat_bridges(net: RoadNetwork, terrain: Terrain) -> void:
 ## Terrain.smooth_under). Past the edge of a sidewalk (or a highway's verge)
 ## the smoothing fades out over this many metres into the untouched ground.
 const SMOOTH_BLEND := 4.0
+## The street's surface is fitted from the middle of its roadway, this share
+## of the way out to the curb either side: the map's streets are often wider
+## than the real ones, and their edges lie over the real street's ditch,
+## curb or lawn.
+const SMOOTH_CORE := 0.6
 
 
 ## Smooths the ground under every street (bridges aside), sidewalks and
@@ -194,6 +199,10 @@ static func smooth_streets(net: RoadNetwork, terrain: Terrain) -> void:
 	var src := PackedByteArray()
 	src.resize(nx * nz)
 	var keys := PackedInt64Array()
+	# The first street smoothing each point (its place in `order`, plus
+	# one), to find where streets come near each other.
+	var owner := PackedInt32Array()
+	owner.resize(nx * nz)
 	var tiles_x := ceili(float(nx) / Terrain.SMOOTH_TILE)
 	var before := {}
 	for nid: String in net.bridge_end_h.keys():
@@ -208,11 +217,18 @@ static func smooth_streets(net: RoadNetwork, terrain: Terrain) -> void:
 	for e in net.edges:
 		if e.bridge:
 			order.append(e)
+	var index := {}
+	for j in order.size():
+		index[order[j]] = j + 1
+	var ei := 0
 	for e in order:
+		ei += 1
 		if e.points.size() < 2:
 			continue
+		var others := _other_levels(net, e, terrain, index)
 		var walk := maxf(e.walk(1), e.walk(-1))
 		var on := e.half_width
+		var core2 := on * on * SMOOTH_CORE * SMOOTH_CORE
 		var full := e.half_width + (VERGE if e.is_highway() else walk)
 		var reach := full + SMOOTH_BLEND
 		var on2 := on * on
@@ -271,17 +287,373 @@ static func smooth_streets(net: RoadNetwork, terrain: Terrain) -> void:
 						continue
 					if w <= 0:
 						continue
+					if owner[k] == 0:
+						owner[k] = ei
+					elif owner[k] != ei and others.has(owner[k]):
+						src[k] |= 8 # near a street at another level
 					if wt[k] == 0:
 						var tile := (iz / Terrain.SMOOTH_TILE) * tiles_x + ix / Terrain.SMOOTH_TILE
 						keys.append((tile << 32) | k)
 					if w > wt[k]:
 						wt[k] = w
 					if dd <= on2:
-						src[k] = 1
+						src[k] |= 4 # on a roadway
+						if dd <= core2:
+							src[k] |= 1
+	owner = PackedInt32Array()
+	# A roadway point near another street as well may be beside a road at
+	# another level (Terrain.SMOOTH_KEEP).
+	for key in keys:
+		var k := key & 0xffffffff
+		if src[k] & 12 == 12:
+			src[k] |= 2
 	terrain.smooth_under(keys, wt, src)
+	wt = PackedByteArray()
+	src = PackedByteArray()
+	keys = PackedInt64Array()
+	grade_banks(net, terrain)
+	_level_approaches(net, terrain)
 	# Bridge decks move with the street at their ends (if it moved at all).
 	for nid: String in before.keys():
 		net.bridge_end_h[nid] = float(net.bridge_end_h[nid]) + terrain.h2(net.nodes[nid]) - float(before[nid])
+
+
+## How far along a street from a bridge's end its sidewalks are levelled
+## with its roadway (_level_approaches), and how far off level they may be.
+const APPROACH_LEVEL := 16.0
+const APPROACH_TOL := 0.1
+
+
+## Next to a bridge's end the street running onto it stands on the
+## embankment seat_bridges built, often over a road the bridge crosses: the
+## smoothing fits its plane to both (they share its 8 m blocks), and dragged
+## the approach's sidewalks down into a trough between the embankment and
+## the bank under the deck, with the grass round standing up over the
+## slabs (Oak Drive's bridge over the Arterial Highway). There the ground
+## under each sidewalk (and a grid step behind it) is put level with the
+## roadway beside it (within APPROACH_TOL), as a sidewalk is laid. After
+## grade_banks, which there would split the difference between the
+## embankment and the cutting of the road below.
+static func _level_approaches(net: RoadNetwork, terrain: Terrain) -> void:
+	var sp := terrain.spacing
+	var org := terrain.origin
+	for nid: String in net.bridge_end_h:
+		var c: Vector2 = net.nodes[nid]
+		for inc: RoadNetwork.Incident in net.incidents.get(nid, []):
+			var e := inc.edge
+			if e.bridge or e.points.size() < 2:
+				continue
+			var walk := maxf(e.walk(1), e.walk(-1))
+			if walk <= 0.0:
+				continue
+			var full := e.half_width + walk
+			var far: Vector2 = e.points[1] if inc.at_start else e.points[e.points.size() - 2]
+			var dir := (far - c).normalized()
+			var reach := APPROACH_LEVEL + full
+			var lo := ((c - Vector2(reach, reach)) - org) / sp
+			var hi := ((c + Vector2(reach, reach)) - org) / sp
+			for iz in range(maxi(0, ceili(lo.y)), mini(terrain.nz - 1, floori(hi.y)) + 1):
+				for ix in range(maxi(0, ceili(lo.x)), mini(terrain.nx - 1, floori(hi.x)) + 1):
+					var p := org + Vector2(ix, iz) * sp
+					# Measured off the street's first stretch from the
+					# bridge's end, and a couple of grid steps back onto the
+					# bridge's side of it: the ground under the sidewalk's
+					# last slabs is the grid points either side of the end.
+					var d := p - c
+					var t := d.dot(dir)
+					var across := absf(d.cross(dir))
+					if t < -2.0 * sp or t > APPROACH_LEVEL:
+						continue
+					if across <= e.half_width or across > full + sp:
+						continue
+					# Nor the ground beside a street the bridge crosses.
+					var other := false
+					for u: RoadNetwork.RoadEdge in net.edges_near(Rect2(p - Vector2(1, 1), Vector2(2, 2))):
+						if u != e and not u.bridge and RoadNetwork.distance_across_edge(u, p) < u.half_width + maxf(u.walk(1), u.walk(-1)) + APRON_W + sp:
+							other = true
+							break
+					if other:
+						continue
+					var along := clampf(t, 0.0, e.length) if inc.at_start else clampf(e.length - t, 0.0, e.length)
+					var mid: Vector2 = RoadNetwork.sample(e.points, along)[0]
+					var level := terrain.h2(mid)
+					var h := terrain.grid_h(ix, iz)
+					var want := clampf(h, level - APPROACH_TOL, level + APPROACH_TOL)
+					if absf(want - h) > 0.01:
+						terrain.set_grid(ix, iz, want)
+
+
+## How the ground beside a street is graded (grade_banks): for BANK_SHELF
+## metres past the street's edge (the back of the sidewalk, the edge of a
+## roadway with none, or a highway's verge) it stays within BANK_TOL of the
+## edge's height (BANK_CUT_SHELF above it), and past that it may fall away
+## from it no steeper than
+## BANK_FILL (1 in 3, the slope of a real road's embankment, one a car
+## that runs off it can come back from) and rise above it no steeper than
+## BANK_CUT (1 in 2, a cutting's back slope). Ground the survey has inside
+## those slopes is left as it is.
+const BANK_SHELF := 1.5
+## Ground rising off a street stays down at the edge's level further out
+## (a cutting's ditch): the ground is drawn on a 4 m grid, and a bank rising
+## any sooner came up through the sidewalk between its points.
+const BANK_CUT_SHELF := 3.0
+const BANK_TOL := 0.1
+## Next to the edge the ground stays below the apron (the grass sloping
+## down off the street, APRON_DROP over APRON_W) as the ground is drawn
+## (GROUND_DROP low), so it never comes up over it in a ragged edge: this
+## much above the street's edge there, falling BANK_UNDER_FALL over APRON_W
+## (the apron's fall less GROUND_DROP, and a couple of centimetres to spare).
+const BANK_UNDER := 0.06
+const BANK_UNDER_FALL := 0.08
+const BANK_FILL := 1.0 / 3.0
+const BANK_CUT := 0.5
+## How far past the edge the grading reaches: a street on a bank up to
+## about 7 m high gets its whole embankment.
+const BANK_REACH := 24.0
+## Graded out this far first (grade_banks), and further only where needed.
+const BANK_NEAR := 6.0
+## Ground below this (the harbour, a river) is never raised by the grading,
+## nor lowered under it: the shore stays where it is.
+const BANK_SHORE := Terrain.WATER_Y + 0.3
+
+
+## Grades the ground beside every street (bridges aside) into banks a car
+## can drive down and that look like a road built on the land, where the
+## survey (or the smoothing under the street) leaves the street standing on
+## a wall of ground above the grass beside it, or cut into a bank that rises
+## straight off its edge. Without it a lawn could fall a metre in the 2 m
+## past a sidewalk, and the ground rising beside a country road came up
+## through the asphalt between the ground's grid points.
+##
+## Each grid point near a street gets the band of heights each street near
+## it allows (the street's edge height there, BANK_TOL either way out to
+## BANK_SHELF, widening by BANK_FILL down and BANK_CUT up with every metre
+## past it); a point is moved into the band all of them allow, or, where two
+## streets at different levels ask for more than they can both have (a
+## ramp beside the highway, a bridge's approach above the road under it),
+## onto a slope from one's height to the other's, by how near each is.
+## Points on a street, its
+## sidewalks or verge, or under a bridge are left alone. Run by
+## smooth_streets, after the smoothing.
+static func grade_banks(net: RoadNetwork, terrain: Terrain) -> void:
+	if terrain.is_flat():
+		return
+	var nx := terrain.nx
+	var nz := terrain.nz
+	var sp := terrain.spacing
+	var org := terrain.origin
+	# Per grid point, the band allowed so far: the lowest (low 16 bits) and
+	# highest (high 16 bits) height, in centimetres offset by 32768.
+	const OPEN := -65536 # 0xffff0000: lowest 0 (-327 m), highest 65535 (+327 m)
+	var band := PackedInt32Array()
+	band.resize(nx * nz)
+	band.fill(OPEN)
+	# And how far past its edge the street setting each end of the band is
+	# (decimetres, lowest end in the low 16 bits): where two streets ask for
+	# more than they can both have, the one nearer gets nearer its way.
+	var reach_of := PackedInt32Array()
+	reach_of.resize(nx * nz)
+	# Grid points on a street, its sidewalks or verge (or under a bridge).
+	var on := PackedByteArray()
+	on.resize(nx * nz)
+	var touched := PackedInt32Array()
+	# Junctions are street too (their corners reach past every street's edge).
+	for nid: String in net.junction_polys:
+		var poly: PackedVector2Array = net.junction_polys[nid]
+		if poly.size() < 3:
+			continue
+		var box := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			box = box.expand(q)
+		for iz in range(maxi(0, ceili((box.position.y - org.y) / sp)), mini(nz - 1, floori((box.end.y - org.y) / sp)) + 1):
+			for ix in range(maxi(0, ceili((box.position.x - org.x) / sp)), mini(nx - 1, floori((box.end.x - org.x) / sp)) + 1):
+				if Geometry2D.is_point_in_polygon(org + Vector2(ix, iz) * sp, poly):
+					on[iz * nx + ix] = 1
+	# Each segment is graded out to BANK_NEAR past its edge first, and
+	# only where the ground out there was still outside its band (a bank
+	# the grading hasn't finished) on out to BANK_REACH: most streets stand
+	# on ground that's fine a few metres out.
+	var work: Array = [] # [edge, segment, from, to]
+	for e in net.edges:
+		if e.points.size() >= 2:
+			for i in e.points.size() - 1:
+				work.append([e, i, 0.0, BANK_NEAR])
+	var wi := 0
+	while wi < work.size():
+		var item: Array = work[wi]
+		wi += 1
+		var e: RoadNetwork.RoadEdge = item[0]
+		var i: int = item[1]
+		var r_in: float = item[2]
+		var full := PackedFloat32Array([0.0, 0.0])
+		var top := PackedFloat32Array([0.0, 0.0]) # where the apron starts, over the edge
+		for k in 2:
+			var side := 1 if k == 0 else -1
+			var w := e.walk(side)
+			if w > 0.0:
+				top[k] = SW_H
+			if w <= 0.0 and e.is_highway() and not e.bridge:
+				w = VERGE
+				top[k] = 0.5 # the verge's own slope; no apron to stay under
+			full[k] = e.half_width + maxf(w, 0.0)
+		var most := maxf(full[0], full[1])
+		var reach := most if e.bridge else most + float(item[3])
+		var reach2 := reach * reach
+		var inner2 := -1.0 if r_in <= 0.0 else (most + r_in) * (most + r_in)
+		var last := e.points.size() - 2
+		var s0 := e.points[i]
+		var d := e.points[i + 1] - s0
+		var l2 := maxf(d.length_squared(), 1e-6)
+		var dn := d / sqrt(l2)
+		# The edge's height either side, every metre along the segment.
+		var len := sqrt(l2)
+		var stations := maxi(1, ceili(len))
+		var edge_h := PackedFloat32Array()
+		edge_h.resize((stations + 1) * 2)
+		for j in stations + 1:
+			var c := s0 + d * (float(j) / stations)
+			edge_h[j * 2] = terrain.h2(c + Vector2(-dn.y, dn.x) * full[0])
+			edge_h[j * 2 + 1] = terrain.h2(c - Vector2(-dn.y, dn.x) * full[1])
+		var far := false # ground still outside its band in the outer metres
+		var open_a := i == 0 and net.degree(e.a) <= 1
+		var open_b := i == last and net.degree(e.b) <= 1
+		var r_inner := most + r_in
+		var lo := (Vector2(minf(s0.x, s0.x + d.x), minf(s0.y, s0.y + d.y)) - Vector2(reach, reach) - org) / sp
+		var hi := (Vector2(maxf(s0.x, s0.x + d.x), maxf(s0.y, s0.y + d.y)) + Vector2(reach, reach) - org) / sp
+		for iz in range(maxi(0, ceili(lo.y)), mini(nz - 1, floori(hi.y)) + 1):
+			var pz := org.y + iz * sp - s0.y
+			var row := iz * nx
+			var span := _capsule_row(d, l2, pz, reach)
+			var x0 := maxi(0, ceili((s0.x + span.x - org.x) / sp))
+			var x1 := mini(nx - 1, floori((s0.x + span.y - org.x) / sp))
+			# On a later pass, only the ring past the last one's reach.
+			var gap := Vector2i(1, 0)
+			if r_in > 0.0:
+				var inner := _capsule_row(d, l2, pz, r_inner)
+				if inner.x < inner.y:
+					gap = Vector2i(ceili((s0.x + inner.x - org.x) / sp) + 1, floori((s0.x + inner.y - org.x) / sp) - 1)
+			for ix in range(x0, x1 + 1):
+				if ix >= gap.x and ix <= gap.y:
+					continue
+				var px := org.x + ix * sp - s0.x
+				var t_raw := (px * d.x + pz * d.y) / l2
+				# Past the ends the streets and the junction there take over,
+				# save at a dead end.
+				if (t_raw < 0.0 and i == 0 and not open_a) or (t_raw > 1.0 and i == last and not open_b):
+					continue
+				# A bridge keeps the ground under its deck as it is, but not
+				# round its ends: the approach grades its embankment there.
+				if e.bridge and ((t_raw < 0.0 and i == 0) or (t_raw > 1.0 and i == last)):
+					continue
+				var t := clampf(t_raw, 0.0, 1.0)
+				var qx := px - d.x * t
+				var qz := pz - d.y * t
+				var dd := qx * qx + qz * qz
+				if dd >= reach2 or dd < inner2:
+					continue
+				var k := row + ix
+				var side_k := 0 if qx * -dn.y + qz * dn.x > 0.0 else 1
+				var dist := sqrt(dd)
+				var edge: float = full[side_k]
+				if e.bridge or dist <= edge:
+					on[k] = 1
+					continue
+				var fj := t * stations
+				var j0 := mini(int(fj), stations - 1)
+				var h_edge := lerpf(edge_h[j0 * 2 + side_k], edge_h[(j0 + 1) * 2 + side_k], fj - j0)
+				var h_lo := h_edge - BANK_TOL - maxf(dist - edge - BANK_SHELF, 0.0) * BANK_FILL
+				# Right by the edge, no higher than the apron (drawn
+				# GROUND_DROP low) so the grass never comes up over it.
+				var x := dist - edge
+				var h_hi := h_edge + minf(BANK_TOL, top[side_k] + BANK_UNDER - BANK_UNDER_FALL * minf(x, 2.0) / APRON_W) + maxf(x - BANK_CUT_SHELF, 0.0) * BANK_CUT
+				if dist > reach - 3.0 and not far:
+					var h := terrain.grid_h(ix, iz)
+					far = h < h_lo - 0.05 or h > h_hi + 0.05
+				var b_lo := clampi(int(h_lo * 100.0) + 32768, 0, 65535)
+				var b_hi := clampi(int(h_hi * 100.0) + 32768, 0, 65535)
+				var v := band[k]
+				if v == OPEN:
+					touched.append(k)
+				var c_lo := v & 0xffff
+				var c_hi := (v >> 16) & 0xffff
+				if b_lo > c_lo or b_hi < c_hi:
+					var dm := clampi(int((dist - edge) * 10.0), 1, 65535)
+					var r := reach_of[k]
+					if b_lo > c_lo:
+						c_lo = b_lo
+						r = (r & ~0xffff) | dm
+					if b_hi < c_hi:
+						c_hi = b_hi
+						r = (r & 0xffff) | (dm << 16)
+					reach_of[k] = r
+					band[k] = (c_hi << 16) | c_lo
+		if far and not e.bridge and float(item[3]) < BANK_REACH:
+			work.append([e, i, float(item[3]), minf(float(item[3]) * 2.0, BANK_REACH)])
+	for k in touched:
+		if on[k] != 0:
+			continue
+		var v := band[k]
+		var b_lo := ((v & 0xffff) - 32768) * 0.01
+		var b_hi := (((v >> 16) & 0xffff) - 32768) * 0.01
+		var ix := k % nx
+		var iz := k / nx
+		var h := terrain.grid_h(ix, iz)
+		var want := clampf(h, b_lo, b_hi)
+		if b_lo > b_hi:
+			# Between a street above (wanting the ground up at b_lo) and one
+			# below (down at b_hi): a slope from one to the other.
+			var r := reach_of[k]
+			var d_lo := float(r & 0xffff)
+			var d_hi := float((r >> 16) & 0xffff)
+			want = (b_lo * d_hi + b_hi * d_lo) / maxf(d_lo + d_hi, 1.0)
+		if h < BANK_SHORE:
+			want = minf(want, h) # never raised out of the water
+		elif want < BANK_SHORE:
+			want = BANK_SHORE # nor lowered into it
+		if absf(want - h) >= 0.01:
+			terrain.set_grid(ix, iz, want)
+
+
+## The streets near e (their places in `index`) whose roadway is at
+## another level from e's where they come near it: further above or below
+## than a street climbing at 1 in 10 from e's edge would be (a ramp beside
+## the highway, a street along the foot of a bank under another).
+## Streets meeting e at a junction are at its level there and left out,
+## unless they climb away from it that steeply alongside.
+static func _other_levels(net: RoadNetwork, e: RoadNetwork.RoadEdge, terrain: Terrain, index: Dictionary) -> Dictionary:
+	var out := {}
+	var reach_e := e.half_width + maxf(maxf(e.walk(1), e.walk(-1)), VERGE) + SMOOTH_BLEND
+	for o in net.edges_near(e.bounds.grow(reach_e + 20.0)):
+		if o == e or o.bridge or o.points.size() < 2:
+			continue
+		var reach := reach_e + o.half_width + maxf(maxf(o.walk(1), o.walk(-1)), VERGE) + SMOOTH_BLEND
+		var ob := o.bounds.grow(reach)
+		var stations := PackedVector2Array()
+		for i in e.points.size() - 1:
+			var a := e.points[i]
+			var b := e.points[i + 1]
+			var n := maxi(1, ceili(a.distance_to(b) / 4.0))
+			for k in n + (1 if i == e.points.size() - 2 else 0):
+				var p := a.lerp(b, float(k) / n)
+				if ob.has_point(p):
+					stations.append(p)
+		for p in stations:
+			var best := INF
+			var q := p
+			for i in o.points.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(p, o.points[i], o.points[i + 1])
+				var dc := c.distance_squared_to(p)
+				if dc < best:
+					best = dc
+					q = c
+			var dist := sqrt(best)
+			if dist >= reach:
+				continue
+			var gap := maxf(dist - e.half_width - o.half_width, 0.0)
+			if absf(terrain.h2(p) - terrain.h2(q)) > 0.4 + 0.1 * gap:
+				out[index[o]] = true
+				break
+	return out
 
 
 ## Streets passing under bridge b: ground-level streets whose centreline
@@ -351,6 +723,9 @@ func build() -> Node3D:
 		_sidewalks(e)
 		for side: int in [1, -1]:
 			_apron(e, side)
+		for nid: String in [e.a, e.b]:
+			if _rounds_end(e, nid):
+				_round_end(e, nid == e.a)
 		if not lod:
 			_paint_edge = e
 			_markings(e)
@@ -368,6 +743,7 @@ func build() -> Node3D:
 				continue
 			done[nid] = true
 			_junction_fill(nid)
+			_corner_rounds(nid)
 	if not lod:
 		_crosswalks()
 	_islands()
@@ -419,7 +795,7 @@ func build() -> Node3D:
 		# With a second copy a hair lower, as the street's (above): a ray
 		# (a wheel) exactly on the seam with the sidewalk would otherwise
 		# fall through to the carved ground.
-		var af := apron.faces().duplicate()
+		var af := _apron_feel.faces().duplicate()
 		var an := af.size()
 		af.resize(an * 2)
 		for i in an:
@@ -728,15 +1104,46 @@ func _ground_quad2(kit: MeshKit, a: Vector2, b: Vector2, c: Vector2, d: Vector2,
 	kit.quad_uv2(_v(a, lift), _v(b, lift), _v(c, lift), _v(d, lift), Vector3.UP, a * 0.25, b * 0.25, c * 0.25, d * 0.25, u2a, u2b, u2c, u2d)
 
 
+## The longest side of a piece of a junction's surface.
+const JUNCTION_STEP := 4.0
+
+
 func _junction_fill(nid: String) -> void:
 	var c: Vector2 = net.nodes[nid]
-	var poly := net.junction_polygon(nid)
+	var poly: PackedVector2Array = net.junction_polys[nid]
+	if not (net.junction_rects[nid] as Rect2).intersects(rect):
+		return # another chunk's (the kits clip to this one)
 	# UV2 x = -1 marks the junction box: worn all over, no wheel paths.
 	var j := Vector2(-1.0, 0.0)
+	# In pieces no more than JUNCTION_STEP across, so the surface follows
+	# the ground under a big junction (one fan from the middle lies flat
+	# over a rise, and the grass comes up through it): each slice of the fan
+	# cut into bands out from the middle, and each band across. A rounded
+	# corner's slices are thin, and only cut into bands.
 	for k in poly.size():
 		var p0 := poly[k]
 		var p1 := poly[(k + 1) % poly.size()]
-		_asphalt.quad_uv2(_v(c, 0.0), _v(p0, 0.0), _v(p1, 0.0), _v(p1, 0.0), Vector3.UP, c * 0.25, p0 * 0.25, p1 * 0.25, p1 * 0.25, j, j, j, j)
+		var m := clampi(ceili(maxf(c.distance_to(p0), c.distance_to(p1)) / JUNCTION_STEP), 1, 8)
+		var nb := clampi(ceili(p0.distance_to(p1) / JUNCTION_STEP), 1, 8)
+		var pts := PackedVector2Array()
+		var vs := PackedVector3Array()
+		pts.resize((m + 1) * (nb + 1))
+		vs.resize((m + 1) * (nb + 1))
+		for a in m + 1:
+			for b in nb + 1:
+				var q := c + (p0.lerp(p1, float(b) / nb) - c) * (float(a) / m)
+				pts[a * (nb + 1) + b] = q
+				vs[a * (nb + 1) + b] = _v(q, 0.0)
+		for a in m:
+			for b in nb:
+				var i00 := a * (nb + 1) + b
+				var i01 := i00 + 1
+				var i10 := i00 + nb + 1
+				var i11 := i10 + 1
+				if a == 0:
+					_asphalt.tri_full(vs[i00], vs[i10], vs[i11], Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP, pts[i00] * 0.25, pts[i10] * 0.25, pts[i11] * 0.25, j, j, j)
+				else:
+					_asphalt.quad_uv2(vs[i00], vs[i10], vs[i11], vs[i01], Vector3.UP, pts[i00] * 0.25, pts[i10] * 0.25, pts[i11] * 0.25, pts[i01] * 0.25, j, j, j, j)
 
 
 # --- sidewalks and curbs ---------------------------------------------------------------
@@ -780,10 +1187,11 @@ func _sidewalks(e: RoadNetwork.RoadEdge) -> void:
 			var rb := Vector2(-tb.y, tb.x) * float(side)
 			_concrete.uv2 = Vector2(a0, -2.0)
 			_wall(_concrete, back[i], back[i + 1], BACK_DEPTH, SW_H, Vector3(rb.x, 0.0, rb.y))
-		# Dead ends (where the data stops): close the end of the slab.
-		if not lod and net.degree(e.a) == 1:
+		# Dead ends (where the data stops): close the end of the slab, unless
+		# the street rounds off there (_round_end carries it round).
+		if not lod and net.degree(e.a) == 1 and not _rounds_end(e, e.a):
 			_end_cap(curb[0], back[0])
-		if not lod and net.degree(e.b) == 1:
+		if not lod and net.degree(e.b) == 1 and not _rounds_end(e, e.b):
 			_end_cap(curb[curb.size() - 1], back[back.size() - 1])
 
 
@@ -810,6 +1218,160 @@ func _verge(e: RoadNetwork.RoadEdge, side: int) -> void:
 			var t := (b[i + 1] - b[i]).normalized()
 			var out := Vector3(-t.y, 0.0, t.x) * float(side)
 			_gravel.quad(o0, o1, o1 + Vector3(0, BACK_DEPTH, 0), o0 + Vector3(0, BACK_DEPTH, 0), out)
+
+
+## True if street e ends at nid with nothing beyond (a court, a lane that
+## stops), and that end is rounded off rather than cut square. Not a
+## highway's (its verge and the map edge end it) nor a bridge's.
+func _rounds_end(e: RoadNetwork.RoadEdge, nid: String) -> bool:
+	return net.degree(nid) == 1 and not e.bridge and not e.is_highway() and e.points.size() >= 2
+
+
+## How many pieces a rounded end is drawn in (a half circle).
+const END_STEPS := 12
+
+
+## A dead end rounded off, as a real one is kerbed: the roadway finishes
+## in a half circle as wide as the street, and the curb, the sidewalk (as
+## wide as each side's, running from one into the other) and the grass
+## behind carry on round it, instead of the map's square-cut end with the
+## sidewalk slabs standing open.
+func _round_end(e: RoadNetwork.RoadEdge, at_a: bool) -> void:
+	var cr := net.side_line(e, 1, RoadNetwork.Level.CURB)
+	var cl := net.side_line(e, -1, RoadNetwork.Level.CURB)
+	var i := 0 if at_a else cr.size() - 1
+	var p_r := cr[i]
+	var p_l := cl[i]
+	var c := (p_r + p_l) * 0.5
+	var r := p_r.distance_to(c)
+	if r < 0.5:
+		return
+	var u := (p_r - c) / r
+	var inward: Vector2 = e.points[1] - e.points[0] if at_a else e.points[e.points.size() - 2] - e.points[e.points.size() - 1]
+	var f := -inward.normalized()
+	if absf(f.dot(u)) > 0.5:
+		return # the end isn't square across the street: leave it
+	# The arc goes from the right curb round through f to the left one.
+	var w_r := maxf(e.walk(1), 0.0)
+	var w_l := maxf(e.walk(-1), 0.0)
+	var kit := _brick if _brick_edges.has(e) else _asphalt
+	var j := Vector2(-1.0, 0.0)
+	var curb := PackedVector2Array()
+	var into := PackedVector2Array()
+	var wide := PackedFloat32Array()
+	for k in END_STEPS + 1:
+		var a := PI * float(k) / END_STEPS
+		var dir := u * cos(a) + f * sin(a)
+		curb.append(c + dir * r)
+		into.append(dir)
+		wide.append(lerpf(w_r, w_l, float(k) / END_STEPS))
+	curb[0] = p_r
+	curb[END_STEPS] = p_l
+	for k in END_STEPS:
+		var p0 := curb[k]
+		var p1 := curb[k + 1]
+		var lr := SUNK if _roadway_covered((c + p0 + p1) / 3.0, e) else 0.0
+		kit.quad_uv2(_v(c, lr), _v(p0, lr), _v(p1, lr), _v(p1, lr), Vector3.UP, c * 0.25, p0 * 0.25, p1 * 0.25, p1 * 0.25, j, j, j, j)
+	_walk_ring(curb, into, wide, [e], [e.a, e.b], APRON_W)
+
+
+## A curb laid round an arc (a rounded dead end, a rounded corner) and the
+## sidewalk and grass behind it: `curb` the curb's points, `into` which way
+## (a unit vector) from each the sidewalk lies, `wide` how wide it is there
+## (none: just the grass, from the road's edge). Left out where it would lie
+## on a street other than `own` or in a junction other than `own_nodes`;
+## the grass reaches `grass` metres in (less where it would fold over
+## itself, inside a tight corner).
+func _walk_ring(curb: PackedVector2Array, into: PackedVector2Array, wide: PackedFloat32Array, own: Array, own_nodes: Array, grass: float) -> void:
+	var n := curb.size()
+	var back := PackedVector2Array()
+	back.resize(n)
+	for k in n:
+		back[k] = curb[k] + into[k] * wide[k]
+	var along := 0.0
+	for k in n - 1:
+		var step := curb[k].distance_to(curb[k + 1])
+		var a0 := along
+		var a1 := along + step
+		along = a1
+		if wide[k] < 0.02 and wide[k + 1] < 0.02:
+			continue
+		if _ring_covered((curb[k] + curb[k + 1] + back[k] + back[k + 1]) * 0.25, own, own_nodes):
+			continue
+		_concrete.quad_uv2(_v(curb[k], SW_H), _v(curb[k + 1], SW_H), _v(back[k + 1], SW_H), _v(back[k], SW_H), Vector3.UP,
+			curb[k] * 0.25, curb[k + 1] * 0.25, back[k + 1] * 0.25, back[k] * 0.25,
+			Vector2(a0, 0.0), Vector2(a1, 0.0), Vector2(a1, wide[k + 1]), Vector2(a0, wide[k]))
+		if lod:
+			continue
+		var o := (into[k] + into[k + 1]).normalized()
+		_concrete.uv2 = Vector2(a0, -1.0)
+		_wall(_concrete, curb[k], curb[k + 1], 0.0, SW_H, Vector3(-o.x, 0.0, -o.y))
+		_concrete.uv2 = Vector2(a0, -2.0)
+		_wall(_concrete, back[k], back[k + 1], BACK_DEPTH, SW_H, Vector3(o.x, 0.0, o.y))
+	if lod:
+		return
+	# The grass behind, sloping down from the back of the sidewalk (or the
+	# road's edge) as the apron along a street's sides does.
+	var toe := grass / APRON_W * APRON_TOE
+	for k in n - 1:
+		var b0 := back[k]
+		var b1 := back[k + 1]
+		var m0 := b0 + into[k] * grass
+		var m1 := b1 + into[k + 1] * grass
+		var t0 := m0 + into[k] * toe
+		var t1 := m1 + into[k + 1] * toe
+		var a := (b0 + b1) * 0.5
+		var o := (into[k] + into[k + 1]).normalized()
+		if _apron_blocked(a + o * grass * 0.3, own[0]) or _apron_blocked(a + o * grass * 0.8, own[0]) or _apron_blocked(a + o * grass * 1.3, own[0]):
+			continue
+		var top0 := SW_H if wide[k] > 0.02 else 0.0
+		var top1 := SW_H if wide[k + 1] > 0.02 else 0.0
+		_apron_piece(b0, b1, top0, top1, m0, m1, t0, t1)
+
+
+## True if a stretch of a ring's sidewalk at c would lie on another street
+## (not one of `own`), in another junction, or on a roundabout island.
+func _ring_covered(c: Vector2, own: Array, own_nodes: Array) -> bool:
+	for o in net.edges_near(Rect2(c - Vector2(2, 2), Vector2(4, 4))):
+		if own.has(o) or o.bridge:
+			continue
+		if RoadNetwork.distance_across_edge(o, c) < o.half_width + 0.05:
+			return true
+	if net.in_junction(c, own_nodes, 0):
+		return true
+	for isl in net.islands:
+		if Geometry2D.is_point_in_polygon(c, isl):
+			return true
+	return false
+
+
+## A junction's rounded corners (RoadNetwork.rounds): the junction box
+## already has the asphalt round to the curb; this lays the curb, the
+## sidewalk round from one street's to the next (narrowing to nothing
+## where one has none) and the grass behind.
+func _corner_rounds(nid: String) -> void:
+	var list: Array = net.incidents[nid]
+	var n := list.size()
+	for k in n:
+		var rd := net.round_at(nid, k)
+		if rd == null:
+			continue
+		# Built only by the chunk it's in (the kits clip to it).
+		var box := Rect2(rd.p0, Vector2.ZERO).expand(rd.p1).expand(rd.p2).expand(rd.p3)
+		if not box.grow(maxf(rd.walk_a, rd.walk_b) + APRON_W + APRON_TOE + 1.0).intersects(rect):
+			continue
+		var steps := RoadNetwork.round_steps(rd)
+		var curb := PackedVector2Array()
+		var into := PackedVector2Array()
+		var wide := PackedFloat32Array()
+		for i in steps + 1:
+			var t := float(i) / steps
+			curb.append(rd.at(t))
+			into.append(rd.inward(t))
+			wide.append(lerpf(rd.walk_a, rd.walk_b, t))
+		var own: Array = [(list[k] as RoadNetwork.Incident).edge, (list[(k + 1) % n] as RoadNetwork.Incident).edge]
+		var room := rd.radius - maxf(rd.walk_a, rd.walk_b)
+		_walk_ring(curb, into, wide, own, [nid], clampf(room * 0.6, 0.3, APRON_W))
 
 
 func _end_cap(p0: Vector2, p1: Vector2) -> void:
@@ -977,10 +1539,91 @@ func _islands() -> void:
 const APRON_W := 1.6
 const APRON_DROP := -0.1 ## at APRON_W, from the street's height there
 const APRON_TOE := 0.4 ## then this much further out down to BACK_DEPTH
+const APRON_OVER := 0.02 ## how far over the drawn ground its outer line stays
 
 ## The aprons built (world positions, upward normals): ChunkBuilder adds
 ## them to the ground mesh. Empty for a distant chunk.
 var apron := MeshKit.new()
+## The same grass as driven on: its outer line on the collision's own
+## ground (the 2 m grid), where `apron` is lifted to clear the drawn ground
+## (4 m) and would leave a wheel a step of a few centimetres onto it.
+var _apron_feel := MeshKit.new()
+## The chunk's street mask (RoadNetwork.street_mask, at the terrain's
+## spacing), as ChunkBuilder carves the ground with: the apron is laid onto
+## the ground as it's drawn (_drawn_ground). Worked out here if not given.
+var carve := PackedByteArray()
+
+
+## The ground's height at p as the chunk draws it (Terrain.chunk_mesh: a
+## ChunkBuilder.FULL_GROUND_STEP grid, GROUND_DROP low, carved under the
+## streets), which between its grid points can stand well off the
+## terrain's own (2 m) height.
+func _drawn_ground(p: Vector2) -> float:
+	var step := ChunkBuilder.FULL_GROUND_STEP
+	var ratio := int(round(step / terrain.spacing))
+	var n := int(round(rect.size.x / step))
+	var mcols := n * ratio + 1
+	if carve.size() != mcols * mcols:
+		carve = net.street_mask(rect, terrain.spacing)
+	var l := (p - rect.position) / step
+	var c := clampi(floori(l.x), 0, n - 1)
+	var r := clampi(floori(l.y), 0, n - 1)
+	var fx := l.x - c
+	var fz := l.y - r
+	var h00 := _grid_drawn(c, r, ratio, mcols, step)
+	var h10 := _grid_drawn(c + 1, r, ratio, mcols, step)
+	var h01 := _grid_drawn(c, r + 1, ratio, mcols, step)
+	# Its triangles are (c, r) (c+1, r) (c, r+1) and (c+1, r) (c+1, r+1) (c, r+1).
+	if fx + fz <= 1.0:
+		return h00 + (h10 - h00) * fx + (h01 - h00) * fz
+	var h11 := _grid_drawn(c + 1, r + 1, ratio, mcols, step)
+	return h11 + (h01 - h11) * (1.0 - fx) + (h10 - h11) * (1.0 - fz)
+
+
+var _drawn_at := PackedFloat32Array()
+
+
+func _grid_drawn(c: int, r: int, ratio: int, mcols: int, step: float) -> float:
+	var cols := (mcols - 1) / ratio + 1
+	if _drawn_at.size() != cols * cols:
+		_drawn_at.resize(cols * cols)
+		_drawn_at.fill(NAN)
+	var h := _drawn_at[r * cols + c]
+	if not is_nan(h):
+		return h
+	var drop := Terrain.GROUND_DROP
+	if carve[r * ratio * mcols + c * ratio] != 0:
+		drop += Terrain.STREET_CARVE
+	h = terrain.height_at(rect.position.x + c * step, rect.position.y + r * step) - drop
+	_drawn_at[r * cols + c] = h
+	return h
+
+
+## One piece of apron: from the street's edge (b0, b1, `top0` and `top1`
+## over the street there) out to m0, m1, then steeply on down under the
+## ground to t0, t1. Its outer line is APRON_DROP below the street's edge
+## height, or just on the ground as it's drawn where that stands higher
+## (the land rising off the street, which the ground's 4 m grid carries up
+## over the apron in a ragged edge), so the grass meets the street along
+## the apron's own clean line; and the whole piece stays over the drawn
+## ground halfway out too.
+func _apron_piece(b0: Vector2, b1: Vector2, top0: float, top1: float, m0: Vector2, m1: Vector2, t0: Vector2, t1: Vector2) -> void:
+	var e0 := _v(b0, top0)
+	var e1 := _v(b1, top1)
+	var o0 := _v(m0, APRON_DROP)
+	var o1 := _v(m1, APRON_DROP)
+	o0.y = maxf(maxf(o0.y, _drawn_ground(m0) + APRON_OVER), 2.0 * (_drawn_ground((b0 + m0) * 0.5) + APRON_OVER) - e0.y)
+	o1.y = maxf(maxf(o1.y, _drawn_ground(m1) + APRON_OVER), 2.0 * (_drawn_ground((b1 + m1) * 0.5) + APRON_OVER) - e1.y)
+	var f0 := _v(t0, BACK_DEPTH)
+	var f1 := _v(t1, BACK_DEPTH)
+	f0.y = minf(f0.y, _drawn_ground(t0) - 0.1)
+	f1.y = minf(f1.y, _drawn_ground(t1) - 0.1)
+	apron.quad(e0, e1, o1, o0, Vector3.UP)
+	apron.quad(o0, o1, f1, f0, Vector3.UP)
+	var g0 := _v(m0, APRON_DROP)
+	var g1 := _v(m1, APRON_DROP)
+	_apron_feel.quad(e0, e1, g1, g0, Vector3.UP)
+	_apron_feel.quad(g0, g1, _v(t1, BACK_DEPTH), _v(t0, BACK_DEPTH), Vector3.UP)
 
 
 func _apron(e: RoadNetwork.RoadEdge, side: int) -> void:
@@ -1004,13 +1647,25 @@ func _apron(e: RoadNetwork.RoadEdge, side: int) -> void:
 		var out := Vector2(-d.y, d.x) * float(side)
 		mid[i] = dense[i] + out * APRON_W
 		toe[i] = dense[i] + out * (APRON_W + APRON_TOE)
+	# Its outer corners too, where a lane leaves at a sharp angle (each
+	# shared by two pieces: looked at once).
+	# Only what's in this chunk is kept (the kits clip to it): the rest is
+	# passed over before it's looked at.
+	var keep := rect.grow(APRON_W + APRON_TOE + 0.5)
+	var corner := PackedByteArray()
+	corner.resize(n)
+	for i in n:
+		corner[i] = 1 if keep.grow(STEP + 1.0).has_point(dense[i]) and _apron_blocked(mid[i], e) else 0
 	for i in n - 1:
+		if not keep.has_point(dense[i]) and not keep.has_point(dense[i + 1]):
+			continue
+		if corner[i] != 0 or corner[i + 1] != 0:
+			continue
 		var a := (dense[i] + dense[i + 1]) * 0.5
 		var o := ((mid[i] + mid[i + 1]) * 0.5 - a) / APRON_W
 		if _apron_blocked(a + o * 0.3, e) or _apron_blocked(a + o * 0.8, e) or _apron_blocked(a + o * 1.3, e):
 			continue
-		apron.quad(_v(dense[i], top), _v(dense[i + 1], top), _v(mid[i + 1], APRON_DROP), _v(mid[i], APRON_DROP), Vector3.UP)
-		apron.quad(_v(mid[i], APRON_DROP), _v(mid[i + 1], APRON_DROP), _v(toe[i + 1], BACK_DEPTH), _v(toe[i], BACK_DEPTH), Vector3.UP)
+		_apron_piece(dense[i], dense[i + 1], top, top, mid[i], mid[i + 1], toe[i], toe[i + 1])
 
 
 ## True if the grass beside street e would come up through something lower

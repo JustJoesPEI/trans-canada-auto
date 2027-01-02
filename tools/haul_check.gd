@@ -308,7 +308,10 @@ func _pull_out(spot: Dictionary) -> bool:
 		Input.action_release("steer_right" if turn < 0.0 else "steer_left")
 		# The car's out on the pavement: stop, and take the strap off.
 		var out := car._kind[0] == GroundMap.PAVED and car._kind[2] == GroundMap.PAVED
-		Input.action_press("accelerate", 0.7 if to.length() > 3.0 and not out else 0.0)
+		# No faster than a driver pulling a car out would (18 km/h): up a
+		# gentle bank it comes out in a few seconds, and flat out the
+		# pickup was across the street dragging it into the grass beyond.
+		Input.action_press("accelerate", 0.7 if to.length() > 3.0 and not out and puller.speed < 5.0 else 0.0)
 		if out:
 			Input.action_press("brake_reverse", 0.6)
 			if puller.tow_line != null and absf(puller.speed) < 0.3:

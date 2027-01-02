@@ -42,7 +42,8 @@ const PULL_BUFFER := 0.15
 ## Bloom (the weapon's "bloom") eases off at this rate (1/s): after a
 ## fifth of a second it's down to about a third.
 const BLOOM_EASE := 6.0
-## Where the barrel ends, in MarkerModel's space.
+## Where the Islander's barrel ends, in MarkerModel's space (each weapon's
+## own is MarkerModel.spec(id).muzzle).
 const MUZZLE := Vector3(0.0, 0.07, -0.535)
 
 var weapon: Dictionary = PaintWeapons.ISLANDER
@@ -251,7 +252,7 @@ static func muzzle_of(model: HumanoidModel) -> Vector3:
 	if model.skeleton != null:
 		var m := model.skeleton.get_node_or_null("Marker") as Node3D
 		if m != null and m.visible:
-			return m.global_transform * MUZZLE
+			return m.global_transform * (MarkerModel.spec(model.weapon_id)["muzzle"] as Vector3)
 	return model.global_transform * Vector3(0.25, model.height * 0.8, -0.4)
 
 

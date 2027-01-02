@@ -63,7 +63,9 @@ and keep it within budget (it fails the build otherwise). Check how it
 looks with `tools/car_studio.gd` (vehicles) or `tools/cargo_studio.gd`
 (loads), people with `tools/people_studio.gd` (a crowd, every body,
 faces; people are a kit modelled in Blender, `tools/blender/people_kit.py`,
-see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
+see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, the weapons
+(`MarkerModel`: each one on the bench, held up, fired, reloaded, the
+pump, a jar thrown) with `tools/weapon_studio.gd`, and what people do (getting in and out of cars, the
 police, the paramedics and the hose) with `tools/action_studio.gd`
 (`--clip=walk` is walking and running as the player does). After changing
 how people walk, `tools/gait_check.gd` checks the planted feet don't skate
@@ -153,6 +155,13 @@ junctions against each other.
 back of the sidewalk, or a roadway's edge) onto the collision and counts
 where a wheel coming off the grass meets a wall instead of a slope
 (`RoadMesher._apron`, the grass sloping up to the street).
+How the streets sit on the land (curves, the surface fitted from the
+middle of the roadway, the ground beside it graded into banks) is
+`docs/world_art.md`, "How the streets sit on the land":
+`tools/road_banks.gd` says how high streets stand over the ground beside
+them and how steep it is, `tools/grass_over.gd` where grass shows through
+a street or sidewalk. A change to how the ground is shaped bumps
+`GroundCache.VERSION`.
 
 ## Real cars
 

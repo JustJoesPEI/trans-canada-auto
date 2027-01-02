@@ -155,7 +155,12 @@ func _physics_process(delta: float) -> bool:
 			xf.origin += xf.basis.x * -1.6
 	var mode := OnlineState.FOOT if _foot else OnlineState.DRIVE
 	var steer := atan(2.6 / _radius) * -1.0
-	online._state.rpc_id(1, OnlineState.pack_values(mode, xf, vel, {"rpm": 2600.0, "gear": 3, "throttle": 0.35, "steer": steer} if not _park else {"rpm": 800.0, "gear": 1, "throttle": 0.0}))
+	var s := {"rpm": 2600.0, "gear": 3, "throttle": 0.35, "steer": steer} if not _park else {"rpm": 800.0, "gear": 1, "throttle": 0.0}
+	if mode == OnlineState.FOOT:
+		# On foot it walks with the Farmhand up, a shot every 0.6 s
+		# (net_check "hands").
+		s = {"aim": 1.0, "weapon": "farmhand", "shots": int(_t / 0.6)}
+	online._state.rpc_id(1, OnlineState.pack_values(mode, xf, vel, s))
 	_police_turn = not _police_turn
 	if _police and _police_turn:
 		var chase: Array = [Time.get_ticks_usec() / 1000000.0]

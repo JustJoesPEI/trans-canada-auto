@@ -1,7 +1,7 @@
 class_name OnlineState
 extends RefCounted
 ## What a player's game sends twenty times a second about where they are
-## (Online._state), packed small: about 60 bytes on foot, 70 driving.
+## (Online._state), packed small: about 65 bytes on foot, 70 driving.
 ##
 ##   u8  mode       FOOT, DRIVE or RIDE (a passenger)
 ##   f64 t          the sender's clock (s), for smoothing at the other end
@@ -12,6 +12,12 @@ extends RefCounted
 ##   u8  aim        0..255, the marker raised
 ##   i8  aim_pitch  -128..127 for -90..90 degrees
 ##   u8  flags      1 crouching, 2 rolling
+##   u8  weapon     which is in hand (WEAPONS, as PaintWeapons ids)
+##   u8  hand       1 a jar held back to throw, 2 none left to throw
+##   u8  reload     0 not reloading, else 1..255 through it
+##   u8  shots      how many they've fired, round past 255: a change is a
+##                  shot (the kick, the pump, a jar thrown), and one lost
+##                  packet doesn't lose it
 ## driving or riding:
 ##   f32 rpm, i8 gear, i8 throttle (-127..127), u8 brake, i8 steer (-127..127
 ##   for the full lock either way), u8 skid, u8 flags (1 handbrake, 2 horn,
@@ -43,7 +49,10 @@ const SEND_RATE := 20.0
 ## 3: everyone's cars on the street (_town_cars, a player's "oid").
 ## 4: the street records' boards (_town_boards, ask "record").
 ## 5: the houses (_town_houses, ask "house_buy" and "house_sell").
-const PROTOCOL := 5
+## 6: the weapon in hand, reloading and the shots, on foot.
+const PROTOCOL := 6
+## The weapons by the number sent for them (a new one goes on the end).
+const WEAPONS: Array[String] = ["islander", "farmhand", "lobbyist", "jam_jars", "tourist_season"]
 ## The longest name a player can go by.
 const NAME_MAX := 20
 
@@ -81,6 +90,7 @@ static func pack(p: PlayerController) -> PackedByteArray:
 		b.put_u8(int(clampf(p.model.aim, 0.0, 1.0) * 255.0))
 		b.put_8(int(clampf(p.model.aim_pitch / (PI * 0.5), -1.0, 1.0) * 127.0))
 		b.put_u8((1 if p.crouching else 0) | (2 if p.is_rolling() else 0))
+		_put_hands(b, p.model.weapon_id, p.model.throw_hold, p.model.hand_empty, p.model.reload, p.shots)
 	else:
 		b.put_float(car.shown_rpm)
 		b.put_8(clampi(car.gear, -1, 12))
@@ -104,6 +114,8 @@ static func pack_values(mode: int, xf: Transform3D, vel: Vector3, s := {}) -> Pa
 		b.put_u8(int(float(s.get("aim", 0.0)) * 255.0))
 		b.put_8(0)
 		b.put_u8(1 if s.get("crouch", false) else 0)
+		_put_hands(b, str(s.get("weapon", "islander")), bool(s.get("throw_hold", false)), bool(s.get("hand_empty", false)),
+			float(s.get("reload", -1.0)), int(s.get("shots", 0)))
 	else:
 		var lock := deg_to_rad(34.0)
 		b.put_float(float(s.get("rpm", 2000.0)))
@@ -115,6 +127,14 @@ static func pack_values(mode: int, xf: Transform3D, vel: Vector3, s := {}) -> Pa
 		b.put_u8(2 if s.get("horn", false) else 0)
 		b.put_float(lock)
 	return b.data_array
+
+
+## What's in their hands, on foot (the four bytes after the flags).
+static func _put_hands(b: StreamPeerBuffer, weapon: String, throw_hold: bool, hand_empty: bool, reload: float, shots: int) -> void:
+	b.put_u8(maxi(0, WEAPONS.find(weapon)))
+	b.put_u8((1 if throw_hold else 0) | (2 if hand_empty else 0))
+	b.put_u8(0 if reload < 0.0 else 1 + int(clampf(reload, 0.0, 1.0) * 254.0))
+	b.put_u8(posmod(shots, 256))
 
 
 static func _head(mode: int, xf: Transform3D, vel: Vector3) -> StreamPeerBuffer:
@@ -156,6 +176,20 @@ static func unpack(data: PackedByteArray) -> Dictionary:
 		var f := b.get_u8()
 		s.crouch = f & 1 != 0
 		s.rolling = f & 2 != 0
+		s.weapon = "islander"
+		s.throw_hold = false
+		s.hand_empty = false
+		s.reload = -1.0
+		s.shots = -1 # (none heard)
+		if b.get_available_bytes() >= 4:
+			var w := b.get_u8()
+			s.weapon = WEAPONS[w] if w < WEAPONS.size() else "islander"
+			var h := b.get_u8()
+			s.throw_hold = h & 1 != 0
+			s.hand_empty = h & 2 != 0
+			var r := b.get_u8()
+			s.reload = (r - 1) / 254.0 if r > 0 else -1.0
+			s.shots = b.get_u8()
 	else:
 		if b.get_available_bytes() < 14:
 			return {}

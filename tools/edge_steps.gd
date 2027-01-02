@@ -152,7 +152,9 @@ func _profile(space: PhysicsDirectSpaceState3D, p: Vector2, out: Vector2, terrai
 	var n := int(round((OUT + IN) / STEP))
 	for k in n + 1:
 		var at := p + out * (OUT - k * STEP)
-		q.from = Vector3(at.x, base + 6.0, at.y)
+		# From 3 m up, under the eaves of a house by the sidewalk (its
+		# roof is ground to stand on, and read as a 6 m wall).
+		q.from = Vector3(at.x, base + 3.0, at.y)
 		q.to = Vector3(at.x, base - 6.0, at.y)
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():

@@ -50,6 +50,7 @@ var _track := OnlineTrack.new(EXTRAPOLATE_CAR)
 var _shown: Dictionary = {}
 var _foot_yaw := NAN
 var _last_speed := 0.0
+var _shots := -1 ## their shot count last shown (OnlineState "shots"), -1 before any
 var _vehicle_key := ""
 
 
@@ -318,6 +319,18 @@ func _show_foot(s: Dictionary, delta: float) -> void:
 	model.aim = float(s.aim)
 	model.aim_pitch = float(s.aim_pitch)
 	model.crouch = 1.0 if s.crouch else 0.0
+	# What's in their hands: the weapon, a jar held back, a reload, and a
+	# kick (or a jar thrown) for each shot since the last state shown.
+	model.weapon_id = str(s.get("weapon", "islander"))
+	model.throw_hold = bool(s.get("throw_hold", false))
+	model.hand_empty = bool(s.get("hand_empty", false))
+	var r := float(s.get("reload", -1.0))
+	model.reload = r if r >= 0.0 else -1.0
+	var shots := int(s.get("shots", -1))
+	if shots >= 0:
+		if _shots >= 0 and shots != _shots:
+			model.recoil()
+		_shots = shots
 
 
 func _show_car(s: Dictionary) -> void:

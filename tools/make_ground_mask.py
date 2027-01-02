@@ -23,9 +23,12 @@ byte per square metre, a GroundMap kind (KINDS below), zlib-compressed, in
 data/city/ground/X_Z.bin. Fields are mud, wetland is a bog, sand is soft.
 
 Three outputs:
-  * data/city/masks/X_Z.png, one per map chunk (same squares as
+  * data/city/masks/X_Z.bin, one per map chunk (same squares as
     data/city/chunks), at --resolution metres per pixel. The game loads the
-    ones near the player.
+    ones near the player. Two bytes a pixel (zlib): the packed layers, and
+    how far each pixel's middle is from the edge of what shows there
+    (edge_distances), so the shader draws an edge where the map has it,
+    not in the pixels' stair steps.
   * data/ground_mask.png, the whole map at --coarse metres per pixel, for
     the low-detail ground further away.
   * data/city/ground/X_Z.bin, per chunk, what the ground is to drive on,
@@ -55,6 +58,7 @@ import math
 import os
 import zlib
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -144,7 +148,7 @@ def repack(paths):
     n = 0
     for path in paths:
         img = Image.open(path)
-        if img.mode == "L":
+        if img.mode in ("L", "LA"):
             continue
         pack(img.convert("RGBA")).save(path, optimize=True)
         n += 1
@@ -175,6 +179,65 @@ def kind(props):
     if t in BARE:
         return "bare"
     return ""
+
+
+# The chunk masks carry, with each pixel's ground, how far its middle is
+# from where that ground ends (EDGE_MAX metres or more is 255): worked out
+# from the areas painted EDGE_SUPERSAMPLE times finer, so the shader can
+# draw the edge where the map has it, between the pixels, instead of as
+# the pixels' stair steps (a footpath a little off the grid's line came
+# out as half-metre steps a few metres long).
+EDGE_SUPERSAMPLE = 8
+EDGE_MAX = 1.0
+
+
+def seen(f):
+    """What shows on top at each packed pixel, in the order the ground
+    shader draws its layers (shaders/terrain_ground.gdshader, read_mask's
+    `seen`): a path over a lot line shows as the path on both sides of it,
+    so no edge is drawn there."""
+    path = (f >> 2) & 3
+    kind = (f >> 4) & 7
+    key = np.where(f & 1, 1, 0).astype(np.uint8) # lawn over rough
+    key = np.where((kind >= 1) & (kind <= 3), 10 + kind, key) # field, wetland, sand
+    key = np.where(kind == 5, 15, key) # woodland floor
+    key = np.where(path == 3, 23, key) # a mud run's track
+    key = np.where((kind == 6) | (kind == 7), 10 + kind, key) # mud, clay
+    key = np.where(f & 2, 2, key) # asphalt
+    key = np.where(kind == 4, 14, key) # plaza
+    key = np.where((path == 1) | (path == 2), 20 + path, key) # gravel, brick
+    return key.astype(np.uint8)
+
+
+def edge_distances(fine, s, res):
+    """For a packed mask painted s times finer than res (metres a pixel):
+    the packed ground at each coarse pixel's middle and how far (metres, up
+    to EDGE_MAX) that middle is from the nearest fine pixel where something
+    else shows (seen), as two uint8 arrays."""
+    packed = np.asarray(fine, np.uint8)
+    f = seen(packed)
+    h, w = f.shape[0] // s, f.shape[1] // s
+    reach = int(math.ceil(EDGE_MAX / (res / s))) + 1
+    pad = np.pad(f, reach, mode="edge")
+    half = s // 2
+    # The coarse pixel's middle sits on the corner between fine pixels
+    # half-1 and half: the fine pixel at half stands for its ground.
+    own = pad[reach + half:reach + half + h * s:s, reach + half:reach + half + w * s:s]
+    ground = packed[half::s, half::s][:h, :w]
+    best = np.full((h, w), np.inf, np.float32)
+    for ky in range(-reach, reach):
+        for kx in range(-reach, reach):
+            # From the corner to that fine pixel's middle, in fine pixels.
+            r = math.hypot(ky + 0.5, kx + 0.5)
+            if r > reach:
+                continue
+            y0 = reach + half + ky
+            x0 = reach + half + kx
+            other = pad[y0:y0 + h * s:s, x0:x0 + w * s:s]
+            # The edge lies half a fine pixel short of the other ground's middle.
+            np.minimum(best, np.where(other != own, np.float32(r - 0.5), np.float32(np.inf)), out=best)
+    d = np.clip(best * (res / s) / EDGE_MAX, 0.0, 1.0)
+    return ground, np.round(d * 255.0).astype(np.uint8)
 
 
 def load_edits(path):
@@ -368,7 +431,7 @@ def main():
     ap.add_argument("--repack", action="store_true", help="pack masks still in RGBA, in place, and stop")
     args = ap.parse_args()
     if args.repack:
-        repack([os.path.join(ROOT, "data", "ground_mask.png")] + sorted(glob.glob(os.path.join(ROOT, "data", "city", "masks", "*.png"))))
+        repack([os.path.join(ROOT, "data", "ground_mask.png")])
         return
     only = set(k for k in args.chunks.split(",") if k)
     cfg = json.load(open(os.path.join(ROOT, "data", "map_config.json"), encoding="utf-8"))
@@ -416,8 +479,8 @@ def main():
     size = float(index["chunk_size"])
     out_dir = os.path.join(city, "masks")
     os.makedirs(out_dir, exist_ok=True)
-    for old in glob.glob(os.path.join(out_dir, "*.png")):
-        if not only or os.path.basename(old)[:-4] in only:
+    for old in glob.glob(os.path.join(out_dir, "*.png")) + glob.glob(os.path.join(out_dir, "*.png.import")) + glob.glob(os.path.join(out_dir, "*.bin")):
+        if not only or os.path.basename(old).split(".")[0] in only:
             os.remove(old)
     road_box = [(bounds(f), f) for f in roads if f["properties"].get("highway") in PATHS or f["properties"].get("highway") == "service"]
     res = args.resolution
@@ -430,11 +493,18 @@ def main():
         chunk_areas = areas_of(key, x0, z0)
         pad = 6.0
         chunk_roads = [f for (b, f) in road_box if b[2] > x0 - pad and b[0] < x0 + size + pad and b[3] > z0 - pad and b[1] < z0 + size + pad]
-        img = paint(px, px, lambda c: ((world(c)[0] - x0) / res, (world(c)[1] - z0) / res), res, chunk_roads, chunk_areas)
+        fr = res / EDGE_SUPERSAMPLE
+        img = paint(px * EDGE_SUPERSAMPLE, px * EDGE_SUPERSAMPLE, lambda c: ((world(c)[0] - x0) / fr, (world(c)[1] - z0) / fr), fr, chunk_roads, chunk_areas)
         if not any(band.getbbox() for band in img.split()):
             continue # nothing painted (Pillow's own getbbox looks at the alpha alone)
-        path = os.path.join(out_dir, key + ".png")
-        pack(img).save(path, optimize=True)
+        own, dist = edge_distances(pack(img), EDGE_SUPERSAMPLE, res)
+        path = os.path.join(out_dir, key + ".bin")
+        # Two bytes a pixel, row by row: the ground (packed), then the
+        # distance to its edge; zlib, as the ground maps. Raw, not a PNG:
+        # Godot's importer "fixes" the colour under a pixel with little
+        # alpha, and the distance is exactly that near an edge.
+        with open(path, "wb") as out:
+            out.write(zlib.compress(np.dstack((own, dist)).astype(np.uint8).tobytes(), 9))
         written += 1
         total += os.path.getsize(path)
     print("wrote %d chunk masks in %s (%.1f MB) at %.2f m per pixel" % (written, out_dir, total / 1e6, res))
