@@ -212,6 +212,8 @@ jobs:
     needs: [build, drawn]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub Release
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       ITCH_GAME: ${{ vars.ITCH_GAME }}
@@ -220,6 +222,51 @@ jobs:
         with:
           name: TransCanadaAuto-windows
           path: build/windows
+
+      # zstd.exe beside the game applies the game's own patches (UpdateCheck,
+      # tools/make_patch.py): Facebook's release, checked against its
+      # checksum, with its licence (BSD).
+      - name: Put zstd beside the game, for its patches
+        run: |
+          curl -fsSL -o zstd-win.zip https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-v1.5.7-win64.zip
+          echo "acb4e8111511749dc7a3ebedca9b04190e37a17afeb73f55d4425dbf0b90fad9  zstd-win.zip" | sha256sum -c
+          unzip -q -j zstd-win.zip zstd-v1.5.7-win64/zstd.exe -d build/windows
+          curl -fsSL -o build/windows/zstd-LICENSE.txt https://raw.githubusercontent.com/facebook/zstd/v1.5.7/LICENSE
+
+      # playtca.ca's big button and the game's own updater (UpdateCheck)
+      # fetch from here: the build's own Release, v0.1.N, with the whole zip
+      # (always named the same) and a patch from each of the last five
+      # versions (tools/make_patch.py: only what changed). Only the last ten
+      # Releases are kept.
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          sparse-checkout: tools
+
+      - name: Put it on a GitHub Release, with patches from the last five versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="0.1.${{ github.run_number }}"
+          (cd build/windows && zip -qr9 ../../TransCanadaAuto-windows.zip .)
+          ls -l TransCanadaAuto-windows.zip
+          sudo apt-get install -y -qq zstd > /dev/null
+          assets=(TransCanadaAuto-windows.zip)
+          for tag in $(gh release list --limit 20 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[].tagName' | head -5); do
+            old="${tag#v}"
+            rm -rf old && mkdir old
+            if gh release download "$tag" -p TransCanadaAuto-windows.zip -D old && (cd old && unzip -q TransCanadaAuto-windows.zip && rm TransCanadaAuto-windows.zip); then
+              python3 repo/tools/make_patch.py old build/windows "$old" "$version" "TransCanadaAuto-patch-from-$old.zip" \
+                && assets+=("TransCanadaAuto-patch-from-$old.zip")
+            fi
+          done
+          rm -rf old
+          gh release create "v$version" "${assets[@]}" \
+            --target "${{ github.sha }}" --title "Trans-Canada Auto $version" --latest \
+            --notes "Version $version for Windows. Unzip it, then open TransCanadaAuto.exe; it keeps itself up to date after that. https://playtca.ca"
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[10:][].tagName' |
+            while read -r gone; do gh release delete "$gone" --cleanup-tag --yes; done
 
       - name: Send to itch.io
         if: env.BUTLER_API_KEY != '' && env.ITCH_GAME != ''
