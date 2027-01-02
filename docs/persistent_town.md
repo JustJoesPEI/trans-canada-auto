@@ -4,7 +4,8 @@ How the town remembers what players did to it (Joe, 2027-01-02: the game
 is an online world like GTA Online, and the town persists; `design.md`
 "Decided"). This is the plan, worked out before it's built, so each step
 can be polished as it lands. Questions for Joe are at the end; nothing
-marked **(Joe?)** is built until he's answered.
+marked **(Joe?)** is built until he's answered. Joe's answers to the
+first round (2027-01-02) are in "Decided" at the end.
 
 ## What's kept now, and where
 
@@ -44,7 +45,9 @@ Three kinds of thing, kept three ways:
      with real player names (the made-up locals fill the board until
      players beat them). "The town is the leaderboard" (section 8½),
      now for real.
-   - Later: businesses and places players run that others use **(Joe?)**.
+   - **Who owns which house** (below, "Houses"): a real house on a real
+     street, one owner, for everyone to see.
+   - Later: businesses players run that others use (not designed yet).
 3. **The town's, for a while** (in the town's store, with a clock on
    each). Kept through a restart, gone on their own:
    - **Knocked-over posts:** down for everyone, stood back up about 10
@@ -84,7 +87,7 @@ seen there; the post was near their car; the run's time matches what
 - Seen by everyone, locked, solid, with the owner's plate
   (`LicencePlate`). Only the owner can get in.
 - **Towed after a while** if the owner hasn't been on: after 3 days
-  offline **(Joe?)**, to the impound; getting it back is free, as a tow
+  offline (Joe, 2027-01-02), to the impound; getting it back is free, as a tow
   already is. Keeps the streets from filling with cars nobody drives.
 - A car parked where the street has since moved (a map change in a new
   build) is towed when the server starts, not left inside a building:
@@ -94,11 +97,56 @@ seen there; the post was near their car; the run's time matches what
 
 ### When there's more than one server
 
-For now there's one server, so one town. The store's written so it can
-move into a database (the "small database on the same VPS" `design.md`
-"Decided" already plans for accounts) without changing what's in it.
-When a second server opens, the choice is whether it's the same town or
-its own **(Joe?)**.
+**One town, whatever the number of servers** (Joe, 2027-01-02: "same
+map"). A second server is more room in the same Charlottetown, not a
+copy of it: your house is yours on every server, and the boards are the
+same boards. For now there's one server, so the store is files on it.
+Before a second server opens, the store moves into one database both
+servers use (the "small database on the same VPS" `design.md`
+"Decided" already plans for accounts), with the same entries in it.
+
+What's shared between servers is what lasts: owners, houses, records,
+cars left parked by someone who's offline. What's only on the server
+you're on is what moves: the players driving, a car someone's just got
+out of, posts knocked down, paint. A car you park stays on your server
+while you're on it; once you leave, it's in every server's town.
+
+### Houses
+
+Joe's idea (2027-01-02): **buy a real house.** Charlottetown has about
+1,400 of them in the game already, each with its real number and street
+(`data/city/addresses.json`, kind "home": 1,415 of the 1,689 addresses,
+the ones SpudDash delivers to). It's the town pillar and the persistent
+town in one: your place is somewhere real, everyone can drive past it,
+and there are enough for the game to grow into.
+
+How it works, to start with:
+
+- **One owner a house.** Bought from a lawn sign in front of it (a real
+  estate sign, with the price in the lettering) or on the phone, under a
+  made-up agency. Once it's sold, the sign says so, with the new owner's
+  name on it for a while, then the mailbox carries it.
+- **Priced by the house:** its size (the building's footprint and
+  floors) and its neighbourhood, from a starter bungalow to a big house
+  in Brighton; a parkade pass and the suite stay the cheap way in.
+- **What it gives you:** home (you start the game in your driveway), the
+  driveway and any garage as storage spaces for your cars (counted from
+  the driveway on the map), and the door as a counter (change clothes,
+  make it home, sell it). No interiors to begin with: the door's a menu,
+  like the suite's desk.
+- **Other players see it's yours:** your name on the mailbox, your cars
+  in the driveway, your house marked on your friends' maps.
+- **Rules to keep it honest:** one house each to start with **(Joe?)**;
+  SpudDash still delivers to owned houses (a player's house can be an
+  order's door); the police can still chase you up your own driveway.
+- **Selling:** back to the agency for part of the price, like a car.
+
+Still to decide **(Joe?)**:
+
+1. One house each, or as many as you can pay for?
+2. A house whose owner hasn't played in a long while (a month? three?):
+   does it go back on the market, or is it theirs for good?
+3. Apartments (56 buildings): a unit each, so many players per building?
 
 ### Backups
 
@@ -128,21 +176,34 @@ Each step is finished, played online and shown to Joe before the next.
 4. **Street records on shared boards.** Switches the street challenges
    on online too (`OnlineFeatures` "challenges"), once they're played
    through a server.
-5. **Knocked posts and paint, kept a while.** Shared for everyone, and
+5. **Houses.** Buying, the lawn signs, the mailbox, the driveway as
+   storage, home in the driveway. After step 3, since a house is what
+   your parked cars come home to.
+6. **Leaving while wanted** (below, "Decided").
+7. **Knocked posts and paint, kept a while.** Shared for everyone, and
    through a restart.
-6. **Things players run in the town** **(Joe?)**, once the questions
-   below are answered.
+8. **The shared database**, before a second server opens.
+9. **Businesses players run**, once they're designed.
 
-## Questions for Joe
+## Decided
 
-1. **Can two players own the same place?** Now everyone can buy the same
-   suite at the Gamma Prince Edward, each with their own stalls (as GTA
-   Online does with apartments). Or should some places be one owner's
-   only, so the town has landlords?
-2. **How long does a car sit on the street** with its owner offline
-   before it's towed? (Plan: 3 days.)
-3. **Leaving while wanted:** do the stars wait for you when you come
-   back, are they let go, or does the FIP mail you a fine?
-4. **A second server:** the same town, shared, or a town of its own?
-5. **Businesses:** which ones should players be able to run (a food
-   truck, a tow company, a shop), and what do other players do there?
+Joe's answers, 2027-01-02:
+
+1. **Owning places:** real houses, one owner each (above, "Houses").
+   Parkade passes and the suite stay as they are: everyone can buy the
+   same one.
+2. **A car on the street** with its owner offline is towed after 3 days.
+3. **Leaving while wanted:** quitting with stars up asks first, with a
+   warning that the fine will be mailed to you; quit anyway and it's
+   taken from your money (the server's, so quitting can't dodge it), and
+   it's waiting in your mail on the phone when you're back. The stars
+   don't wait for you. The warning and the letter are words for
+   `docs/voice.md` (the FIP's running jokes, `design.md` section 7).
+   The server can't tell a quit from a game closed some other way (a
+   crash, pulling the plug), so any leaving with stars up is fined, or
+   closing the game would dodge it; the warning is for the quit in the
+   menu. Back within 5 minutes of a crash or lost connection and the
+   fine's torn up.
+4. **A second server** is the same town (above, "When there's more than
+   one server").
+5. **Businesses:** not designed yet.
