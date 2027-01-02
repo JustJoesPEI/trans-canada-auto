@@ -51,6 +51,9 @@ var properties: Array[String] = []
 var jobs_done: Dictionary = {}
 var items: Dictionary = {}
 var home := ""
+## Your house (Houses, OnlineHouses): {k (its building's id), paid, since},
+## or {}. Online it's the server's: bought and sold only by asking it.
+var house: Dictionary = {}
 ## Kinbook (the phone's social media): how far each running story has got,
 ## {"stories": {id: posts out}, "out": [[id, index, unix time]]}.
 var kinbook: Dictionary = {}
@@ -226,7 +229,7 @@ func _snapshot() -> Dictionary:
 	return {"version": SAVE_VERSION, "money": money, "weapons": owned_weapons.duplicate(),
 		"impounded": impounded.duplicate(true), "session": session, "vehicles": vehicles.duplicate(true),
 		"properties": properties.duplicate(), "jobs_done": jobs_done.duplicate(true), "items": items.duplicate(true), "home": home,
-		"kinbook": kinbook.duplicate(true), "missions": missions.duplicate(true),
+		"house": house.duplicate(), "kinbook": kinbook.duplicate(true), "missions": missions.duplicate(true),
 		"records": records.duplicate(true)}
 
 
@@ -319,6 +322,7 @@ func _apply(parsed: Dictionary) -> void:
 	jobs_done = parsed.get("jobs_done", {}) if parsed.get("jobs_done", {}) is Dictionary else {}
 	items = parsed.get("items", {}) if parsed.get("items", {}) is Dictionary else {}
 	home = str(parsed.get("home", ""))
+	house = parsed.get("house", {}) if parsed.get("house", {}) is Dictionary else {}
 	kinbook = parsed.get("kinbook", {}) if parsed.get("kinbook", {}) is Dictionary else {}
 	missions = parsed.get("missions", {}) if parsed.get("missions", {}) is Dictionary else {}
 	records = parsed.get("records", {}) if parsed.get("records", {}) is Dictionary else {}
@@ -341,6 +345,7 @@ func reset_save() -> void:
 	jobs_done = {}
 	items = {}
 	home = ""
+	house = {}
 	kinbook = {}
 	missions = {}
 	records = {}
@@ -427,6 +432,15 @@ func remove_property(id: String) -> void:
 		properties_changed.emit()
 		vehicles_changed.emit()
 		save_game()
+
+
+## The house you own now ({} for none), as Houses or the server says.
+func set_house(h: Dictionary) -> void:
+	house = h
+	if h.is_empty() and home == "house":
+		home = ""
+	properties_changed.emit()
+	save_game()
 
 
 func set_home(id: String) -> void:

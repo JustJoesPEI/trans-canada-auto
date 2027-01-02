@@ -87,6 +87,10 @@ static func game_dir() -> String:
 static func should_check() -> bool:
 	if BuildInfo.VERSION == "dev" or OS.has_feature("web") or OS.has_feature("editor"):
 		return false
+	# No screen: the online server, and the tools and checks (which run the
+	# stamped build in CI, where a request out would only get in the way).
+	if DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server"):
+		return false
 	# Installed by the itch app: it keeps its own receipt here and updates
 	# the game before it starts.
 	return not DirAccess.dir_exists_absolute(game_dir().path_join(".itch"))
@@ -116,6 +120,7 @@ func _ready() -> void:
 	if FileAccess.file_exists(_zip_path):
 		DirAccess.remove_absolute(_zip_path)
 	_http = HTTPRequest.new()
+	_http.use_threads = true # the TLS handshake off the game's thread
 	_http.timeout = CHECK_TIMEOUT
 	add_child(_http)
 	_http.request_completed.connect(_on_version)

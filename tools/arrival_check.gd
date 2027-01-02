@@ -54,6 +54,12 @@ func _real(secs: float) -> void:
 		await physics_frame
 
 
+## Waits by the game's own clock (what the people in town are timed on).
+func _game(secs: float) -> void:
+	for i in roundi(secs * Engine.physics_ticks_per_second):
+		await physics_frame
+
+
 func _until(what: Callable, secs: float) -> bool:
 	var end := Time.get_ticks_msec() + int(secs * 1000.0)
 	while not bool(what.call()):
@@ -137,7 +143,12 @@ func _run() -> void:
 			"\"%s\"; in chat %s; the minimap pointing %s" % [line, _chat.has(line), pointing])
 
 	if _want("arrived") or _want("grace"):
-		# Sam comes in after, in a Filly right where ours is.
+		# Sam comes in after, in a Filly right where ours is. (The grace's
+		# clock started over: a second game joining can take longer than
+		# the grace on a slow machine, CI's included, and it's what the
+		# grace does that's checked here, not how long the bot took.)
+		if arrival != null:
+			arrival._t = 0.0
 		_bot(["--name=Sam", "--model=filly", "--park", "--x=%f" % filly.global_position.x, "--y=%f" % filly.global_position.y, "--z=%f" % filly.global_position.z,
 			"--yaw=%f" % filly.global_basis.get_euler().y, "--secs=600"])
 		var heard := await _until(func() -> bool: return _chat.any(func(t: String) -> bool: return t.begins_with("Sam is in town")), 25.0)
@@ -172,11 +183,20 @@ func _run() -> void:
 	if _want("fare") or _want("ride"):
 		var h := fares.hailer
 		var ok := h != null and bool(h.fare.get("welcome", false)) and h.state == Pedestrian.State.HAIL and h.global_position.distance_to(_player.global_position) < 95.0
-		# They wait while you walk over, longer than anyone else would.
-		await _real(25.0)
+		var offer := int(h.fare.get("offer", 0)) if h != null else 0
+		# (Their patience's clock started over, as the grace's was: this
+		# runs faster than real, and the waits above for the bots are on the
+		# wall clock, so a fast machine, CI's included, used up minutes of
+		# the game's time on them; a new player walking to their car doesn't.)
+		if ok:
+			h.fare["since"] = 0.0
+		# They wait while you walk over, longer than anyone else would
+		# (anyone else gives up 20 s after you're gone on foot, RideFares):
+		# 25 s of the game's own time, not the wall's.
+		await _game(25.0)
 		_check("fare", ok and fares.hailer == h and h.state == Pedestrian.State.HAIL,
 			"%s, %.0f m off, still waving after 25 s on foot: %s" % [
-				"someone's waving for $%d" % int(h.fare.get("offer", 0)) if h != null else "NOBODY WAVING", h.global_position.distance_to(_player.global_position) if h != null else -1.0,
+				"someone's waving for $%d" % offer if h != null else "NOBODY WAVING", h.global_position.distance_to(_player.global_position) if h != null else -1.0,
 				fares.hailer == h and h != null and h.state == Pedestrian.State.HAIL])
 
 	if _want("ride"):
@@ -235,7 +255,15 @@ func _join() -> bool:
 	await process_frame
 	if not bool(_menu.get("_started")):
 		_menu.call("_resume") # (past the first-time welcome)
-	await _real(OnlineArrival.LOOK_AFTER + 1.0)
+	# OnlineArrival looks round LOOK_AFTER into its own time, the game's:
+	# waited for, not guessed at by the wall clock, which a slow machine
+	# (one busy core) gets through before the game has. (Capped, so an
+	# arrival that never looks still fails "where" rather than hanging.)
+	await _until(func() -> bool:
+		var ow := OnlineWorld.find(self)
+		var a := ow.get_node_or_null("OnlineArrival") as OnlineArrival if ow != null else null
+		return a != null and a._looked, 30.0)
+	await _game(0.5)
 	return true
 
 

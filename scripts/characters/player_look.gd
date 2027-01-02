@@ -5,6 +5,13 @@ extends RefCounted
 ## outfit (see Outfit), as an appearance Dictionary for HumanoidModel, and
 ## "paint", the colour of the player's paintballs (one of the twelve in
 ## PaintWeapons.COLOURS; PlayerController.paint_colour).
+##
+## Online, the look is kept in the player's account on the server too
+## (docs/persistent_town.md, step 2), so a new computer is the same you:
+## the account's look wins on joining (OnlineAccount.welcome, which copies
+## it here), and a look saved while online is sent there (Online.send_look).
+## to_data() is the saved form (plain text and numbers, for JSON), from_data()
+## reads it back.
 
 const SAVE_PATH := "user://character.json"
 const VERSION := 1
@@ -58,13 +65,18 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 
 ## The saved look, or the default one.
 static func load_look() -> Dictionary:
-	var look := default_look()
 	if not FileAccess.file_exists(SAVE_PATH):
-		return look
+		return default_look()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not (parsed is Dictionary):
-		return look
-	var saved: Dictionary = (parsed as Dictionary).get("look", {})
+	if not (parsed is Dictionary) or not ((parsed as Dictionary).get("look") is Dictionary):
+		return default_look()
+	return from_data((parsed as Dictionary)["look"])
+
+
+## A look from its saved form (to_data), anything missing or out of range
+## put right.
+static func from_data(saved: Dictionary) -> Dictionary:
+	var look := default_look()
 	for key: String in ["skin", "hair"]:
 		if saved.has(key):
 			look[key] = Color.from_string(str(saved[key]), look[key])
@@ -94,7 +106,23 @@ static func load_look() -> Dictionary:
 	return look
 
 
-static func save_look(look: Dictionary) -> void:
+## Saves the look on this machine and, online, in the account (unless
+## `send` is false: the look came from the account).
+static func save_look(look: Dictionary, send := true) -> void:
+	var data := {"version": VERSION, "look": to_data(look)}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not save the character: %s" % FileAccess.get_open_error())
+	else:
+		f.store_string(JSON.stringify(data, "\t"))
+		f.close()
+	var net := OnlineState.net()
+	if send and net != null:
+		net.call("send_look", look)
+
+
+## The saved form of a look: colours as text, for JSON.
+static func to_data(look: Dictionary) -> Dictionary:
 	var outfit := {}
 	for slot: String in Outfit.SLOTS:
 		var g: Dictionary = (look["outfit"] as Dictionary)[slot]
@@ -103,16 +131,11 @@ static func save_look(look: Dictionary) -> void:
 			var v: Variant = g[key]
 			garment[key] = (v as Color).to_html(false) if v is Color else v
 		outfit[slot] = garment
-	var data := {"version": VERSION, "look": {
+	return {
 		"skin": (look["skin"] as Color).to_html(false), "hair": (look["hair"] as Color).to_html(false),
 		"hair_style": look["hair_style"], "height": look["height"], "build": look["build"], "outfit": outfit,
 		"body": look.get("body", "man"), "facial_hair": look.get("facial_hair", "none"), "glasses": look.get("glasses", false),
-		"paint": (look.get("paint", PaintWeapons.COLOURS[PaintWeapons.DEFAULT_COLOUR]) as Color).to_html(false)}}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		push_warning("Could not save the character: %s" % FileAccess.get_open_error())
-		return
-	f.store_string(JSON.stringify(data, "\t"))
+		"paint": (look.get("paint", PaintWeapons.COLOURS[PaintWeapons.DEFAULT_COLOUR]) as Color).to_html(false)}
 
 
 ## A deep copy, so the creator can change a look without touching the

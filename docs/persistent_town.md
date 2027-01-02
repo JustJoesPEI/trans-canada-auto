@@ -14,10 +14,10 @@ first round (2027-01-02) are in "Decided" at the end.
 | Money, what's been spent | The server, the account (`user://accounts/<hash>.json`) | For good |
 | Cars owned, and where each was parked | The account (`GameState.vehicles`, `"parked"`), sent by the player's game | For good |
 | Passes, the suite, home, markers bought | The account | For good |
-| Street challenge records | The account (`GameState.records`) | For good, but only the player sees them |
+| Street challenge records | Yours in the account (`GameState.records`); everyone's best on each board in the town's file (`user://town/records.json`, step 4) | For good |
 | Ghosts of record runs | The player's own computer (`user://ghosts/`) | Lost on a new computer |
-| What the player looks like | The player's own computer (`user://character.json`) | Lost on a new computer |
-| A player's parked car, seen by others | Only by those in town when they got out (`OnlineRemote.parked`) | Gone when they leave |
+| What the player looks like | The account, and a copy on the player's computer (`user://character.json`) | For good (step 2) |
+| A player's parked car, seen by others | Everyone, whether its owner's on or not (`OnlineTown`, `OnlineParked`; step 3) | Till it's moved, or towed 3 days after its owner was last on |
 | Knocked-over posts (`Breakaway`) | Each game its own | Until that game's chunk is rebuilt |
 | Paint on cars and walls (`PaintSplats`) | Each game its own | Until the game closes |
 | Wanted level | The player's game; shown to others | Until they leave |
@@ -70,6 +70,14 @@ way accounts are (a `.tmp` swapped in, within a quarter second of a
 change, so a restart for a new build loses nothing). Each entry says
 whose it is (the account hash, never the token) and when it changed.
 
+*As built for the parked cars (step 3):* a car's spot isn't copied into
+a file of the town's. It's kept where it always was, in its owner's
+account (`"parked"`), and `OnlineTown` reads it from every account when
+the server starts and from each save as it arrives: one copy of where a
+car is, not two to disagree. Accounts now keep `"seen"`, when their
+owner was last on. The files under `user://town/` start with the next
+thing the town keeps that isn't anyone's (records, posts, paint).
+
 On joining, a game is sent the town as it is (everyone's parked cars,
 the boards, what's down, the paint near them), then each change as it
 happens. Parked cars are few (one street space a player, plus stalls
@@ -85,11 +93,25 @@ seen there; the post was near their car; the run's time matches what
 ### Cars left on the street
 
 - Seen by everyone, locked, solid, with the owner's plate
-  (`LicencePlate`). Only the owner can get in.
+  (`LicencePlate`). Only the owner can get in. *Built:* the server sends
+  every game the whole list on joining (`Online._town_cars`, with which
+  are ours), then each car new, moved or gone. `OnlineParked` draws the
+  24 nearest within 250 m, held where they stand like another player's
+  parked car, so a bump can't move one in one game and not the others.
+  Not drawn: our own (OwnedCars has them), one its owner's in or just
+  got out of (their `OnlineRemote` has it), and one that would stand
+  inside another car (the first cars that never left the Visitor
+  Centre: one of them shows).
+- **A save can't move a car across town:** a car said to be parked
+  somewhere new has to be within 60 m of where the server last saw its
+  owner, or it keeps its old spot (`OnlineTown.check_spots`).
 - **Towed after a while** if the owner hasn't been on: after 3 days
   offline (Joe, 2027-01-02), to the impound; getting it back is free, as a tow
   already is. Keeps the streets from filling with cars nobody drives.
-- A car parked where the street has since moved (a map change in a new
+  *Built:* when the server starts and every 10 minutes
+  (`OnlineTown.tow_if_away`; an account from before `"seen"` counts from
+  when its file was last written).
+- *Still to build:* a car parked where the street has since moved (a map change in a new
   build) is towed when the server starts, not left inside a building:
   each build checks every stored spot against the streets and ground
   (the same check `tools/make_recovery_spots.gd` uses for open ground).
@@ -205,16 +227,87 @@ Each step is finished, played online and shown to Joe before the next.
    `tools/server/backup.sh`, on the server itself (`docs/online.md`,
    "Backups"). A copy off the server is still to do.
 2. **Your look and ghosts in your account.** Small, and it means a new
-   computer is the same you.
+   computer is the same you. *Look built (2027-01-02):* the account keeps
+   it (`"look"`, set only by `Online.send_look`, never by the save); on
+   joining, the account's look is what everyone sees and what you wear,
+   and it's copied to this computer; a look with no account behind it
+   becomes the account's. Changing in the wardrobe or the creator online
+   goes to the account and to everyone in town at once
+   (`online_play_check.gd -- --only=look`). The ghosts move with step 4,
+   the shared boards, since the street challenges are off online until
+   then.
 3. **The town's store, and parked cars seen by everyone.** The first
-   thing a player can see persist.
+   thing a player can see persist. *Built (2027-01-02):* above, "Cars
+   left on the street" (`online_play_check.gd -- --only=town`). Still to
+   do: towing a car the map moved out from under.
 4. **Street records on shared boards.** Switches the street challenges
    on online too (`OnlineFeatures` "challenges"), once they're played
-   through a server.
+   through a server. *Boards built (2027-01-02):* a new best is sent to
+   the server (ask `"record"`), which puts it on the spot's board if it
+   believes it (`OnlineTown.believe`), keeps each board's 10 best, one
+   row a player, in `user://town/records.json`, and tells everyone. Each
+   game puts everyone else's on the board with the locals
+   (`Activities.board`), so the phone's Records app and the beat card
+   ("Ahead of Dana now") name real players. Checked by
+   `online_play_check.gd -- --only=records`.
+   - **What the server believes.** It has no map (the server build
+     leaves out `data/`), so it can't see the spots: it checks a go
+     against the last six minutes of what it saw of the player. A speed
+     is no faster than they were seen going in the last 5 s; a jump no
+     further than they were seen to travel in the last 8 s; a time at
+     least 5 s, moving the whole of it, no faster on average than they
+     were seen going. **Not caught yet:** a made-up shorter time on a run
+     or race driven at a believable speed, since the server doesn't know
+     how long the route is. Catching that needs the spots on the server
+     (`data/activities.json` and the streets in the server build), before
+     the boards matter for prizes.
+   - **On online** (Joe, 2027-01-02): the challenges and the Records app
+     are in the online game (`OnlineFeatures` "challenges";
+     `online_play_check.gd -- --only=challenge` drives through a speed
+     display and finds itself on the board).
+   - **Still to do:** the ghosts (a best run's ghost kept on the server,
+     so you can race someone else's).
 5. **Houses and apartments.** Buying a house, the lawn signs, the
    mailbox, the driveway as storage, home in the driveway, the tax sale;
    renting a unit, the buzzer board, the rent. After step 3, since a house is what
    your parked cars come home to.
+   *Houses built (2027-01-02), off online until Joe's seen them*
+   (`OnlineFeatures` "houses"):
+   - **The list:** `shared/houses.json` (`tools/make_houses.gd`, from
+     the addresses): the 1,042 houses inside the play area, priced the
+     same way each: a base, plus the floor area (footprint by floors,
+     the floors from the lidar's wall height) at a rate for the
+     neighbourhood, from $85,000 to $400,000, the middle one $160,000
+     (Brighton the dearest, then downtown). In `shared/`, since the
+     server build leaves out `data/`.
+   - **Listed** (Joe: a few at a time, like the real town): 40 a week,
+     picked from the ones nobody owns by a hash of the week, so the
+     server and every game agree without being told; the tax sales on
+     top. **Over Asking Realty** (made up; searched) has the signs.
+   - **The lawn sign** is the counter: walk up and buy it. Sold, it says
+     SOLD with the new owner's name for 3 days, then the owner's name
+     goes on a board by the door. The door's your counter: make it home
+     (you start in the driveway), change clothes, sell it back for 60%
+     of what you paid.
+   - **The Listings app** on the phone: yours, and the week's, cheapest
+     first, with a waypoint to each.
+   - **The server decides** (`OnlineHouses`, `scripts/net/online_houses.gd`):
+     one house each, the money taken and the house put in the account
+     together, everyone told (`Online.town_houses`, `town_listed`). Who
+     owns which is kept in each owner's account (`"house"`, a server
+     key), like a car's spot: one copy.
+   - **Tax sale:** an owner away 60 days loses it (checked with the
+     cars, every 10 minutes); it's listed with a TAX SALE sign at 75%
+     for a week, then at its price, and when it sells the old owner is
+     paid that less 10% taxes, with a letter in their account.
+   - Checked by `tools/houses_check.gd` (alone: the sign, buying, the
+     door, home, one each, the app, selling) and
+     `online_play_check.gd -- --only=houses` (through a server: someone
+     else's can't be bought, a tax sale listed cheap, bought, the old
+     owner paid with a letter, a second refused, sold back).
+   - **Still to do:** the driveway as storage for your cars (and a tax
+     sale's cars off to the impound), the letters shown in a mail app,
+     your house on your friends' maps, and the apartments.
 6. **Leaving while wanted** (below, "Decided").
 7. **Knocked posts and paint, kept a while.** Shared for everyone, and
    through a restart.

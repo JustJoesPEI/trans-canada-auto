@@ -25,6 +25,12 @@ signal player_left(id: int, info: Dictionary)
 signal player_vehicle(id: int)
 ## Something else others see about a player changed (their wanted level).
 signal player_info(id: int)
+## The cars on the street changed (town_cars).
+signal town_changed
+## A street challenge's board changed (town_boards), or all of them ("").
+signal board_changed(spot: String)
+## Who owns which house, or what's for sale, changed (town_houses).
+signal houses_changed
 ## A line of chat (id 0: the game's own word, such as someone arriving).
 signal chat(id: int, who: String, text: String)
 ## Everyone's ping came in (pings).
@@ -47,6 +53,18 @@ var is_server := false
 ## Everyone here but this machine's player: peer id -> {name, look,
 ## vehicle, wanted, ...}. On the server, everyone.
 var players := {}
+## Everyone's cars on the street, as the server keeps them (OnlineTown):
+## key -> {k, o, n, m, p, pl, parts, x, y, z, yaw}; drawn near you by
+## OnlineParked. my_oid: which of them are ours (OnlineTown.oid).
+var town_cars := {}
+var my_oid := ""
+## The street challenges' boards, everyone's bests online (OnlineTown):
+## spot id -> [{o, n, v, car, t}], best first (Activities.board).
+var town_boards := {}
+## The town's houses (OnlineHouses): k -> {o, n, since} for the owned ones,
+## and k -> {price, tax} for the ones for sale now.
+var town_houses := {}
+var town_listed := {}
 ## This machine's peer id once welcomed (1 is the server), or 0.
 var my_id := 0
 ## Each player's latest OnlineState, as sent (peer id -> PackedByteArray).
@@ -287,6 +305,14 @@ func leave(reason := "") -> void:
 	states.clear()
 	state_times.clear()
 	extras.clear()
+	town_cars.clear()
+	my_oid = ""
+	town_changed.emit()
+	town_boards.clear()
+	board_changed.emit("")
+	town_houses.clear()
+	town_listed.clear()
+	houses_changed.emit()
 	_vehicle_sent = {}
 	if was:
 		OnlineAccount.left()
@@ -330,6 +356,7 @@ func _on_connected() -> void:
 		"build": BuildInfo.VERSION,
 		"name": my_name,
 		"look": look,
+		"look_data": PlayerLook.to_data(look),
 		"token": token(),
 	})
 
@@ -423,6 +450,47 @@ func _welcome(id: int, everyone: Dictionary, account: Dictionary) -> void:
 	joined_session.emit()
 	for k: int in players:
 		player_joined.emit(k)
+
+
+## Cars on the street: all of them (with `me`, who we are to the town) on
+## joining, then the ones new, moved (`changed`) and gone as they change.
+@rpc("authority", "call_remote", "reliable")
+func _town_cars(me: String, changed: Array, gone: Array) -> void:
+	if me != "":
+		my_oid = me
+		town_cars.clear()
+	for e: Variant in changed:
+		if e is Dictionary and (e as Dictionary).has("k"):
+			town_cars[str(e["k"])] = e
+	for k: Variant in gone:
+		town_cars.erase(str(k))
+	town_changed.emit()
+
+
+## Every board, on joining.
+@rpc("authority", "call_remote", "reliable")
+func _town_boards(all: Dictionary) -> void:
+	town_boards = {}
+	for spot: Variant in all:
+		if all[spot] is Array:
+			town_boards[str(spot)] = all[spot]
+	board_changed.emit("")
+
+
+## One board, as it is now.
+@rpc("authority", "call_remote", "reliable")
+func _town_board(spot: String, rows: Array) -> void:
+	town_boards[spot] = rows
+	board_changed.emit(spot)
+
+
+## The houses: every owned one, and the ones for sale (the whole lot each
+## time: it's small).
+@rpc("authority", "call_remote", "reliable")
+func _town_houses(owned: Dictionary, listed: Dictionary) -> void:
+	town_houses = owned
+	town_listed = listed
+	houses_changed.emit()
 
 
 ## Turned away (a different build, or full).
@@ -539,6 +607,13 @@ func _drop_player(id: int) -> void:
 func ask(what: String, args := {}) -> void:
 	if online():
 		_ask.rpc_id(1, what, args)
+
+
+## Our look changed (the wardrobe, the creator): kept in the account and
+## shown to everyone (PlayerLook.save_look). The look as HumanoidModel
+## takes it, and its saved form for the account.
+func send_look(look: Dictionary) -> void:
+	ask("look", {"look": look, "data": PlayerLook.to_data(look)})
 
 
 ## Says something to everyone in town.

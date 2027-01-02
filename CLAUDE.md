@@ -318,6 +318,9 @@ server by `tools/online_play_check.gd` (`--only=spud,fare,...`): a feature
 switched on gets its part in there too. The first minute in town for a
 new player (`OnlineArrival`: the start, the fare waiting, where everyone
 is, the grace, SpudDash pointed out) is `tools/arrival_check.gd`.
+Houses (`Houses`, `OnlineHouses`, `shared/houses.json` from
+`tools/make_houses.gd` after `tools/make_addresses.py`) are
+`tools/houses_check.gd` alone and `online_play_check.gd -- --only=houses`.
 
 ## Developer mode
 

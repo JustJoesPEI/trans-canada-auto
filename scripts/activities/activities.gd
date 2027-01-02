@@ -9,8 +9,10 @@ extends Node
 ##
 ## Single player first, kept as plain data so a server can take it over:
 ## a go is {spot, value, car}, and a best is GameState.records[spot id]
-## {best, car, beat}. Online, the same boards show your friends instead of
-## the locals (section 8½, "Single-player records").
+## {best, car, beat}. Online, each board has everyone else's bests on it
+## too, with the locals (docs/persistent_town.md, step 4): a new best is
+## sent to the server (ask "record"), which keeps the town's boards
+## (OnlineTown) if it believes it, and tells everyone (Online.town_boards).
 ##
 ## A module of Economy (Economy.MODULES). This file has the spots, the
 ## records and boards, speed displays, jumps, the phone's Records app and
@@ -297,7 +299,9 @@ static func better(kind: String, a: float, b: float) -> bool:
 	return a > b if higher_wins(kind) else a < b
 
 
-## The town's board for a spot: [[name, value], ...], best first.
+## The town's board for a spot: [[name, value], ...], best first. Online,
+## the best of everyone else who's had a go there (Online.town_boards) are
+## on it with the locals, as many as it holds; yours are your own record.
 static func board(s: Dictionary) -> Array:
 	var kind := str(s["kind"])
 	var names: Array = ActivityLines.LOCALS.get(kind, ["Lorne P."])
@@ -318,6 +322,15 @@ static func board(s: Dictionary) -> Array:
 				n = names[1 + (names.find(n)) % (names.size() - 2)]
 		var v := par * float(shares[i])
 		out.append([n, snappedf(v, 0.01) if kind != "speed_trap" else roundf(v)])
+	var net := OnlineState.net()
+	if net != null and OnlineState.online():
+		var rows: Variant = (net.get("town_boards") as Dictionary).get(str(s["id"]), [])
+		var mine := str(net.get("my_oid"))
+		for r: Variant in rows if rows is Array else []:
+			if r is Dictionary and str(r.get("o", "")) != mine:
+				out.append([str(r.get("n", "")), float(r.get("v", 0.0))])
+		out.sort_custom(func(a: Array, b: Array) -> bool: return better(kind, float(a[1]), float(b[1])))
+		out.resize(mini(out.size(), shares.size()))
 	return out
 
 
@@ -373,6 +386,9 @@ func score(s: Dictionary, value: float, car: Car, extra_line := "") -> Dictionar
 		r["beat"] = top or bool(prev.get("beat", false))
 		recs[id] = r
 		gs.call("save_game")
+		# Online: on the town's board, if the server believes it.
+		if OnlineState.online():
+			OnlineState.net().call("ask", "record", {"spot": id, "value": value, "car": str(r["car"])})
 	var first_top := top and not bool(prev.get("beat", false))
 	var quote := ActivityLines.FIRST_GO if prev.is_empty() else (ActivityLines.NEW_BEST if is_best else ActivityLines.NOT_BEST % value_text(kind, float(prev["best"])))
 	var card := BeatCard.find(get_tree())

@@ -59,6 +59,8 @@ func _ready() -> void:
 	_wanted.level_changed.connect(func(l: int) -> void: _net.ask("wanted", {"level": l}))
 	for id: int in _net.players:
 		_add(id)
+	# Everyone's cars on the street (OnlineParked).
+	add_child(OnlineParked.new())
 
 
 func _on_joined_session() -> void:
@@ -104,6 +106,12 @@ func _arrive(visitor_centre: bool) -> void:
 	var a := OnlineArrival.new()
 	a.setup(world, p as PlayerController, hud, self, visitor_centre)
 	add_child(a)
+
+
+## The cars others left on the street, drawn here (OnlineParked).
+static func find_parked(tree: SceneTree) -> OnlineParked:
+	var ow := find(tree) if tree != null else null
+	return ow.get_node_or_null("OnlineParked") as OnlineParked if ow != null else null
 
 
 func _world() -> WorldBuilder:

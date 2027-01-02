@@ -8,6 +8,14 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd -- [--port=24695] [--only=back,spud...]
 ##
 ##   back      coming in, your car's where you left it and you start at home
+##   look      coming in on a computer with another look: you're as your
+##             account has you; a change of clothes goes to the account
+##   records   the town's boards have other players' bests on them; a go the
+##             server saw is put on, one it didn't see is left off
+##   challenge a drive through a speed display: clocked, and on the town's board
+##   town      a car someone left on the street while they're away is there,
+##             locked; one left by someone away three days was towed; ours
+##             is the server's to tell; a save can't move a car across town
 ##   overlap   someone else in the same car on the same spot as yours: yours
 ##             isn't thrown, and drives off
 ##   waits     left across town and come back to, your car's still on the street
@@ -45,6 +53,17 @@ var _fail := false
 var _only: PackedStringArray = []
 var _host := ""
 var _log := ""
+## This machine's own character.json, put back at the end (the check
+## writes over it, as coming in with an account's look does).
+var _own_look: Variant = null
+## The town's records file as it was before the check (put back after).
+var _own_records: Variant = null
+var _own_houses: Variant = null
+var _away_house := ""
+var _tax_house := ""
+## The made-up players' account files ("away", "gone"), and where Away's car is.
+var _others := {}
+var _away_at := Vector3.ZERO
 
 
 func _initialize() -> void:
@@ -118,6 +137,14 @@ func _run() -> void:
 	_player = _main.get("player")
 	_eco = Economy.find(self)
 	_gs.reset_save()
+	if FileAccess.file_exists(PlayerLook.SAVE_PATH):
+		_own_look = FileAccess.get_file_as_string(PlayerLook.SAVE_PATH)
+	# This computer's look: the plain default. The account's: someone else.
+	PlayerLook.save_look(PlayerLook.default_look())
+	var theirs := PlayerLook.default_look()
+	theirs["skin"] = PlayerLook.SKINS[6]
+	theirs["hair_style"] = 5
+	theirs["body"] = "woman"
 
 	# The account they left with last time: a car on the street outside the
 	# Queen Parkade, their pass there made home, one towed.
@@ -126,11 +153,47 @@ func _run() -> void:
 	var curb := Properties.find(self).curb_spot(q)
 	DirAccess.make_dir_recursive_absolute("user://accounts")
 	var f := FileAccess.open(_account_path(), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"version": 2, "money": START, "name": "Checker", "session": 3, "properties": ["queen_parkade"], "home": "queen_parkade",
+	f.store_string(JSON.stringify({"version": 2, "money": START, "name": "Checker", "session": 3, "look": PlayerLook.to_data(theirs), "properties": ["queen_parkade"], "home": "queen_parkade",
 		"impounded": [{"model": "pony_gt", "paint": "aa2211", "owner": "local", "session": 3, "parts": []}],
 		"vehicles": [{"id": "v1", "model": "civique", "paint": "3366aa", "mods": {"paid": 24000}, "stored": "",
 			"parked": {"x": curb.origin.x, "y": curb.origin.y - 0.3, "z": curb.origin.z, "yaw": curb.basis.get_euler().y}}]}))
 	f.close()
+	# Two players who aren't on: one left a car on the street near ours an
+	# hour ago, the other four days ago.
+	var now := Time.get_unix_time_from_system()
+	var ahead := curb.origin + curb.basis.z * 7.0
+	_others = {"away": "user://accounts/%s.json" % "away".sha256_text().substr(0, 32),
+		"gone": "user://accounts/%s.json" % "gone".sha256_text().substr(0, 32),
+		"moved": "user://accounts/%s.json" % "moved".sha256_text().substr(0, 32)}
+	# Houses: Away owns one; Moved, away two months and more, owned another,
+	# which goes to a tax sale.
+	var keys: Array = OnlineHouses.all().keys()
+	keys.sort_custom(func(x: String, y: String) -> bool: return OnlineHouses.price(x) < OnlineHouses.price(y) or (OnlineHouses.price(x) == OnlineHouses.price(y) and x < y))
+	_tax_house = str(keys[0])
+	_away_house = str(keys[1])
+	for who: String in _others:
+		var g := FileAccess.open(_others[who], FileAccess.WRITE)
+		var acct := {"version": 2, "money": 100, "name": who.capitalize(), "session": 2,
+			"seen": now - {"away": 3600.0, "gone": 4 * 86400.0, "moved": 61 * 86400.0}[who],
+			"vehicles": [] if who == "moved" else [{"id": "a1", "model": "pony_gt", "paint": "227744", "plate": "AWAY 01", "stored": "", "mods": {},
+				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}
+		if who == "away":
+			acct["house"] = {"k": _away_house, "paid": 100000, "since": now - 30 * 86400.0}
+		if who == "moved":
+			acct["house"] = {"k": _tax_house, "paid": 150000, "since": now - 400 * 86400.0}
+		g.store_string(JSON.stringify(acct))
+		g.close()
+	if FileAccess.file_exists(OnlineHouses.HOUSES_PATH):
+		_own_houses = FileAccess.get_file_as_string(OnlineHouses.HOUSES_PATH)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineHouses.HOUSES_PATH))
+	_away_at = ahead
+	# The town's boards: Away holds the speed display by the university.
+	if FileAccess.file_exists(OnlineTown.RECORDS_PATH):
+		_own_records = FileAccess.get_file_as_string(OnlineTown.RECORDS_PATH)
+	DirAccess.make_dir_recursive_absolute(OnlineTown.TOWN_DIR)
+	var rf := FileAccess.open(OnlineTown.RECORDS_PATH, FileAccess.WRITE)
+	rf.store_string(JSON.stringify({"trap_university": [{"o": OnlineTown.oid("away".sha256_text().substr(0, 32)), "n": "Away", "v": 140.0, "car": "Fjord Pony GT", "t": 0}]}))
+	rf.close()
 	_serve(port)
 	await _real(2.0)
 	# Another player, in a Filly exactly where ours is waiting.
@@ -154,6 +217,16 @@ func _run() -> void:
 		_check("back", mine != null and mine.global_position.distance_to(curb.origin) < 2.0 and _player.global_position.distance_to(_world.get_spawn().origin) < 3.0
 			and _world.get_spawn().origin.distance_to(start.origin) > 50.0,
 			"your car %s; you're %.0f m from home" % ["%.1f m from where you left it" % mine.global_position.distance_to(curb.origin) if mine != null else "ISN'T IN TOWN", _player.global_position.distance_to(_world.get_spawn().origin)])
+	if _want("look"):
+		await _look(theirs)
+	if _want("town"):
+		await _town()
+	if _want("records"):
+		await _records()
+	if _want("challenge"):
+		await _challenge()
+	if _want("houses"):
+		await _houses()
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -206,6 +279,168 @@ func _join() -> bool:
 	if not bool(_menu.get("_started")):
 		_menu.call("_resume") # (past the first-time welcome)
 	return true
+
+
+func _look(theirs: Dictionary) -> void:
+	var model: HumanoidModel = _player.model
+	var here := PlayerLook.load_look()
+	var skin: Color = theirs["skin"]
+	var worn: bool = Vector3(model.skin.r - skin.r, model.skin.g - skin.g, model.skin.b - skin.b).length() < 0.01 and model.hair_style == 5 and here["body"] == "woman"
+	# A change of clothes online: kept in the account.
+	var changed := PlayerLook.copy(here)
+	changed["hair_style"] = 2
+	PlayerLook.save_look(changed)
+	var kept := await _until(func() -> bool: return int((_account().get("look", {}) as Dictionary).get("hair_style", -1)) == 2, 5.0)
+	_check("look", worn and kept, "the account's look %s; a change %s" % ["worn" if worn else "NOT WORN (skin %s, hair %d, body %s)" % [model.skin, model.hair_style, here["body"]],
+		"kept in the account" if kept else "NOT KEPT"])
+
+
+func _town() -> void:
+	var parked := OnlineWorld.find_parked(self)
+	var away_key := OnlineTown.oid("away".sha256_text().substr(0, 32)) + "/a1"
+	var drawn := await _until(func() -> bool: return parked != null and parked.shown.has(away_key), 10.0)
+	var car: Car = parked.shown.get(away_key) if drawn else null
+	var there := car != null and car.global_position.distance_to(_away_at) < 0.5 and car.owner_id.begins_with("parked:") and car.plate == "AWAY 01"
+	var gone: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["gone"]))
+	var towed: bool = str((gone["vehicles"] as Array)[0].get("stored", "")) == ImpoundLot.STORED and (gone.get("impounded", []) as Array).size() == 1
+	var gone_key := OnlineTown.oid("gone".sha256_text().substr(0, 32)) + "/a1"
+	# Ours, as the server has it.
+	var mine_key := "%s/v1" % _on.my_oid
+	var ours: Dictionary = _on.town_cars.get(mine_key, {})
+	var mine := _eco.owned_cars.car_for("v1")
+	var ours_ok := not ours.is_empty() and mine != null and Vector3(float(ours["x"]), float(ours["y"]), float(ours["z"])).distance_to(mine.global_position) < 2.0
+	# A save that says our car's across town: not believed.
+	var v: Dictionary = _gs.vehicle("v1")
+	var real_spot: Dictionary = (v["parked"] as Dictionary).duplicate()
+	_gs.set_vehicle("v1", {"parked": {"x": real_spot["x"] + 600.0, "y": real_spot["y"], "z": real_spot["z"], "yaw": 0.0}})
+	await _real(1.5)
+	var kept_spot: Dictionary = (_account()["vehicles"] as Array)[0].get("parked", {})
+	var held := absf(float(kept_spot.get("x", 0.0)) - float(real_spot["x"])) < 0.1
+	_gs.set_vehicle("v1", {"parked": real_spot})
+	_check("town", drawn and there and towed and not _on.town_cars.has(gone_key) and ours_ok and held,
+		"Away's car %s; Gone's %s; ours %s; a save moving it 600 m %s" % [
+			("there, locked" if there else "DRAWN WRONG (%s)" % (car.global_position.distance_to(_away_at) if car != null else -1.0)) if drawn else "NOT DRAWN",
+			"towed" if towed and not _on.town_cars.has(gone_key) else "NOT TOWED",
+			"the server's to tell" if ours_ok else "NOT KNOWN (%s)" % ours,
+			"refused" if held else "BELIEVED"])
+
+
+func _records() -> void:
+	var acts := Activities.find(self)
+	var uni: Dictionary = acts.by_id.get("trap_university", {})
+	var down: Dictionary = acts.by_id.get("trap_downtown", {})
+	var top: Array = Activities.board(uni)[0] if not uni.is_empty() else []
+	var theirs_on: bool = not top.is_empty() and top[0] == "Away" and is_equal_approx(float(top[1]), 140.0)
+	var car := _eco.owned_cars.car_for("v1")
+	if car == null or down.is_empty():
+		_check("records", false, "no car, or no speed display downtown")
+		return
+	# Standing still, a go at 300 km/h: not seen, not on the board.
+	_drive(car, car.global_position)
+	await _real(1.0)
+	acts.score(down, 300.0, car)
+	await _real(1.5)
+	var fake_off := not (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool: return str(r["o"]) == _on.my_oid)
+	# Going 25 m/s for a second and a half, then a go at 85: seen, on the board.
+	_gs.records.erase("trap_downtown")
+	var fwd := -car.global_basis.z
+	var until := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < until:
+		car.linear_velocity = fwd * 25.0
+		await physics_frame
+	acts.score(down, 85.0, car)
+	car.linear_velocity = Vector3.ZERO
+	var on_board := await _until(func() -> bool: return (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool:
+		return str(r["o"]) == _on.my_oid and is_equal_approx(float(r["v"]), 85.0)), 5.0)
+	await _real(0.5)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(OnlineTown.RECORDS_PATH))
+	var kept: bool = saved is Dictionary and (saved as Dictionary).has("trap_downtown") and (saved as Dictionary).has("trap_university")
+	_check("records", theirs_on and fake_off and on_board and kept, "Away's %s; 300 km/h standing still %s; 85 km/h going 90 %s; the boards %s" % [
+		"on top of the board" if theirs_on else "NOT ON THE BOARD (%s)" % [top],
+		"left off" if fake_off else "BELIEVED", "on the board" if on_board else "NOT ON IT", "kept" if kept else "NOT WRITTEN"])
+
+
+func _challenge() -> void:
+	var acts := Activities.find(self)
+	var trap: Dictionary = acts.by_id.get("trap_downtown", {})
+	var car := _eco.owned_cars.car_for("v1")
+	if trap.is_empty() or car == null:
+		_check("challenge", false, "no speed display downtown, or no car")
+		return
+	var offered := OnlineFeatures.on("challenges") and OnlineFeatures.app_on("records")
+	_gs.records.erase("trap_downtown")
+	var tat: Vector3 = trap["at"]
+	var tdir: Vector2 = trap["dir"]
+	var right := Vector2(-tdir.y, tdir.x)
+	var start := Vector2(tat.x, tat.z) - tdir * 50.0 + right * 1.8
+	var at := Vector3(start.x, _world.terrain.h2(start), start.y)
+	_drive(car, at)
+	car.global_basis = Basis(Vector3.UP, atan2(-tdir.x, -tdir.y))
+	await _real(3.0) # (the street built round it)
+	_drive(car, at)
+	car.global_basis = Basis(Vector3.UP, atan2(-tdir.x, -tdir.y))
+	await _real(0.5)
+	var fwd := Vector3(tdir.x, 0.0, tdir.y)
+	var until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < until and Activities.record("trap_downtown").is_empty():
+		car.linear_velocity = fwd * 25.0 + Vector3(0.0, car.linear_velocity.y, 0.0)
+		await physics_frame
+	car.linear_velocity = Vector3.ZERO
+	var rec := Activities.record("trap_downtown")
+	var on_board := not rec.is_empty() and await _until(func() -> bool: return (_on.town_boards.get("trap_downtown", []) as Array).any(func(r: Dictionary) -> bool:
+		return str(r["o"]) == _on.my_oid and is_equal_approx(float(r["v"]), float(rec["best"]))), 5.0)
+	_check("challenge", offered and not rec.is_empty() and on_board, "challenges on online %s; the display clocked %s; on the town's board %s" % [
+		offered, "%s km/h" % rec["best"] if not rec.is_empty() else "NOTHING", on_board])
+
+
+## The houses through the server (OnlineHouses): Away's is theirs and
+## can't be bought; Moved's went to a tax sale and is listed cheap; we buy
+## it (Moved paid for it, less the taxes, with a letter), can't buy a second,
+## and sell it back.
+func _houses() -> void:
+	var owned: Dictionary = _on.town_houses
+	var listed: Dictionary = _on.town_listed
+	var away_oid := OnlineTown.oid("away".sha256_text().substr(0, 32))
+	var theirs_ok := str((owned.get(_away_house, {}) as Dictionary).get("o", "")) == away_oid and not listed.has(_away_house)
+	var tax: Dictionary = listed.get(_tax_house, {})
+	var tax_ok := bool(tax.get("tax", false)) and int(tax.get("price", 0)) < OnlineHouses.price(_tax_house) and not owned.has(_tax_house)
+	_on.ask("house_buy", {"k": _away_house})
+	await _real(1.0)
+	theirs_ok = theirs_ok and _gs.house.is_empty()
+	var money: int = _gs.money
+	_on.ask("house_buy", {"k": _tax_house})
+	var bought := await _until(func() -> bool: return str(_gs.house.get("k", "")) == _tax_house and _on.town_houses.has(_tax_house), 5.0)
+	await _real(0.5)
+	var cost := money - int(_gs.money)
+	var mine_ok: bool = bought and str((_on.town_houses[_tax_house] as Dictionary).get("o", "")) == _on.my_oid and not _on.town_listed.has(_tax_house) \
+		and str((_account().get("house", {}) as Dictionary).get("k", "")) == _tax_house
+	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["moved"]))
+	var moved_paid := int(moved.get("money", 0)) - 100
+	var letter_ok := (moved.get("letters", []) as Array).size() == 1 and moved_paid == OnlineHouses.tax_sale_pays(cost)
+	# A second one: one house each.
+	var other := ""
+	for k: String in _on.town_listed:
+		if not bool(_on.town_listed[k].get("tax", false)):
+			other = k
+			break
+	_on.ask("house_buy", {"k": other})
+	await _real(1.0)
+	var still_one: bool = str(_gs.house.get("k", "")) == _tax_house and not _on.town_houses.has(other)
+	# Home, then sold back.
+	_gs.set_home("house")
+	await _real(0.5)
+	money = _gs.money
+	_on.ask("house_sell", {})
+	var sold := await _until(func() -> bool: return _gs.house.is_empty() and not _on.town_houses.has(_tax_house), 5.0)
+	await _real(0.5)
+	var back := int(_gs.money) - money
+	var back_ok: bool = back == int(roundf(cost * OnlineHouses.SELL_BACK / 1000.0)) * 1000 and _gs.home != "house" \
+		and str((_account().get("house", {}) as Dictionary).get("k", "")) == ""
+	_check("houses", theirs_ok and tax_ok and mine_ok and letter_ok and still_one and back_ok,
+		"%d owned, %d listed; Away's %s; Moved's %s; bought for $%d %s; Moved paid $%d %s; a second %s; sold back for $%d%s" % [
+			owned.size(), listed.size(), "theirs" if theirs_ok else "NOT THEIRS", "on a tax sale at $%d" % int(tax.get("price", 0)) if tax_ok else "NOT ON A TAX SALE (%s)" % tax,
+			cost, "and ours" if mine_ok else "BUT NOT OURS", moved_paid, "with a letter" if letter_ok else "WRONG", "refused" if still_one else "ALLOWED",
+			back, "" if back_ok else " (WRONG)"])
 
 
 func _remote() -> OnlineRemote:
@@ -624,5 +859,25 @@ func _finish() -> void:
 	for pid in _pids:
 		OS.kill(pid)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_account_path()))
+	for who: String in _others:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_others[who]))
+	if _own_records is String:
+		var rf := FileAccess.open(OnlineTown.RECORDS_PATH, FileAccess.WRITE)
+		rf.store_string(_own_records)
+		rf.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineTown.RECORDS_PATH))
+	if _own_houses is String:
+		var hf := FileAccess.open(OnlineHouses.HOUSES_PATH, FileAccess.WRITE)
+		hf.store_string(_own_houses)
+		hf.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineHouses.HOUSES_PATH))
+	if _own_look is String:
+		var f := FileAccess.open(PlayerLook.SAVE_PATH, FileAccess.WRITE)
+		f.store_string(_own_look)
+		f.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayerLook.SAVE_PATH))
 	print("PLAY %s" % ("FAILED" if _fail else "all ok"))
 	quit(1 if _fail else 0)
