@@ -77,7 +77,51 @@ vec3 pavers(vec2 m, vec3 col, vec3 joint, float len, float wid, float px) {
 // pixel, so each pixel is sorted into what it is before blending (`k`:
 // plaza, field, wetland, sand; `woods` apart): two neighbouring kinds
 // never smear into a third between them.
-void read_mask(vec2 uv, out vec4 raw, out vec4 k, out vec4 more) {
+// One pixel of the mask, unpacked, added in with weight wt.
+void mask_texel(int v, float wt, inout vec4 raw, inout vec4 k, inout vec4 more) {
+	int path = (v >> 2) & 3;
+	int kind = (v >> 4) & 7;
+	vec4 one_raw = vec4(float(v & 1), float((v >> 1) & 1), 0.0, path == 2 ? 1.0 : (path == 1 ? 100.0 / 255.0 : 0.0));
+	vec4 one = vec4(float(kind == 4), float(kind == 3), float(kind == 2), float(kind == 1));
+	raw += one_raw * wt;
+	k += one * wt;
+	more += vec4(float(kind == 5), float(kind == 6), float(kind == 7), float(path == 3)) * wt;
+}
+
+// With `mask_edges` (a chunk's own mask) each pixel also says how far its
+// middle is from the edge of its ground (green, EDGE_MAX metres at 1.0:
+// tools/make_ground_mask.py, worked out from the map's own outlines). Of
+// the four pixels round the spot, the nearest one's ground and the next
+// most weighted other ground meet where the distances, signed (out of the
+// nearest's ground is below nought) and blended, cross nought: the edge
+// where the map has it, between the pixels, where a blend of the pixels
+// alone drew an edge a little off the grid's line (a footpath, a lot's
+// side) as half-metre stair steps a few metres long.
+uniform bool mask_edges = false;
+const float EDGE_MAX = 1.0;
+// How wide the blend across an edge is (either side, metres): narrow, as
+// a spot whose four pixels are all one ground is drawn as that ground, and
+// a blend reaching into it would break off at its pixels' lines (the
+// stair steps again, smaller); never under a screen pixel (`px`, metres),
+// or far off the edge crawls as the camera moves.
+const float EDGE_BLEND = 0.02;
+
+// What shows on top of a pixel of the mask, in the order the layers are
+// drawn (fragment): a path over a lot line is the path either side of it.
+// tools/make_ground_mask.py `seen` is the same, for the distances.
+int seen(int v) {
+	int path = (v >> 2) & 3;
+	int kind = (v >> 4) & 7;
+	if (path == 1 || path == 2) return 20 + path;
+	if (kind == 4) return 14;
+	if ((v & 2) != 0) return 2;
+	if (kind == 6 || kind == 7) return 10 + kind;
+	if (path == 3) return 23;
+	if (kind >= 1) return 10 + kind;
+	return v & 1;
+}
+
+void read_mask(vec2 uv, float px, out vec4 raw, out vec4 k, out vec4 more) {
 	ivec2 sz = textureSize(ground_mask, 0);
 	vec2 t = uv * vec2(sz) - 0.5;
 	ivec2 i0 = ivec2(floor(t));
@@ -85,18 +129,50 @@ void read_mask(vec2 uv, out vec4 raw, out vec4 k, out vec4 more) {
 	raw = vec4(0.0);
 	k = vec4(0.0);
 	more = vec4(0.0); // woodland floor, mud, clay, dirt track
+	int v[4];
+	float d[4];
+	float wt[4];
 	for (int j = 0; j < 4; j++) {
 		ivec2 c = ivec2(j & 1, j >> 1);
-		int v = int(texelFetch(ground_mask, clamp(i0 + c, ivec2(0), sz - 1), 0).r * 255.0 + 0.5);
-		int path = (v >> 2) & 3;
-		int kind = (v >> 4) & 7;
-		vec4 one_raw = vec4(float(v & 1), float((v >> 1) & 1), 0.0, path == 2 ? 1.0 : (path == 1 ? 100.0 / 255.0 : 0.0));
-		vec4 one = vec4(float(kind == 4), float(kind == 3), float(kind == 2), float(kind == 1));
-		vec2 wt = mix(1.0 - f, f, vec2(c));
-		raw += one_raw * (wt.x * wt.y);
-		k += one * (wt.x * wt.y);
-		more += vec4(float(kind == 5), float(kind == 6), float(kind == 7), float(path == 3)) * (wt.x * wt.y);
+		vec4 texel = texelFetch(ground_mask, clamp(i0 + c, ivec2(0), sz - 1), 0);
+		v[j] = int(texel.r * 255.0 + 0.5);
+		d[j] = texel.g * EDGE_MAX;
+		vec2 w2 = mix(1.0 - f, f, vec2(c));
+		wt[j] = w2.x * w2.y;
 	}
+	if (!mask_edges) {
+		for (int j = 0; j < 4; j++) {
+			mask_texel(v[j], wt[j], raw, k, more);
+		}
+		return;
+	}
+	int near = 0;
+	for (int j = 1; j < 4; j++) {
+		if (wt[j] > wt[near]) {
+			near = j;
+		}
+	}
+	int a = v[near];
+	int sa = seen(a);
+	int b = a;
+	float best_b = -1.0;
+	float phi = 0.0;
+	for (int j = 0; j < 4; j++) {
+		bool same = seen(v[j]) == sa;
+		phi += wt[j] * (same ? d[j] : -d[j]);
+		if (!same && wt[j] > best_b) {
+			best_b = wt[j];
+			b = v[j];
+		}
+	}
+	if (best_b < 0.0) {
+		mask_texel(a, 1.0, raw, k, more);
+		return;
+	}
+	float blend = max(EDGE_BLEND, px);
+	float s = smoothstep(-blend, blend, phi);
+	mask_texel(a, s, raw, k, more);
+	mask_texel(b, 1.0 - s, raw, k, more);
 }
 
 void fragment() {
@@ -110,7 +186,7 @@ void fragment() {
 	if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
 		vec4 k;
 		vec4 more;
-		read_mask(uv, raw, k, more);
+		read_mask(uv, length(fwidth(wpos.xz)), raw, k, more);
 		float woods = more.x;
 		w = vec4(raw.rg, k.x, raw.a);
 		// Crisp edges: the map is half a metre per pixel, so sharpen the

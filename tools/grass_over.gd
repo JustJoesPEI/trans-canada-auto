@@ -10,7 +10,10 @@ extends SceneTree
 ## * every triangle of the grass sloping up to a street's edge
 ##   (RoadMesher._apron): a point counts where it lies over a roadway, a
 ##   sidewalk or a junction and the grass is above that street's surface
-##   ("apron").
+##   ("apron");
+## * and where the ground comes up over that grass's strip next to the
+##   street (a ragged edge, the ground's 4 m grid showing): counted and
+##   listed, not failed.
 ##
 ##   godot --headless --path . --script res://tools/grass_over.gd [-- --at=x,z --chunks=N]
 ##
@@ -53,20 +56,28 @@ func _initialize() -> void:
 					chunks[Vector2i(cx, cz)] = true
 	var tris := 0
 	var found: Array = []
+	var edging: Array = [] # the ground over the grass edging: a ragged edge
 	for k: Vector2i in chunks:
 		var rect := ChunkBuilder.chunk_rect(data, k.x, k.y)
 		var mesher := RoadMesher.new(net, data, terrain, rect, false)
 		mesher.build().free()
+		var carve := net.street_mask(rect, terrain.spacing)
 		var v := mesher.apron.verts
 		for i in range(0, v.size() - 2, 3):
 			tris += 1
+			# The strip next to the street (it falls a few centimetres; the
+			# toe past it dives steeply under the ground, as it should).
+			var upper := maxf(maxf(v[i].y, v[i + 1].y), v[i + 2].y) - minf(minf(v[i].y, v[i + 1].y), v[i + 2].y) < 0.3
 			for s: Vector3 in SAMPLES:
 				var p3: Vector3 = v[i] * s.x + v[i + 1] * s.y + v[i + 2] * s.z
 				var p := Vector2(p3.x, p3.z)
 				var top := _surface(net, terrain, p)
 				if not is_nan(top) and p3.y > top + 0.005:
 					found.append([(p3.y - top) * 100.0, p, "apron", ""])
-		var carve := net.street_mask(rect, terrain.spacing)
+				elif upper and rect.has_point(p) and is_nan(top):
+					var g := _drawn(terrain, rect, carve, p)
+					if g > p3.y + 0.01:
+						edging.append([(g - p3.y) * 100.0, p])
 		var kit_names := ["asphalt", "brick", "sidewalk"]
 		var ki := -1
 		for kit: MeshKit in [mesher._asphalt, mesher._brick, mesher._concrete]:
@@ -101,6 +112,22 @@ func _initialize() -> void:
 		var p: Vector2 = s[1]
 		var e := net.nearest_on_streets(p, 30.0).get("edge") as RoadNetwork.RoadEdge
 		print("GRASS   %5.1f cm above (%s) at %.1f,%.1f  %s" % [s[0], s[2] if s[3] == "" else "ground over the %s" % s[3], p.x, p.y, (e.name if e.name != "" else e.highway) if e != null else ""])
+	edging.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var edge_shown: Array = []
+	for f in edging:
+		var near := false
+		for s in edge_shown:
+			near = near or (s[1] as Vector2).distance_to(f[1]) < 10.0
+		if not near:
+			edge_shown.append(f)
+	var over5 := 0
+	for f in edging:
+		over5 += 1 if f[0] > 5.0 else 0
+	print("GRASS ragged edges: the ground up over the grass edging beside a street at %d points (%d by over 5 cm), in %d places" % [edging.size(), over5, edge_shown.size()])
+	for s in edge_shown.slice(0, 12):
+		var p: Vector2 = s[1]
+		var e := net.nearest_on_streets(p, 30.0).get("edge") as RoadNetwork.RoadEdge
+		print("GRASS   %5.1f cm over the edging at %.1f,%.1f  %s" % [s[0], p.x, p.y, (e.name if e.name != "" else e.highway) if e != null else ""])
 	var most: float = found[0][0] if not found.is_empty() else 0.0
 	var fail := most > FAIL_CM
 	print("GRASS %s: at most %.1f cm through (at most %.0f)" % ["FAIL" if fail else "OK", most, FAIL_CM])

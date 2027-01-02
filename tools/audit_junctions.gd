@@ -44,6 +44,8 @@ func _initialize() -> void:
 		list.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	for row: Array in too_close.slice(0, 12):
 		print("AUDIT too close by %.1f m: %s" % [row[0], row[1]])
+	for row: Array in overlapping.slice(0, 12):
+		print("AUDIT overlapping: %s" % row[1])
 	for row: Array in spiky.slice(0, 12):
 		print("AUDIT spiky, reaches %.0f m: %s" % [row[0], row[1]])
 	quit()

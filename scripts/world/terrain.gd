@@ -494,11 +494,15 @@ static var _ground_noise: Texture2D
 
 ## The ground's material for one chunk: its own fine ground mask if there
 ## is one, otherwise the coarse whole-map mask.
-static func ground_material(mask: Texture2D, mask_origin: Vector2, mask_size: Vector2) -> ShaderMaterial:
+## `edges`: the mask is a chunk's own (ChunkBuilder.fine_mask), with each
+## pixel's distance to the edge of its ground in green, which the shader
+## draws the edges from.
+static func ground_material(mask: Texture2D, mask_origin: Vector2, mask_size: Vector2, edges := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = ground_shader()
 	if mask != null:
 		mat.set_shader_parameter("ground_mask", mask)
+		mat.set_shader_parameter("mask_edges", edges)
 	mat.set_shader_parameter("mask_origin", mask_origin)
 	mat.set_shader_parameter("mask_size", mask_size)
 	mat.set_shader_parameter("ground_noise", _ground_noise)
