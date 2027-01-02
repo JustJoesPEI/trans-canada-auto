@@ -189,6 +189,10 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 	rng.seed = hash(str(_args["lineup"]))
 	var bodies := str(_args["lineup"]) == "bodies"
 	var island := str(_args["lineup"]) == "island"
+	# --lineup=hair: every hair style bare-headed, close on the heads.
+	var hair := str(_args["lineup"]) == "hair"
+	if hair:
+		n = 9
 	if island:
 		n = ISLAND.size()
 	if bodies:
@@ -206,10 +210,15 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
 		if island:
 			look.merge(ISLAND[i], true)
+		if hair:
+			look.merge({"body": "woman" if i in [1, 3, 4, 8] else "man", "hair_style": i, "facial_hair": "none", "glasses": false,
+				"carry": "", "skin": Color(0.87, 0.69, 0.57), "hair": Color(0.3, 0.2, 0.12),
+				"outfit": {"hat": {"kind": "none"}, "top": {"kind": "tshirt", "color": Color(0.85, 0.85, 0.83)},
+					"bottom": {"kind": "jeans", "color": Color(0.21, 0.25, 0.34)}, "shoes": {"kind": "sneakers", "color": Color(0.2, 0.2, 0.22)}}}, true)
 		m.set_appearance(look)
 		m.position = Vector3((i - (n - 1) * 0.5) * 0.72, 0.0, 0.0)
 		stage.add_child(m)
-		m.set_expression("neutral" if bodies else HumanoidModel.EXPRESSIONS[rng.randi() % HumanoidModel.EXPRESSIONS.size()])
+		m.set_expression("neutral" if bodies or hair else HumanoidModel.EXPRESSIONS[rng.randi() % HumanoidModel.EXPRESSIONS.size()])
 		if _args.has("paint"):
 			# Splattered: the paint overlay, kept on the clothes in rest space.
 			var bp := BodyPaint.new()
@@ -222,12 +231,13 @@ func _lineup(stage: Node3D, cam: Camera3D, out: String) -> void:
 			m.mesh_instance.lod_bias = float(_args["lod_bias"])
 		people.append(m)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.4 if island else 2.1
-	for view: String in ["front", "back", "side"]:
+	cam.size = 2.4 if island else 2.45 if hair else 2.1
+	var eye_h := 1.45 if hair else 1.0
+	for view: String in ["front", "back", "side"] + (["three"] if hair else []):
 		for m: HumanoidModel in people:
-			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5
-		cam.position = Vector3(0.0, 1.0, -8.0)
-		cam.look_at(Vector3(0.0, 1.0, 0.0))
+			m.rotation.y = 0.0 if view == "front" else PI if view == "back" else -PI * 0.5 if view == "side" else -PI * 0.25
+		cam.position = Vector3(0.0, eye_h + (1.2 if hair else 0.0), -8.0)
+		cam.look_at(Vector3(0.0, eye_h, 0.0))
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

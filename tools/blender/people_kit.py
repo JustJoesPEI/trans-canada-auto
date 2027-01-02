@@ -1386,23 +1386,53 @@ HAIR_STYLES = ('short', 'crop', 'bald', 'bob', 'long', 'ponytail', 'afro', 'mull
 HAIRLINES = ('none', 'cap', 'toque', 'helmet')
 
 
-def hairline(t):
+def hairline(t, style=None):
 	a = around(t)
 	if a < 0.55:
-		return 1.712
-	if a < 1.15:
-		return 1.712 + (1.672 - 1.712) * (a - 0.55) / 0.6
-	return 1.672 + (1.6 - 1.672) * min(1.0, (a - 1.15) / 1.15)
+		y = 1.712
+	elif a < 1.15:
+		y = 1.712 + (1.672 - 1.712) * (a - 0.55) / 0.6
+	else:
+		y = 1.672 + (1.6 - 1.672) * min(1.0, (a - 1.15) / 1.15)
+	if style in ('short', 'mullet', 'afro'):
+		# Not a straight band across the forehead (that read as a helmet):
+		# parted on his left, the fringe sweeping a little lower across to
+		# the other side, the temples set back a touch.
+		x = math.cos(t)
+		front = 1.0 - smoothstep(0.35, 0.75, a)
+		y += (0.006 * x - 0.003) * front
+		y += 0.005 * smoothstep(0.4, 0.62, a) * (1.0 - smoothstep(0.62, 0.95, a))
+	elif style in ('ponytail', 'bun'):
+		# Pulled back: the hairline a touch higher and rounder.
+		y += 0.004 * (1.0 - smoothstep(0.3, 0.9, a))
+	return y
+
+
+# Points round hair with nothing over it: the head's 18 showed as facets
+# against the sky (the 2027-01-02 hair pass). Under a hat, 18.
+HAIR_N = 24
+
+
+def crown(last, out):
+	"""A last ring over the top of the head: the ring before it drawn in by
+	half and lifted clear of the scalp, so the scalp can't show through the
+	hair's flat top (it did on the crop, the ponytail and long hair, as a
+	bare disc), and the top is a low dome, not a lid."""
+	cx = sum(p.x for p in last) / len(last)
+	cz = sum(p.z for p in last) / len(last)
+	y = max(max(p.y for p in last) + 0.004, 1.791 + out * 0.8)
+	return [V((cx + (p.x - cx) * 0.5, y, cz + (p.z - cz) * 0.5)) for p in last]
 
 
 def build_hair(style, hat):
 	part('hair_%s_%s' % (style, hat))
-	ts = [2.0 * math.pi * i / seg(HN, 8) for i in range(seg(HN, 8))]
+	hn = seg(HAIR_N if hat == 'none' else HN, 8)
+	ts = [2.0 * math.pi * i / hn for i in range(hn)]
 	hl = (lambda t: hat_line(hat, t) + 0.012) if hat != 'none' else (lambda t: 1.79)
 	smooth = dict(slot=HAIR, weigh=HEAD_W, levels=0, smooth=55, pat=HAIR_PAT, matte=0.85)
 	if style in ('short', 'crop', 'afro', 'ponytail', 'mullet', 'bun'):
-		out_side = {'short': 0.008, 'crop': 0.003, 'afro': 0.03, 'ponytail': 0.005, 'mullet': 0.007, 'bun': 0.005}[style]
-		out_top = {'short': 0.014, 'crop': 0.004, 'afro': 0.05, 'ponytail': 0.006, 'mullet': 0.013, 'bun': 0.006}[style]
+		out_side = {'short': 0.008, 'crop': 0.005, 'afro': 0.03, 'ponytail': 0.005, 'mullet': 0.007, 'bun': 0.005}[style]
+		out_top = {'short': 0.014, 'crop': 0.007, 'afro': 0.05, 'ponytail': 0.006, 'mullet': 0.013, 'bun': 0.006}[style]
 		if hat != 'none':
 			out_side, out_top = min(out_side, 0.012), min(out_top, 0.012)
 		fr = [0.0, 0.0, 0.25, 0.5, 0.75, 0.9]
@@ -1410,7 +1440,7 @@ def build_hair(style, hat):
 		for i, f in enumerate(fr):
 			r = []
 			for t in ts:
-				y0 = hairline(t)
+				y0 = hairline(t, style if hat == 'none' else None)
 				y1 = min(hl(t), 1.787)
 				if y1 <= y0 + 0.004:
 					y1 = y0 + 0.004
@@ -1419,13 +1449,16 @@ def build_hair(style, hat):
 				out = 0.002 if i == 0 else out_side + (out_top - out_side) * lift
 				r.append(head_point(y, t, out))
 			rings.append(r)
+		if hat == 'none':
+			rings.append(crown(rings[-1], out_top))
 		piece(rings, cap1=(hat == 'none'), crease=(1,), **smooth)
 		if style == 'mullet':
 			# Business up front: the back hangs to the collar, cut square,
 			# under any hat.
 			back = [t for t in ts if around(t) > 1.6]
 			rows = []
-			for y, out in ((1.69, 0.008), (1.62, 0.014), (1.53, 0.016), (1.47, 0.016), (1.468, 0.008)):
+			# Starting inside the top (level with it, the two flickered).
+			for y, out in ((1.69, 0.003), (1.62, 0.014), (1.53, 0.016), (1.47, 0.016), (1.468, 0.008)):
 				r = []
 				for t in back:
 					p = head_point(max(y, 1.6), t, out)
@@ -1457,15 +1490,19 @@ def build_hair(style, hat):
 		return
 	if style == 'bald':
 		# A fringe of hair round the back and sides, the top bare.
+		# Round the back only, thinning out behind the ears: run right
+		# round, its empty front drew a line across the forehead and the
+		# band read as a headband.
 		r0, r1 = [], []
-		for t in ts:
+		back = [math.pi * 0.5 + (i / 12.0 - 0.5) * 2.0 * 2.05 for i in range(13)]
+		for t in back:
 			y0 = hairline(t)
-			top = 1.695 if around(t) > 0.9 else y0
+			top = y0 + (1.695 - y0) * smoothstep(1.1, 1.6, around(t))
 			if hat != 'none':
 				top = min(top, hl(t))
 			r0.append(head_point(y0, t, 0.002))
 			r1.append(head_point(max(top, y0 + 0.002), t, 0.006))
-		piece([r0, r1], **smooth)
+		piece([r0, r1], closed=False, **smooth)
 		return
 	# A bob to the jaw, or long hair past the shoulders: the face open,
 	# hanging straight from the widest part of the skull.
@@ -1506,6 +1543,8 @@ def build_hair(style, hat):
 				p.y += 0.008
 			r.append(p)
 		rings.append(r)
+	if hat == 'none':
+		rings.append(crown(rings[-1], 0.02))
 	w = chain([(HEAD, J(0, 1.75), J(0, 1.6)), (NECK, J(0, 1.6), J(0, 1.38))], 0.05)
 	piece(rings, HAIR, w, cap1=(hat == 'none'), levels=0, smooth=55, pat=HAIR_PAT, matte=0.85, crease=(1,))
 

@@ -374,11 +374,11 @@
   },
   {
    "name": "hair_short_none",
-   "verts": 144,
-   "indices": 588,
+   "verts": 216,
+   "indices": 930,
    "lods": [
-    291,
-    156
+    462,
+    258
    ]
   },
   {
@@ -410,11 +410,11 @@
   },
   {
    "name": "hair_crop_none",
-   "verts": 144,
-   "indices": 588,
+   "verts": 216,
+   "indices": 930,
    "lods": [
-    291,
-    156
+    462,
+    258
    ]
   },
   {
@@ -446,47 +446,47 @@
   },
   {
    "name": "hair_bald_none",
-   "verts": 36,
-   "indices": 108,
+   "verts": 26,
+   "indices": 72,
    "lods": [
-    54,
+    36,
     36
    ]
   },
   {
    "name": "hair_bald_cap",
-   "verts": 36,
-   "indices": 108,
+   "verts": 26,
+   "indices": 72,
    "lods": [
-    54,
+    36,
     36
    ]
   },
   {
    "name": "hair_bald_toque",
-   "verts": 36,
-   "indices": 108,
+   "verts": 26,
+   "indices": 72,
    "lods": [
-    54,
+    36,
     36
    ]
   },
   {
    "name": "hair_bald_helmet",
-   "verts": 36,
-   "indices": 108,
+   "verts": 26,
+   "indices": 72,
    "lods": [
-    54,
+    36,
     36
    ]
   },
   {
    "name": "hair_bob_none",
-   "verts": 162,
-   "indices": 696,
+   "verts": 240,
+   "indices": 1074,
    "lods": [
-    345,
-    192
+    534,
+    258
    ]
   },
   {
@@ -518,11 +518,11 @@
   },
   {
    "name": "hair_long_none",
-   "verts": 162,
-   "indices": 696,
+   "verts": 240,
+   "indices": 1074,
    "lods": [
-    345,
-    192
+    534,
+    258
    ]
   },
   {
@@ -554,11 +554,11 @@
   },
   {
    "name": "hair_ponytail_none",
-   "verts": 224,
-   "indices": 882,
+   "verts": 296,
+   "indices": 1224,
    "lods": [
-    429,
-    294
+    600,
+    396
    ]
   },
   {
@@ -590,11 +590,11 @@
   },
   {
    "name": "hair_afro_none",
-   "verts": 144,
-   "indices": 588,
+   "verts": 216,
+   "indices": 930,
    "lods": [
-    291,
-    156
+    462,
+    258
    ]
   },
   {
@@ -626,11 +626,11 @@
   },
   {
    "name": "hair_mullet_none",
-   "verts": 192,
-   "indices": 756,
+   "verts": 282,
+   "indices": 1170,
    "lods": [
-    387,
-    252
+    582,
+    378
    ]
   },
   {
@@ -662,11 +662,11 @@
   },
   {
    "name": "hair_bun_none",
-   "verts": 214,
-   "indices": 876,
+   "verts": 286,
+   "indices": 1218,
    "lods": [
-    429,
-    294
+    600,
+    396
    ]
   },
   {

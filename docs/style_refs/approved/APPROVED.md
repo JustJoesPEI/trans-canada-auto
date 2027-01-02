@@ -37,3 +37,8 @@ compared against these; replace them only when Joe approves a pass
   town spots, `t01`-`t12`, and the flicker scores, which went down at
   every spot): big boxes with a front, rows of windows far off, the
   sides' and backs' detail. Joe: "approve them all".
+
+- **2027-01-02, commit 7b1dc71: the people pass** (faces, cloth, skin; the
+  people studio's face and tee views and `t01_downtown`, `t03_fitzroy`
+  with the cast, before and now). Joe: "Approve". No tour pictures were
+  replaced: the tour's approved shots are taken without the cast.
