@@ -50,3 +50,7 @@ compared against these; replace them only when Joe approves a pass
 - **2027-01-02, commit 9e6de9a: the bob and long hair** (`people_studio.gd
   -- --lineup=hair --styles=1,3`, before and now). Joe: "Approve bob and
   long". No tour pictures replaced.
+- **2027-01-02, commits da28369 and bb87ed0: the fit** (`people_studio.gd
+  -- --lineup=tops`, and `--who=tee --views=legs,seat`, before and now):
+  looser trousers, tees and sleeves, and the crotch. Joe: "Approve the
+  fit". No tour pictures replaced.
