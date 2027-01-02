@@ -203,7 +203,51 @@ another player's car on top of theirs, one parked, a SpudDash drop, a ride
 fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
 and the cells when the connection drops, and money kept when the server
 stops (`--only=spud,fare,...`). CI runs it too. `net_bot.gd` on its own fills a server
-with made-up players to try it with more.
+with made-up players to try it with more (`--wanted=2`, `--doing=spuddash`
+for what its name tag and the others' word on it say).
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/arrival_check.gd
+
+comes into town for the first time (no account, no home) and checks the
+first minute, below: the start facing the street, the fare waiting, where
+the others are, someone arriving after, the grace, the ride paid and
+SpudDash pointed out (`--only=fare,where,...`). CI runs it too.
+
+## The first minute in town
+
+Someone coming into town for the first time used to stand facing their
+Filly's bumper and the Visitor Centre's glass, with the other players out
+of sight and nothing pointing anywhere (Joe, 2027-01-02). Now
+(`OnlineArrival`, made by `OnlineWorld` on coming in; its words are
+`OnlineLines`'):
+
+- **The start faces the street**: by the Filly's front corner, looking
+  out over the lot to the lights at University and Belvedere
+  (`map_config.json` "spawn").
+- **A fare's already waiting** at the curb by the lot (`RideFares.wave_near`),
+  patient while you walk to your car, and a tip says which car's yours.
+  Only at the Visitor Centre: someone coming back to a home of their own
+  starts there as before.
+- **Where everyone is**: a couple of seconds in, once the others' states
+  have come, each is named with where they are and what they're at, the
+  most interesting on the news sign and up to four in chat ("Dana is on
+  Queen Street, and so are the police."). What they're at is each game's
+  word to the server (`OnlineWorld.tell_doing`: a SpudDash run or a fare,
+  the "doing" info; their wanted level was already shared). For a minute
+  the others off the minimap wait at its edge, pointing the way
+  (`Minimap.point_players`).
+- **Someone arriving after you** is said to be at the Visitor Centre, or
+  on their street if they've a home ("Sam is in town, at the Visitor
+  Centre.").
+- **A grace**: other players' cars pass through you and your car until
+  you've left the lot (60 m) or 45 s are up, so nobody can wait at the
+  start to ram whoever comes in; anything still overlapping is let go once
+  it's apart. (Paint isn't shared online yet; when it is, the grace should
+  cover it too.)
+- **SpudDash pointed out once**, on the screen, never by the phone
+  ringing (`docs/voice.md`: work is found): after your first fare's paid,
+  or after two minutes without one. The first orders you see have the
+  nearest kitchen in them (`SpudDash.nearest_first`).
 
 ## Next (updates)
 

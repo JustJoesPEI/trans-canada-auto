@@ -64,6 +64,10 @@ const BASE_PAY := 18.0
 const PAY_PER_M := 0.08
 ## Expected speed along the streets (m/s), for the time factor.
 const EXPECTED_SPEED := 9.0
+## The fare already waving when you come into town (wave_near): this
+## patient (s), and it lets you walk to your car first.
+const WELCOME_PATIENCE := 240.0
+const WELCOME_REACH := 90.0 ## m from the spot to the sidewalk they wait on
 
 var manager: PedestrianManager
 var hailer: Pedestrian = null
@@ -151,6 +155,60 @@ func _pick_hailer(c: Car) -> void:
 	_announced = false
 
 
+## Someone already at the curb near `at`, waving for a ride, with a fare
+## ready: the first thing to do on coming into town (OnlineArrival, at the
+## Visitor Centre). Put on the nearest sidewalk anyone walks along, a
+## proper street's, and patient while you walk to your car. False if
+## there's nowhere for them, or a fare's already going.
+func wave_near(at: Vector2) -> bool:
+	if hailer != null or rider != null or not is_enabled() or not OnlineFeatures.on("ride_fares"):
+		return false
+	var net := manager.net
+	var best_e: RoadNetwork.RoadEdge = null
+	var best_along := 0.0
+	var best_side := 1
+	var best_d := WELCOME_REACH
+	for e in net.edges_near(Rect2(at - Vector2.ONE * WELCOME_REACH, Vector2.ONE * WELCOME_REACH * 2.0)):
+		if e.name == "" or e.length < 20.0:
+			continue
+		var along := 0.0
+		var near_along := 0.0
+		var near_d := INF
+		for i in range(e.points.size() - 1):
+			var q := Geometry2D.get_closest_point_to_segment(at, e.points[i], e.points[i + 1])
+			if q.distance_to(at) < near_d:
+				near_d = q.distance_to(at)
+				near_along = along + e.points[i].distance_to(q)
+			along += e.points[i].distance_to(e.points[i + 1])
+		# Off the corner a little, so they're not stood in the crossing.
+		near_along = clampf(near_along, 10.0, e.length - 10.0)
+		for side: int in [1, -1]:
+			if not Pedestrian.walkable(e, side):
+				continue
+			var d := manager._walk_point(e, near_along, side).distance_to(at)
+			if d < best_d:
+				best_d = d
+				best_e = e
+				best_along = near_along
+				best_side = side
+	if best_e == null:
+		return false
+	var from := manager._walk_point(best_e, best_along, best_side)
+	var dest := manager.dests.pick(manager.rng, from, 500.0, 1600.0)
+	if dest.is_empty():
+		return false
+	var p := manager._new_person("commuter" if manager.rng.randf() < 0.6 else "tourist")
+	p.start(best_e, best_along, best_side, manager.rng.randf() < 0.5, dest)
+	var offer := roundi(BASE_PAY + from.distance_to(dest["street"]) * PAY_PER_M)
+	var s: Array = RoadNetwork.sample(best_e.points, best_along)
+	var face := RoadNetwork._perp(s[1]) * -float(best_side) # toward the street
+	p.fare = {"dest": dest, "offer": offer, "face": face, "since": 0.0, "welcome": true}
+	p.hail("%s  %s" % [PedestrianLines.pick(p.rng, PedestrianLines.HAIL), CarModels.dollars(offer)])
+	hailer = p
+	_announced = false
+	return true
+
+
 func _hailing(delta: float) -> void:
 	if not is_instance_valid(hailer) or hailer.fare.is_empty():
 		_end_hail()
@@ -165,8 +223,13 @@ func _hailing(delta: float) -> void:
 	if hailer.state != Pedestrian.State.HAIL:
 		_end_hail()
 		return
-	var far := c == null or c.global_position.distance_to(hp) > HAIL_LOSE
-	if float(hailer.fare["since"]) > HAIL_PATIENCE or (far and float(hailer.fare["since"]) > 20.0) or manager.wanted_level() > 0 or not is_enabled() or not OnlineFeatures.on("ride_fares"):
+	# The one waiting when you come into town waits while you walk to
+	# your car; anyone else gives up once you're gone on foot.
+	var welcome := bool(hailer.fare.get("welcome", false))
+	var you: Node3D = c if c != null else (manager.player if welcome and is_instance_valid(manager.player) else null)
+	var far := you == null or you.global_position.distance_to(hp) > HAIL_LOSE
+	var patience := WELCOME_PATIENCE if welcome else HAIL_PATIENCE
+	if float(hailer.fare["since"]) > patience or (far and float(hailer.fare["since"]) > 20.0) or manager.wanted_level() > 0 or not is_enabled() or not OnlineFeatures.on("ride_fares"):
 		hailer.resume_walking()
 		_end_hail()
 		return
@@ -216,6 +279,7 @@ func board(p: Pedestrian) -> void:
 	hailer = null
 	rider = p
 	car = c
+	OnlineWorld.tell_doing("fare")
 	p.set_riding(true)
 	seat.sit(p, p.model, null)
 	var dest: Dictionary = p.fare["dest"]
@@ -347,4 +411,5 @@ func _end_ride() -> void:
 		car.crashed.disconnect(_on_crash)
 	rider = null
 	car = null
+	OnlineWorld.tell_doing("")
 	_hail_in = manager.rng.randf_range(float(HAIL_GAP[0]), float(HAIL_GAP[1]))

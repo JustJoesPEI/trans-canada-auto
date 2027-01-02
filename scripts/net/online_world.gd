@@ -52,6 +52,7 @@ func _ready() -> void:
 	_net.player_joined.connect(_on_joined)
 	_net.player_left.connect(_on_left)
 	_net.player_vehicle.connect(_on_vehicle)
+	_watch_jobs.call_deferred()
 	_net.player_info.connect(_on_info)
 	_net.joined_session.connect(_on_joined_session)
 	_net.left_session.connect(_on_left_session)
@@ -68,7 +69,8 @@ func _on_joined_session() -> void:
 		owned.sync()
 	if not _been_in:
 		_been_in = true
-		_start_at_home()
+		var at_home := _start_at_home()
+		_arrive(not at_home)
 	for id: int in _net.players:
 		_add(id)
 	_net.ask("wanted", {"level": _wanted.level})
@@ -78,14 +80,51 @@ func _on_joined_session() -> void:
 	_net.chat.emit(0, "", "%s. %s" % [OnlineLines.arrived_title(), OnlineLines.arrived_sub(_net.players.size())])
 
 
-func _start_at_home() -> void:
+## Puts you at home, if you've made a place yours: true if it did.
+func _start_at_home() -> bool:
 	var main := get_tree().current_scene
-	var world := main.get_node_or_null("World") as WorldBuilder if main != null else null
+	var world := _world()
 	if world == null or not world.is_built or not main.has_method("send_player_to"):
-		return
+		return false
 	var home := Properties.home_spawn(world)
 	if not home.is_empty():
 		main.call("send_player_to", home["xform"])
+		return true
+	return false
+
+
+## The first minute in town (OnlineArrival): the fare waiting at the
+## Visitor Centre, where everyone is, the grace, SpudDash pointed out.
+func _arrive(visitor_centre: bool) -> void:
+	var main := get_tree().current_scene
+	var world := _world()
+	var p: Variant = main.get("player") if main != null else null
+	if world == null or not world.is_built or not p is PlayerController:
+		return
+	var a := OnlineArrival.new()
+	a.setup(world, p as PlayerController, hud, self, visitor_centre)
+	add_child(a)
+
+
+func _world() -> WorldBuilder:
+	var main := get_tree().current_scene
+	return main.get_node_or_null("World") as WorldBuilder if main != null else null
+
+
+## What this player's at, for the others (OnlineArrival's word on where
+## everyone is): "spuddash", "fare" or "".
+static func tell_doing(what: String) -> void:
+	if OnlineState.online():
+		OnlineState.net().call("ask", "doing", {"what": what})
+
+
+func _watch_jobs() -> void:
+	var jobs := Jobs.find(get_tree())
+	if jobs == null:
+		return
+	jobs.started.connect(func(job: Dictionary) -> void: tell_doing("spuddash" if str(job.get("kind", "")) == "spuddash" else ""))
+	jobs.finished.connect(func(_job: Dictionary, _pay: int) -> void: tell_doing(""))
+	jobs.cancelled.connect(func(_job: Dictionary) -> void: tell_doing(""))
 
 
 func _on_left_session(reason: String) -> void:
@@ -101,9 +140,24 @@ func _on_joined(id: int) -> void:
 	if remotes.has(id):
 		return
 	_add(id)
-	if hud != null and OnlineState.online():
-		hud.show_title(OnlineLines.joined(str(_net.players[id].get("name", ""))), OnlineLines.joined_sub(id))
-		_net.chat.emit(0, "", OnlineLines.joined(str(_net.players[id].get("name", ""))) + ".")
+	if hud == null or not OnlineState.online():
+		return
+	# Where they've come in: wait a moment for their first state.
+	var t := 0.0
+	while t < 3.0 and remotes.has(id) and not (remotes[id] as OnlineRemote).visible:
+		await get_tree().create_timer(0.25).timeout
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
+		t += 0.25
+	if not _net.players.has(id) or not OnlineState.online():
+		return
+	var who := str(_net.players[id].get("name", ""))
+	var where_ := ""
+	var r: OnlineRemote = remotes.get(id)
+	if r != null and r.visible:
+		where_ = OnlineArrival.where_arrived(_world(), r.global_position if r.car == null else r.car.global_position)
+	hud.show_title(OnlineLines.joined(who), (where_.left(1).to_upper() + where_.substr(1) + ". " if where_ != "" else "") + OnlineLines.joined_sub(id))
+	_net.chat.emit(0, "", OnlineLines.joined_at(who, where_) + ".")
 
 
 func _on_left(id: int, info: Dictionary) -> void:
