@@ -311,7 +311,7 @@ func _physics_process(delta: float) -> void:
 	# From the hip the marker is held lower (part way up the raise); mid-roll
 	# it's tucked in.
 	model.aim = 0.0 if rolling else (1.0 if aiming else (HIP_RAISE if hip_firing else 0.0))
-	model.scoped = float(marker.weapon.get("scope_fov", 0.0)) > 0.0
+	_arm_model()
 	if aiming or hip_firing:
 		var chest := global_position + Vector3.UP * model.height * 0.8
 		var d := aim_point - chest
@@ -328,6 +328,14 @@ func _physics_process(delta: float) -> void:
 	# stays low), and keeps the quiet top-up from starting mid-burst.
 	marker.step(delta, not is_out() and not rolling, aiming or hip_firing, aim_amount, speed, aim_run_speed, PaintMarker.muzzle_of(model), aim_point)
 	model.reload = marker.reload_progress() if marker.is_visible_reload() else -1.0
+
+
+## What the model holds and how: the weapon in hand, a jar held back to
+## throw, and whether there's another jar once this one's gone.
+func _arm_model() -> void:
+	model.weapon_id = str(marker.weapon.get("id", "islander"))
+	model.throw_hold = marker.holding_throw
+	model.hand_empty = marker.is_carried() and marker.ammo <= 0
 
 
 ## The capsule down for a crouch, back up standing (only when it changes).
@@ -604,7 +612,7 @@ func _ride(_delta: float) -> void:
 		return
 	var want := input_enabled and camera_rig != null and Input.is_action_pressed("aim") and not is_out()
 	seat.wants_lean = want
-	model.scoped = float(marker.weapon.get("scope_fov", 0.0)) > 0.0
+	_arm_model()
 	aiming = want and seat.lean > 0.5
 	# The camera comes over the shoulder as the body comes out.
 	aim_amount = seat.lean if want else move_toward(aim_amount, 0.0, _delta / 0.12)

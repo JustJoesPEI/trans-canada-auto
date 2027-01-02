@@ -114,8 +114,21 @@ var _crouch_t := 0.0
 ## pod from the belt and pours it into the hopper), or -1. Brings the
 ## marker up to a low ready while it plays, even when not aiming.
 var reload := -1.0
-## The marker in hand has a scope (MarkerModel.mesh(true)).
-var scoped := false
+## Which weapon is in hand (a PaintWeapons id: MarkerModel builds each,
+## and says where it's held and how it's reloaded).
+var weapon_id := "islander"
+## The marker in hand has a scope: the Farmhand (what older callers set).
+var scoped := false:
+	set(v):
+		scoped = v
+		if v:
+			weapon_id = "farmhand"
+		elif weapon_id == "farmhand":
+			weapon_id = "islander"
+## A throwable held back, wound up to throw (PaintMarker.holding_throw).
+var throw_hold := false
+## Nothing left to throw: the hand's empty once this one's gone.
+var hand_empty := false
 ## What the hands are busy with (blended in and out, a prop in hand where
 ## there is one: HandProps). Standing or seated:
 ##   "radio"        talking into the shoulder mic, head turned to it
@@ -218,7 +231,14 @@ var _marker: MeshInstance3D # made the first time they aim
 var _pod: MeshInstance3D # the paint pod in the left hand, on a reload
 var _reload_t := 0.0 # eased weight of the reload pose
 var _hands_t := 0.0 # smoothed hands_up
-var _recoil := 0.0 # 1 on a shot, easing back: the marker jolts back and up
+var _recoil := 0.0 # on a shot the marker jolts back and up, on a spring, and settles
+var _recoil_vel := 0.0
+var _recoil_roll := 0.0 # and rolls a little, a different way each shot
+var _pump_t := -1.0 # s since the shot the Farmhand's pump is being worked for, or -1
+var _pump: MeshInstance3D # the Farmhand's fore-end, slid back to pump
+var _wind_t := 0.0 # eased weight of a throwable held back
+var _throw_u := -1.0 # 0..1 through a throw's follow-through, or -1
+var _pod_kind := "" # what _pod is showing: "pod" or "bomb"
 var _flinch := Vector2.ZERO # x: chest tipped back (+) or forward, y: rolled, on a bouncy spring
 var _flinch_vel := Vector2.ZERO
 var _flinch_head := 0.0 # a head hit snaps the head back too
@@ -428,6 +448,8 @@ func _process(delta: float) -> void:
 			_marker.visible = false
 		if _pod != null:
 			_pod.visible = false
+		if _pump != null:
+			_pump.visible = false
 		_task_pose(delta, true)
 		_hands_up_pose(delta)
 		return
@@ -1040,6 +1062,7 @@ func _carry_arm(side: int, arm: int, arm_x: float, out: float) -> void:
 ## marker up to the right shoulder, aimed along the view. It comes up from
 ## low in the hands as the aim comes on.
 func _hold_marker() -> void:
+	var spec := MarkerModel.spec(weapon_id)
 	var gun := _marker_xform(_aim_pitch, _aim_t)
 	if _reload_t > 0.001:
 		# Reloading: the marker dips and rolls toward you, hopper up, so the
@@ -1047,17 +1070,37 @@ func _hold_marker() -> void:
 		var e := smoothstep(0.0, 1.0, _reload_t)
 		var dir := -gun.basis.z
 		gun.basis = Basis(dir, -0.45 * e) * Basis(gun.basis.x, -0.22 * e) * gun.basis
+	if _recoil_roll != 0.0:
+		gun.basis = Basis(-gun.basis.z, _recoil_roll * _recoil) * gun.basis
 	if _aim_t > 0.001 and _marker == null:
 		_marker = MeshInstance3D.new()
 		_marker.name = "Marker"
-		_marker.mesh = MarkerModel.mesh()
+		_marker.mesh = MarkerModel.mesh_for(weapon_id)
 		skeleton.add_child(_marker)
 	if _marker != null:
-		var want := MarkerModel.mesh(scoped)
+		var want := MarkerModel.mesh_for(weapon_id)
 		if _marker.mesh != want:
 			_marker.mesh = want
 		_marker.visible = _aim_t > 0.001
 		_marker.transform = gun
+	if bool(spec.get("throw", false)):
+		if _pump != null:
+			_pump.visible = false
+		_throw_pose(gun)
+		return
+	# The Farmhand's fore-end, where the pump has it.
+	var pump := 0.0
+	if bool(spec.get("pump", false)) and _aim_t > 0.001:
+		pump = _pump_offset()
+		if _pump == null:
+			_pump = MeshInstance3D.new()
+			_pump.name = "Pump"
+			_pump.mesh = MarkerModel.pump_mesh()
+			skeleton.add_child(_pump)
+		_pump.visible = true
+		_pump.transform = gun * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, pump))
+	elif _pump != null:
+		_pump.visible = false
 	for side in 2:
 		var arm := BodyBuilder.UPPER_ARM_L if side == 0 else BodyBuilder.UPPER_ARM_R
 		if _aim_t <= 0.001:
@@ -1065,13 +1108,93 @@ func _hold_marker() -> void:
 			continue
 		# The hands get to the marker early in the raise and stay on it.
 		var w := minf(1.0, _aim_t * 4.0)
-		var q: Array = _aim_arm(side, gun)
+		var q: Array = _aim_arm(side, gun, pump)
 		for b in 2:
 			var walk_q := skeleton.get_bone_pose_rotation(arm + b)
 			skeleton.set_bone_pose_rotation(arm + b, walk_q.slerp(q[b], w))
 		skeleton.set_bone_pose_rotation(arm + 2, Quaternion.IDENTITY.slerp(q[2], w))
 
 	_reload_pose(gun)
+
+
+## How far back the Farmhand's pump is (m along the marker's +Z): a beat
+## after the shot the left hand racks it back, and pushes it home.
+func _pump_offset() -> float:
+	if _pump_t < 0.0:
+		return 0.0
+	var t := _pump_t - 0.1
+	if t < 0.0:
+		return 0.0
+	if t < 0.11:
+		return MarkerModel.PUMP_TRAVEL * smoothstep(0.0, 0.11, t)
+	if t < 0.16:
+		return MarkerModel.PUMP_TRAVEL
+	if t < 0.28:
+		return MarkerModel.PUMP_TRAVEL * (1.0 - smoothstep(0.16, 0.28, t))
+	return 0.0
+
+
+## A throwable in the right hand (the jars): held up in front at the
+## ready; held back, the arm cocked behind the shoulder, the chest turned
+## with it and the left arm out toward where it's going; let go, the arm
+## comes over the top and follows through across the body, and the next
+## one's taken up (unless that was the last).
+func _throw_pose(gun: Transform3D) -> void:
+	if _aim_t <= 0.001:
+		return
+	var dir := -gun.basis.z
+	var up := gun.basis.y
+	var right := gun.basis.x
+	var chest := skeleton.get_bone_global_pose(BodyBuilder.CHEST)
+	var mid := chest * ((_rest[BodyBuilder.UPPER_ARM_L] + _rest[BodyBuilder.UPPER_ARM_R]) * 0.5)
+	var w := smoothstep(0.0, 1.0, _wind_t)
+	# Where the jar is at the ready, wound up, over the top and followed
+	# through (the chest's space, a 1.75 m person).
+	var ready := mid + (right * 0.2 - up * 0.08 + dir * 0.3) * _k
+	var back := mid + (right * 0.27 + up * 0.2 - dir * 0.22) * _k
+	var over := mid + (right * 0.2 + up * 0.3 + dir * 0.2) * _k
+	var through := mid + (right * -0.08 - up * 0.2 + dir * 0.5) * _k
+	var at := ready.lerp(back, w)
+	var twist := -0.38 * w # the chest turned away, to the right
+	var left_out := w
+	var showing := not hand_empty
+	if _throw_u >= 0.0:
+		var u := _throw_u
+		if u < 0.22:
+			var k := smoothstep(0.0, 0.22, u)
+			at = back.lerp(over, k)
+			twist = lerpf(-0.38, 0.05, k)
+		elif u < 0.42:
+			var k := smoothstep(0.22, 0.42, u)
+			at = over.lerp(through, k)
+			twist = lerpf(0.05, 0.32, k)
+		else:
+			var k := smoothstep(0.42, 1.0, u)
+			at = through.lerp(ready, k)
+			twist = lerpf(0.32, 0.0, k)
+		left_out = 1.0 - smoothstep(0.1, 0.5, u)
+		# Gone from the hand at the top; the next comes up out of the
+		# pocket on the way back.
+		showing = u > 0.75 and not hand_empty
+	var e := minf(1.0, _aim_t * 3.0)
+	if absf(twist) > 0.001:
+		for b: int in [BodyBuilder.SPINE, BodyBuilder.CHEST]:
+			var q := skeleton.get_bone_pose_rotation(b)
+			skeleton.set_bone_pose_rotation(b, q * Quaternion(Vector3.UP, twist * 0.5 * e))
+		chest = skeleton.get_bone_global_pose(BodyBuilder.CHEST)
+	if _marker != null:
+		_marker.visible = showing
+		# Upright in the palm, tipped forward a little as it comes over.
+		var tilt := Basis(right, -0.35 * w) if _throw_u < 0.0 else Basis(right, -0.6)
+		_marker.transform = Transform3D(tilt * Basis(right, up, -dir), at)
+	# The right hand under the jar, fingers round it; the left out in front
+	# pointing the way, or in by the chest at the ready.
+	var fingers := (dir * 0.5 + up * 0.5 - right * 0.3).normalized()
+	_hand_blend(1, at - right * 0.03 * _k - up * 0.02 * _k, fingers, right * 0.7 - up * 1.0 - dir * 0.2, e)
+	var lh_ready := mid + (right * 0.02 - up * 0.12 + dir * 0.28) * _k
+	var lh_out := mid + (-right * 0.12 + up * 0.02 + dir * 0.55) * _k
+	var lh := lh_ready.lerp(lh_out, smoothstep(0.0, 1.0, left_out))
+	_hand_blend(0, lh, (dir * 0.8 - right * 0.2).normalized(), -right * 0.5 - up * 1.0, e)
 
 
 ## The ball for a roll: the back curled, the head down, the knees up to
@@ -1098,7 +1221,26 @@ func _tuck_pose(e: float) -> void:
 ## A shot: the marker jolts back into the shoulder and the muzzle climbs,
 ## and settles in about a tenth of a second (the arms follow it).
 func recoil(amount := 1.0) -> void:
-	_recoil = maxf(_recoil, amount)
+	var spec := MarkerModel.spec(weapon_id)
+	if bool(spec.get("throw", false)):
+		throw_now()
+		return
+	var hard := float(spec.get("recoil", 1.0)) * amount
+	# An impulse on the spring: it peaks a few hundredths of a second on
+	# and settles with a little overshoot. The heavy ones rock the chest
+	# back too (the flinch's spring).
+	_recoil_vel += hard * 52.0
+	_recoil_roll = randf_range(-0.12, 0.12) * clampf(1.2 - hard, 0.2, 1.0)
+	if hard > 1.2:
+		_flinch_vel.x += (hard - 1.0) * 2.2
+	if bool(spec.get("pump", false)):
+		_pump_t = 0.0
+
+
+## A throwable let go (the jars): the arm comes over and follows through.
+func throw_now() -> void:
+	_throw_u = 0.0
+	_wind_t = 1.0
 
 
 ## Hit by a ball going `dir` (world): the chest is knocked the way the
@@ -1293,20 +1435,33 @@ func _reach_arm(side: int, grip: Vector3, hub: Vector3) -> void:
 func _marker_xform(pitch: float, t: float) -> Transform3D:
 	var chest := skeleton.get_bone_global_pose(BodyBuilder.CHEST)
 	var mid := chest * ((_rest[BodyBuilder.UPPER_ARM_L] + _rest[BodyBuilder.UPPER_ARM_R]) * 0.5)
-	var p := lerpf(-0.9, pitch, smoothstep(0.0, 1.0, t)) + _recoil * 0.09
+	var p := lerpf(-0.9, pitch, smoothstep(0.0, 1.0, t)) + _recoil * 0.07
 	# Turned with the chest when leaning out of a window (_gun_yaw); on
 	# foot the whole body turns, so it's straight ahead.
 	var turn := Basis(Vector3.UP, _gun_yaw)
 	var dir := turn * Vector3(0.0, sin(p), -cos(p))
 	var up := turn * Vector3(0.0, cos(p), sin(p))
 	var right := turn * Vector3.RIGHT
-	var at := mid + right * 0.1 * _k - up * 0.13 * _k + dir * (0.24 - 0.05 * _recoil) * _k
+	var ahead := float(MarkerModel.spec(weapon_id).get("shoulder", 0.24))
+	var at := mid + right * 0.1 * _k - up * 0.13 * _k + dir * (ahead - 0.035 * _recoil) * _k
 	return Transform3D(Basis(right, up, -dir), at)
 
 
 ## The recoil and the flinch, eased each posed frame.
 func _step_hits(delta: float) -> void:
-	_recoil *= exp(-delta * 22.0)
+	var rc := _bouncy(_recoil, _recoil_vel, 0.0, 30.0, 0.5, delta)
+	_recoil = clampf(rc[0], -0.6, 2.5)
+	_recoil_vel = rc[1]
+	if _pump_t >= 0.0:
+		_pump_t += delta
+		if _pump_t > 0.5:
+			_pump_t = -1.0
+	_wind_t = move_toward(_wind_t, 1.0 if throw_hold and _throw_u < 0.0 else 0.0, delta / 0.22)
+	if _throw_u >= 0.0:
+		_throw_u += delta / 0.55
+		if _throw_u >= 1.0:
+			_throw_u = -1.0
+			_wind_t = 0.0
 	var fx := _bouncy(_flinch.x, _flinch_vel.x, 0.0, 22.0, 0.45, delta)
 	var fy := _bouncy(_flinch.y, _flinch_vel.y, 0.0, 22.0, 0.45, delta)
 	_flinch = Vector2(fx[0], fy[0])
@@ -1318,62 +1473,102 @@ func _step_hits(delta: float) -> void:
 ## raise, see _marker_xform).
 const RELOAD_READY := 0.8
 
-## The pod swap: the left hand leaves the foregrip, takes a pod off the
-## left of the belt, brings it up over the hopper, tips it in, shakes it,
-## and goes back to the foregrip. Keyed on `reload` (0..1).
+## The reload: the left hand leaves the foregrip and, for each load the
+## weapon takes (MarkerModel.spec: a pod for the markers, two for the
+## Lobbyist, four bombs for Tourist Season), takes one off the left of
+## the belt, brings it up and tips a pod into the hopper (with a shake to
+## get the last balls out) or pushes a bomb into the drum, then goes back
+## to the foregrip. Keyed on `reload` (0..1).
 func _reload_pose(gun: Transform3D) -> void:
 	if _reload_t <= 0.001 or _marker == null:
 		if _pod != null:
 			_pod.visible = false
 		return
+	var spec := MarkerModel.spec(weapon_id)
+	var kind := str(spec.get("reload", "pod"))
+	var loads := maxi(1, int(spec.get("loads", 1)))
 	var p := clampf(reload, 0.0, 1.0) if reload >= 0.0 else 1.0
 	var hips := skeleton.get_bone_global_pose(BodyBuilder.HIPS)
-	var grip := gun * (MarkerModel.FOREGRIP + Vector3(-0.025, -0.01, 0.0))
+	var fore: Vector3 = spec["foregrip"]
+	var top: Vector3 = spec["hopper_top"]
+	var grip := gun * (fore + Vector3(-0.025, -0.01, 0.0))
 	var belt := hips * Vector3(-0.17 * _k, -0.03 * _k, 0.04 * _k)
-	var over := gun * (MarkerModel.HOPPER_TOP + Vector3(-0.03, 0.15, 0.02))
+	var dir := -gun.basis.z
+	var bomb := kind == "bomb"
+	# Over the hopper's mouth, or just behind the drum's open chamber.
+	var over := gun * (top + (Vector3(-0.02, 0.0, 0.09) if bomb else Vector3(-0.03, 0.15, 0.02)))
+	var into := gun * (top + Vector3(0.0, 0.0, 0.01)) if bomb else over
 	var hand: Vector3
-	var pod_up := 1.0 # 1 the pod upright, -1 tipped into the hopper
-	if p < 0.18:
-		hand = grip.lerp(belt, smoothstep(0.0, 0.18, p))
-	elif p < 0.32:
-		hand = belt
-	elif p < 0.55:
-		var k := smoothstep(0.32, 0.55, p)
-		hand = belt.lerp(over, k)
-		pod_up = 1.0 - 2.0 * k
-	elif p < 0.82:
-		# Pouring: a little shake to get the last balls out.
-		hand = over + Vector3.UP * 0.012 * sin(p * 90.0)
-		pod_up = -1.0
+	var pod_up := 1.0 # 1 the pod upright, -1 tipped into the hopper (a bomb: 0 along the drum)
+	var holding := false
+	# Out to the belt at the start and back to the grip at the end; each
+	# load in its share of the middle.
+	var lead := 0.18 if loads == 1 else 0.1
+	var tail := 0.18 if loads == 1 else 0.1
+	if p < lead:
+		hand = grip.lerp(belt, smoothstep(0.0, lead, p))
+	elif p > 1.0 - tail:
+		var k := smoothstep(1.0 - tail, 1.0, p)
+		hand = (into if bomb else over).lerp(grip, k)
+		pod_up = 0.0 if bomb else -1.0 + 2.0 * k
 	else:
-		var k := smoothstep(0.82, 1.0, p)
-		hand = over.lerp(grip, k)
-		pod_up = -1.0 + 2.0 * k
+		var span := (1.0 - lead - tail) / float(loads)
+		var q := fposmod(p - lead, span) / span
+		var first := p - lead < span
+		# (The first starts at the belt; the rest go back down for another.)
+		var from := belt if first else (into if bomb else over)
+		if q < 0.22:
+			hand = from.lerp(belt, smoothstep(0.0, 0.22, q))
+			pod_up = 1.0 if first or not bomb else 0.0
+			holding = q > 0.15
+		elif q < 0.5:
+			var k := smoothstep(0.22, 0.5, q)
+			hand = belt.lerp(over, k)
+			pod_up = 1.0 - (1.0 if bomb else 2.0) * k
+			holding = true
+		elif bomb:
+			# Pushed home into the chamber, the thumb behind it.
+			var k := smoothstep(0.5, 0.8, q)
+			hand = over.lerp(into, k)
+			pod_up = 0.0
+			holding = q < 0.82
+		else:
+			# Pouring: a little shake to get the last balls out.
+			hand = over + Vector3.UP * 0.012 * sin(q * 90.0)
+			pod_up = -1.0
+			holding = q < 0.95
 	# Blend in and out with the pose's weight, so it never snaps.
 	hand = grip.lerp(hand, smoothstep(0.0, 1.0, _reload_t))
-	var dir := -gun.basis.z
 	var turn := Basis(Vector3.UP, _gun_yaw)
 	var fingers := (Vector3.DOWN * 0.6 + dir * 0.4 + turn * Vector3.RIGHT * 0.3).normalized()
 	_hand_to(0, hand, fingers, turn * Vector3(-0.6, -1.0, 0.2))
-	# The pod rides in the hand from when it's taken off the belt until
-	# it's empty.
-	var holding := p > 0.24 and p < 0.86 and reload >= 0.0
+	holding = holding and reload >= 0.0
 	if holding and _pod == null:
 		_pod = MeshInstance3D.new()
 		_pod.name = "PaintPod"
-		_pod.mesh = MarkerModel.pod_mesh()
 		skeleton.add_child(_pod)
+	if _pod != null and _pod_kind != kind:
+		_pod_kind = kind
+		_pod.mesh = MarkerModel.bomb_mesh() if bomb else MarkerModel.pod_mesh()
 	if _pod != null:
 		_pod.visible = holding
 		if holding:
-			# Open end down into the hopper when tipped; the lid end in the
-			# palm.
-			var axis := (Vector3.UP * pod_up + dir * 0.25).normalized()
-			var side := axis.cross(dir).normalized()
-			if side.length_squared() < 0.01:
-				side = Vector3.RIGHT
-			var b := Basis(side, axis, side.cross(axis)).orthonormalized()
-			_pod.transform = Transform3D(b, hand - axis * MarkerModel.POD_LENGTH * 0.5)
+			if bomb:
+				# Nose first along the drum once it's up to it; upright in the
+				# fingers off the belt.
+				var axis := (Vector3.UP * maxf(pod_up, 0.0) + dir * (1.0 - maxf(pod_up, 0.0))).normalized()
+				var side := axis.cross(dir if absf(axis.dot(dir)) < 0.95 else Vector3.UP).normalized()
+				var b := Basis(side, axis, side.cross(axis)).orthonormalized()
+				_pod.transform = Transform3D(b, hand - axis * MarkerModel.BOMB_LENGTH * 0.3)
+			else:
+				# Open end down into the hopper when tipped; the lid end in the
+				# palm.
+				var axis := (Vector3.UP * pod_up + dir * 0.25).normalized()
+				var side := axis.cross(dir).normalized()
+				if side.length_squared() < 0.01:
+					side = Vector3.RIGHT
+				var b := Basis(side, axis, side.cross(axis)).orthonormalized()
+				_pod.transform = Transform3D(b, hand - axis * MarkerModel.POD_LENGTH * 0.5)
 
 
 ## Put a hand at `target` (in the skeleton's space), the fingers pointing
@@ -1396,34 +1591,57 @@ func _hand_to(side: int, target: Vector3, fingers: Vector3, pole: Vector3) -> vo
 
 
 ## Bone rotations [upper arm, forearm, hand] for holding the marker at
-## `gun`: the right hand on the grip, the left out on the foregrip.
-func _aim_arm(side: int, gun: Transform3D) -> Array:
+## `gun`: the right hand a fist round the grip, the left round the
+## foregrip (MarkerModel.spec; on the Farmhand the pump's fore-end, from
+## underneath, `pump` m back along it).
+func _aim_arm(side: int, gun: Transform3D, pump := 0.0) -> Array:
+	var spec := MarkerModel.spec(weapon_id)
+	var x := gun.basis.x
+	var y := gun.basis.y
+	var dir := -gun.basis.z
+	var turn := Basis(Vector3.UP, _gun_yaw)
+	if side == 1:
+		var at: Vector3 = spec.get("grip", Vector3(0.0, -0.03, 0.018))
+		var along: Vector3 = spec.get("grip_axis", Vector3(0.0, -1.0, 0.22))
+		return _fist_arm(1, gun * at, gun.basis * along, x, dir - y * 0.3, turn * Vector3(0.7, -1.0, 0.25))
+	var fore: Vector3 = spec["foregrip"]
+	var fore_axis: Vector3 = spec.get("fore_axis", Vector3.DOWN)
+	var rod := gun * (fore + Vector3(0.0, 0.0, pump))
+	if fore_axis.y == 0.0:
+		# Along the barrel: cupped underneath, the fingers up round the far side.
+		return _fist_arm(0, rod, gun.basis * fore_axis, -x * 0.45 - y, x + y * 0.4, turn * Vector3(-0.3, -1.0, 0.1))
+	# Round a vertical grip from the left, the fingers across its front.
+	return _fist_arm(0, rod, gun.basis * fore_axis, -x + dir * 0.35, x + dir * 0.45, turn * Vector3(-0.3, -1.0, 0.1))
+
+
+## Bone rotations [upper arm, forearm, hand] for a fist round a rod at
+## `rod` (the skeleton's space) running along `axis`: the back of the hand
+## toward `out` and the knuckles toward `ahead`, as near as the rod lets
+## them, the elbow bending toward `pole`. The whole hand is turned to the
+## rod (as on the steering wheel, _reach_arm), not just pointed at it.
+func _fist_arm(side: int, rod: Vector3, axis: Vector3, out: Vector3, ahead: Vector3, pole: Vector3) -> Array:
 	var up := BodyBuilder.UPPER_ARM_L if side == 0 else BodyBuilder.UPPER_ARM_R
 	var chest := skeleton.get_bone_global_pose(BodyBuilder.CHEST)
 	var shoulder := chest * _rest[up]
-	var dir := -gun.basis.z
-	var down := -gun.basis.y
 	var l1 := _rest[up + 1].length()
 	var l2 := _rest[up + 2].length()
-	var palm := 0.07 * _k
-	var target: Vector3
-	var pole: Vector3
-	var fingers: Vector3
-	if side == 1:
-		# The palm sits on the right of the grip, fingers round the front.
-		target = gun * Vector3(0.025, -0.02, 0.02)
-		pole = Vector3(0.7, -1.0, 0.25)
-		fingers = (dir * 0.45 + down * 0.6 + gun.basis.x * -0.35).normalized()
-	else:
-		target = gun * (MarkerModel.FOREGRIP + Vector3(-0.025, -0.01, 0.0))
-		pole = Vector3(-0.3, -1.0, 0.1)
-		fingers = (dir * 0.6 + gun.basis.x * 0.5 + down * 0.35).normalized()
-	var ik := _two_bone(shoulder, target, l1, l2 + palm, Basis(Vector3.UP, _gun_yaw) * pole)
+	var a := axis.normalized()
+	var u := (out - a * out.dot(a)).normalized()
+	var d := a.cross(u)
+	if d.dot(ahead) < 0.0:
+		d = -d
+	var wrist := rod + u * GRIP_PALM * _k - d * GRIP_ALONG * _k
+	var ik := _two_bone(shoulder, wrist, l1, l2, pole)
 	var elbow: Vector3 = ik[0]
-	var reach: Vector3 = ik[1]
 	var g_up := _aim(_rest[up + 1], elbow - shoulder)
-	var g_low := _aim(_rest[up + 2], reach - elbow)
-	var g_hand := _aim(_rest[up + 2], fingers)
+	var g_low := _aim(_rest[up + 2], ik[1] - elbow)
+	var sgn := -1.0 if side == 0 else 1.0
+	var d0 := _rest[up + 2].normalized()
+	var u0 := Vector3(-d0.y, d0.x, 0.0).normalized()
+	if u0.x * sgn < 0.0:
+		u0 = -u0
+	var rest_b := Basis(d0, u0, d0.cross(u0))
+	var g_hand := Basis(d, u, d.cross(u)) * rest_b.inverse()
 	return [
 		(chest.basis.inverse() * g_up).get_rotation_quaternion(),
 		(g_up.inverse() * g_low).get_rotation_quaternion(),

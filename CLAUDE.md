@@ -63,7 +63,9 @@ and keep it within budget (it fails the build otherwise). Check how it
 looks with `tools/car_studio.gd` (vehicles) or `tools/cargo_studio.gd`
 (loads), people with `tools/people_studio.gd` (a crowd, every body,
 faces; people are a kit modelled in Blender, `tools/blender/people_kit.py`,
-see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, and what people do (getting in and out of cars, the
+see `docs/models.md`), and people in uniform with `tools/uniform_studio.gd`, the weapons
+(`MarkerModel`: each one on the bench, held up, fired, reloaded, the
+pump, a jar thrown) with `tools/weapon_studio.gd`, and what people do (getting in and out of cars, the
 police, the paramedics and the hose) with `tools/action_studio.gd`
 (`--clip=walk` is walking and running as the player does). After changing
 how people walk, `tools/gait_check.gd` checks the planted feet don't skate

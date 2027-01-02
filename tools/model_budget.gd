@@ -152,15 +152,19 @@ func _run() -> void:
 		cr["rebuild_ms"] = times2[1]
 		_report(kind, "cargo", cr)
 		c.free()
+	# Every weapon held up, and what a reload puts in one (MarkerModel).
 	var t2 := Time.get_ticks_usec()
-	var marker := MarkerModel.mesh()
+	var marker := MarkerModel.mesh_for("islander")
 	var ms := (Time.get_ticks_usec() - t2) / 1000.0
 	var t3 := Time.get_ticks_usec()
-	MarkerModel.mesh()
+	MarkerModel.mesh_for("islander")
 	_report("paintball marker", "held", {"calls": marker.get_surface_count(), "tris": _tris(marker), "ms": ms, "rebuild_ms": (Time.get_ticks_usec() - t3) / 1000.0})
-	var t4 := Time.get_ticks_usec()
-	var scoped := MarkerModel.mesh(true)
-	_report("scoped marker", "held", {"calls": scoped.get_surface_count(), "tris": _tris(scoped), "ms": (Time.get_ticks_usec() - t4) / 1000.0, "rebuild_ms": 0.0})
+	var held: Dictionary = MarkerModel.budget_meshes()
+	for hname: String in held:
+		if hname == "islander":
+			continue
+		var hm: ArrayMesh = held[hname]
+		_report("held: %s" % hname, "held", {"calls": hm.get_surface_count(), "tris": _tris(hm), "ms": 0.0, "rebuild_ms": 0.0})
 	# What people hold while they work (HumanoidModel.task).
 	for pname: String in HandProps.budget_meshes():
 		var t5 := Time.get_ticks_usec()
