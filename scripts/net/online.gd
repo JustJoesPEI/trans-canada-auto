@@ -25,6 +25,8 @@ signal player_left(id: int, info: Dictionary)
 signal player_vehicle(id: int)
 ## Something else others see about a player changed (their wanted level).
 signal player_info(id: int)
+## The cars on the street changed (town_cars).
+signal town_changed
 ## A line of chat (id 0: the game's own word, such as someone arriving).
 signal chat(id: int, who: String, text: String)
 ## Everyone's ping came in (pings).
@@ -47,6 +49,11 @@ var is_server := false
 ## Everyone here but this machine's player: peer id -> {name, look,
 ## vehicle, wanted, ...}. On the server, everyone.
 var players := {}
+## Everyone's cars on the street, as the server keeps them (OnlineTown):
+## key -> {k, o, n, m, p, pl, parts, x, y, z, yaw}; drawn near you by
+## OnlineParked. my_oid: which of them are ours (OnlineTown.oid).
+var town_cars := {}
+var my_oid := ""
 ## This machine's peer id once welcomed (1 is the server), or 0.
 var my_id := 0
 ## Each player's latest OnlineState, as sent (peer id -> PackedByteArray).
@@ -287,6 +294,9 @@ func leave(reason := "") -> void:
 	states.clear()
 	state_times.clear()
 	extras.clear()
+	town_cars.clear()
+	my_oid = ""
+	town_changed.emit()
 	_vehicle_sent = {}
 	if was:
 		OnlineAccount.left()
@@ -424,6 +434,21 @@ func _welcome(id: int, everyone: Dictionary, account: Dictionary) -> void:
 	joined_session.emit()
 	for k: int in players:
 		player_joined.emit(k)
+
+
+## Cars on the street: all of them (with `me`, who we are to the town) on
+## joining, then the ones new, moved (`changed`) and gone as they change.
+@rpc("authority", "call_remote", "reliable")
+func _town_cars(me: String, changed: Array, gone: Array) -> void:
+	if me != "":
+		my_oid = me
+		town_cars.clear()
+	for e: Variant in changed:
+		if e is Dictionary and (e as Dictionary).has("k"):
+			town_cars[str(e["k"])] = e
+	for k: Variant in gone:
+		town_cars.erase(str(k))
+	town_changed.emit()
 
 
 ## Turned away (a different build, or full).

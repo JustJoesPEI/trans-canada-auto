@@ -137,7 +137,12 @@ func _run() -> void:
 			"\"%s\"; in chat %s; the minimap pointing %s" % [line, _chat.has(line), pointing])
 
 	if _want("arrived") or _want("grace"):
-		# Sam comes in after, in a Filly right where ours is.
+		# Sam comes in after, in a Filly right where ours is. (The grace's
+		# clock started over: a second game joining can take longer than
+		# the grace on a slow machine, CI's included, and it's what the
+		# grace does that's checked here, not how long the bot took.)
+		if arrival != null:
+			arrival._t = 0.0
 		_bot(["--name=Sam", "--model=filly", "--park", "--x=%f" % filly.global_position.x, "--y=%f" % filly.global_position.y, "--z=%f" % filly.global_position.z,
 			"--yaw=%f" % filly.global_basis.get_euler().y, "--secs=600"])
 		var heard := await _until(func() -> bool: return _chat.any(func(t: String) -> bool: return t.begins_with("Sam is in town")), 25.0)

@@ -17,7 +17,7 @@ first round (2027-01-02) are in "Decided" at the end.
 | Street challenge records | The account (`GameState.records`) | For good, but only the player sees them |
 | Ghosts of record runs | The player's own computer (`user://ghosts/`) | Lost on a new computer |
 | What the player looks like | The account, and a copy on the player's computer (`user://character.json`) | For good (step 2) |
-| A player's parked car, seen by others | Only by those in town when they got out (`OnlineRemote.parked`) | Gone when they leave |
+| A player's parked car, seen by others | Everyone, whether its owner's on or not (`OnlineTown`, `OnlineParked`; step 3) | Till it's moved, or towed 3 days after its owner was last on |
 | Knocked-over posts (`Breakaway`) | Each game its own | Until that game's chunk is rebuilt |
 | Paint on cars and walls (`PaintSplats`) | Each game its own | Until the game closes |
 | Wanted level | The player's game; shown to others | Until they leave |
@@ -70,6 +70,14 @@ way accounts are (a `.tmp` swapped in, within a quarter second of a
 change, so a restart for a new build loses nothing). Each entry says
 whose it is (the account hash, never the token) and when it changed.
 
+*As built for the parked cars (step 3):* a car's spot isn't copied into
+a file of the town's. It's kept where it always was, in its owner's
+account (`"parked"`), and `OnlineTown` reads it from every account when
+the server starts and from each save as it arrives: one copy of where a
+car is, not two to disagree. Accounts now keep `"seen"`, when their
+owner was last on. The files under `user://town/` start with the next
+thing the town keeps that isn't anyone's (records, posts, paint).
+
 On joining, a game is sent the town as it is (everyone's parked cars,
 the boards, what's down, the paint near them), then each change as it
 happens. Parked cars are few (one street space a player, plus stalls
@@ -85,11 +93,25 @@ seen there; the post was near their car; the run's time matches what
 ### Cars left on the street
 
 - Seen by everyone, locked, solid, with the owner's plate
-  (`LicencePlate`). Only the owner can get in.
+  (`LicencePlate`). Only the owner can get in. *Built:* the server sends
+  every game the whole list on joining (`Online._town_cars`, with which
+  are ours), then each car new, moved or gone. `OnlineParked` draws the
+  24 nearest within 250 m, held where they stand like another player's
+  parked car, so a bump can't move one in one game and not the others.
+  Not drawn: our own (OwnedCars has them), one its owner's in or just
+  got out of (their `OnlineRemote` has it), and one that would stand
+  inside another car (the first cars that never left the Visitor
+  Centre: one of them shows).
+- **A save can't move a car across town:** a car said to be parked
+  somewhere new has to be within 60 m of where the server last saw its
+  owner, or it keeps its old spot (`OnlineTown.check_spots`).
 - **Towed after a while** if the owner hasn't been on: after 3 days
   offline (Joe, 2027-01-02), to the impound; getting it back is free, as a tow
   already is. Keeps the streets from filling with cars nobody drives.
-- A car parked where the street has since moved (a map change in a new
+  *Built:* when the server starts and every 10 minutes
+  (`OnlineTown.tow_if_away`; an account from before `"seen"` counts from
+  when its file was last written).
+- *Still to build:* a car parked where the street has since moved (a map change in a new
   build) is towed when the server starts, not left inside a building:
   each build checks every stored spot against the streets and ground
   (the same check `tools/make_recovery_spots.gd` uses for open ground).
@@ -215,7 +237,9 @@ Each step is finished, played online and shown to Joe before the next.
    the shared boards, since the street challenges are off online until
    then.
 3. **The town's store, and parked cars seen by everyone.** The first
-   thing a player can see persist.
+   thing a player can see persist. *Built (2027-01-02):* above, "Cars
+   left on the street" (`online_play_check.gd -- --only=town`). Still to
+   do: towing a car the map moved out from under.
 4. **Street records on shared boards.** Switches the street challenges
    on online too (`OnlineFeatures` "challenges"), once they're played
    through a server.

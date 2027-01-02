@@ -40,7 +40,8 @@ const SEND_RATE := 20.0
 ## Bumped whenever what's sent changes: a game and a server that don't
 ## match can't play together.
 ## 2: the look kept in the account (hello's "look_data", ask "look").
-const PROTOCOL := 2
+## 3: everyone's cars on the street (_town_cars, a player's "oid").
+const PROTOCOL := 3
 ## The longest name a player can go by.
 const NAME_MAX := 20
 

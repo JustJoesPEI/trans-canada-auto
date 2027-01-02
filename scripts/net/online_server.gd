@@ -63,12 +63,57 @@ const SAVE_EVERY := 0.25
 ## Kept in the account by the server only, never taken from a game's save:
 ## what they've spent, less what they've been paid for cars (car_money).
 ## The look is set by its own ask ("look"), not by the save.
-const SERVER_KEYS := ["money", "name", "spent", "look"]
+const SERVER_KEYS := ["money", "name", "spent", "look", "seen"]
 var _clock_t := 0.0
+## The town kept between sessions: everyone's cars on the street (OnlineTown).
+var town := OnlineTown.new()
+## Seconds between looking for cars to tow (owners away TOW_AFTER).
+const TOW_EVERY := 600.0
+var _tow_t := 0.0
 
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ACCOUNTS_DIR)
+	_read_town()
+	print("ONLINE the town: %d cars on the street" % town.cars.size())
+
+
+## Everyone's cars on the street, from every account, the ones whose owner's
+## been away too long towed first (OnlineTown). At start, and every TOW_EVERY.
+func _read_town() -> void:
+	var here := {}
+	for id: int in players:
+		here[_account_key(str(players[id]["token_hash"]))] = true
+	var now := Time.get_unix_time_from_system()
+	for f in DirAccess.get_files_at(ACCOUNTS_DIR):
+		if not f.ends_with(".json"):
+			continue
+		var key := f.trim_suffix(".json")
+		if here.has(key):
+			continue
+		var path := ACCOUNTS_DIR + "/" + f
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+			continue
+		var acct: Dictionary = json.data
+		# (An account from before "seen" was kept: when its file was written.)
+		var seen := float(acct.get("seen", FileAccess.get_modified_time(path)))
+		if OnlineTown.tow_if_away(acct, seen, now):
+			acct["seen"] = seen
+			_write_account(path, acct)
+			print("ONLINE towed: %s's cars, away %d days" % [acct.get("name", "?"), int((now - seen) / 86400.0)])
+		var changes := town.set_owner(OnlineTown.oid(key), acct)
+		_tell_town(changes)
+
+
+## Cars on the street new, moved or gone (OnlineTown.set_owner's answer),
+## told to everyone here.
+func _tell_town(changes: Array, but := 0) -> void:
+	if (changes[0] as Array).is_empty() and (changes[1] as Array).is_empty():
+		return
+	for id: int in players:
+		if id != but:
+			OnlineState.net()._town_cars.rpc_id(id, "", changes[0], changes[1])
 
 
 func peer_connected(id: int) -> void:
@@ -79,6 +124,8 @@ func peer_disconnected(id: int) -> void:
 	_waiting.erase(id)
 	if not players.has(id):
 		return
+	if accounts.has(id):
+		accounts[id]["seen"] = Time.get_unix_time_from_system()
 	_save_account(id)
 	_unsaved.erase(id)
 	var info: Dictionary = players[id]
@@ -130,6 +177,9 @@ func hello(id: int, info: Dictionary) -> void:
 		"vehicle": {},
 		"wanted": 0,
 		"token_hash": hashed,
+		# Who they are to the town (OnlineTown.oid): whose cars on the street
+		# are theirs, for the games (OnlineParked).
+		"oid": OnlineTown.oid(_account_key(hashed)),
 	}
 	players[id] = p
 	accounts[id] = _load_account(hashed)
@@ -150,8 +200,14 @@ func hello(id: int, info: Dictionary) -> void:
 	# ImpoundLot, as it is after starting the game again alone.)
 	accounts[id]["session"] = int(accounts[id].get("session", 0)) + 1
 	_unsaved[id] = true
+	accounts[id]["seen"] = Time.get_unix_time_from_system()
+	var mine := str(p["oid"])
+	_tell_town(town.set_owner(mine, accounts[id]), id)
 	OnlineState.net()._welcome.rpc_id(id, id, everyone, accounts[id])
 	_send_clock(id)
+	# Everyone's cars on the street; ours among them, which our game knows
+	# as its own (the first argument).
+	OnlineState.net()._town_cars.rpc_id(id, mine, town.list(), [])
 	for k: int in players:
 		if k != id:
 			OnlineState.net()._joined.rpc_id(k, id, _public(p))
@@ -241,10 +297,14 @@ func ask(id: int, what: String, args: Dictionary) -> void:
 			var data: Variant = args.get("data", {})
 			if data is Dictionary and JSON.stringify(data).length() <= SAVE_MAX:
 				var acct: Dictionary = accounts[id]
+				if (data as Dictionary).has("vehicles"):
+					OnlineTown.check_spots(acct.get("vehicles", []), data["vehicles"], (_moved.get(id, [Vector3.INF]) as Array)[0])
 				for k: String in (data as Dictionary):
 					if not k in SERVER_KEYS:
 						acct[k] = data[k]
+				acct["seen"] = Time.get_unix_time_from_system()
 				_unsaved[id] = true
+				_tell_town(town.set_owner(OnlineTown.oid(_account_key(str(players[id]["token_hash"]))), acct))
 		"wanted":
 			set_info(id, "wanted", clampi(int(args.get("level", 0)), 0, 4))
 		"look":
@@ -405,6 +465,11 @@ func _physics_process(delta: float) -> void:
 		if now - int(_waiting[id]) > 10000:
 			_waiting.erase(id)
 			_hang_up(id)
+	# Cars on the street whose owners have been away too long, towed.
+	_tow_t += 1.0 / OnlineState.SEND_RATE
+	if _tow_t >= TOW_EVERY:
+		_tow_t = 0.0
+		_read_town()
 	# Accounts written soon after they change, as well as when each player leaves.
 	_save_t += 1.0 / OnlineState.SEND_RATE
 	if _save_t >= SAVE_EVERY:
@@ -479,8 +544,13 @@ static func _build_name(v: String) -> String:
 	return "a dev build" if v == "dev" else "v" + v
 
 
+## The name an account's file goes by (a player's token's hash, cut short).
+static func _account_key(hashed: String) -> String:
+	return hashed.substr(0, 32)
+
+
 func _account_path(hashed: String) -> String:
-	return ACCOUNTS_DIR + "/" + hashed.substr(0, 32) + ".json"
+	return ACCOUNTS_DIR + "/" + _account_key(hashed) + ".json"
 
 
 func _load_account(hashed: String) -> Dictionary:
@@ -498,11 +568,16 @@ func _load_account(hashed: String) -> Dictionary:
 func _save_account(id: int) -> void:
 	if not players.has(id) or not accounts.has(id):
 		return
-	var path := _account_path(str(players[id]["token_hash"]))
+	_write_account(_account_path(str(players[id]["token_hash"])), accounts[id])
+
+
+## Writes an account whole: a .tmp swapped in, so a stop mid-write never
+## leaves half of one.
+static func _write_account(path: String, acct: Dictionary) -> void:
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_warning("Couldn't write account %s" % path)
 		return
-	f.store_string(JSON.stringify(accounts[id], "\t"))
+	f.store_string(JSON.stringify(acct, "\t"))
 	f.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
