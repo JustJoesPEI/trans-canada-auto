@@ -10,6 +10,9 @@ extends SceneTree
 ##   back      coming in, your car's where you left it and you start at home
 ##   look      coming in on a computer with another look: you're as your
 ##             account has you; a change of clothes goes to the account
+##   town      a car someone left on the street while they're away is there,
+##             locked; one left by someone away three days was towed; ours
+##             is the server's to tell; a save can't move a car across town
 ##   overlap   someone else in the same car on the same spot as yours: yours
 ##             isn't thrown, and drives off
 ##   waits     left across town and come back to, your car's still on the street
@@ -50,6 +53,9 @@ var _log := ""
 ## This machine's own character.json, put back at the end (the check
 ## writes over it, as coming in with an account's look does).
 var _own_look: Variant = null
+## The made-up players' account files ("away", "gone"), and where Away's car is.
+var _others := {}
+var _away_at := Vector3.ZERO
 
 
 func _initialize() -> void:
@@ -144,6 +150,20 @@ func _run() -> void:
 		"vehicles": [{"id": "v1", "model": "civique", "paint": "3366aa", "mods": {"paid": 24000}, "stored": "",
 			"parked": {"x": curb.origin.x, "y": curb.origin.y - 0.3, "z": curb.origin.z, "yaw": curb.basis.get_euler().y}}]}))
 	f.close()
+	# Two players who aren't on: one left a car on the street near ours an
+	# hour ago, the other four days ago.
+	var now := Time.get_unix_time_from_system()
+	var ahead := curb.origin + curb.basis.z * 7.0
+	_others = {"away": "user://accounts/%s.json" % "away".sha256_text().substr(0, 32),
+		"gone": "user://accounts/%s.json" % "gone".sha256_text().substr(0, 32)}
+	for who: String in _others:
+		var g := FileAccess.open(_others[who], FileAccess.WRITE)
+		g.store_string(JSON.stringify({"version": 2, "money": 100, "name": who.capitalize(), "session": 2,
+			"seen": now - (3600.0 if who == "away" else 4 * 86400.0),
+			"vehicles": [{"id": "a1", "model": "pony_gt", "paint": "227744", "plate": "AWAY 01", "stored": "", "mods": {},
+				"parked": {"x": ahead.x, "y": ahead.y, "z": ahead.z, "yaw": curb.basis.get_euler().y}}]}))
+		g.close()
+	_away_at = ahead
 	_serve(port)
 	await _real(2.0)
 	# Another player, in a Filly exactly where ours is waiting.
@@ -169,6 +189,8 @@ func _run() -> void:
 			"your car %s; you're %.0f m from home" % ["%.1f m from where you left it" % mine.global_position.distance_to(curb.origin) if mine != null else "ISN'T IN TOWN", _player.global_position.distance_to(_world.get_spawn().origin)])
 	if _want("look"):
 		await _look(theirs)
+	if _want("town"):
+		await _town()
 	if _want("impound"):
 		var lot := ImpoundLot.find(self)
 		_check("impound", lot.fee_now() == 0, "a car towed last time costs $%d to get back" % lot.fee_now())
@@ -235,6 +257,36 @@ func _look(theirs: Dictionary) -> void:
 	var kept := await _until(func() -> bool: return int((_account().get("look", {}) as Dictionary).get("hair_style", -1)) == 2, 5.0)
 	_check("look", worn and kept, "the account's look %s; a change %s" % ["worn" if worn else "NOT WORN (skin %s, hair %d, body %s)" % [model.skin, model.hair_style, here["body"]],
 		"kept in the account" if kept else "NOT KEPT"])
+
+
+func _town() -> void:
+	var parked := OnlineWorld.find_parked(self)
+	var away_key := OnlineTown.oid("away".sha256_text().substr(0, 32)) + "/a1"
+	var drawn := await _until(func() -> bool: return parked != null and parked.shown.has(away_key), 10.0)
+	var car: Car = parked.shown.get(away_key) if drawn else null
+	var there := car != null and car.global_position.distance_to(_away_at) < 0.5 and car.owner_id.begins_with("parked:") and car.plate == "AWAY 01"
+	var gone: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_others["gone"]))
+	var towed: bool = str((gone["vehicles"] as Array)[0].get("stored", "")) == ImpoundLot.STORED and (gone.get("impounded", []) as Array).size() == 1
+	var gone_key := OnlineTown.oid("gone".sha256_text().substr(0, 32)) + "/a1"
+	# Ours, as the server has it.
+	var mine_key := "%s/v1" % _on.my_oid
+	var ours: Dictionary = _on.town_cars.get(mine_key, {})
+	var mine := _eco.owned_cars.car_for("v1")
+	var ours_ok := not ours.is_empty() and mine != null and Vector3(float(ours["x"]), float(ours["y"]), float(ours["z"])).distance_to(mine.global_position) < 2.0
+	# A save that says our car's across town: not believed.
+	var v: Dictionary = _gs.vehicle("v1")
+	var real_spot: Dictionary = (v["parked"] as Dictionary).duplicate()
+	_gs.set_vehicle("v1", {"parked": {"x": real_spot["x"] + 600.0, "y": real_spot["y"], "z": real_spot["z"], "yaw": 0.0}})
+	await _real(1.5)
+	var kept_spot: Dictionary = (_account()["vehicles"] as Array)[0].get("parked", {})
+	var held := absf(float(kept_spot.get("x", 0.0)) - float(real_spot["x"])) < 0.1
+	_gs.set_vehicle("v1", {"parked": real_spot})
+	_check("town", drawn and there and towed and not _on.town_cars.has(gone_key) and ours_ok and held,
+		"Away's car %s; Gone's %s; ours %s; a save moving it 600 m %s" % [
+			("there, locked" if there else "DRAWN WRONG (%s)" % (car.global_position.distance_to(_away_at) if car != null else -1.0)) if drawn else "NOT DRAWN",
+			"towed" if towed and not _on.town_cars.has(gone_key) else "NOT TOWED",
+			"the server's to tell" if ours_ok else "NOT KNOWN (%s)" % ours,
+			"refused" if held else "BELIEVED"])
 
 
 func _remote() -> OnlineRemote:
@@ -653,6 +705,8 @@ func _finish() -> void:
 	for pid in _pids:
 		OS.kill(pid)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_account_path()))
+	for who: String in _others:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_others[who]))
 	if _own_look is String:
 		var f := FileAccess.open(PlayerLook.SAVE_PATH, FileAccess.WRITE)
 		f.store_string(_own_look)

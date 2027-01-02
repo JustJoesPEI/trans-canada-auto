@@ -108,7 +108,11 @@ driving as it is; the server can take more over later, a system at a time.
   (`OnlineWorld._start_at_home`, `OwnedCars.sync`); a car towed last time
   is free to get back.
 - When someone gets out, their car stays where they left it, locked
-  (`OnlineRemote.parked`), for the players who were there to see it. A car
+  (`OnlineRemote.parked`), and once they're gone it's still there for
+  everyone, coming in later too (`online_town.gd`: the server reads
+  everyone's cars on the street from the accounts and tows them 3 days
+  after their owner was last on; `online_parked.gd` draws the ones near
+  you; `docs/persistent_town.md`). A car
   of theirs that turns up inside one of yours (everyone's first car waits
   at the same spot) passes through it until the two are apart.
 - A game that freezes for a while (a slow laptop building the town, a
@@ -236,6 +240,7 @@ leave. CI runs it on every build.
     godot --headless --fixed-fps 60 --path . --script res://tools/online_play_check.gd
 
 plays what's switched on, as a player coming back: home and their car, their look,
+others' cars left on the street and one towed,
 another player's car on top of theirs, one parked, a SpudDash drop, a ride
 fare, Ervin's, a pass and the suite, a run of jobs, a car sold, the phone
 and the cells when the connection drops, and money kept when the server
