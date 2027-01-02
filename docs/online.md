@@ -14,7 +14,8 @@ the server. The full online design (48 players, events, paint battles) is
   runs the town alone as before.
 - **An online world** (Joe, 2027-01-02): the game is an MMO like GTA
   Online, with a persistent town and online-first features
-  (`design.md` "Decided").
+  (`design.md` "Decided"; the plan for the town is
+  `docs/persistent_town.md`).
 - **What's in it:** a base game of the polished features, and the rest
   added one at a time (Joe, 2026-12-31). The list is
   `scripts/net/online_features.gd` (`OnlineFeatures`): what's off isn't

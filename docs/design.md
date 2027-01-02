@@ -1870,6 +1870,7 @@ something you can play and show people.
     piece: what else persists (paint, knocked-over posts, a wanted
     player's heat), whether it's one shared town or one per server, and
     how a persistent town fits 48 players per server.
+    The plan is `docs/persistent_town.md`.
   - **Progress like GTA Online:** a character built up over weeks with
     money, rank, cars, property, businesses and a crew, and jobs and
     missions a group can take on together (the heists' "better with
